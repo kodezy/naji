@@ -3,7 +3,8 @@ import { z } from "zod";
 const nameSchema = z.string().trim().min(1).max(100);
 const phoneSchema = z.string().trim().min(1).max(30);
 
-export const createCustomerSchema = z.strictObject({ name: nameSchema, phone: phoneSchema.optional() });
+export const customerFieldsSchema = z.strictObject({ name: nameSchema, phone: phoneSchema.optional() });
+export const createCustomerSchema = customerFieldsSchema;
 export const updateCustomerSchema = z.strictObject({
   name: nameSchema.optional(),
   phone: phoneSchema.nullable().optional(),

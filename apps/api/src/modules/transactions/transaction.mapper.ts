@@ -1,0 +1,39 @@
+import type { Prisma } from "@naji/database";
+import type { TransactionDto } from "@naji/schemas";
+
+import { toSafeInteger } from "../../shared/money/quantity.js";
+
+export const TRANSACTION_INCLUDE = {
+  asset: { select: { id: true, name: true, game: { select: { currencyAssetId: true } } } },
+  account: { select: { id: true, name: true } },
+  world: { select: { id: true, name: true } },
+  customer: { select: { id: true, name: true } },
+} satisfies Prisma.TransactionInclude;
+
+export type TransactionWithRelations = Prisma.TransactionGetPayload<{ include: typeof TRANSACTION_INCLUDE }>;
+
+export function toTransactionDto(row: TransactionWithRelations): TransactionDto {
+  const quantity = toSafeInteger(row.quantity);
+
+  return {
+    id: row.id,
+    type: row.type,
+    gameId: row.gameId,
+    accountId: row.accountId,
+    assetId: row.assetId,
+    worldId: row.worldId,
+    customerId: row.customerId,
+    quantity,
+    total: row.total.toFixed(2),
+    unitPrice: row.total.dividedBy(row.quantity.toString()).toFixed(2),
+    occurredOn: row.occurredOn.toISOString().slice(0, 10),
+    description: row.description,
+    costOfSale: row.costOfSale?.toFixed(2) ?? null,
+    profit: row.profit?.toFixed(2) ?? null,
+    createdAt: row.createdAt.toISOString(),
+    asset: { id: row.asset.id, name: row.asset.name, isCurrency: row.asset.game.currencyAssetId === row.asset.id },
+    account: row.account,
+    world: row.world,
+    customer: row.customer,
+  };
+}

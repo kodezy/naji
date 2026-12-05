@@ -3,9 +3,8 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { AppError } from "../../shared/http/app-error.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
+import { isUniqueViolation } from "../../shared/prisma/unique-violation.js";
 import { toCustomer } from "./customer.mapper.js";
-
-const UNIQUE_VIOLATION = "P2002";
 
 @Injectable()
 export class CustomersService {
@@ -36,6 +35,11 @@ export class CustomersService {
 
   async remove(userId: string, id: string) {
     await this.find(userId, id);
+
+    if ((await this.prisma.transaction.count({ where: { customerId: id } })) > 0) {
+      throw new AppError(409, "IN_USE", "The customer has transactions");
+    }
+
     await this.prisma.customer.delete({ where: { id } });
   }
 
@@ -53,7 +57,7 @@ export class CustomersService {
     try {
       return await operation();
     } catch (error) {
-      if (typeof error === "object" && error !== null && "code" in error && error.code === UNIQUE_VIOLATION) {
+      if (isUniqueViolation(error)) {
         throw new AppError(409, "DUPLICATE_NAME", "A customer with this name already exists");
       }
 

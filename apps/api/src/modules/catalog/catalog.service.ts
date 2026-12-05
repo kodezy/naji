@@ -17,9 +17,9 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { AppError } from "../../shared/http/app-error.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
+import { isUniqueViolation } from "../../shared/prisma/unique-violation.js";
 import { toAccount, toAsset, toCategory, toGame, toWorld } from "./catalog.mapper.js";
 
-const UNIQUE_VIOLATION = "P2002";
 const WITH_GAME = { game: { select: { currencyAssetId: true } } } as const;
 
 @Injectable()
@@ -47,12 +47,19 @@ export class CatalogService {
   }
 
   async setCurrency(userId: string, id: string, input: SetCurrencyInput) {
-    await this.findGame(userId, id);
+    const game = await this.findGame(userId, id);
 
     const asset = await this.prisma.asset.findFirst({ where: { id: input.assetId, userId, gameId: id } });
 
     if (!asset) {
       throw invalidReference("The asset does not belong to this game");
+    }
+
+    if (
+      asset.id !== game.currencyAssetId &&
+      (await this.hasLedger({ assetId: { in: [asset.id, game.currencyAssetId ?? asset.id] } }))
+    ) {
+      throw inUse("The current or the new currency already has transactions");
     }
 
     return toGame(await this.prisma.game.update({ where: { id }, data: { currencyAssetId: asset.id } }));
@@ -105,6 +112,11 @@ export class CatalogService {
 
   async deleteAccount(userId: string, id: string) {
     await this.findAccount(userId, id);
+
+    if (await this.hasLedger({ accountId: id })) {
+      throw inUse("The account has transactions");
+    }
+
     await this.prisma.account.delete({ where: { id } });
   }
 
@@ -134,6 +146,11 @@ export class CatalogService {
 
   async deleteWorld(userId: string, id: string) {
     await this.findWorld(userId, id);
+
+    if (await this.hasLedger({ worldId: id })) {
+      throw inUse("The world has transactions");
+    }
+
     await this.prisma.world.delete({ where: { id } });
   }
 
@@ -222,7 +239,20 @@ export class CatalogService {
       throw inUse("The asset is the currency of its game");
     }
 
+    if (await this.hasLedger({ assetId: id })) {
+      throw inUse("The asset has transactions");
+    }
+
     await this.prisma.asset.delete({ where: { id } });
+  }
+
+  private async hasLedger(where: { accountId?: string; worldId?: string; assetId?: string | { in: string[] } }) {
+    const [transactions, stocks] = await Promise.all([
+      this.prisma.transaction.count({ where }),
+      this.prisma.stock.count({ where }),
+    ]);
+
+    return transactions + stocks > 0;
   }
 
   private async findGame(userId: string, id: string) {
@@ -284,8 +314,4 @@ function inUse(message: string): AppError {
 
 function invalidReference(message: string): AppError {
   return new AppError(422, "INVALID_REFERENCE", message);
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === UNIQUE_VIOLATION;
 }
