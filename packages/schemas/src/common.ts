@@ -21,10 +21,22 @@ export const paginationQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
 
+const filterIdSchema = z.string().min(1).optional();
+
+export const filtersSchema = z.object({
+  gameId: filterIdSchema,
+  accountId: filterIdSchema,
+  worldId: filterIdSchema,
+  categoryId: filterIdSchema,
+  assetId: filterIdSchema,
+  customerId: filterIdSchema,
+});
+
 export const apiErrorSchema = z.object({
   code: z.string(),
   message: z.string(),
   details: z.unknown().optional(),
 });
 
+export type Filters = z.infer<typeof filtersSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;

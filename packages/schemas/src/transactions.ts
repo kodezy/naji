@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isoDateSchema, moneySchema } from "./common.js";
+import { filtersSchema, isoDateSchema, moneySchema, paginationQuerySchema } from "./common.js";
 import { customerFieldsSchema } from "./customers.js";
 
 const idSchema = z.string().min(1);
@@ -77,6 +77,43 @@ export const transactionSchema = z.object({
   customer: z.object({ id: z.string(), name: z.string() }).nullable(),
 });
 
+export const transactionListQuerySchema = filtersSchema
+  .extend({
+    from: isoDateSchema.optional(),
+    to: isoDateSchema.optional(),
+    q: z.string().trim().min(1).optional(),
+  })
+  .extend(paginationQuerySchema.shape)
+  .refine(({ from, to }) => !from || !to || from <= to, { path: ["to"], message: "to must not be before from" });
+
+export const transactionPageSchema = z.object({
+  items: z.array(transactionSchema),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+  total: z.number().int(),
+});
+
+export const suggestionSchema = z
+  .object({ gameId: z.string(), accountId: z.string(), worldId: z.string().nullable() })
+  .nullable();
+
+export const balanceQuerySchema = z.object({
+  accountId: idSchema,
+  assetId: idSchema,
+  worldId: idSchema.optional(),
+});
+
+export const balanceSchema = z.object({
+  quantity: z.number().int(),
+  cost: z.string(),
+  averageCost: z.string().nullable(),
+});
+
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 export type TransactionDto = z.infer<typeof transactionSchema>;
+export type TransactionListQuery = z.infer<typeof transactionListQuerySchema>;
+export type TransactionPage = z.infer<typeof transactionPageSchema>;
+export type Suggestion = z.infer<typeof suggestionSchema>;
+export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
+export type Balance = z.infer<typeof balanceSchema>;

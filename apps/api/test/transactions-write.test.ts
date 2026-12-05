@@ -1,23 +1,20 @@
 import { randomUUID } from "node:crypto";
 
-import { apiErrorSchema, assetSchema, categorySchema, gameSchema, transactionSchema } from "@naji/schemas";
+import { apiErrorSchema, transactionSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { z } from "zod";
 
 import { PrismaService } from "../src/shared/prisma/prisma.service.js";
 import { resetDatabase } from "./support/db.js";
-import { newAgent, type TestAgent, testApp } from "./support/http.js";
+import { testApp } from "./support/http.js";
+import {
+  createLedgerFixture,
+  type LedgerFixture,
+  postTransaction,
+  signUp,
+  transactionBody,
+} from "./support/ledger-fixture.js";
 
-type Fixture = {
-  agent: TestAgent;
-  gameId: string;
-  accountId: string;
-  otherAccountId: string;
-  worldId: string;
-  swordId: string;
-  goldId: string;
-  categoryId: string;
-};
+type Fixture = LedgerFixture;
 
 describe("transactions write path", () => {
   const ready = testApp();
@@ -34,63 +31,10 @@ describe("transactions write path", () => {
     await app.close();
   });
 
-  async function signedUp(email = "player@mail.com"): Promise<TestAgent> {
-    const { app } = await ready;
-    const agent = newAgent(app);
-
-    expect(
-      (await agent.post("/api/auth/sign-up/email").send({ email, password: "correct-horse-battery" })).status,
-    ).toBe(200);
-
-    return agent;
-  }
-
-  async function fixture(email?: string): Promise<Fixture> {
-    const agent = await signedUp(email);
-    const categories = z.array(categorySchema).parse((await agent.get("/api/categories")).body);
-    const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
-    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia" })).body);
-    const account = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" })).body;
-    const other = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Alt" })).body;
-    const world = (await agent.post("/api/worlds").send({ gameId: game.id, name: "Antica" })).body;
-    const sword = assetSchema.parse(
-      (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Sword" })).body,
-    );
-    const gold = assetSchema.parse(
-      (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Gold" })).body,
-    );
-
-    await agent.put(`/api/games/${game.id}/currency`).send({ assetId: gold.id });
-
-    return {
-      agent,
-      gameId: game.id,
-      accountId: account.id,
-      otherAccountId: other.id,
-      worldId: world.id,
-      swordId: sword.id,
-      goldId: gold.id,
-      categoryId,
-    };
-  }
-
-  function body(f: Fixture, overrides: Record<string, unknown> = {}) {
-    return {
-      gameId: f.gameId,
-      accountId: f.accountId,
-      assetId: f.swordId,
-      worldId: f.worldId,
-      type: "BUY",
-      quantity: 1,
-      total: "100.00",
-      occurredOn: "2026-11-01",
-      ...overrides,
-    };
-  }
-
-  async function post(f: Fixture, overrides: Record<string, unknown> = {}) {
-    return f.agent.post("/api/transactions").set("Idempotency-Key", randomUUID()).send(body(f, overrides));
-  }
+  const signedUp = async (email?: string) => signUp((await ready).app, email);
+  const fixture = async (email?: string) => createLedgerFixture((await ready).app, email);
+  const body = transactionBody;
+  const post = postTransaction;
 
   async function stockOf(f: Fixture, accountId = f.accountId, assetId = f.swordId) {
     const { app } = await ready;

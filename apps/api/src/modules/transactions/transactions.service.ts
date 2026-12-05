@@ -1,11 +1,22 @@
 import { randomUUID } from "node:crypto";
 
 import type { Prisma } from "@naji/database";
-import type { CreateTransactionInput, TransactionDto, UpdateTransactionInput } from "@naji/schemas";
+import type {
+  Balance,
+  BalanceQuery,
+  CreateTransactionInput,
+  Suggestion,
+  TransactionDto,
+  TransactionListQuery,
+  TransactionPage,
+  UpdateTransactionInput,
+} from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { AppError } from "../../shared/http/app-error.js";
+import { Decimal } from "../../shared/money/decimal.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
+import { dateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { isUniqueViolation } from "../../shared/prisma/unique-violation.js";
 import { claimKey, completeKey } from "./idempotency/idempotency.js";
@@ -37,6 +48,59 @@ type TransactionFields = Pick<
 @Injectable()
 export class TransactionsService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  async list(userId: string, query: TransactionListQuery): Promise<TransactionPage> {
+    const { page, pageSize } = query;
+    const where = this.listFilter(userId, query);
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.transaction.findMany({
+        where,
+        include: TRANSACTION_INCLUDE,
+        orderBy: [{ occurredOn: "desc" }, { sequence: "desc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.transaction.count({ where }),
+    ]);
+
+    return { items: rows.map(toTransactionDto), page, pageSize, total };
+  }
+
+  async get(userId: string, id: string): Promise<TransactionDto> {
+    const row = await this.prisma.transaction.findFirst({ where: { id, userId }, include: TRANSACTION_INCLUDE });
+
+    if (!row) {
+      throw new AppError(404, "NOT_FOUND", "Resource not found");
+    }
+
+    return toTransactionDto(row);
+  }
+
+  async suggestion(userId: string): Promise<Suggestion> {
+    return this.prisma.transaction.findFirst({
+      where: { userId },
+      orderBy: { sequence: "desc" },
+      select: { gameId: true, accountId: true, worldId: true },
+    });
+  }
+
+  async balance(userId: string, { accountId, assetId, worldId }: BalanceQuery): Promise<Balance> {
+    const stock = await this.prisma.stock.findFirst({
+      where: { userId, accountId, assetId, worldId: worldId ?? null },
+    });
+
+    if (!stock || stock.quantity === 0n) {
+      return { quantity: 0, cost: "0.00", averageCost: null };
+    }
+
+    const cost = new Decimal(stock.cost.toString());
+
+    return {
+      quantity: toSafeInteger(stock.quantity),
+      cost: cost.toFixed(2),
+      averageCost: cost.dividedBy(stock.quantity.toString()).toFixed(2),
+    };
+  }
 
   create(userId: string, key: string, input: CreateTransactionInput): Promise<TransactionDto> {
     return this.prisma.$transaction(async (tx) => {
@@ -101,6 +165,25 @@ export class TransactionsService {
       await tx.transaction.delete({ where: { id } });
       await this.rebuild(tx, existing.stockId, { occurredOn: existing.occurredOn, sequence: existing.sequence });
     });
+  }
+
+  private listFilter(userId: string, query: TransactionListQuery): Prisma.TransactionWhereInput {
+    const { gameId, accountId, worldId, categoryId, assetId, customerId, from, to, q } = query;
+    const contains = q ? { contains: q, mode: "insensitive" as const } : undefined;
+
+    return {
+      userId,
+      gameId,
+      accountId,
+      worldId,
+      assetId,
+      customerId,
+      asset: categoryId ? { categoryId } : undefined,
+      occurredOn: dateRange(from, to),
+      OR: contains
+        ? [{ asset: { name: contains } }, { customer: { name: contains } }, { description: contains }]
+        : undefined,
+    };
   }
 
   private rowData(input: TransactionFields, references: References) {

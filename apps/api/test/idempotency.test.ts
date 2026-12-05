@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 
-import { apiErrorSchema, assetSchema, categorySchema, gameSchema, transactionSchema } from "@naji/schemas";
+import { apiErrorSchema, transactionSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { z } from "zod";
 
 import { PrismaService } from "../src/shared/prisma/prisma.service.js";
 import { resetDatabase } from "./support/db.js";
-import { newAgent, type TestAgent, testApp } from "./support/http.js";
+import { testApp } from "./support/http.js";
+import { createLedgerFixture, transactionBody } from "./support/ledger-fixture.js";
 
 describe("duplicate protection", () => {
   const ready = testApp();
@@ -25,37 +25,16 @@ describe("duplicate protection", () => {
 
   async function fixture() {
     const { app } = await ready;
-    const agent = newAgent(app);
-
-    await agent.post("/api/auth/sign-up/email").send({ email: "player@mail.com", password: "correct-horse-battery" });
-
-    const categories = z.array(categorySchema).parse((await agent.get("/api/categories")).body);
-    const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
-    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia" })).body);
-    const account = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" })).body;
-    const world = (await agent.post("/api/worlds").send({ gameId: game.id, name: "Antica" })).body;
-    const asset = assetSchema.parse(
-      (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Sword" })).body,
-    );
-
-    const body = (overrides: Record<string, unknown> = {}) => ({
-      gameId: game.id,
-      accountId: account.id,
-      assetId: asset.id,
-      worldId: world.id,
-      type: "BUY",
-      quantity: 2,
-      total: "200.00",
-      occurredOn: "2026-11-01",
-      ...overrides,
-    });
+    const f = await createLedgerFixture(app);
     const post = (key: string | undefined, overrides: Record<string, unknown> = {}) => {
-      const request = agent.post("/api/transactions");
+      const request = f.agent.post("/api/transactions");
 
-      return (key ? request.set("Idempotency-Key", key) : request).send(body(overrides));
+      return (key ? request.set("Idempotency-Key", key) : request).send(
+        transactionBody(f, { quantity: 2, total: "200.00", ...overrides }),
+      );
     };
 
-    return { agent: agent as TestAgent, post, assetId: asset.id, prisma: app.get(PrismaService) };
+    return { post, prisma: app.get(PrismaService) };
   }
 
   it("requires a uuid Idempotency-Key", async () => {

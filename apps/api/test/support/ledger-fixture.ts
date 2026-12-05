@@ -1,0 +1,76 @@
+import { randomUUID } from "node:crypto";
+
+import { assetSchema, categorySchema, gameSchema } from "@naji/schemas";
+import type { INestApplication } from "@nestjs/common";
+import { z } from "zod";
+
+import { newAgent, type TestAgent } from "./http.js";
+
+export type LedgerFixture = {
+  agent: TestAgent;
+  gameId: string;
+  accountId: string;
+  otherAccountId: string;
+  worldId: string;
+  swordId: string;
+  goldId: string;
+  categoryId: string;
+};
+
+export async function signUp(app: INestApplication, email = "player@mail.com"): Promise<TestAgent> {
+  const agent = newAgent(app);
+  const response = await agent.post("/api/auth/sign-up/email").send({ email, password: "correct-horse-battery" });
+
+  if (response.status !== 200) {
+    throw new Error(`Sign-up failed with ${response.status}`);
+  }
+
+  return agent;
+}
+
+export async function createLedgerFixture(app: INestApplication, email?: string): Promise<LedgerFixture> {
+  const agent = await signUp(app, email);
+  const categories = z.array(categorySchema).parse((await agent.get("/api/categories")).body);
+  const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
+  const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia" })).body);
+  const account = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" })).body;
+  const other = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Alt" })).body;
+  const world = (await agent.post("/api/worlds").send({ gameId: game.id, name: "Antica" })).body;
+  const sword = assetSchema.parse(
+    (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Sword" })).body,
+  );
+  const gold = assetSchema.parse(
+    (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Gold" })).body,
+  );
+
+  await agent.put(`/api/games/${game.id}/currency`).send({ assetId: gold.id });
+
+  return {
+    agent,
+    gameId: game.id,
+    accountId: account.id,
+    otherAccountId: other.id,
+    worldId: world.id,
+    swordId: sword.id,
+    goldId: gold.id,
+    categoryId,
+  };
+}
+
+export function transactionBody(f: LedgerFixture, overrides: Record<string, unknown> = {}) {
+  return {
+    gameId: f.gameId,
+    accountId: f.accountId,
+    assetId: f.swordId,
+    worldId: f.worldId,
+    type: "BUY",
+    quantity: 1,
+    total: "100.00",
+    occurredOn: "2026-11-01",
+    ...overrides,
+  };
+}
+
+export function postTransaction(f: LedgerFixture, overrides: Record<string, unknown> = {}) {
+  return f.agent.post("/api/transactions").set("Idempotency-Key", randomUUID()).send(transactionBody(f, overrides));
+}

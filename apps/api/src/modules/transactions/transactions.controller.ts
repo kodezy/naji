@@ -2,10 +2,13 @@ import {
   type CreateTransactionInput,
   createTransactionSchema,
   type SessionUser,
+  type TransactionListQuery,
+  transactionListQuerySchema,
   type UpdateTransactionInput,
   updateTransactionSchema,
 } from "@naji/schemas";
-import { Body, Controller, Delete, HttpCode, Inject, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Res } from "@nestjs/common";
+import type { Response } from "express";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
@@ -15,6 +18,24 @@ import { TransactionsService } from "./transactions.service.js";
 @Controller("transactions")
 export class TransactionsController {
   constructor(@Inject(TransactionsService) private readonly transactions: TransactionsService) {}
+
+  @Get()
+  list(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(transactionListQuerySchema)) query: TransactionListQuery,
+  ) {
+    return this.transactions.list(user.id, query);
+  }
+
+  @Get("suggestion")
+  async suggestion(@CurrentUser() user: SessionUser, @Res() response: Response): Promise<void> {
+    response.json(await this.transactions.suggestion(user.id));
+  }
+
+  @Get(":id")
+  get(@CurrentUser() user: SessionUser, @Param("id") id: string) {
+    return this.transactions.get(user.id, id);
+  }
 
   @Post()
   create(
