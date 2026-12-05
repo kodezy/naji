@@ -5,6 +5,7 @@ allowBuilds:
   "@prisma/engines": true
   prisma: true
   "@swc/core": true
+  argon2: true
 minimumReleaseAgeExclude:
   - "@hookform/resolvers@7.0.12"
   - framer-motion@15.0.1

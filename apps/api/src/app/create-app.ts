@@ -1,13 +1,20 @@
 import type { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { toNodeHandler } from "better-auth/node";
 import express from "express";
+import { AUTH, type Auth } from "../modules/auth/auth.js";
 import { AppModule } from "./app.module.js";
 import { type AppConfig, loadConfig } from "./config.js";
 
 export async function createApp(config: AppConfig = loadConfig(process.env)): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule.register(config), { bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config), { bodyParser: false });
 
   app.setGlobalPrefix("api");
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .all("/api/auth/*splat", toNodeHandler(app.get<Auth>(AUTH)));
   app.use(express.json());
 
   return app;
