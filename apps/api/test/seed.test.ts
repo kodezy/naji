@@ -1,0 +1,51 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+
+import { seedDemo } from "../src/seed/demo.js";
+import { PrismaService } from "../src/shared/prisma/prisma.service.js";
+import { resetDatabase } from "./support/db.js";
+import { testApp } from "./support/http.js";
+
+const CREDENTIALS = { email: "demo@naji.dev", password: "naji-demo-123" };
+
+describe("demo seed", () => {
+  const ready = testApp();
+
+  beforeEach(async () => {
+    const { app } = await ready;
+
+    await resetDatabase(app.get(PrismaService));
+  });
+
+  afterAll(async () => {
+    const { app } = await ready;
+
+    await app.close();
+  });
+
+  it("creates the demo user with a game, customers, and ledger-backed transactions", async () => {
+    const { app } = await ready;
+    const prisma = app.get(PrismaService);
+
+    const result = await seedDemo(app, CREDENTIALS, { days: 10 });
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: CREDENTIALS.email } });
+
+    expect(result.skipped).toBe(false);
+    expect(result.transactions).toBeGreaterThan(0);
+    expect(await prisma.transaction.count({ where: { userId: user.id } })).toBe(result.transactions);
+    expect(await prisma.customer.count({ where: { userId: user.id } })).toBeGreaterThan(0);
+    expect(await prisma.stock.count({ where: { userId: user.id, quantity: { lt: 0 } } })).toBe(0);
+  });
+
+  it("does nothing when the user already has data", async () => {
+    const { app } = await ready;
+    const prisma = app.get(PrismaService);
+
+    await seedDemo(app, CREDENTIALS, { days: 5 });
+
+    const before = await prisma.transaction.count();
+    const again = await seedDemo(app, CREDENTIALS, { days: 5 });
+
+    expect(again).toEqual({ skipped: true, transactions: 0 });
+    expect(await prisma.transaction.count()).toBe(before);
+  });
+});

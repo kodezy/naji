@@ -63,6 +63,12 @@ pnpm dev
 
 Open `http://localhost:5173` and create an account. The web app proxies `/api` to the API on port 3000.
 
+To explore the app with data, load the demo account (`demo@naji.dev` / `naji-demo-123`, 60 days of trades):
+
+```bash
+pnpm db:seed
+```
+
 ## Architecture
 
 - `apps/api`: NestJS API with auth, catalog, customers, transactions, and the dashboard.

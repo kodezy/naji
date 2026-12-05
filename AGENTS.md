@@ -13,7 +13,7 @@ Code: `apps/api` (NestJS API), `apps/web` (React SPA), `packages/schemas` (Zod c
 - Bootstrap: `pnpm install`, copy `.env.example` to `.env`, `docker compose up -d` (Postgres for dev and test databases).
 - Dev: `pnpm dev` (API on 3000, web on 5173; Vite proxies `/api` to the API).
 - Validate: `pnpm lint && pnpm typecheck && pnpm test` (API integration tests need the Postgres container).
-- Also: `pnpm build`, `pnpm format`.
+- Also: `pnpm build`, `pnpm format`, `pnpm db:seed` (demo account with data; development only).
 - Database (run in `packages/database`): `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:deploy`.
 
 CI runs the same checks in `.github/workflows/ci.yml`.
