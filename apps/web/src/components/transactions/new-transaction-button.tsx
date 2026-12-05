@@ -1,12 +1,15 @@
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/shared/cn";
 
-export function NewTransactionButton({ onClick }: { onClick: () => void }) {
+type NewTransactionButtonProps = { onClick: () => void; compact?: boolean };
+
+export function NewTransactionButton({ onClick, compact = false }: NewTransactionButtonProps) {
   return (
-    <Button onClick={onClick}>
+    <Button aria-label="New transaction" className={cn(compact && "max-sm:px-2.5")} onClick={onClick}>
       <Plus />
-      New transaction
+      <span className={cn(compact && "max-sm:hidden")}>New transaction</span>
     </Button>
   );
 }

@@ -20,7 +20,7 @@ export function FilterSelect({ label, allLabel, value, options, disabled, classN
       disabled={disabled}
       onValueChange={(next) => onChange(next === ALL ? undefined : next)}
     >
-      <SelectTrigger aria-label={label} className={cn("w-full md:w-40", className)}>
+      <SelectTrigger aria-label={label} className={cn("w-full", className)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

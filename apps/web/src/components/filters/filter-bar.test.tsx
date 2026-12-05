@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { FilterBar } from "./filter-bar";
+import { FilterSheet } from "./filter-sheet";
 import { filterSearchSchema } from "@/shared/filters/search";
 
 vi.mock("@/hooks/use-catalog", () => ({
@@ -32,7 +33,12 @@ function renderBar(url: string) {
     getParentRoute: () => root,
     path: "/",
     validateSearch: filterSearchSchema,
-    component: FilterBar,
+    component: () => (
+      <>
+        <FilterSheet />
+        <FilterBar />
+      </>
+    ),
   });
   const router = createRouter({
     routeTree: root.addChildren([index]),
@@ -44,14 +50,30 @@ function renderBar(url: string) {
   return router;
 }
 
+async function openFilters() {
+  await userEvent.click(await screen.findByRole("button", { name: /Filters/ }));
+}
+
 describe("FilterBar", () => {
   it("writes the game to the URL and clears the filters that depend on it", async () => {
     const router = renderBar("/?gameId=g1&accountId=a1&worldId=w1&assetId=x1&categoryId=c1");
 
+    await openFilters();
     await userEvent.click(await screen.findByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Ragnarok" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g2", categoryId: "c1" }));
+  });
+
+  it("shows the active count and a removable chip beside the button on desktop", async () => {
+    const router = renderBar("/?gameId=g1&customerId=u1");
+
+    expect(await screen.findByText("Ana")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Filters/ })).toHaveTextContent("2");
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove Customer filter" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1" }));
   });
 
   it("clears every filter but keeps the search text", async () => {
@@ -83,6 +105,8 @@ describe("FilterBar", () => {
 
   it("disables the game-bound filters until a game is chosen", async () => {
     renderBar("/");
+
+    await openFilters();
 
     expect(await screen.findByRole("combobox", { name: "Account" })).toBeDisabled();
     expect(screen.getByRole("combobox", { name: "World" })).toBeDisabled();

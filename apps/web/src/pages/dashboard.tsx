@@ -10,6 +10,7 @@ import { TopAssets } from "@/components/dashboard/top-assets";
 import { TopCustomers } from "@/components/dashboard/top-customers";
 import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { FilterBar } from "@/components/filters/filter-bar";
+import { FilterSheet } from "@/components/filters/filter-sheet";
 import { PageHeader } from "@/components/layout/page-header";
 import { Money } from "@/components/values/money";
 import { SignedAmount } from "@/components/values/signed-amount";
@@ -32,7 +33,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" />
+      <PageHeader title="Dashboard" action={<FilterSheet />} />
       <div className="flex flex-col gap-4 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />

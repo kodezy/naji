@@ -1,6 +1,7 @@
 import type { TransactionDto } from "@naji/schemas";
 import { useState } from "react";
 
+import { FilterSheet } from "@/components/filters/filter-sheet";
 import { PageHeader } from "@/components/layout/page-header";
 import { DeleteTransactionDialog } from "@/components/transactions/delete-transaction-dialog";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
@@ -27,7 +28,15 @@ export function TransactionsPage() {
 
   return (
     <>
-      <PageHeader title="Transactions" action={<NewTransactionButton onClick={openNew} />} />
+      <PageHeader
+        title="Transactions"
+        action={
+          <div className="flex items-center gap-2">
+            <FilterSheet />
+            <NewTransactionButton compact onClick={openNew} />
+          </div>
+        }
+      />
       <div className="flex flex-col gap-3 p-4 md:p-6">
         <TransactionsToolbar />
         <TransactionsTable
