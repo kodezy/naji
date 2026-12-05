@@ -8,6 +8,8 @@ import { AppError } from "../../shared/http/app-error.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { isUniqueViolation } from "../../shared/prisma/unique-violation.js";
+import { claimKey, completeKey } from "./idempotency/idempotency.js";
+import { requestHash } from "./idempotency/request-hash.js";
 import { InsufficientBalanceError } from "./ledger/replay.js";
 import { isBefore, lockStocks, type Position, rebuildFrom } from "./ledger/writer.js";
 import { TRANSACTION_INCLUDE, toTransactionDto } from "./transaction.mapper.js";
@@ -36,8 +38,14 @@ type TransactionFields = Pick<
 export class TransactionsService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  create(userId: string, input: CreateTransactionInput): Promise<TransactionDto> {
+  create(userId: string, key: string, input: CreateTransactionInput): Promise<TransactionDto> {
     return this.prisma.$transaction(async (tx) => {
+      const claim = await claimKey(tx, userId, key, requestHash(input));
+
+      if (claim.replay) {
+        return claim.replay;
+      }
+
       const references = await this.resolveReferences(tx, userId, input);
       const stockId = await this.ensureStock(tx, userId, references);
 
@@ -49,7 +57,11 @@ export class TransactionsService {
 
       await this.rebuild(tx, stockId, { occurredOn: row.occurredOn, sequence: row.sequence });
 
-      return this.load(tx, row.id);
+      const response = await this.load(tx, row.id);
+
+      await completeKey(tx, userId, key, response);
+
+      return response;
     });
   }
 

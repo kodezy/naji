@@ -4,17 +4,17 @@ Naji is a pnpm and Turborepo monorepo: one NestJS API process and one static Rea
 
 ## Pieces
 
-| Path                       | Owns                                                                                                                                                                                  | Status                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `apps/api`                 | HTTP, config, errors, validation, Prisma access, auth, catalog, customers, transaction writes; later reads, dashboard                                                                 | Implemented: auth, catalog, customers, transaction writes. Others _Planned_ |
-| `apps/web`                 | React SPA: Vite, Tailwind 4, shadcn (button, input, label), TanStack Router file routes, TanStack Query, `apiFetch`                                                                   | Implemented: scaffold. Screens _Planned_                                    |
-| `packages/schemas`         | Zod contracts and inferred types. `common.ts` (`moneySchema`, `isoDateSchema`, `paginationQuerySchema`, `apiErrorSchema`), `auth.ts`, `catalog.ts`, `customers.ts`, `transactions.ts` | Implemented: common, auth, catalog, customers, transactions                 |
-| `packages/database`        | Prisma 7 with the `pg` adapter, migrations, generated client                                                                                                                          | Implemented: auth, catalog, customer, stock, and transaction models         |
-| `compose.yaml`             | Postgres for the dev and test databases                                                                                                                                               | Implemented                                                                 |
-| `.github/workflows/ci.yml` | Lint, typecheck, test with Postgres, build                                                                                                                                            | Implemented                                                                 |
-| `Dockerfile`               | Multi-stage build with `api` and `web` (Caddy plus the SPA build) targets                                                                                                             | Implemented                                                                 |
-| `compose.prod.yaml`        | Production stack: Postgres, one-shot migrations, API, Caddy                                                                                                                           | Implemented                                                                 |
-| `deploy/Caddyfile`         | Production edge: TLS, security headers, asset caching, SPA fallback, `/api` proxy                                                                                                     | Implemented                                                                 |
+| Path                       | Owns                                                                                                                                                                                  | Status                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `apps/api`                 | HTTP, config, errors, validation, Prisma access, auth, catalog, customers, transaction writes and duplicate protection; later reads, dashboard                                        | Implemented: auth, catalog, customers, transaction writes, idempotency. Others _Planned_ |
+| `apps/web`                 | React SPA: Vite, Tailwind 4, shadcn (button, input, label), TanStack Router file routes, TanStack Query, `apiFetch`                                                                   | Implemented: scaffold. Screens _Planned_                                                 |
+| `packages/schemas`         | Zod contracts and inferred types. `common.ts` (`moneySchema`, `isoDateSchema`, `paginationQuerySchema`, `apiErrorSchema`), `auth.ts`, `catalog.ts`, `customers.ts`, `transactions.ts` | Implemented: common, auth, catalog, customers, transactions                              |
+| `packages/database`        | Prisma 7 with the `pg` adapter, migrations, generated client                                                                                                                          | Implemented: auth, catalog, customer, stock, and transaction models                      |
+| `compose.yaml`             | Postgres for the dev and test databases                                                                                                                                               | Implemented                                                                              |
+| `.github/workflows/ci.yml` | Lint, typecheck, test with Postgres, build                                                                                                                                            | Implemented                                                                              |
+| `Dockerfile`               | Multi-stage build with `api` and `web` (Caddy plus the SPA build) targets                                                                                                             | Implemented                                                                              |
+| `compose.prod.yaml`        | Production stack: Postgres, one-shot migrations, API, Caddy                                                                                                                           | Implemented                                                                              |
+| `deploy/Caddyfile`         | Production edge: TLS, security headers, asset caching, SPA fallback, `/api` proxy                                                                                                     | Implemented                                                                              |
 
 Dependency direction: `web -> schemas`; `api -> schemas, database`; `schemas` and `database` never import apps; `schemas` does not import `database`.
 
@@ -29,7 +29,7 @@ Implemented:
 - `shared/prisma`: `PrismaService`.
 - Build uses SWC through the Nest CLI. Unit tests are colocated (`*.test.ts`); integration helpers live in `apps/api/test/support` (database, global setup, HTTP).
 
-`src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), `customers`, and `transactions` (create, update, delete, and `ledger`). _Planned_: transaction reads, `idempotency`, `dashboard`. Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
+`src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), `customers`, and `transactions` (create, update, delete, `ledger`, and `idempotency`). _Planned_: transaction reads, `dashboard`. Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
 
 ## Data owners
 
@@ -42,7 +42,7 @@ Every domain table carries `userId` and every query filters by it; another user'
 
 ## Ledger
 
-Lives in `modules/transactions/ledger/`. A pure `replay` function computes balances per stock; `writer.ts` locks and applies it. Implemented, except duplicate protection (_Planned_). The `NULLS NOT DISTINCT` unique on stock is hand-written in the `transactions` migration.
+Lives in `modules/transactions/ledger/`. A pure `replay` function computes balances per stock; `writer.ts` locks and applies it. The `NULLS NOT DISTINCT` unique on stock is hand-written in the `transactions` migration.
 
 - Stock identity: user, game, account, asset, world. The game currency has no world.
 - Order: `(occurredOn, sequence)`; `sequence` is registration order and breaks ties.

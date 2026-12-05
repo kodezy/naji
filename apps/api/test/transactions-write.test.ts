@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { apiErrorSchema, assetSchema, categorySchema, gameSchema, transactionSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -87,7 +89,7 @@ describe("transactions write path", () => {
   }
 
   async function post(f: Fixture, overrides: Record<string, unknown> = {}) {
-    return f.agent.post("/api/transactions").send(body(f, overrides));
+    return f.agent.post("/api/transactions").set("Idempotency-Key", randomUUID()).send(body(f, overrides));
   }
 
   async function stockOf(f: Fixture, accountId = f.accountId, assetId = f.swordId) {
@@ -316,7 +318,10 @@ describe("transactions write path", () => {
   it("refuses references that belong to another game or user", async () => {
     const owner = await fixture("owner@mail.com");
     const intruder = await fixture("intruder@mail.com");
-    const response = await intruder.agent.post("/api/transactions").send(body(owner));
+    const response = await intruder.agent
+      .post("/api/transactions")
+      .set("Idempotency-Key", randomUUID())
+      .send(body(owner));
 
     expect(response.status).toBe(422);
     expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
