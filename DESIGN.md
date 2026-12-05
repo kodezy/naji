@@ -44,39 +44,41 @@ Defined as hex in `apps/web/src/styles/tokens.css` (`:root`) and exposed to Tail
 
 The app has one theme, dark (`<html class="dark">`, `color-scheme: dark`). shadcn's `secondary` and `accent` tokens are **neutral hover and selection surfaces**, not the brand accent.
 
-| Token                                       | Value     | Scale       | Use                                                               | Contrast                                   |
-| ------------------------------------------- | --------- | ----------- | ----------------------------------------------------------------- | ------------------------------------------ |
-| `background`                                | `#09090B` | zinc-950    | App canvas                                                        |                                            |
-| `foreground`                                | `#F4F4F5` | zinc-100    | Body text                                                         | 18.10:1 on `background`                    |
-| `card`, `popover`                           | `#18181B` | zinc-900    | Cards, panels, dialogs, menus, chart surface                      |                                            |
-| `card-foreground`, `popover-foreground`     | `#F4F4F5` | zinc-100    | Text on those surfaces                                            |                                            |
-| `muted`                                     | `#27272A` | zinc-800    | Subtle fills, skeletons, Buy/Sell badge                           |                                            |
-| `muted-foreground`                          | `#A1A1AA` | zinc-400    | Secondary text (account, world, captions, table headers)          | 7.76:1 on `background`, 6.91:1 on `card`   |
-| `secondary`, `accent`                       | `#27272A` | zinc-800    | Secondary button, hover and selected surfaces                     |                                            |
-| `secondary-foreground`, `accent-foreground` | `#F4F4F5` | zinc-100    | Text on those surfaces                                            |                                            |
-| `border`                                    | `#27272A` | zinc-800    | Separators, card and table borders                                |                                            |
-| `input`                                     | `#3F3F46` | zinc-700    | Control borders                                                   |                                            |
-| `primary`                                   | `#A3E635` | lime-400    | Primary action                                                    | 13.19:1 on `background`                    |
-| `primary-foreground`                        | `#09090B` | zinc-950    | Text on `primary`                                                 | 13.19:1 on `primary`                       |
-| `ring`                                      | `#A3E635` | lime-400    | Focus ring                                                        | 13.19:1 on `background`, 11.75:1 on `card` |
-| `destructive`                               | `#EF4444` | red-500     | Delete actions, errors, invalid fields                            | 5.29:1 on `background`                     |
-| `destructive-foreground`                    | `#09090B` | zinc-950    | Text on a solid destructive button                                | 5.29:1 on `destructive`                    |
-| `profit`                                    | `#34D399` | emerald-400 | Profit values (text)                                              | 10.35:1 on `background`                    |
-| `loss`                                      | `#F87171` | red-400     | Loss values (text)                                                | 7.19:1 on `background`                     |
-| `chart-purchases`                           | `#0EA5E9` | sky-500     | Purchases line                                                    | 6.39:1 on `card`                           |
-| `chart-sales`                               | `#D97706` | amber-600   | Sales line                                                        | 5.56:1 on `card`                           |
-| `chart-cumulative`                          | `#E4E4E7` | zinc-200    | Cumulative profit line                                            | 13.96:1 on `card`                          |
-| `chart-profit`                              | `#10B981` | emerald-500 | Profit bars (above zero)                                          | 6.98:1 on `card`                           |
-| `chart-loss`                                | `#EF4444` | red-500     | Loss bars (below zero)                                            | 4.71:1 on `card`                           |
-| `sidebar`                                   | `#09090B` | zinc-950    | Sidebar surface                                                   |                                            |
-| `sidebar-foreground`                        | `#D4D4D8` | zinc-300    | Nav items                                                         | 13.46:1 on `sidebar`                       |
-| `sidebar-primary`                           | `#A3E635` | lime-400    | Active nav icon                                                   |                                            |
-| `sidebar-primary-foreground`                | `#09090B` | zinc-950    | Text on `sidebar-primary`                                         |                                            |
-| `sidebar-accent`                            | `#18181B` | zinc-900    | Hover and active item surface                                     |                                            |
-| `sidebar-accent-foreground`                 | `#F4F4F5` | zinc-100    | Hover and active item text                                        |                                            |
-| `sidebar-border`                            | `#27272A` | zinc-800    | Sidebar edge                                                      |                                            |
-| `sidebar-ring`                              | `#A3E635` | lime-400    | Focus ring in the sidebar                                         |                                            |
-| `radius`                                    | `6px`     |             | `rounded-md`, `rounded-lg`; `rounded-sm` is 4px, `rounded-xl` 8px |                                            |
+| Token                                       | Value                     | Scale           | Use                                                               | Contrast                                   |
+| ------------------------------------------- | ------------------------- | --------------- | ----------------------------------------------------------------- | ------------------------------------------ |
+| `background`                                | `#09090B`                 | zinc-950        | App canvas                                                        |                                            |
+| `foreground`                                | `#F4F4F5`                 | zinc-100        | Body text                                                         | 18.10:1 on `background`                    |
+| `card`, `popover`                           | `#18181B`                 | zinc-900        | Cards, panels, dialogs, menus, chart surface                      |                                            |
+| `card-foreground`, `popover-foreground`     | `#F4F4F5`                 | zinc-100        | Text on those surfaces                                            |                                            |
+| `muted`                                     | `#27272A`                 | zinc-800        | Subtle fills, skeletons, Buy/Sell badge                           |                                            |
+| `muted-foreground`                          | `#A1A1AA`                 | zinc-400        | Secondary text (account, world, captions, table headers)          | 7.76:1 on `background`, 6.91:1 on `card`   |
+| `secondary`, `accent`                       | `#27272A`                 | zinc-800        | Secondary button, hover and selected surfaces                     |                                            |
+| `secondary-foreground`, `accent-foreground` | `#F4F4F5`                 | zinc-100        | Text on those surfaces                                            |                                            |
+| `border`                                    | `#27272A`                 | zinc-800        | Separators, card and table borders                                |                                            |
+| `input`                                     | `#3F3F46`                 | zinc-700        | Control borders                                                   |                                            |
+| `primary`                                   | `#A3E635`                 | lime-400        | Primary action                                                    | 13.19:1 on `background`                    |
+| `primary-foreground`                        | `#09090B`                 | zinc-950        | Text on `primary`                                                 | 13.19:1 on `primary`                       |
+| `ring`                                      | `#A3E635`                 | lime-400        | Focus ring                                                        | 13.19:1 on `background`, 11.75:1 on `card` |
+| `destructive`                               | `#EF4444`                 | red-500         | Delete actions, errors, invalid fields                            | 5.29:1 on `background`                     |
+| `destructive-foreground`                    | `#09090B`                 | zinc-950        | Text on a solid destructive button                                | 5.29:1 on `destructive`                    |
+| `profit`                                    | `#34D399`                 | emerald-400     | Profit values (text)                                              | 10.35:1 on `background`                    |
+| `loss`                                      | `#F87171`                 | red-400         | Loss values (text)                                                | 7.19:1 on `background`                     |
+| `chart-purchases`                           | `#0EA5E9`                 | sky-500         | Purchases line                                                    | 6.39:1 on `card`                           |
+| `chart-sales`                               | `#D97706`                 | amber-600       | Sales line                                                        | 5.56:1 on `card`                           |
+| `chart-cumulative`                          | `#E4E4E7`                 | zinc-200        | Cumulative profit line                                            | 13.96:1 on `card`                          |
+| `chart-profit`                              | `#10B981`                 | emerald-500     | Profit bars (above zero)                                          | 6.98:1 on `card`                           |
+| `chart-loss`                                | `#EF4444`                 | red-500         | Loss bars (below zero)                                            | 4.71:1 on `card`                           |
+| `sidebar`                                   | `#09090B`                 | zinc-950        | Sidebar surface                                                   |                                            |
+| `sidebar-foreground`                        | `#D4D4D8`                 | zinc-300        | Nav items                                                         | 13.46:1 on `sidebar`                       |
+| `sidebar-primary`                           | `#A3E635`                 | lime-400        | Active nav icon                                                   |                                            |
+| `sidebar-primary-foreground`                | `#09090B`                 | zinc-950        | Text on `sidebar-primary`                                         |                                            |
+| `sidebar-accent`                            | `#18181B`                 | zinc-900        | Hover and active item surface                                     |                                            |
+| `sidebar-accent-foreground`                 | `#F4F4F5`                 | zinc-100        | Hover and active item text                                        |                                            |
+| `sidebar-border`                            | `#27272A`                 | zinc-800        | Sidebar edge                                                      |                                            |
+| `sidebar-ring`                              | `#A3E635`                 | lime-400        | Focus ring in the sidebar                                         |                                            |
+| `spotlight`                                 | `rgb(244 244 245 / 0.06)` | zinc-100 at 6%  | Skeleton shimmer, auth glow                                       |                                            |
+| `glow`                                      | `rgb(244 244 245 / 0.32)` | zinc-100 at 32% | Card border glow near the pointer                                 |                                            |
+| `radius`                                    | `6px`                     |                 | `rounded-md`, `rounded-lg`; `rounded-sm` is 4px, `rounded-xl` 8px |                                            |
 
 Decisions within the spec's ranges:
 
@@ -115,6 +117,7 @@ Component notes:
 - **Invalid fields:** `aria-invalid` turns the border `destructive`; the message below uses `text-xs text-destructive` and is linked with `aria-describedby`. The focus ring stays lime.
 - **Overlays:** `card` surface, 1px `border`, `shadow-md`/`shadow-lg` (the only place shadows are used: floating layers). Overlay backdrop is black at 60% for sheets, 50% for dialogs.
 - **Sidebar:** 240px expanded, 48px collapsed to icons; below 768px it is an off-canvas `Sheet` opened from the page header. The active item uses the `sidebar-accent` surface, medium weight, and a lime icon. Tooltips with item names render only when the sidebar is collapsed.
+- **Icons:** Lucide icons mark every nav item and its page title (muted), each stat card label, Buy/Sell in the form toggle, auth fields (mail, lock, show/hide password), and Save buttons (check, spinner while submitting). Icons are `muted-foreground` unless they sit in a button.
 - **Toasts:** `Toaster` (Sonner) is mounted once in `apps/web/src/app/providers.tsx`, dark theme, `popover` surface. `TooltipProvider` is mounted there too.
 - **Calendar:** weeks start on Monday, matching the dashboard's weekly buckets. Selected days use `foreground` on `background`, range middles use `accent`.
 
@@ -123,6 +126,7 @@ Component notes:
 - **App shell:** shadcn sidebar block. Brand mark (28px) and name at the top, navigation (Dashboard, Transactions, Customers, Games, Settings), user menu (email, Sign out) at the bottom. The page header (56px, bottom border) holds the mobile nav trigger, the page title, and the primary action on the right.
 - **Toolbar:** one row above the content: period (`DateRangePicker`), search, a "Filters" button, active-filter chips, and "Clear filters". On desktop the button opens a `Popover` with the six selects (Game, Account, World, Category, Asset, Customer) in two columns; on mobile it opens a `Sheet`. The button shows the active count, and the chips wrap only when many filters are active.
 - **Table:** `table-layout: fixed` with a `colgroup` of set widths; header in `muted-foreground` 13px medium; rows 36px with a `border` separator and `muted/40` hover; numbers right-aligned and tabular; row actions in a trailing 48px column (`ghost` `icon-sm` button with a menu). On mobile the table scrolls inside its bordered container (`min-width` on the table); the page never scrolls horizontally. The pagination footer ("1–25 of 312", previous/next, page size) is always rendered.
+- **Form defaults:** the New transaction form starts on today, the last used game, account, and world (suggestion), and picks the only game, account, or world when just one exists. Quantity shows a `1` placeholder, never a silent value.
 - **Panel (New/Edit transaction):** right `Sheet`, 480px on desktop over a dimmed overlay, full-screen below 640px. Header (title and description, bottom border), a scrolling body with the form, and a footer with Cancel / Save pinned at the bottom (top border; on mobile Save stacks above Cancel). Focus starts in the first empty required field, is trapped while open, `Esc` closes, and focus returns to the trigger.
 - **States**, rendered inside the table body at the same height so the layout never jumps:
   - **Loading:** `pageSize` skeleton rows at the 36px row height. Later loads keep the previous rows (dimmed) with a thin progress bar above the table.
@@ -152,10 +156,17 @@ Built on the shadcn `Chart` (Recharts). Series colors come from tokens through `
 
 ## Motion and reduced motion
 
-- CSS transitions (Tailwind default 150ms) on color, opacity, and box-shadow for hover, focus, and pressed states. Popovers, menus, selects, and tooltips keep shadcn's fade/zoom enter and exit.
+Motion is quiet and neutral: it confirms and orients, and never carries data meaning or uses the accent.
+
+- CSS transitions (150ms) on color, background, border, opacity, and transform for hover, focus, and pressed states. Buttons scale to 0.98 while pressed. Popovers, menus, selects, and tooltips keep shadcn's fade/zoom enter and exit.
+- **Page enter:** `PageTransition` fades and lifts each routed page in (220ms, 6px). `Reveal` staggers the dashboard stat cards and the main chart on first paint (280ms, 8px, 40ms steps). Enter only: nothing animates out, and rows and charts never animate.
+- **Skeletons** shimmer (`skeleton-shimmer`, neutral gradient) instead of pulsing.
+- **Card glow:** every `Card` lights its 1px border near a mouse pointer (`card-glow`, `--glow`, tracked by `CardGlow` in `providers.tsx`). Neutral, border only, so content is never covered. Off for touch, coarse pointers, and reduced motion.
+- **Auth screens** sit on a faded grid with a slow neutral glow (`auth-glow`).
+- **Cursor trail:** `CursorTrail` (mounted in `providers.tsx`, so it runs across the whole app) draws a short comet of `foreground` behind a mouse pointer: 380ms, at most 2px, 22% opacity at the head, on a fixed, `pointer-events-none`, `aria-hidden` canvas. It is faint enough to read through and never intercepts input. Off for touch, coarse pointers, and reduced motion.
 - `Sheet`: slide from its side, enter 200ms ease-out, exit 150ms ease-in, overlay fades. The New Transaction panel moves to Motion for React (`forceMount` + `AnimatePresence`, enter about 200ms ease-out, exit about 160ms ease-in, from the right on desktop and from the bottom on mobile) when it is built.
-- No page transitions, no row animations, no chart animations, no decorative motion.
-- **Reduced motion:** `<MotionConfig reducedMotion="user">` wraps the app. Under `prefers-reduced-motion: reduce`, a global rule in `apps/web/src/styles/index.css` (unlayered, so it wins over utilities) cuts every CSS animation and transition to 0.01ms; Motion-driven panels use opacity only, 100ms or less.
+- No chart animations (`isAnimationActive={false}`) and no row animations.
+- **Reduced motion:** `<MotionConfig reducedMotion="user">` wraps the app. Under `prefers-reduced-motion: reduce`, a global rule in `apps/web/src/styles/index.css` (unlayered, so it wins over utilities) cuts every CSS animation and transition to 0.01ms; Motion-driven elements use opacity only, and the cursor trail is not mounted.
 
 ## Money format
 
