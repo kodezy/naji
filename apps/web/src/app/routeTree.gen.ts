@@ -15,9 +15,10 @@ import { Route as SignupRouteImport } from './../routes/signup'
 import { Route as AppIndexRouteImport } from './../routes/_app/index'
 import { Route as AppCustomersRouteImport } from './../routes/_app/customers'
 import { Route as AppDashboardRouteImport } from './../routes/_app/dashboard'
-import { Route as AppGamesRouteImport } from './../routes/_app/games'
 import { Route as AppSettingsRouteImport } from './../routes/_app/settings'
 import { Route as AppTransactionsRouteImport } from './../routes/_app/transactions'
+import { Route as AppGamesIndexRouteImport } from './../routes/_app/games.index'
+import { Route as AppGamesGameIdRouteImport } from './../routes/_app/games.$gameId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -48,11 +49,6 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
-const AppGamesRoute = AppGamesRouteImport.update({
-  id: '/games',
-  path: '/games',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -63,6 +59,16 @@ const AppTransactionsRoute = AppTransactionsRouteImport.update({
   path: '/transactions',
   getParentRoute: () => AppRoute,
 } as any)
+const AppGamesIndexRoute = AppGamesIndexRouteImport.update({
+  id: '/games/',
+  path: '/games/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGamesGameIdRoute = AppGamesGameIdRouteImport.update({
+  id: '/games/$gameId',
+  path: '/games/$gameId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -70,19 +76,21 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/customers': typeof AppCustomersRoute
   '/dashboard': typeof AppDashboardRoute
-  '/games': typeof AppGamesRoute
   '/settings': typeof AppSettingsRoute
   '/transactions': typeof AppTransactionsRoute
+  '/games/$gameId': typeof AppGamesGameIdRoute
+  '/games/': typeof AppGamesIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/customers': typeof AppCustomersRoute
   '/dashboard': typeof AppDashboardRoute
-  '/games': typeof AppGamesRoute
   '/settings': typeof AppSettingsRoute
   '/transactions': typeof AppTransactionsRoute
   '/': typeof AppIndexRoute
+  '/games/$gameId': typeof AppGamesGameIdRoute
+  '/games': typeof AppGamesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -91,10 +99,11 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/_app/customers': typeof AppCustomersRoute
   '/_app/dashboard': typeof AppDashboardRoute
-  '/_app/games': typeof AppGamesRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/transactions': typeof AppTransactionsRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/games/$gameId': typeof AppGamesGameIdRoute
+  '/_app/games/': typeof AppGamesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -104,19 +113,21 @@ export interface FileRouteTypes {
     | '/signup'
     | '/customers'
     | '/dashboard'
-    | '/games'
     | '/settings'
     | '/transactions'
+    | '/games/$gameId'
+    | '/games/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
     | '/signup'
     | '/customers'
     | '/dashboard'
-    | '/games'
     | '/settings'
     | '/transactions'
     | '/'
+    | '/games/$gameId'
+    | '/games'
   id:
     | '__root__'
     | '/_app'
@@ -124,10 +135,11 @@ export interface FileRouteTypes {
     | '/signup'
     | '/_app/customers'
     | '/_app/dashboard'
-    | '/_app/games'
     | '/_app/settings'
     | '/_app/transactions'
     | '/_app/'
+    | '/_app/games/$gameId'
+    | '/_app/games/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -180,13 +192,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/games': {
-      id: '/_app/games'
-      path: '/games'
-      fullPath: '/games'
-      preLoaderRoute: typeof AppGamesRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -201,25 +206,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTransactionsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/games/': {
+      id: '/_app/games/'
+      path: '/games'
+      fullPath: '/games/'
+      preLoaderRoute: typeof AppGamesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/games/$gameId': {
+      id: '/_app/games/$gameId'
+      path: '/games/$gameId'
+      fullPath: '/games/$gameId'
+      preLoaderRoute: typeof AppGamesGameIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppCustomersRoute: typeof AppCustomersRoute
   AppDashboardRoute: typeof AppDashboardRoute
-  AppGamesRoute: typeof AppGamesRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppGamesGameIdRoute: typeof AppGamesGameIdRoute
+  AppGamesIndexRoute: typeof AppGamesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppCustomersRoute: AppCustomersRoute,
   AppDashboardRoute: AppDashboardRoute,
-  AppGamesRoute: AppGamesRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppGamesGameIdRoute: AppGamesGameIdRoute,
+  AppGamesIndexRoute: AppGamesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

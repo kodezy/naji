@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Suggestion, TransactionDto } from "@naji/schemas";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -50,7 +51,8 @@ export function TransactionForm({
   onDone,
 }: TransactionFormProps) {
   const isEdit = mode === "edit" && transaction !== undefined;
-  const games = useGames().data ?? [];
+  const gamesQuery = useGames();
+  const games = gamesQuery.data ?? [];
   const accounts = useAccounts().data ?? [];
   const worlds = useWorlds().data ?? [];
   const assets = useAssets().data ?? [];
@@ -195,6 +197,14 @@ export function TransactionForm({
             </ToggleGroup>
           )}
         />
+        {gamesQuery.isSuccess && games.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            You have no games yet.{" "}
+            <Link to="/games" onClick={onDone} className="text-foreground underline underline-offset-4">
+              Create your first game
+            </Link>
+          </p>
+        )}
         <Field label="Game" htmlFor="tx-game" error={errors.gameId?.message}>
           <Controller
             control={control}

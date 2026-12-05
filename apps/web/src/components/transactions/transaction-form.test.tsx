@@ -120,6 +120,13 @@ describe("TransactionForm", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("Antica"));
   });
 
+  it("points to creating the first game when there are none", async () => {
+    fetcher.mockImplementation(async () => []);
+    renderForm({ suggestion: null });
+
+    expect(await screen.findByRole("link", { name: "Create your first game" })).toBeInTheDocument();
+  });
+
   it("starts empty without a suggestion", async () => {
     renderForm({ suggestion: null });
 
