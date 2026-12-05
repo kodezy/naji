@@ -40,7 +40,7 @@ Values carry their meaning without color; color only reinforces it.
 
 ## Tokens
 
-Defined as hex in `apps/web/src/styles/tokens.css` (`:root`) and exposed to Tailwind through `@theme inline` as `--color-*`. Components use tokens (`bg-card`, `text-muted-foreground`), never raw colors. `src/styles/tokens.test.ts` guards the names, the accent, and the contrast floors below.
+Defined as hex in `apps/web/src/styles/tokens.css` (`:root`) and exposed to Tailwind through `@theme inline` as `--color-*`. Components use tokens (`bg-card`, `text-muted-foreground`), never raw colors. `apps/web/src/styles/tokens.test.ts` guards the names, the accent, and the contrast floors below.
 
 The app has one theme, dark (`<html class="dark">`, `color-scheme: dark`). shadcn's `secondary` and `accent` tokens are **neutral hover and selection surfaces**, not the brand accent.
 
@@ -84,7 +84,7 @@ Decisions within the spec's ranges:
 - `destructive-foreground` is dark (`#09090B`): white on red-500 is 3.76:1 and fails 4.5:1.
 - Chart hues were stepped from the starting values (sky-400 / amber-400) to sky-500 / amber-600, and polarity bars use their own `chart-profit` / `chart-loss` (emerald-500 / red-500), because the 400 steps fail the validator's dark lightness band. Text keeps the softer `profit` / `loss` 400 steps.
 
-## Type and density
+## Typography
 
 - **Font:** Inter Variable (`@fontsource-variable/inter`, self-hosted). Weights 400, 500, 600.
 - **Sizes:** body 14px (`text-sm` on `body`); tables 13px (`text-table`, 18px line height); captions and badges 12px (`text-xs`); page title 18px semibold (`text-lg`); panel and dialog titles 16px semibold.
@@ -115,7 +115,7 @@ Component notes:
 - **Invalid fields:** `aria-invalid` turns the border `destructive`; the message below uses `text-xs text-destructive` and is linked with `aria-describedby`. The focus ring stays lime.
 - **Overlays:** `card` surface, 1px `border`, `shadow-md`/`shadow-lg` (the only place shadows are used: floating layers). Overlay backdrop is black at 60% for sheets, 50% for dialogs.
 - **Sidebar:** 240px expanded, 48px collapsed to icons; below 768px it is an off-canvas `Sheet` opened from the page header. The active item uses the `sidebar-accent` surface, medium weight, and a lime icon. Tooltips with item names render only when the sidebar is collapsed.
-- **Toasts:** `Toaster` (Sonner) is mounted once in `app/providers.tsx`, dark theme, `popover` surface. `TooltipProvider` is mounted there too.
+- **Toasts:** `Toaster` (Sonner) is mounted once in `apps/web/src/app/providers.tsx`, dark theme, `popover` surface. `TooltipProvider` is mounted there too.
 - **Calendar:** weeks start on Monday, matching the dashboard's weekly buckets. Selected days use `foreground` on `background`, range middles use `accent`.
 
 ## Layout patterns
@@ -155,7 +155,7 @@ Built on the shadcn `Chart` (Recharts). Series colors come from tokens through `
 - CSS transitions (Tailwind default 150ms) on color, opacity, and box-shadow for hover, focus, and pressed states. Popovers, menus, selects, and tooltips keep shadcn's fade/zoom enter and exit.
 - `Sheet`: slide from its side, enter 200ms ease-out, exit 150ms ease-in, overlay fades. The New Transaction panel moves to Motion for React (`forceMount` + `AnimatePresence`, enter about 200ms ease-out, exit about 160ms ease-in, from the right on desktop and from the bottom on mobile) when it is built.
 - No page transitions, no row animations, no chart animations, no decorative motion.
-- **Reduced motion:** `<MotionConfig reducedMotion="user">` wraps the app. Under `prefers-reduced-motion: reduce`, a global rule in `styles/index.css` (unlayered, so it wins over utilities) cuts every CSS animation and transition to 0.01ms; Motion-driven panels use opacity only, 100ms or less.
+- **Reduced motion:** `<MotionConfig reducedMotion="user">` wraps the app. Under `prefers-reduced-motion: reduce`, a global rule in `apps/web/src/styles/index.css` (unlayered, so it wins over utilities) cuts every CSS animation and transition to 0.01ms; Motion-driven panels use opacity only, 100ms or less.
 
 ## Money format
 
