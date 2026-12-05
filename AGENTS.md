@@ -4,7 +4,7 @@ Repository map for coding agents. Naji tracks MMORPG item, character, and curren
 
 ## How to work here
 
-Read the code and tests of the area before changing it. Open a doc only when the task touches its subject. Anything marked _Planned_ in the docs is not built yet.
+Read the code and tests of the area before changing it. Open a doc only when the task touches its subject.
 
 Code: `apps/api` (NestJS API), `apps/web` (React SPA), `packages/schemas` (Zod contracts), `packages/database` (Prisma schema and client). Placement and boundaries: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -24,8 +24,8 @@ CI runs the same checks in `.github/workflows/ci.yml`.
 - **Placement:** use the `code-architect` skill before adding a module, file, or contract. No loose files in `src/` except `main.ts` and `main.tsx`.
 - **ESM:** the repo is ESM (`"type": "module"`); relative imports and Node rules follow it.
 - **Contracts live only in `packages/schemas`.** Money is a decimal string, quantities are safe integers, dates are `YYYY-MM-DD`. Zod schemas are the DTOs; mappers never return Prisma rows.
-- **Isolation by `userId`:** every query filters by it, and another user's resource returns 404. _Planned_ with the domain modules.
-- **Only `transactions` writes inventory.** _Planned_.
+- **Isolation by `userId`:** every query filters by it, and another user's resource returns 404.
+- **Only `transactions` writes inventory** (`Transaction`, `Stock`, `IdempotencyKey`); the dashboard and customer summaries only read.
 - **Money is shown as `R$ 1.234,56`.**
 - **Everything is in English:** code, UI, docs, commits.
 - **Latest stable versions** for new dependencies.
