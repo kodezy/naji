@@ -23,13 +23,14 @@ export function transactionParams(search: FilterSearch): URLSearchParams {
   return params;
 }
 
-export function useTransactions(search: FilterSearch) {
+export function useTransactions(search: FilterSearch, enabled = true) {
   const params = transactionParams(search);
 
   return useQuery({
     queryKey: ["transactions", params.toString()],
     queryFn: async () => transactionPageSchema.parse(await apiFetch<unknown>(`/api/transactions?${params}`)),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
 
-export type CatalogResource = "games" | "accounts" | "worlds" | "categories" | "assets";
+export type CatalogResource = "games" | "accounts" | "worlds" | "categories" | "assets" | "customers";
 
 const RELATED_KEYS = ["transactions", "stocks", "dashboard"] as const;
 
@@ -27,7 +27,7 @@ export function useUpdateCatalogItem(resource: CatalogResource) {
   const invalidate = useInvalidateCatalog(resource);
 
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: Record<string, string> }) =>
+    mutationFn: ({ id, body }: { id: string; body: Record<string, string | null> }) =>
       apiFetch<unknown>(`/api/${resource}/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
     onSuccess: invalidate,
   });
