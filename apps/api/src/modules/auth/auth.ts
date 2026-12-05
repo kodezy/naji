@@ -12,6 +12,7 @@ export type Auth = ReturnType<typeof createAuth>;
 
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7;
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
+const DEFAULT_CATEGORIES = ["Item", "Character", "Currency"];
 
 export function createAuth(prisma: PrismaClient, config: AppConfig) {
   return betterAuth({
@@ -38,6 +39,17 @@ export function createAuth(prisma: PrismaClient, config: AppConfig) {
     },
     advanced: {
       useSecureCookies: config.nodeEnv === "production",
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
+            await prisma.category.createMany({
+              data: DEFAULT_CATEGORIES.map((name) => ({ userId: user.id, name })),
+            });
+          },
+        },
+      },
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {

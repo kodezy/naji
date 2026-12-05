@@ -17,6 +17,11 @@ model User {
   updatedAt     DateTime      @updatedAt
   sessions      Session[]
   authAccounts  AuthAccount[]
+  games         Game[]
+  accounts      Account[]
+  worlds        World[]
+  categories    Category[]
+  assets        Asset[]
 
   @@unique([email])
   @@map("user")
@@ -68,4 +73,83 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Game {
+  id              String    @id @default(uuid())
+  userId          String
+  name            String
+  currencyAssetId String?   @unique
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currencyAsset   Asset?    @relation("GameCurrency", fields: [currencyAssetId], references: [id], onDelete: SetNull)
+  accounts        Account[]
+  worlds          World[]
+  assets          Asset[]   @relation("GameAssets")
+
+  @@unique([userId, name])
+  @@map("game")
+}
+
+model Account {
+  id        String   @id @default(uuid())
+  userId    String
+  gameId    String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+
+  @@unique([gameId, name])
+  @@index([userId])
+  @@map("account")
+}
+
+model World {
+  id        String   @id @default(uuid())
+  userId    String
+  gameId    String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+
+  @@unique([gameId, name])
+  @@index([userId])
+  @@map("world")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assets    Asset[]
+
+  @@unique([userId, name])
+  @@map("category")
+}
+
+model Asset {
+  id         String   @id @default(uuid())
+  userId     String
+  gameId     String
+  categoryId String
+  name       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game       Game     @relation("GameAssets", fields: [gameId], references: [id], onDelete: Restrict)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  currencyOf Game?    @relation("GameCurrency")
+
+  @@unique([gameId, name])
+  @@index([userId])
+  @@index([categoryId])
+  @@map("asset")
 }
