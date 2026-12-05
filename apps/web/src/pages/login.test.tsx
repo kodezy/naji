@@ -1,0 +1,55 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { LoginPage } from "./login";
+import { authClient } from "@/shared/auth/client";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
+}));
+
+vi.mock("@/shared/auth/client", () => ({
+  authClient: { signIn: { email: vi.fn() } },
+}));
+
+const signIn = vi.mocked(authClient.signIn.email);
+
+describe("LoginPage", () => {
+  beforeEach(() => {
+    signIn.mockReset();
+  });
+
+  it("shows field errors and does not sign in on an empty submit", async () => {
+    render(<LoginPage onSignedIn={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findAllByRole("alert")).not.toHaveLength(0);
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it("signs in with a trimmed, lowercased email", async () => {
+    signIn.mockResolvedValue({ data: {}, error: null } as never);
+    const onSignedIn = vi.fn();
+    render(<LoginPage onSignedIn={onSignedIn} />);
+
+    await userEvent.type(screen.getByLabelText("Email"), "  Player@Mail.com ");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalled());
+    expect(signIn).toHaveBeenCalledWith({ email: "player@mail.com", password: "correct-horse-battery" });
+  });
+
+  it("shows the API error message", async () => {
+    signIn.mockResolvedValue({ data: null, error: { message: "Invalid email or password" } } as never);
+    render(<LoginPage onSignedIn={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
+    await userEvent.type(screen.getByLabelText("Password"), "wrong-password");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByText("Invalid email or password")).toBeInTheDocument();
+  });
+});
