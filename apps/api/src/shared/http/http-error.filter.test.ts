@@ -1,0 +1,40 @@
+import { type ArgumentsHost, Logger, NotFoundException } from "@nestjs/common";
+import { describe, expect, it, vi } from "vitest";
+import { AppError } from "./app-error.js";
+import { HttpErrorFilter } from "./http-error.filter.js";
+
+function run(exception: unknown) {
+  const json = vi.fn();
+  const status = vi.fn(() => ({ json }));
+  const host = { switchToHttp: () => ({ getResponse: () => ({ status }) }) } as unknown as ArgumentsHost;
+
+  new HttpErrorFilter().catch(exception, host);
+
+  return { status, json };
+}
+
+describe("HttpErrorFilter", () => {
+  it("maps AppError to its status and body", () => {
+    const { status, json } = run(new AppError(409, "CONFLICT", "Taken", { field: "name" }));
+
+    expect(status).toHaveBeenCalledWith(409);
+    expect(json).toHaveBeenCalledWith({ code: "CONFLICT", message: "Taken", details: { field: "name" } });
+  });
+
+  it("maps HttpException to code and message", () => {
+    const { status, json } = run(new NotFoundException("Cannot GET /x"));
+
+    expect(status).toHaveBeenCalledWith(404);
+    expect(json).toHaveBeenCalledWith({ code: "NOT_FOUND", message: "Cannot GET /x" });
+  });
+
+  it("hides unexpected errors behind a 500", () => {
+    const logSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const { status, json } = run(new Error("x"));
+
+    expect(status).toHaveBeenCalledWith(500);
+    expect(json).toHaveBeenCalledWith({ code: "INTERNAL_ERROR", message: "Unexpected error" });
+    expect(JSON.stringify(json.mock.calls)).not.toContain('"x"');
+    logSpy.mockRestore();
+  });
+});

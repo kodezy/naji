@@ -1,0 +1,39 @@
+{
+  "name": "api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "dev": "node --env-file-if-exists=../../.env ./node_modules/@nestjs/cli/bin/nest.js start --watch",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "typecheck": "../../node_modules/.bin/tsc --noEmit",
+    "test": "node --env-file-if-exists=../../.env ./node_modules/vitest/vitest.mjs run"
+  },
+  "dependencies": {
+    "@naji/database": "workspace:*",
+    "@naji/schemas": "workspace:*",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "express": "5.3.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@nestjs/schematics": "12.0.17",
+    "@nestjs/testing": "12.6.3",
+    "@swc/cli": "0.8.2",
+    "@swc/core": "1.16.22",
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.2",
+    "typescript": "6.0.3",
+    "unplugin-swc": "2.0.0",
+    "vitest": "5.1.2"
+  }
+}
