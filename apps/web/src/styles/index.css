@@ -9,6 +9,59 @@
   font-variant-numeric: tabular-nums;
 }
 
+@utility skeleton-shimmer {
+  background-image: linear-gradient(90deg, transparent, var(--spotlight), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@utility card-glow {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+      180px circle at var(--glow-x, -999px) var(--glow-y, -999px),
+      var(--glow),
+      transparent 70%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms;
+  }
+
+  &:hover::before {
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes auth-glow {
+  from {
+    opacity: 0.55;
+    transform: translate3d(-3%, 0, 0) scale(1);
+  }
+
+  to {
+    opacity: 0.9;
+    transform: translate3d(3%, 2%, 0) scale(1.08);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring;
@@ -20,6 +73,11 @@
 
   body {
     @apply bg-background font-sans text-sm text-foreground antialiased;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
   }
 
   ::selection {

@@ -3,6 +3,8 @@ import { RouterProvider } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
 
 import { router } from "@/app/router";
+import { CardGlow } from "@/components/effects/card-glow";
+import { CursorTrail } from "@/components/effects/cursor-trail";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -17,6 +19,8 @@ export function Providers() {
         <TooltipProvider>
           <RouterProvider router={router} />
           <Toaster />
+          <CardGlow />
+          <CursorTrail />
         </TooltipProvider>
       </MotionConfig>
     </QueryClientProvider>
