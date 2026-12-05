@@ -14,10 +14,13 @@ export class ApiRequestError extends Error {
   }
 }
 
+const SAFE_METHODS = new Set(["GET", "HEAD"]);
+
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
+  const method = (init.method ?? "GET").toUpperCase();
 
-  if (init.body !== undefined && init.body !== null && !headers.has("Content-Type")) {
+  if (!SAFE_METHODS.has(method) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 

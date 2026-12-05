@@ -1,7 +1,8 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@nestjs/common";
 import type { Request } from "express";
+
 import { APP_CONFIG, type AppConfig } from "../../app/config.js";
-import { AppError } from "../../shared/http/app-error.js";
+import { AppError } from "./app-error.js";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 

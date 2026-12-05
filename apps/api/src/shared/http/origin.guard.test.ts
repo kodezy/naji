@@ -1,7 +1,8 @@
 import type { ExecutionContext } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
+
 import { loadConfig } from "../../app/config.js";
-import { AppError } from "../../shared/http/app-error.js";
+import { AppError } from "./app-error.js";
 import { OriginGuard } from "./origin.guard.js";
 
 const config = loadConfig({

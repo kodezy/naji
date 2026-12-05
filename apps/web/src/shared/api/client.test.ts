@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 
 function mockFetch(status: number, body: unknown) {
@@ -35,5 +36,32 @@ describe("apiFetch", () => {
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(init.credentials).toBe("include");
     expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+  });
+
+  it("sends the JSON content type on a bodyless DELETE", async () => {
+    const fetchMock = mockFetch(200, {});
+
+    await apiFetch("/api/games/1", { method: "DELETE" });
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+  });
+
+  it("does not send a content type on GET", async () => {
+    const fetchMock = mockFetch(200, {});
+
+    await apiFetch("/api/games");
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(new Headers(init.headers).has("Content-Type")).toBe(false);
+  });
+
+  it("keeps a content type passed by the caller", async () => {
+    const fetchMock = mockFetch(200, {});
+
+    await apiFetch("/api/games", { method: "POST", body: "x", headers: { "Content-Type": "text/plain" } });
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(new Headers(init.headers).get("Content-Type")).toBe("text/plain");
   });
 });

@@ -1,9 +1,12 @@
 import type { INestApplication } from "@nestjs/common";
 import supertest from "supertest";
+
 import { loadConfig } from "../../src/app/config.js";
 import { createApp } from "../../src/app/create-app.js";
 
 export const TEST_ORIGIN = "http://localhost:5173";
+
+const WRITE_METHODS = ["post", "put", "patch", "delete"] as const;
 
 export type TestAgent = ReturnType<typeof supertest.agent>;
 
@@ -23,5 +26,13 @@ export async function testApp(): Promise<{ app: INestApplication; http: TestAgen
 }
 
 export function newAgent(app: INestApplication): TestAgent {
-  return supertest.agent(app.getHttpServer()).set("Origin", TEST_ORIGIN);
+  const agent = supertest.agent(app.getHttpServer()).set("Origin", TEST_ORIGIN);
+
+  for (const method of WRITE_METHODS) {
+    const request = agent[method].bind(agent);
+
+    agent[method] = (url: string) => request(url).set("Content-Type", "application/json");
+  }
+
+  return agent;
 }
