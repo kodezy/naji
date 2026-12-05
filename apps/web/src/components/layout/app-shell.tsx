@@ -1,6 +1,7 @@
 import { Outlet } from "@tanstack/react-router";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { PageTransition } from "@/components/layout/page-transition";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
 export function AppShell() {
@@ -8,7 +9,9 @@ export function AppShell() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <Outlet />
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </SidebarInset>
     </SidebarProvider>
   );

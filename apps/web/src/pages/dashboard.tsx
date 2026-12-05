@@ -1,5 +1,6 @@
 import type { CustomerMetric, Granularity } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
+import { Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
 
 import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
 import { InventoryTable } from "@/components/dashboard/inventory-table";
@@ -8,6 +9,7 @@ import { PurchasesSalesChart } from "@/components/dashboard/purchases-sales-char
 import { StatCard } from "@/components/dashboard/stat-card";
 import { TopAssets } from "@/components/dashboard/top-assets";
 import { TopCustomers } from "@/components/dashboard/top-customers";
+import { Reveal } from "@/components/effects/reveal";
 import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { FilterSheet } from "@/components/filters/filter-sheet";
@@ -40,16 +42,38 @@ export function DashboardPage() {
           <FilterBar />
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Total purchases" value={current && <Money value={current.totalPurchases} />} />
-          <StatCard label="Total sales" value={current && <Money value={current.totalSales} />} />
-          <StatCard label="Realized profit" value={current && <SignedAmount value={current.realizedProfit} />} />
-          <StatCard label="Transactions" value={current && <span className="tabular">{current.transactions}</span>} />
+          <Reveal delay={0.04}>
+            <StatCard
+              label="Total purchases"
+              icon={ShoppingCart}
+              value={current && <Money value={current.totalPurchases} />}
+            />
+          </Reveal>
+          <Reveal delay={0.08}>
+            <StatCard label="Total sales" icon={Tag} value={current && <Money value={current.totalSales} />} />
+          </Reveal>
+          <Reveal delay={0.12}>
+            <StatCard
+              label="Realized profit"
+              icon={TrendingUp}
+              value={current && <SignedAmount value={current.realizedProfit} />}
+            />
+          </Reveal>
+          <Reveal delay={0.16}>
+            <StatCard
+              label="Transactions"
+              icon={Receipt}
+              value={current && <span className="tabular">{current.transactions}</span>}
+            />
+          </Reveal>
         </div>
-        <PurchasesSalesChart
-          series={series.data}
-          empty={empty}
-          onGranularityChange={(granularity: Granularity) => setView({ granularity })}
-        />
+        <Reveal delay={0.2}>
+          <PurchasesSalesChart
+            series={series.data}
+            empty={empty}
+            onGranularityChange={(granularity: Granularity) => setView({ granularity })}
+          />
+        </Reveal>
         <div className="grid gap-4 lg:grid-cols-2">
           <ProfitChart series={series.data} empty={empty} />
           <CumulativeProfitChart series={series.data} empty={empty} />

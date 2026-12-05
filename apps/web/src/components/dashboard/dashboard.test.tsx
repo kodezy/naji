@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { TrendingUp } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -186,7 +187,7 @@ describe("DashboardPage", () => {
 
 describe("StatCard", () => {
   it("shows a loading state without a value", () => {
-    const { container } = render(<StatCard label="Profit" value={null} />);
+    const { container } = render(<StatCard label="Profit" icon={TrendingUp} value={null} />);
 
     expect(container.querySelectorAll("[data-slot=skeleton]")).toHaveLength(1);
   });
