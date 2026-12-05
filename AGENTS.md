@@ -36,7 +36,7 @@ CI runs the same checks in `.github/workflows/ci.yml`.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): modules, boundaries, data owners, dependency direction, ledger and auth design, key decisions.
 - [PRODUCT.md](PRODUCT.md): what Naji promises, the vocabulary, the business rules, the resolved open points.
-- `DESIGN.md` (_Planned_, created in Task 11): visual identity, tokens, components, motion. All UI work reads it once it exists.
+- [DESIGN.md](DESIGN.md): visual identity, accent rules, tokens, components, layout patterns, charts, motion, and the UI definition of done. All UI work reads it first.
 
 **When to update:** a doc changes when what it states changes: a promise, a boundary, a contract, or the reason for a decision. Refactors and new tests do not need a doc change. If a task contradicts `PRODUCT.md`, ask first.
 
