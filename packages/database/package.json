@@ -17,7 +17,7 @@
     "db:generate": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js generate",
     "db:migrate": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js migrate dev",
     "db:deploy": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js migrate deploy",
-    "typecheck": "pnpm db:generate && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
