@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "skills": {
+    "code-style": {
+      "content_hash": "316b3adc89c7b4ae36442cc2ec95bc8f4dac0971bff04ea612d5be12e1d225f4",
+      "agents": ["claude", "codex", "cursor"],
+      "updated_at": "2026-12-04T21:02:00.478639+00:00"
+    },
+    "code-architect": {
+      "content_hash": "c4c24a6cd8d0485f85e0c54b97b608f2d7cc4b3ea286e5d1b2a0a3390353bf22",
+      "agents": ["claude", "codex", "cursor"],
+      "updated_at": "2026-12-04T21:02:00.482329+00:00"
+    },
+    "git-commit": {
+      "content_hash": "995481b4b69f05ff21c9f89ad2e677663fbd2602cd45fd7ab88e85250c5fed51",
+      "agents": ["claude", "codex", "cursor"],
+      "updated_at": "2026-12-04T21:54:46.077568+00:00"
+    },
+    "agent-map": {
+      "content_hash": "2930e75ad3a137a60d2fd1d2c348e28921911ab5ca9a1072b7bcae1b5f125bb8",
+      "agents": ["claude", "codex", "cursor"],
+      "updated_at": "2026-12-04T21:54:46.084108+00:00"
+    },
+    "write-readme": {
+      "content_hash": "4a0c645dbd0f779a702984d0425371195ab25e6bf08544d6ad2423a48963aa85",
+      "agents": ["claude", "codex", "cursor"],
+      "updated_at": "2026-12-04T21:54:46.087131+00:00"
+    }
+  }
+}
