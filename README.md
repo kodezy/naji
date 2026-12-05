@@ -1,0 +1,98 @@
+<p align="center">
+  <img src="docs/assets/logo.png" alt="Naji logo" width="110">
+</p>
+
+<h1 align="center">Naji</h1>
+
+<p align="center">
+  Track MMORPG item, character, and currency trades: stock, average acquisition cost, and realized profit in BRL.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white" alt="NestJS">
+  <img src="https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black" alt="React">
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL">
+</p>
+
+## Features
+
+- Purchases and sales per game, account, and world, with the stock and weighted-average cost recalculated on every change.
+- Retroactive edits and deletes update later balances and profits, and a change that would leave negative stock is refused.
+- A dashboard with indicators, purchases vs sales, realized and cumulative profit, top customers, top assets, and the current inventory.
+- Filters and period kept in the URL, so a reload or a shared link restores the same view.
+- Customers with their own summaries, and a catalog of games, accounts, worlds, categories, and assets.
+
+## Setup
+
+Requires Node.js 26, pnpm, and Docker.
+
+1. Install the dependencies:
+
+   ```bash
+   pnpm install
+   ```
+
+2. Copy the environment file:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Set `BETTER_AUTH_SECRET` in `.env` to a random string of 32 or more characters.
+
+4. Start Postgres, which holds the dev and test databases:
+
+   ```bash
+   docker compose up -d
+   ```
+
+5. Apply the migrations:
+
+   ```bash
+   pnpm --filter @naji/database db:deploy
+   ```
+
+## Usage
+
+Start the API and the web app:
+
+```bash
+pnpm dev
+```
+
+Open `http://localhost:5173` and create an account. The web app proxies `/api` to the API on port 3000.
+
+## Architecture
+
+- `apps/api`: NestJS API with auth, catalog, customers, transactions, and the dashboard.
+- `apps/web`: React SPA with TanStack Router and Query, Tailwind, shadcn, and Recharts.
+- `packages/schemas`: Zod contracts shared by the API and the web app.
+- `packages/database`: Prisma schema, migrations, and client.
+
+Only the `transactions` module writes inventory. It replays the affected stock inside one database transaction, so balances and profits stay consistent.
+
+## Development
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+The API integration tests use the `naji_test` database from the same Postgres container. Run `pnpm format` to format the code.
+
+## Deploy
+
+`compose.prod.yaml` runs Postgres, the migrations, the API, and Caddy, which serves the SPA, terminates TLS, and proxies `/api`.
+
+```bash
+POSTGRES_PASSWORD=<password> BETTER_AUTH_SECRET=<secret> DOMAIN=<domain> docker compose -f compose.prod.yaml up -d --build
+```
+
+## Docs
+
+- [Architecture](ARCHITECTURE.md): modules, boundaries, the ledger, and auth.
+- [Product](PRODUCT.md): vocabulary and business rules.
+- [Design](DESIGN.md): visual identity, components, and the UI checks.
