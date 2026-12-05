@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMoney, formatSigned, parseMoneyInput } from "./money";
+import { formatAxisMoney, formatMoney, formatSigned, parseMoneyInput } from "./money";
 
 const plain = (text: string) => text.replaceAll(" ", " ");
 
@@ -52,5 +52,12 @@ describe("parseMoneyInput", () => {
 
   it.each(["abc", "", "1,234,56", "12,345", "1.23", "-5", "1..234"])("rejects %j", (text) => {
     expect(parseMoneyInput(text)).toBeNull();
+  });
+});
+
+describe("formatAxisMoney", () => {
+  it("drops the decimals", () => {
+    expect(formatAxisMoney(1234.56).replaceAll(" ", " ")).toBe("R$ 1.235");
+    expect(formatAxisMoney(0).replaceAll(" ", " ")).toBe("R$ 0");
   });
 });

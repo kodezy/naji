@@ -1,4 +1,5 @@
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const AXIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const ZERO_TEXT = BRL.format(0);
 const MINUS = "−";
 const GROUPED = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/;
@@ -8,6 +9,10 @@ export type Tone = "profit" | "loss" | "neutral";
 
 export function formatMoney(value: string): string {
   return BRL.format(value as `${number}`);
+}
+
+export function formatAxisMoney(value: number): string {
+  return AXIS.format(value);
 }
 
 export function formatSigned(value: string): { text: string; tone: Tone } {
