@@ -1,0 +1,113 @@
+import { Check, ChevronsUpDown } from "lucide-react";
+import { type Ref, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/shared/cn";
+
+type Option = { id: string; name: string };
+
+type CreatableComboboxProps = {
+  id?: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  pendingName: string;
+  options: Option[];
+  allowCreate: boolean;
+  emptyOption?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+  triggerRef?: Ref<HTMLButtonElement>;
+  onSelect: (id: string) => void;
+  onCreate: (name: string) => void;
+};
+
+export function CreatableCombobox(props: CreatableComboboxProps) {
+  const { id, label, placeholder, value, pendingName, options, allowCreate, emptyOption, disabled, invalid } = props;
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const typed = search.trim();
+  const canCreate = allowCreate && typed !== "" && !options.some((o) => o.name.toLowerCase() === typed.toLowerCase());
+  const selected = options.find((option) => option.id === value);
+  const shown = selected?.name ?? (pendingName ? `New: ${pendingName}` : "");
+
+  function close() {
+    setOpen(false);
+    setSearch("");
+  }
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setSearch("");
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          ref={props.triggerRef}
+          id={id}
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-label={label}
+          aria-expanded={open}
+          aria-invalid={invalid || undefined}
+          disabled={disabled}
+          className="w-full justify-between font-normal"
+        >
+          <span className={cn("truncate", !shown && "text-muted-foreground")}>{shown || placeholder}</span>
+          <ChevronsUpDown className="text-muted-foreground" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
+        <Command>
+          <CommandInput placeholder={`Search ${label.toLowerCase()}`} value={search} onValueChange={setSearch} />
+          <CommandList>
+            <CommandEmpty>No results</CommandEmpty>
+            <CommandGroup>
+              {emptyOption && (
+                <CommandItem
+                  value="__none__"
+                  onSelect={() => {
+                    props.onSelect("");
+                    close();
+                  }}
+                >
+                  {emptyOption}
+                </CommandItem>
+              )}
+              {options.map((option) => (
+                <CommandItem
+                  key={option.id}
+                  value={option.name}
+                  onSelect={() => {
+                    props.onSelect(option.id);
+                    close();
+                  }}
+                >
+                  <Check className={cn(option.id === value ? "opacity-100" : "opacity-0")} />
+                  {option.name}
+                </CommandItem>
+              ))}
+              {canCreate && (
+                <CommandItem
+                  value={`__create__${typed}`}
+                  onSelect={() => {
+                    props.onCreate(typed);
+                    close();
+                  }}
+                >
+                  Create &lsquo;{typed}&rsquo;
+                </CommandItem>
+              )}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}

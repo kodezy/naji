@@ -40,6 +40,9 @@ function page(items: TransactionDto[], total = items.length): TransactionPage {
 
 const handlers = {
   onRetry: vi.fn(),
+  onNew: vi.fn(),
+  onEdit: vi.fn(),
+  onDelete: vi.fn(),
   onClearFilters: vi.fn(),
   onPageChange: vi.fn(),
   onPageSizeChange: vi.fn(),
@@ -161,6 +164,17 @@ describe("TransactionsTable", () => {
 
     expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+
+  it("opens the new, edit, and delete actions", async () => {
+    const item = transaction();
+
+    renderTable({ data: page([item]) });
+    await userEvent.click(screen.getByRole("button", { name: "Edit transaction" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete transaction" }));
+
+    expect(handlers.onEdit).toHaveBeenCalledWith(item);
+    expect(handlers.onDelete).toHaveBeenCalledWith(item);
   });
 
   it("keeps the previous rows while refreshing", () => {

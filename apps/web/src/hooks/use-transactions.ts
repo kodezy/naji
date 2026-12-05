@@ -1,5 +1,5 @@
-import { transactionPageSchema } from "@naji/schemas";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { suggestionSchema, transactionPageSchema } from "@naji/schemas";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
 import { DEFAULT_PAGE_SIZE, FILTER_KEYS, type FilterSearch } from "@/shared/filters/search";
@@ -31,4 +31,20 @@ export function useTransactions(search: FilterSearch) {
     queryFn: async () => transactionPageSchema.parse(await apiFetch<unknown>(`/api/transactions?${params}`)),
     placeholderData: keepPreviousData,
   });
+}
+
+export function useSuggestion(enabled: boolean) {
+  return useQuery({
+    queryKey: ["transactions", "suggestion"],
+    queryFn: async () => suggestionSchema.parse(await apiFetch<unknown>("/api/transactions/suggestion")),
+    enabled,
+  });
+}
+
+const LEDGER_KEYS = ["transactions", "dashboard", "stocks", "customers", "assets"] as const;
+
+export function useInvalidateLedger() {
+  const queryClient = useQueryClient();
+
+  return () => Promise.all(LEDGER_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }

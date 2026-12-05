@@ -1,5 +1,5 @@
 import type { TransactionDto, TransactionPage } from "@naji/schemas";
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 
 import { type EmptyKind, TransactionsEmpty } from "@/components/transactions/transactions-empty";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +25,7 @@ const COLUMNS = [
   { key: "unit", label: "Unit price", width: "w-28", align: "right" },
   { key: "total", label: "Total", width: "w-28", align: "right" },
   { key: "profit", label: "Profit", width: "w-28", align: "right" },
-  { key: "actions", label: "", width: "w-12", align: "left" },
+  { key: "actions", label: "", width: "w-20", align: "left" },
 ] as const;
 
 type TransactionsTableProps = {
@@ -37,6 +37,9 @@ type TransactionsTableProps = {
   hasFilters: boolean;
   hasGames: boolean;
   onRetry: () => void;
+  onNew: () => void;
+  onEdit: (transaction: TransactionDto) => void;
+  onDelete: (transaction: TransactionDto) => void;
   onClearFilters: () => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
@@ -83,11 +86,16 @@ export function TransactionsTable(props: TransactionsTableProps) {
                   hasGames={props.hasGames}
                   onClearFilters={props.onClearFilters}
                   onRetry={props.onRetry}
+                  onNew={props.onNew}
                 />
               </TableCell>
             </TableRow>
           )}
-          {!loading && !emptyKind && items.map((item) => <TransactionRow key={item.id} item={item} />)}
+          {!loading &&
+            !emptyKind &&
+            items.map((item) => (
+              <TransactionRow key={item.id} item={item} onEdit={props.onEdit} onDelete={props.onDelete} />
+            ))}
         </TableBody>
       </Table>
       <PaginationFooter
@@ -125,7 +133,13 @@ function SkeletonRows({ count }: { count: number }) {
   ));
 }
 
-function TransactionRow({ item }: { item: TransactionDto }) {
+type TransactionRowProps = {
+  item: TransactionDto;
+  onEdit: (transaction: TransactionDto) => void;
+  onDelete: (transaction: TransactionDto) => void;
+};
+
+function TransactionRow({ item, onEdit, onDelete }: TransactionRowProps) {
   const isBuy = item.type === "BUY";
   const location = [item.account.name, item.world?.name].filter(Boolean).join(" · ");
 
@@ -159,7 +173,16 @@ function TransactionRow({ item }: { item: TransactionDto }) {
       <TableCell className="text-right">
         <SignedAmount value={item.profit} />
       </TableCell>
-      <TableCell />
+      <TableCell>
+        <div className="flex justify-end gap-0.5">
+          <Button variant="ghost" size="icon-sm" aria-label="Edit transaction" onClick={() => onEdit(item)}>
+            <Pencil />
+          </Button>
+          <Button variant="ghost" size="icon-sm" aria-label="Delete transaction" onClick={() => onDelete(item)}>
+            <Trash2 />
+          </Button>
+        </div>
+      </TableCell>
     </TableRow>
   );
 }

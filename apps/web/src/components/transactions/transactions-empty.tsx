@@ -11,9 +11,10 @@ type TransactionsEmptyProps = {
   hasGames: boolean;
   onClearFilters: () => void;
   onRetry: () => void;
+  onNew: () => void;
 };
 
-export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry }: TransactionsEmptyProps) {
+export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onNew }: TransactionsEmptyProps) {
   if (kind === "error") {
     return (
       <Frame
@@ -55,7 +56,7 @@ export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry }: T
       }
       action={
         hasGames ? (
-          <NewTransactionButton />
+          <NewTransactionButton onClick={onNew} />
         ) : (
           <Button asChild>
             <Link to="/games">Create your first game</Link>

@@ -2,9 +2,9 @@ import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-export function NewTransactionButton() {
+export function NewTransactionButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button>
+    <Button onClick={onClick}>
       <Plus />
       New transaction
     </Button>
