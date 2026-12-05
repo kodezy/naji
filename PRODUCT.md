@@ -14,6 +14,31 @@ The MVP works when a user can create a login, register a purchase, sell part of 
 
 The first audience is resellers who trade mainly MMORPG items in BRL and need to track stock and profit by game, account, and world.
 
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+A solo reseller trading in BRL who records trades right after making them. Desktop is the main setting, but logging and checking stock from a phone is a real use, so the web app must work well on small screens.
+
+## Positioning
+
+Naji speaks the vocabulary of MMORPG trading: games, accounts, worlds, items, characters, and in-game currencies are first-class concepts, not generic transaction categories. A spreadsheet or general finance app does not model stock per game, account, and world.
+
+## Operating Context
+
+Trades happen in the games and in chats with customers; Naji only records them afterwards. All values are in BRL, the interface is in English, and a single user owns each ledger.
+
+## Product Principles
+
+- The ledger is the truth: stock, average cost, and realized profit always follow from the recorded transactions.
+- Speak the trader's vocabulary: game, account, world, and category, never generic finance jargon.
+- Fast to record, easy to scan: logging a trade is the most frequent task and must stay short on desktop and phone.
+- Money is exact and legible: `R$ 1.234,56` everywhere, with precise values kept internally.
+
 ## MVP scope
 
 | Feature              | Description                                                                                          |
