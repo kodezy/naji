@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { changePasswordSchema, signInSchema, signUpSchema } from "./auth.js";
 
 describe("auth schemas", () => {

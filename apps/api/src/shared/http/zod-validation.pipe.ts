@@ -1,5 +1,6 @@
 import type { PipeTransform } from "@nestjs/common";
 import type { z } from "zod";
+
 import { AppError } from "./app-error.js";
 
 export class ZodValidationPipe implements PipeTransform {

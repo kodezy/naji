@@ -1,5 +1,6 @@
 import type { SessionUser } from "@naji/schemas";
 import { Controller, Get } from "@nestjs/common";
+
 import { CurrentUser } from "./current-user.decorator.js";
 
 @Controller("me")

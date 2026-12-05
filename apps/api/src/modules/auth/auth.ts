@@ -3,6 +3,7 @@ import argon2 from "argon2";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { createAuthMiddleware } from "better-auth/api";
+
 import type { AppConfig } from "../../app/config.js";
 
 export const AUTH = Symbol("AUTH");

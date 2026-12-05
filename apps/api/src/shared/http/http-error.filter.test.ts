@@ -1,5 +1,6 @@
 import { type ArgumentsHost, Logger, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
+
 import { AppError } from "./app-error.js";
 import { HttpErrorFilter } from "./http-error.filter.js";
 

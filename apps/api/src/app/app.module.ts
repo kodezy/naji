@@ -1,5 +1,6 @@
 import { type DynamicModule, Module } from "@nestjs/common";
 import { APP_FILTER } from "@nestjs/core";
+
 import { AuthModule } from "../modules/auth/auth.module.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
 import { PrismaModule } from "../shared/prisma/prisma.module.js";

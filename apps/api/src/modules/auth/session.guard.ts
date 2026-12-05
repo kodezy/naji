@@ -3,6 +3,7 @@ import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@ne
 import { Reflector } from "@nestjs/core";
 import { fromNodeHeaders } from "better-auth/node";
 import type { Request } from "express";
+
 import { AppError } from "../../shared/http/app-error.js";
 import { AUTH, type Auth } from "./auth.js";
 import { IS_PUBLIC } from "./public.decorator.js";
