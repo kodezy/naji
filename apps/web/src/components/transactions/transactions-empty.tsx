@@ -72,7 +72,9 @@ type FrameProps = { icon: React.ReactNode; title: string; description: string; a
 function Frame({ icon, title, description, action }: FrameProps) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-4 py-8 text-center whitespace-normal">
-      <div className="text-muted-foreground [&_svg]:size-6">{icon}</div>
+      <div className="flex size-12 items-center justify-center rounded-xl border bg-muted/40 text-muted-foreground [&_svg]:size-5">
+        {icon}
+      </div>
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium">{title}</p>
         <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
