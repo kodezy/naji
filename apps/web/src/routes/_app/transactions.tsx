@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { PageHeader } from "@/components/layout/page-header";
+import { TransactionsPage } from "@/pages/transactions";
+import { filterSearchSchema } from "@/shared/filters/search";
 
 export const Route = createFileRoute("/_app/transactions")({
-  component: () => <PageHeader title="Transactions" />,
+  validateSearch: filterSearchSchema,
+  component: TransactionsPage,
 });
