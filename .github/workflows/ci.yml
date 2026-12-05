@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: naji
+          POSTGRES_PASSWORD: naji
+          POSTGRES_DB: naji_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U naji -d naji_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://naji:naji@localhost:5432/naji_test
+      TEST_DATABASE_URL: postgresql://naji:naji@localhost:5432/naji_test
+      BETTER_AUTH_SECRET: ci-only-dummy-secret-with-at-least-32-characters
+      BETTER_AUTH_URL: http://localhost:5173
+      TRUSTED_ORIGINS: http://localhost:5173
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm biome ci .
+
+      - run: pnpm --filter @naji/database db:generate
+
+      - run: pnpm typecheck
+
+      - run: pnpm --filter @naji/database db:deploy
+
+      - run: pnpm test
+
+      - run: pnpm build
