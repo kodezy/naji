@@ -5,6 +5,9 @@ const text = z.string().min(1).optional().catch(undefined);
 const day = isoDateSchema.optional().catch(undefined);
 const positive = z.coerce.number().int().min(1).optional().catch(undefined);
 
+export const DEFAULT_PAGE_SIZE = 25;
+export const PAGE_SIZES = [10, 25, 50, 100] as const;
+
 export const FILTER_KEYS = ["gameId", "accountId", "worldId", "categoryId", "assetId", "customerId"] as const;
 
 export type FilterKey = (typeof FILTER_KEYS)[number];

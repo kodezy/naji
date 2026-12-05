@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 
-import { FILTER_KEYS, type FilterKey, type FilterSearch } from "@/shared/filters/search";
+import { DEFAULT_PAGE_SIZE, FILTER_KEYS, type FilterKey, type FilterSearch } from "@/shared/filters/search";
 
 const GAME_BOUND_KEYS: FilterKey[] = ["accountId", "worldId", "assetId"];
 
@@ -26,11 +26,28 @@ export function useFilters() {
     return update({ q: q.trim() || undefined });
   }
 
+  function setPage(page: number) {
+    return navigate({ to: ".", search: (previous) => ({ ...previous, page: page > 1 ? page : undefined }) });
+  }
+
+  function setPageSize(pageSize: number) {
+    return update({ pageSize: pageSize === DEFAULT_PAGE_SIZE ? undefined : pageSize });
+  }
+
   function clear() {
     return update({
       ...Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])),
       from: undefined,
       to: undefined,
+    });
+  }
+
+  function reset() {
+    return update({
+      ...Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])),
+      from: undefined,
+      to: undefined,
+      q: undefined,
     });
   }
 
@@ -41,9 +58,13 @@ export function useFilters() {
     activeKeys,
     activeCount: activeKeys.length,
     hasPeriod: search.from !== undefined || search.to !== undefined,
+    hasFilters: activeKeys.length > 0 || search.from !== undefined || search.to !== undefined || search.q !== undefined,
     setFilter,
+    setPage,
+    setPageSize,
     setPeriod,
     setQuery,
     clear,
+    reset,
   };
 }
