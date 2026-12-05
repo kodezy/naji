@@ -146,7 +146,7 @@ describe("TransactionForm", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Asset" })).toHaveFocus());
   });
 
-  it("clears account, world, and asset when the game changes", async () => {
+  it("clears the asset and picks the only account and world when the game changes", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
     await pickAsset("Magic Sword");
@@ -154,8 +154,8 @@ describe("TransactionForm", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Ragnarok" }));
 
-    expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Choose an account");
-    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("Choose a world");
+    expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Alt");
+    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("Odin");
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Search or create an asset");
   });
 

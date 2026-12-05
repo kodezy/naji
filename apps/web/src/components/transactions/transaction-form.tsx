@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Suggestion, TransactionDto } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
+import { ArrowDownLeft, ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -110,6 +111,32 @@ export function TransactionForm({
     }
   }, [getValues, setFocus, showWorld]);
 
+  const gameAccounts = accounts.filter((candidate) => candidate.gameId === gameId);
+  const gameWorlds = worlds.filter((candidate) => candidate.gameId === gameId);
+  const gameAssets = assets.filter((candidate) => candidate.gameId === gameId);
+
+  useEffect(() => {
+    if (isEdit) {
+      return;
+    }
+
+    const [onlyGame] = games;
+    const [onlyAccount] = gameAccounts;
+    const [onlyWorld] = gameWorlds;
+
+    if (!gameId && onlyGame && games.length === 1) {
+      setValue("gameId", onlyGame.id);
+    }
+
+    if (gameId && !accountId && onlyAccount && gameAccounts.length === 1) {
+      setValue("accountId", onlyAccount.id);
+    }
+
+    if (gameId && showWorld && !worldId && onlyWorld && gameWorlds.length === 1) {
+      setValue("worldId", onlyWorld.id);
+    }
+  }, [isEdit, gameId, accountId, worldId, showWorld, games, gameAccounts, gameWorlds, setValue]);
+
   function changeGame(next: string, onChange: (value: string) => void) {
     onChange(next);
     setValue("accountId", "", { shouldDirty: true });
@@ -169,10 +196,6 @@ export function TransactionForm({
     }
   }
 
-  const gameAccounts = accounts.filter((candidate) => candidate.gameId === gameId);
-  const gameWorlds = worlds.filter((candidate) => candidate.gameId === gameId);
-  const gameAssets = assets.filter((candidate) => candidate.gameId === gameId);
-
   return (
     <form onSubmit={form.handleSubmit(submit)} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
@@ -189,9 +212,11 @@ export function TransactionForm({
               onValueChange={(next) => next && changeType(next as "BUY" | "SELL", field.onChange)}
             >
               <ToggleGroupItem value="BUY" className="flex-1">
+                <ArrowDownLeft />
                 Buy
               </ToggleGroupItem>
               <ToggleGroupItem value="SELL" className="flex-1">
+                <ArrowUpRight />
                 Sell
               </ToggleGroupItem>
             </ToggleGroup>
@@ -318,7 +343,13 @@ export function TransactionForm({
         )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Quantity" htmlFor="tx-quantity" error={errors.quantity?.message}>
-            <Input id="tx-quantity" inputMode="numeric" autoComplete="off" {...form.register("quantity")} />
+            <Input
+              id="tx-quantity"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="1"
+              {...form.register("quantity")}
+            />
           </Field>
           <Field label="Total (R$)" htmlFor="tx-total" error={errors.total?.message}>
             <Input
@@ -381,6 +412,7 @@ export function TransactionForm({
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? <Loader2 className="animate-spin" /> : <Check />}
           {isEdit ? "Save changes" : "Save transaction"}
         </Button>
       </SheetFooter>
