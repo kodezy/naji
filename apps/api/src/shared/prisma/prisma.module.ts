@@ -1,14 +1,9 @@
-import { type DynamicModule, Module } from "@nestjs/common";
+import { Global, Module } from "@nestjs/common";
 import { PrismaService } from "./prisma.service.js";
 
-@Module({})
+@Global()
+@Module({
+  providers: [PrismaService],
+  exports: [PrismaService],
+})
 export class PrismaModule {}
-
-export function prismaModule(databaseUrl: string): DynamicModule {
-  return {
-    module: PrismaModule,
-    global: true,
-    providers: [{ provide: PrismaService, useFactory: () => new PrismaService(databaseUrl) }],
-    exports: [PrismaService],
-  };
-}

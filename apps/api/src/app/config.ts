@@ -8,6 +8,8 @@ export type AppConfig = {
   trustedOrigins: string[];
 };
 
+export const APP_CONFIG = Symbol("APP_CONFIG");
+
 const MIN_SECRET_LENGTH = 32;
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
