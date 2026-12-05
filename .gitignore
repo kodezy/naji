@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.turbo/
+coverage/
+.env
+.env.*
+!.env.example
+**/generated/
+docs/MMORPG_TRADING_PRD.md
+docs/superpowers/
+.impeccable/
+.playwright-cli/
+.claude/settings.local.json
+.superpowers/
