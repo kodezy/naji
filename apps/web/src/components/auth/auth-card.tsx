@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Reveal } from "@/components/effects/reveal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 type AuthCardProps = {
@@ -11,10 +12,18 @@ type AuthCardProps = {
 
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   return (
-    <main className="flex min-h-svh items-center justify-center bg-background p-4">
-      <div className="flex w-full max-w-sm flex-col gap-4">
+    <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 [background-image:linear-gradient(var(--border)_1px,transparent_1px),linear-gradient(90deg,var(--border)_1px,transparent_1px)] [background-size:48px_48px] opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-1/4 left-1/2 size-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--spotlight),transparent_70%)] [animation:auth-glow_9s_ease-in-out_infinite_alternate]"
+      />
+      <Reveal className="relative flex w-full max-w-sm flex-col gap-4">
         <div className="flex items-center justify-center gap-2">
-          <img src="/logo.png" alt="" className="size-7" />
+          <img src="/logo.png" alt="" className="size-8" />
           <span className="text-lg font-semibold">Naji</span>
         </div>
         <Card>
@@ -25,7 +34,7 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
           <CardContent>{children}</CardContent>
         </Card>
         <p className="text-center text-sm text-muted-foreground">{footer}</p>
-      </div>
+      </Reveal>
     </main>
   );
 }
