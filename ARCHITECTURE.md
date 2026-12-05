@@ -10,12 +10,15 @@ Naji is a pnpm and Turborepo monorepo: one NestJS API process and one static Rea
 | `apps/web`                 | React SPA: Vite, Tailwind 4, shadcn (button, input, label), TanStack Router file routes, TanStack Query, `apiFetch`            | Implemented: scaffold. Screens _Planned_        |
 | `packages/schemas`         | Zod contracts and inferred types. Today `common.ts`: `moneySchema`, `isoDateSchema`, `paginationQuerySchema`, `apiErrorSchema` | Implemented: common only                        |
 | `packages/database`        | Prisma 7 with the `pg` adapter, migrations, generated client                                                                   | Implemented: no models yet                      |
-| `docker-compose.yml`       | Postgres for the dev and test databases                                                                                        | Implemented                                     |
+| `compose.yaml`             | Postgres for the dev and test databases                                                                                        | Implemented                                     |
 | `.github/workflows/ci.yml` | Lint, typecheck, test with Postgres, build                                                                                     | Implemented                                     |
+| `Dockerfile`               | Multi-stage build with `api` and `web` (Caddy plus the SPA build) targets                                                      | Implemented                                     |
+| `compose.prod.yaml`        | Production stack: Postgres, one-shot migrations, API, Caddy                                                                    | Implemented                                     |
+| `deploy/Caddyfile`         | Production edge: TLS, security headers, asset caching, SPA fallback, `/api` proxy                                              | Implemented                                     |
 
 Dependency direction: `web -> schemas`; `api -> schemas, database`; `schemas` and `database` never import apps; `schemas` does not import `database`.
 
-Topology: in development Vite proxies `/api` to the API (3000 from 5173), so everything is same-origin: plain cookies, no CORS.
+Topology: in development Vite proxies `/api` to the API (3000 from 5173), so everything is same-origin: plain cookies, no CORS. In production Caddy is the only published service: it terminates TLS, serves the SPA, and proxies `/api` to the API, so the browser stays same-origin there too. The API and Postgres are not exposed.
 
 ## API (`apps/api`)
 

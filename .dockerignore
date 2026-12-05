@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/generated
+.turbo
+.git
+.env
+.env.*
+!.env.example
+coverage
+docs
+.agents
+.claude
+.cursor
+.impeccable
+.playwright-cli
+.superpowers
