@@ -18,7 +18,6 @@ export const customersQuerySchema = z
     to: isoDateSchema.optional(),
   })
   .refine(({ from, to }) => !from || !to || from <= to, { path: ["to"], message: "to must not be before from" });
-export const customerPeriodSchema = z.object({ from: isoDateSchema.optional(), to: isoDateSchema.optional() });
 
 export const customerSchema = z.object({ id: z.string(), name: z.string(), phone: z.string().nullable() });
 
