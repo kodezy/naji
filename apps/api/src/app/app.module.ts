@@ -3,13 +3,14 @@ import { APP_FILTER } from "@nestjs/core";
 
 import { AuthModule } from "../modules/auth/auth.module.js";
 import { CatalogModule } from "../modules/catalog/catalog.module.js";
+import { CustomersModule } from "../modules/customers/customers.module.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
 import { PrismaModule } from "../shared/prisma/prisma.module.js";
 import type { AppConfig } from "./config.js";
 import { ConfigModule } from "./config.module.js";
 
 @Module({
-  imports: [PrismaModule, AuthModule, CatalogModule],
+  imports: [PrismaModule, AuthModule, CatalogModule, CustomersModule],
   providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],
 })
 export class AppModule {

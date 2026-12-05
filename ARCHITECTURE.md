@@ -4,17 +4,17 @@ Naji is a pnpm and Turborepo monorepo: one NestJS API process and one static Rea
 
 ## Pieces
 
-| Path                       | Owns                                                                                                                           | Status                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `apps/api`                 | HTTP, config, errors, validation, Prisma access; later auth, catalog, customers, transactions, dashboard                       | Implemented: scaffold. Domain modules _Planned_ |
-| `apps/web`                 | React SPA: Vite, Tailwind 4, shadcn (button, input, label), TanStack Router file routes, TanStack Query, `apiFetch`            | Implemented: scaffold. Screens _Planned_        |
-| `packages/schemas`         | Zod contracts and inferred types. Today `common.ts`: `moneySchema`, `isoDateSchema`, `paginationQuerySchema`, `apiErrorSchema` | Implemented: common only                        |
-| `packages/database`        | Prisma 7 with the `pg` adapter, migrations, generated client                                                                   | Implemented: no models yet                      |
-| `compose.yaml`             | Postgres for the dev and test databases                                                                                        | Implemented                                     |
-| `.github/workflows/ci.yml` | Lint, typecheck, test with Postgres, build                                                                                     | Implemented                                     |
-| `Dockerfile`               | Multi-stage build with `api` and `web` (Caddy plus the SPA build) targets                                                      | Implemented                                     |
-| `compose.prod.yaml`        | Production stack: Postgres, one-shot migrations, API, Caddy                                                                    | Implemented                                     |
-| `deploy/Caddyfile`         | Production edge: TLS, security headers, asset caching, SPA fallback, `/api` proxy                                              | Implemented                                     |
+| Path                       | Owns                                                                                                                                                               | Status                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `apps/api`                 | HTTP, config, errors, validation, Prisma access, auth, catalog, customers; later transactions, dashboard                                                           | Implemented: auth, catalog, customers. Others _Planned_ |
+| `apps/web`                 | React SPA: Vite, Tailwind 4, shadcn (button, input, label), TanStack Router file routes, TanStack Query, `apiFetch`                                                | Implemented: scaffold. Screens _Planned_                |
+| `packages/schemas`         | Zod contracts and inferred types. `common.ts` (`moneySchema`, `isoDateSchema`, `paginationQuerySchema`, `apiErrorSchema`), `auth.ts`, `catalog.ts`, `customers.ts` | Implemented: common, auth, catalog, customers           |
+| `packages/database`        | Prisma 7 with the `pg` adapter, migrations, generated client                                                                                                       | Implemented: auth, catalog, customer models             |
+| `compose.yaml`             | Postgres for the dev and test databases                                                                                                                            | Implemented                                             |
+| `.github/workflows/ci.yml` | Lint, typecheck, test with Postgres, build                                                                                                                         | Implemented                                             |
+| `Dockerfile`               | Multi-stage build with `api` and `web` (Caddy plus the SPA build) targets                                                                                          | Implemented                                             |
+| `compose.prod.yaml`        | Production stack: Postgres, one-shot migrations, API, Caddy                                                                                                        | Implemented                                             |
+| `deploy/Caddyfile`         | Production edge: TLS, security headers, asset caching, SPA fallback, `/api` proxy                                                                                  | Implemented                                             |
 
 Dependency direction: `web -> schemas`; `api -> schemas, database`; `schemas` and `database` never import apps; `schemas` does not import `database`.
 
@@ -29,12 +29,12 @@ Implemented:
 - `shared/prisma`: `PrismaService`.
 - Build uses SWC through the Nest CLI. Unit tests are colocated (`*.test.ts`); integration helpers live in `apps/api/test/support` (database, global setup, HTTP).
 
-_Planned_ layout under `src/modules/`: `auth`, `catalog`, `customers`, `transactions` (with `ledger` and `idempotency`), `dashboard`. Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
+`src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), and `customers`. _Planned_: `transactions` (with `ledger` and `idempotency`), `dashboard`. Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
 
-## Data owners (_Planned_)
+## Data owners
 
-- `catalog` writes games, accounts, worlds, categories, assets.
-- `customers` writes customers.
+- `catalog` (Implemented) writes games, accounts, worlds, categories, assets.
+- `customers` (Implemented) writes customers.
 - `transactions` is the only writer of `Transaction`, `Stock`, and `IdempotencyKey`.
 - `dashboard` and the customer summary only read.
 
