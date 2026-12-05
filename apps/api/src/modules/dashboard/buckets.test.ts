@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { bucketStart, bucketsFor } from "./buckets.js";
-import { previousPeriod } from "./period.js";
 
 describe("bucketsFor", () => {
   it("uses one bucket per day up to 31 days", () => {
@@ -72,15 +71,5 @@ describe("bucketsFor", () => {
     expect(results[0]).toEqual(results[2]);
     expect(results[0]).toEqual(results[4]);
     expect(results[1]).toEqual(results[3]);
-  });
-});
-
-describe("previousPeriod", () => {
-  it("returns the window of equal length right before", () => {
-    expect(previousPeriod("2026-11-01", "2026-11-30")).toEqual({ from: "2026-10-02", to: "2026-10-31" });
-  });
-
-  it("handles a single day", () => {
-    expect(previousPeriod("2026-03-01", "2026-03-01")).toEqual({ from: "2026-02-28", to: "2026-02-28" });
   });
 });

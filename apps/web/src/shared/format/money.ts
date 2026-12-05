@@ -5,7 +5,7 @@ const MINUS = "−";
 const GROUPED = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/;
 const PLAIN = /^\d+(,\d{1,2})?$/;
 
-export type Tone = "profit" | "loss" | "neutral";
+type Tone = "profit" | "loss" | "neutral";
 
 export function formatMoney(value: string): string {
   return BRL.format(value as `${number}`);

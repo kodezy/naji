@@ -1,4 +1,4 @@
-import { inventoryItemSchema, seriesSchema, summarySchema, topAssetSchema, topCustomerSchema } from "@naji/schemas";
+import { inventoryItemSchema, seriesSchema, topAssetSchema, topCustomerSchema, totalsSchema } from "@naji/schemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { z } from "zod";
 
@@ -8,7 +8,7 @@ import { periodPresets } from "@/shared/format/date";
 
 export type Period = { from: string; to: string };
 
-export function effectivePeriod(search: Pick<DashboardSearch, "from" | "to">, today = new Date()): Period {
+function effectivePeriod(search: Pick<DashboardSearch, "from" | "to">, today = new Date()): Period {
   if (search.from && search.to) {
     return { from: search.from, to: search.to };
   }
@@ -59,7 +59,7 @@ export function useDashboard(search: DashboardSearch) {
 
   return {
     period,
-    summary: useDashboardQuery("summary", "summary", withPeriod, summarySchema),
+    summary: useDashboardQuery("summary", "summary", withPeriod, totalsSchema),
     series: useDashboardQuery("series", "series", series, seriesSchema),
     topCustomers: useDashboardQuery("top-customers", "top-customers", customers, topCustomerSchema.array()),
     topAssets: useDashboardQuery("top-assets", "top-assets", withPeriod, topAssetSchema.array()),

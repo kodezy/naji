@@ -29,7 +29,7 @@ Implemented:
 - `shared/prisma`: `PrismaService`.
 - Build uses SWC through the Nest CLI. Unit tests are colocated (`*.test.ts`); integration helpers live in `apps/api/test/support` (database, global setup, HTTP).
 
-`src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), `customers` (with per-customer summaries), and `transactions` (list, suggestion, create, update, delete, stock balance, `ledger`, and `idempotency`), and `dashboard` (summary with previous period, series, top customers, top assets, and inventory; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
+`src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), `customers` (with per-customer summaries), and `transactions` (list, suggestion, create, update, delete, stock balance, `ledger`, and `idempotency`), and `dashboard` (summary, series, top customers, top assets, and inventory; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
 
 ## Data owners
 

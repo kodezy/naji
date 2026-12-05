@@ -22,8 +22,7 @@ export function DashboardPage() {
   const search = filterSearch as DashboardSearch;
   const navigate = useNavigate();
   const { period, summary, series, topCustomers, topAssets, inventory } = useDashboard(search);
-  const current = summary.data?.current;
-  const previous = summary.data?.previous;
+  const current = summary.data;
   const empty = current?.transactions === 0;
   const scope: FilterSearch = { ...search, from: period.from, to: period.to, q: undefined };
 
@@ -40,31 +39,10 @@ export function DashboardPage() {
           <FilterBar />
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            label="Total purchases"
-            value={current && <Money value={current.totalPurchases} />}
-            current={current?.totalPurchases}
-            previous={previous?.totalPurchases}
-          />
-          <StatCard
-            label="Total sales"
-            value={current && <Money value={current.totalSales} />}
-            current={current?.totalSales}
-            previous={previous?.totalSales}
-          />
-          <StatCard
-            toned
-            label="Realized profit"
-            value={current && <SignedAmount value={current.realizedProfit} />}
-            current={current?.realizedProfit}
-            previous={previous?.realizedProfit}
-          />
-          <StatCard
-            label="Transactions"
-            value={current && <span className="tabular">{current.transactions}</span>}
-            current={current && String(current.transactions)}
-            previous={previous && String(previous.transactions)}
-          />
+          <StatCard label="Total purchases" value={current && <Money value={current.totalPurchases} />} />
+          <StatCard label="Total sales" value={current && <Money value={current.totalSales} />} />
+          <StatCard label="Realized profit" value={current && <SignedAmount value={current.realizedProfit} />} />
+          <StatCard label="Transactions" value={current && <span className="tabular">{current.transactions}</span>} />
         </div>
         <PurchasesSalesChart
           series={series.data}

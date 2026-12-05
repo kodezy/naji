@@ -5,11 +5,11 @@ import type {
   InventoryQuery,
   Series,
   SeriesQuery,
-  Summary,
   TopAsset,
   TopAssetsQuery,
   TopCustomer,
   TopCustomersQuery,
+  Totals,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -17,20 +17,13 @@ import { dateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { bucketStart, bucketsFor } from "./buckets.js";
 import { toInventory, toSeries, toTopAssets, toTopCustomers, toTotals } from "./dashboard.mapper.js";
-import { previousPeriod } from "./period.js";
 
 @Injectable()
 export class DashboardService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async summary(userId: string, query: DashboardQuery): Promise<Summary> {
-    const before = previousPeriod(query.from, query.to);
-    const [current, previous] = await Promise.all([
-      this.totals(userId, query, query.from, query.to),
-      this.totals(userId, query, before.from, before.to),
-    ]);
-
-    return { current, previous };
+  async summary(userId: string, query: DashboardQuery): Promise<Totals> {
+    return this.totals(userId, query, query.from, query.to);
   }
 
   async series(userId: string, query: SeriesQuery): Promise<Series> {

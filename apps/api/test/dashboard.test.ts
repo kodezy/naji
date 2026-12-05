@@ -1,4 +1,4 @@
-import { inventoryItemSchema, seriesSchema, summarySchema, topAssetSchema, topCustomerSchema } from "@naji/schemas";
+import { inventoryItemSchema, seriesSchema, topAssetSchema, topCustomerSchema, totalsSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -46,7 +46,7 @@ describe("dashboard", () => {
   describe("summary", () => {
     it("totals purchases, sales, profit, and count for the PRD scenario", async () => {
       const f = await prdScenario();
-      const { current } = await get(f, `/api/dashboard/summary?${NOVEMBER}`, summarySchema);
+      const current = await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema);
 
       expect(current).toEqual({
         totalPurchases: "360.00",
@@ -56,25 +56,9 @@ describe("dashboard", () => {
       });
     });
 
-    it("compares with the window of equal length right before", async () => {
-      const f = await prdScenario();
-
-      await postTransaction(f, { quantity: 1, total: "50.00", occurredOn: "2026-10-15" });
-      await postTransaction(f, { quantity: 1, total: "70.00", occurredOn: "2026-09-30" });
-
-      const { previous } = await get(f, `/api/dashboard/summary?${NOVEMBER}`, summarySchema);
-
-      expect(previous).toEqual({
-        totalPurchases: "50.00",
-        totalSales: "0.00",
-        realizedProfit: "0.00",
-        transactions: 1,
-      });
-    });
-
     it("returns zeros for a period without activity", async () => {
       const f = await prdScenario();
-      const { current } = await get(f, "/api/dashboard/summary?from=2025-01-01&to=2025-01-31", summarySchema);
+      const current = await get(f, "/api/dashboard/summary?from=2025-01-01&to=2025-01-31", totalsSchema);
 
       expect(current).toEqual({ totalPurchases: "0.00", totalSales: "0.00", realizedProfit: "0.00", transactions: 0 });
     });
@@ -86,7 +70,7 @@ describe("dashboard", () => {
       await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-10-20" });
       await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-10" });
 
-      const { current } = await get(f, `/api/dashboard/summary?${NOVEMBER}`, summarySchema);
+      const current = await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema);
 
       expect(current).toEqual({
         totalPurchases: "0.00",
@@ -112,7 +96,7 @@ describe("dashboard", () => {
       await postTransaction(f, { quantity: 1, total: "90.00", occurredOn: "2026-11-04", accountId: f.otherAccountId });
 
       const total = async (query: string) =>
-        (await get(f, `/api/dashboard/summary?${NOVEMBER}&${query}`, summarySchema)).current.totalPurchases;
+        (await get(f, `/api/dashboard/summary?${NOVEMBER}&${query}`, totalsSchema)).totalPurchases;
 
       expect(await total(`gameId=${f.gameId}`)).toBe("330.00");
       expect(await total(`accountId=${f.accountId}`)).toBe("240.00");
@@ -370,10 +354,10 @@ describe("dashboard", () => {
       await postTransaction(mine, { quantity: 2, total: "200.00", occurredOn: "2026-11-02" });
 
       const other = await signUp(app, "other@mail.com");
-      const summary = summarySchema.parse((await other.get(`/api/dashboard/summary?${NOVEMBER}`)).body);
+      const summary = totalsSchema.parse((await other.get(`/api/dashboard/summary?${NOVEMBER}`)).body);
       const inventory = (await other.get("/api/dashboard/inventory")).body;
 
-      expect(summary.current.transactions).toBe(0);
+      expect(summary.transactions).toBe(0);
       expect(inventory).toEqual([]);
     });
   });

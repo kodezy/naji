@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,10 +21,9 @@ vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));
 const fetcher = vi.mocked(apiFetch);
 
 const totals = { totalPurchases: "360.00", totalSales: "180.00", realizedProfit: "60.00", transactions: 3 };
-const previousTotals = { totalPurchases: "0.00", totalSales: "90.00", realizedProfit: "30.00", transactions: 0 };
 
 const responses: Record<string, unknown> = {
-  "/api/dashboard/summary": { current: totals, previous: previousTotals },
+  "/api/dashboard/summary": totals,
   "/api/dashboard/series": {
     granularity: "week",
     buckets: [
@@ -158,27 +157,24 @@ describe("DashboardPage", () => {
     });
   });
 
-  it("shows the four indicators with their deltas", async () => {
+  it("shows the four indicators", async () => {
     renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
 
-    const sales = (await screen.findByText("Total sales")).closest("[data-slot=card]") as HTMLElement;
-    const purchases = screen.getByText("Total purchases").closest("[data-slot=card]") as HTMLElement;
-    const profit = screen.getByText("Realized profit", { selector: "p" }).closest("[data-slot=card]") as HTMLElement;
+    const card = async (label: string) =>
+      (await screen.findByText(label, { selector: "p" })).closest("[data-slot=card]") as HTMLElement;
+    const text = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ");
 
-    await waitFor(() => expect(within(sales).getByText("+100,0%")).toBeInTheDocument());
+    await waitFor(async () => expect(text(await card("Total purchases"))).toContain("R$ 360,00"));
 
-    expect(within(purchases).getByText("—")).toBeInTheDocument();
-    expect(profit.textContent?.replaceAll("\u00a0", " ")).toContain("+R$ 60,00");
-    expect(within(profit).getByText("+100,0%")).toBeInTheDocument();
+    expect(text(await card("Total sales"))).toContain("R$ 180,00");
+    expect(text(await card("Realized profit"))).toContain("+R$ 60,00");
+    expect(text(await card("Transactions"))).toContain("3");
   });
 
   it("shows the empty state when the period has no transactions", async () => {
     fetcher.mockImplementation(async (path) =>
       path.startsWith("/api/dashboard/summary")
-        ? {
-            current: { totalPurchases: "0.00", totalSales: "0.00", realizedProfit: "0.00", transactions: 0 },
-            previous: { totalPurchases: "0.00", totalSales: "0.00", realizedProfit: "0.00", transactions: 0 },
-          }
+        ? { totalPurchases: "0.00", totalSales: "0.00", realizedProfit: "0.00", transactions: 0 }
         : (responses[path.split("?")[0] ?? ""] ?? []),
     );
 
@@ -189,25 +185,9 @@ describe("DashboardPage", () => {
 });
 
 describe("StatCard", () => {
-  it("shows a signed delta and tones it only when asked", () => {
-    const { rerender } = render(<StatCard toned label="Profit" value="x" current="150" previous="100" />);
+  it("shows a loading state without a value", () => {
+    const { container } = render(<StatCard label="Profit" value={null} />);
 
-    expect(screen.getByText("+50,0%")).toHaveClass("text-profit");
-
-    rerender(<StatCard label="Purchases" value="x" current="150" previous="100" />);
-
-    expect(screen.getByText("+50,0%")).not.toHaveClass("text-profit");
-  });
-
-  it("is neutral when the previous value is 0", () => {
-    render(<StatCard toned label="Profit" value="x" current="150" previous="0" />);
-
-    expect(screen.getByText("—")).toHaveClass("text-muted-foreground");
-  });
-
-  it("shows a loading state without values", () => {
-    const { container } = render(<StatCard label="Profit" value={null} current={undefined} previous={undefined} />);
-
-    expect(container.querySelectorAll("[data-slot=skeleton]")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-slot=skeleton]")).toHaveLength(1);
   });
 });

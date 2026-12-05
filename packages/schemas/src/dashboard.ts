@@ -37,8 +37,6 @@ export const totalsSchema = z.object({
   transactions: z.number().int(),
 });
 
-export const summarySchema = z.object({ current: totalsSchema, previous: totalsSchema });
-
 export const bucketSchema = z.object({
   start: isoDateSchema,
   purchases: amountSchema,
@@ -81,7 +79,6 @@ export type TopCustomersQuery = z.infer<typeof topCustomersQuerySchema>;
 export type TopAssetsQuery = z.infer<typeof topAssetsQuerySchema>;
 export type InventoryQuery = z.infer<typeof inventoryQuerySchema>;
 export type Totals = z.infer<typeof totalsSchema>;
-export type Summary = z.infer<typeof summarySchema>;
 export type Bucket = z.infer<typeof bucketSchema>;
 export type Series = z.infer<typeof seriesSchema>;
 export type TopCustomer = z.infer<typeof topCustomerSchema>;
