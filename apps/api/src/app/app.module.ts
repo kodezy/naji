@@ -4,6 +4,7 @@ import { APP_FILTER } from "@nestjs/core";
 import { AuthModule } from "../modules/auth/auth.module.js";
 import { CatalogModule } from "../modules/catalog/catalog.module.js";
 import { CustomersModule } from "../modules/customers/customers.module.js";
+import { DashboardModule } from "../modules/dashboard/dashboard.module.js";
 import { TransactionsModule } from "../modules/transactions/transactions.module.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
 import { PrismaModule } from "../shared/prisma/prisma.module.js";
@@ -11,7 +12,7 @@ import type { AppConfig } from "./config.js";
 import { ConfigModule } from "./config.module.js";
 
 @Module({
-  imports: [PrismaModule, AuthModule, CatalogModule, CustomersModule, TransactionsModule],
+  imports: [PrismaModule, AuthModule, CatalogModule, CustomersModule, DashboardModule, TransactionsModule],
   providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],
 })
 export class AppModule {
