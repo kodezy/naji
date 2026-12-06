@@ -55,8 +55,10 @@ Installed in `.claude/skills/` (mirrored in `.agents/skills/` and `.cursor/skill
 - Behavior matches the task and `PRODUCT.md`; no unrelated edits or dead code.
 - `pnpm lint && pnpm typecheck && pnpm test` pass before each commit; on a PR, CI is green.
 - Each commit is one cohesive change that includes its tests.
+- A change to something visible or to an interaction is checked in the browser with `integrity-review` (Playwright) when the app runs; when it cannot be checked, say why.
 
 ## Local instructions
 
 - Follow your host's instruction precedence; the user's message in the session always wins.
 - Commit only when asked, following `git-commit`. Do not push unless asked.
+- Implementation work goes in a worktree at `.worktrees/<branch>`: copy `.env` and run `pnpm install`. If another dev server runs, change `WEB_PORT` and `API_PORT`, and move `BETTER_AUTH_URL` and `TRUSTED_ORIGINS` to the new web port. Worktrees share the `naji_test` database, so do not run `pnpm test` in two at once. Questions, reviews, and trivial edits stay in the current tree.

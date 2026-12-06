@@ -12,3 +12,4 @@ docs/superpowers/
 .playwright-cli/
 .claude/settings.local.json
 .superpowers/
+.worktrees/
