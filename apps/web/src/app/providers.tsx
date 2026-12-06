@@ -5,6 +5,7 @@ import { MotionConfig } from "motion/react";
 import { router } from "@/app/router";
 import { CardGlow } from "@/components/effects/card-glow";
 import { CursorTrail } from "@/components/effects/cursor-trail";
+import { LogoSplash } from "@/components/effects/logo-splash";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -21,6 +22,7 @@ export function Providers() {
           <Toaster />
           <CardGlow />
           <CursorTrail />
+          <LogoSplash />
         </TooltipProvider>
       </MotionConfig>
     </QueryClientProvider>
