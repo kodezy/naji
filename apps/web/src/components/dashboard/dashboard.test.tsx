@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TrendingUp } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,7 +33,7 @@ const responses: Record<string, unknown> = {
     ],
   },
   "/api/dashboard/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00", transactions: 2 }],
-  "/api/dashboard/top-assets": [{ assetId: "x1", name: "Sword", category: "Item", profit: "60.00", quantitySold: 1 }],
+  "/api/dashboard/top-assets": [{ assetId: "x1", name: "Sword", category: "Item", value: "60.00" }],
   "/api/dashboard/inventory": [
     { assetId: "x1", name: "Sword", category: "Item", quantity: 2, cost: "240.00", averageCost: "120.00" },
   ],
@@ -88,6 +88,7 @@ describe("DashboardPage", () => {
 
     await waitFor(() => expect(callsTo("/api/dashboard/series")).toHaveLength(1));
     await waitFor(() => expect(callsTo("/api/dashboard/top-customers")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/dashboard/top-assets")).toHaveLength(1));
 
     expect(Object.fromEntries(callsTo("/api/dashboard/series")[0] ?? [])).toEqual({
       from: "2026-11-01",
@@ -95,6 +96,7 @@ describe("DashboardPage", () => {
       granularity: "week",
     });
     expect(callsTo("/api/dashboard/top-customers")[0]?.get("metric")).toBe("profit");
+    expect(callsTo("/api/dashboard/top-assets")[0]?.get("metric")).toBe("profit");
   });
 
   it("defaults the period to this month and the metric to profit", async () => {
@@ -107,6 +109,7 @@ describe("DashboardPage", () => {
     expect(params?.get("from")).toMatch(/^\d{4}-\d{2}-01$/);
     expect(params?.get("to")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(callsTo("/api/dashboard/top-customers")[0]?.get("metric") ?? "profit").toBe("profit");
+    expect(callsTo("/api/dashboard/top-assets")[0]?.get("metric") ?? "profit").toBe("profit");
   });
 
   it("updates the URL when the period changes", async () => {
@@ -129,10 +132,20 @@ describe("DashboardPage", () => {
     await userEvent.click(await screen.findByRole("radio", { name: "Month" }));
     await waitFor(() => expect(router.state.location.search.granularity).toBe("month"));
 
-    await userEvent.click(screen.getByRole("radio", { name: "Volume" }));
+    const customers = (await screen.findByText("Top customers")).closest("[data-slot=card]") as HTMLElement;
+    const assets = (await screen.findByText("Top assets")).closest("[data-slot=card]") as HTMLElement;
+
+    await userEvent.click(within(customers).getByRole("radio", { name: "Volume" }));
 
     await waitFor(() => expect(callsTo("/api/dashboard/top-customers").length).toBeGreaterThanOrEqual(2));
     expect(callsTo("/api/dashboard/top-customers").at(-1)?.get("metric")).toBe("volume");
+    expect(callsTo("/api/dashboard/top-assets").at(-1)?.get("metric")).toBe("profit");
+    expect(router.state.location.search).not.toHaveProperty("metric");
+
+    await userEvent.click(within(assets).getByRole("radio", { name: "Volume" }));
+
+    await waitFor(() => expect(callsTo("/api/dashboard/top-assets").length).toBeGreaterThanOrEqual(2));
+    expect(callsTo("/api/dashboard/top-assets").at(-1)?.get("metric")).toBe("volume");
     expect(router.state.location.search).not.toHaveProperty("metric");
   });
 
@@ -175,7 +188,7 @@ describe("DashboardPage", () => {
     expect(text(await card("Sales"))).toContain("R$ 180,00");
     expect(text(await card("Profit"))).toContain("+R$ 60,00");
     expect(text(await card("Transactions"))).toContain("3");
-    expect(await screen.findByText("Assets profit")).toBeInTheDocument();
+    expect(await screen.findByText("Top assets")).toBeInTheDocument();
   });
 
   it("shows the empty state when the period has no transactions", async () => {

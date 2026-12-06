@@ -47,7 +47,11 @@ function useDashboardQuery<T>(name: string, path: string, params: URLSearchParam
   });
 }
 
-export function useDashboard(search: DashboardSearch, customerMetric: CustomerMetric = "profit") {
+export function useDashboard(
+  search: DashboardSearch,
+  customerMetric: CustomerMetric = "profit",
+  assetMetric: CustomerMetric = "profit",
+) {
   const period = effectivePeriod(search);
   const filters = filterParams(search);
   const withPeriod = new URLSearchParams(filters);
@@ -57,19 +61,21 @@ export function useDashboard(search: DashboardSearch, customerMetric: CustomerMe
 
   const series = new URLSearchParams(withPeriod);
   const customers = new URLSearchParams(withPeriod);
+  const assets = new URLSearchParams(withPeriod);
 
   if (search.granularity) {
     series.set("granularity", search.granularity);
   }
 
   customers.set("metric", customerMetric);
+  assets.set("metric", assetMetric);
 
   return {
     period,
     summary: useDashboardQuery("summary", "summary", withPeriod, totalsSchema),
     series: useDashboardQuery("series", "series", series, seriesSchema),
     topCustomers: useDashboardQuery("top-customers", "top-customers", customers, topCustomerSchema.array()),
-    topAssets: useDashboardQuery("top-assets", "top-assets", withPeriod, topAssetSchema.array()),
+    topAssets: useDashboardQuery("top-assets", "top-assets", assets, topAssetSchema.array()),
     inventory: useDashboardQuery("inventory", "inventory", filters, inventoryItemSchema.array()),
   };
 }

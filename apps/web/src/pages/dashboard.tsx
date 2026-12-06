@@ -26,7 +26,12 @@ export function DashboardPage() {
   const search = filterSearch as DashboardSearch;
   const navigate = useNavigate();
   const [customerMetric, setCustomerMetric] = useState<CustomerMetric>("profit");
-  const { period, summary, series, topCustomers, topAssets, inventory } = useDashboard(search, customerMetric);
+  const [assetMetric, setAssetMetric] = useState<CustomerMetric>("profit");
+  const { period, summary, series, topCustomers, topAssets, inventory } = useDashboard(
+    search,
+    customerMetric,
+    assetMetric,
+  );
   const current = summary.data;
   const empty = current?.transactions === 0;
   const scope: FilterSearch = { ...search, from: period.from, to: period.to, q: undefined };
@@ -87,7 +92,7 @@ export function DashboardPage() {
             scope={scope}
             onMetricChange={setCustomerMetric}
           />
-          <TopAssets assets={topAssets.data} scope={scope} />
+          <TopAssets assets={topAssets.data} metric={assetMetric} scope={scope} onMetricChange={setAssetMetric} />
         </div>
         <InventoryTable items={inventory.data} />
       </div>
