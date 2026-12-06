@@ -13,7 +13,6 @@ import {
 } from "@/components/dashboard/chart-format";
 import { toPoints } from "@/components/dashboard/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { SignedAmount } from "@/components/values/signed-amount";
 
 const config = {
   cumulativeProfit: { label: "Cumulative profit", color: "var(--chart-cumulative)" },
@@ -26,17 +25,7 @@ export function CumulativeProfitChart({ series, empty }: CumulativeProfitChartPr
   const points = toPoints(series?.buckets ?? []);
 
   return (
-    <ChartCard
-      title="Cumulative profit"
-      table={{
-        columns: ["Period", "Cumulative profit"],
-        rows: (series?.buckets ?? []).map((bucket) => [
-          formatBucketLabel(bucket.start, granularity),
-          <SignedAmount key="cumulative" value={bucket.cumulativeProfit} />,
-        ]),
-      }}
-      state={!series ? "loading" : empty ? "empty" : "ready"}
-    >
+    <ChartCard title="Cumulative profit" state={!series ? "loading" : empty ? "empty" : "ready"}>
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
         <LineChart data={points} margin={MOBILE_MARGIN}>
           <CartesianGrid vertical={false} />

@@ -165,11 +165,12 @@ describe("DashboardPage", () => {
       (await screen.findByText(label, { selector: "p" })).closest("[data-slot=card]") as HTMLElement;
     const text = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ");
 
-    await waitFor(async () => expect(text(await card("Total purchases"))).toContain("R$ 360,00"));
+    await waitFor(async () => expect(text(await card("Purchases"))).toContain("R$ 360,00"));
 
-    expect(text(await card("Total sales"))).toContain("R$ 180,00");
-    expect(text(await card("Realized profit"))).toContain("+R$ 60,00");
+    expect(text(await card("Sales"))).toContain("R$ 180,00");
+    expect(text(await card("Profit"))).toContain("+R$ 60,00");
     expect(text(await card("Transactions"))).toContain("3");
+    expect(await screen.findByText("Assets profit")).toBeInTheDocument();
   });
 
   it("shows the empty state when the period has no transactions", async () => {

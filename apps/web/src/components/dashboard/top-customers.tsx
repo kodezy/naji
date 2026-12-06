@@ -34,16 +34,6 @@ export function TopCustomers({ customers, metric, scope, onMetricChange }: TopCu
           <ToggleGroupItem value="volume">Volume</ToggleGroupItem>
         </ToggleGroup>
       }
-      table={{
-        columns: ["Customer", "Transactions", metric === "profit" ? "Realized profit" : "Volume"],
-        rows: (customers ?? []).map((row) => [
-          row.name,
-          <span key="count" className="tabular">
-            {row.transactions}
-          </span>,
-          <span key="value">{render(row.value)}</span>,
-        ]),
-      }}
       state={!customers ? "loading" : customers.length === 0 ? "empty" : "ready"}
     >
       <RankedBarList

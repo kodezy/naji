@@ -13,7 +13,6 @@ import {
 } from "@/components/dashboard/chart-format";
 import { toPoints } from "@/components/dashboard/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { SignedAmount } from "@/components/values/signed-amount";
 
 const config = { profit: { label: "Realized profit", color: "var(--chart-profit)" } } satisfies ChartConfig;
 
@@ -24,17 +23,7 @@ export function ProfitChart({ series, empty }: ProfitChartProps) {
   const points = toPoints(series?.buckets ?? []);
 
   return (
-    <ChartCard
-      title="Realized profit"
-      table={{
-        columns: ["Period", "Realized profit"],
-        rows: (series?.buckets ?? []).map((bucket) => [
-          formatBucketLabel(bucket.start, granularity),
-          <SignedAmount key="profit" value={bucket.profit} />,
-        ]),
-      }}
-      state={!series ? "loading" : empty ? "empty" : "ready"}
-    >
+    <ChartCard title="Realized profit" state={!series ? "loading" : empty ? "empty" : "ready"}>
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
         <BarChart data={points} margin={MOBILE_MARGIN}>
           <CartesianGrid vertical={false} />
