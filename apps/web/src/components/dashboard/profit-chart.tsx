@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from 
 import { ChartCard } from "@/components/charts/chart-card";
 import {
   axisMoney,
+  CHART_DRAW,
   CHART_HEIGHT_CLASS,
   formatBucketLabel,
   formatTick,
@@ -59,7 +60,7 @@ export function ProfitChart({ series, empty }: ProfitChartProps) {
               />
             }
           />
-          <Bar dataKey="profit" maxBarSize={28} radius={4} isAnimationActive={false}>
+          <Bar dataKey="profit" maxBarSize={28} radius={4} {...CHART_DRAW}>
             {points.map((point) => (
               <Cell key={point.start} fill={point.profit < 0 ? "var(--chart-loss)" : "var(--chart-profit)"} />
             ))}

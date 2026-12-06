@@ -152,21 +152,21 @@ Built on the shadcn `Chart` (Recharts). Series colors come from tokens through `
 - **Marks:** 2px lines without dots, bars capped at 28px with 4px rounded data ends, a horizontal grid only, no axis lines, tick labels in `muted-foreground` 12px, axis money as `R$ 1.234` (no decimals).
 - **Tooltip:** crosshair on line charts, per-bar on bar charts; `popover` surface; values formatted with the money rules and an explicit sign for profit.
 - **"View as table":** every `ChartCard` has a toggle that swaps the plot for a table of exactly the plotted values, formatted with `Money` / `SignedAmount`.
-- **No chart animation** (`isAnimationActive={false}`): data appears in place.
+- **Draw:** on entrance, lines reveal along the stroke and bars grow from the zero baseline, 700ms, with the same arrival curve as `Reveal` (`cubic-bezier(0.22, 1, 0.36, 1)`). The sales line begins 100ms after purchases. A later series moves the existing marks to the new points. `isAnimationActive` stays at Recharts' `auto`, so `prefers-reduced-motion: reduce` shows the marks in place.
 
 ## Motion and reduced motion
 
 Motion is quiet and neutral: it confirms and orients, and never carries data meaning. It does not use the accent as an effect color.
 
 - CSS transitions (150ms) on color, background, border, opacity, and transform for hover, focus, and pressed states. Buttons scale to 0.98 while pressed. Popovers, menus, selects, and tooltips keep shadcn's fade/zoom enter and exit.
-- **Page enter:** `PageTransition` fades and lifts each routed page in (220ms, 6px). `Reveal` staggers the dashboard stat cards and the main chart on first paint (280ms, 8px, 40ms steps). Enter only: nothing animates out, and rows and charts never animate.
+- **Page enter:** `PageTransition` fades and lifts each routed page in (220ms, 6px). `Reveal` staggers the dashboard stat cards and the main chart on first paint (280ms, 8px, 40ms steps). Enter only: nothing animates out, and table rows stay still. Charts draw in as described in Charts.
 - **Logo splash:** on the first load of a tab, a `bg-background` overlay centers the still dragon mark for 1000ms (hold, then fade), then unmounts. `sessionStorage` (`naji.logo-splash.seen`) holds the visit so reload and in-app navigation do not replay it. Under `prefers-reduced-motion: reduce`, the overlay fades out in 400ms.
 - **Skeletons** shimmer (`skeleton-shimmer`, neutral gradient) instead of pulsing.
 - **Card glow:** every `Card` lights its 1px border near a mouse pointer (`card-glow`, `--glow`, tracked by `CardGlow` in `providers.tsx`). Neutral, border only, so content is never covered. Off for touch, coarse pointers, and reduced motion.
 - **Auth screens** sit on a faded grid with a slow neutral glow (`auth-glow`).
 - **Cursor trail:** `CursorTrail` (mounted in `providers.tsx`, so it runs across the whole app) draws a short comet of `foreground` behind a mouse pointer: 380ms, at most 2px, 22% opacity at the head, on a fixed, `pointer-events-none`, `aria-hidden` canvas. It is faint enough to read through and never intercepts input. Off for touch, coarse pointers, and reduced motion.
 - `Sheet`: slide from its side, enter 200ms ease-out, exit 150ms ease-in, overlay fades. The New Transaction panel moves to Motion for React (`forceMount` + `AnimatePresence`, enter about 200ms ease-out, exit about 160ms ease-in, from the right on desktop and from the bottom on mobile) when it is built.
-- No chart animations (`isAnimationActive={false}`) and no row animations.
+- Table rows stay still. Chart marks draw in (see Charts). Under `prefers-reduced-motion: reduce`, Recharts treats `isAnimationActive: "auto"` as off, so the marks appear in place. The global CSS duration cut does not reach this JavaScript animation.
 - **Reduced motion:** `<MotionConfig reducedMotion="user">` wraps the app. Under `prefers-reduced-motion: reduce`, a global rule in `apps/web/src/styles/index.css` (unlayered, so it wins over utilities) cuts every CSS animation and transition to 0.01ms; Motion-driven elements use opacity only, and the cursor trail is not mounted.
 
 ## Money format

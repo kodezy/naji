@@ -4,6 +4,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "rec
 import { ChartCard } from "@/components/charts/chart-card";
 import {
   axisMoney,
+  CHART_DRAW,
   CHART_HEIGHT_CLASS,
   formatBucketLabel,
   formatTick,
@@ -69,7 +70,7 @@ export function CumulativeProfitChart({ series, empty }: CumulativeProfitChartPr
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
-            isAnimationActive={false}
+            {...CHART_DRAW}
           />
         </LineChart>
       </ChartContainer>

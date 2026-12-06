@@ -3,6 +3,8 @@ import type { Granularity } from "@naji/schemas";
 import { formatAxisMoney, formatMoney, formatSigned } from "@/shared/format/money";
 
 export const CHART_HEIGHT_CLASS = "h-64 w-full aspect-auto";
+export const CHART_DRAW = { animationDuration: 700, animationEasing: "cubic-bezier(0.22, 1, 0.36, 1)" } as const;
+export const CHART_DRAW_STAGGER_MS = 100;
 export const MOBILE_MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
 export const DESKTOP_MARGIN = { top: 8, right: 72, bottom: 0, left: 0 };
 
