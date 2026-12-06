@@ -9,7 +9,7 @@ Naji is a tool for inventory, transactions, and profit. The interface is **dark,
 - **Hierarchy (Linear):** quiet chrome, strong content. One accent, few weights (400, 500, 600), borders and surface steps instead of shadows. The page title and the primary action are the only loud elements on a screen.
 - **Density (Retool):** compact controls and table rows, many rows visible without scrolling, filters always at hand.
 - **Patterns (VoltAgent/awesome-design-md):** used to spot patterns and to shape this file, never as a template to copy.
-- **Identity:** the dragon monogram (`docs/assets/logo.png`) is the brand mark. Derived copies live in `apps/web/public/`: `favicon-32.png` (transparent), `apple-touch-icon.png` (180px on `#09090B`), `icon-512.png` (on `#09090B`), and `logo.png` (256px, transparent, trimmed) for the sidebar header (24–28px) and the auth screens.
+- **Identity:** the dragon monogram (`docs/assets/logo.png`) is the brand mark. Derived copies live in `apps/web/public/`: `favicon-32.png` (transparent), `apple-touch-icon.png` (180px on `#09090B`), `icon-512.png` (on `#09090B`), and `logo.png` (256px, transparent, trimmed) for the sidebar header (24–28px) and the auth screens. The first-tab splash uses a still inline SVG trace of `public/logo.png`.
 
 ## Accent rules
 
@@ -156,10 +156,11 @@ Built on the shadcn `Chart` (Recharts). Series colors come from tokens through `
 
 ## Motion and reduced motion
 
-Motion is quiet and neutral: it confirms and orients, and never carries data meaning or uses the accent.
+Motion is quiet and neutral: it confirms and orients, and never carries data meaning. It does not use the accent as an effect color.
 
 - CSS transitions (150ms) on color, background, border, opacity, and transform for hover, focus, and pressed states. Buttons scale to 0.98 while pressed. Popovers, menus, selects, and tooltips keep shadcn's fade/zoom enter and exit.
 - **Page enter:** `PageTransition` fades and lifts each routed page in (220ms, 6px). `Reveal` staggers the dashboard stat cards and the main chart on first paint (280ms, 8px, 40ms steps). Enter only: nothing animates out, and rows and charts never animate.
+- **Logo splash:** on the first load of a tab, a `bg-background` overlay centers the still dragon mark for 1000ms (hold, then fade), then unmounts. `sessionStorage` (`naji.logo-splash.seen`) holds the visit so reload and in-app navigation do not replay it. Under `prefers-reduced-motion: reduce`, the overlay fades out in 400ms.
 - **Skeletons** shimmer (`skeleton-shimmer`, neutral gradient) instead of pulsing.
 - **Card glow:** every `Card` lights its 1px border near a mouse pointer (`card-glow`, `--glow`, tracked by `CardGlow` in `providers.tsx`). Neutral, border only, so content is never covered. Off for touch, coarse pointers, and reduced motion.
 - **Auth screens** sit on a faded grid with a slow neutral glow (`auth-glow`).
@@ -199,3 +200,4 @@ Viewports: desktop 1440×900 and mobile 390×844. "Auto" is covered by a web tes
 | UI-14 | Click a top customer                                         | Transactions opens filtered by that customer, with the same period and filters in the URL.                                                                                                                                             | Auto                                                 |
 | UI-15 | "View as table" on any chart                                 | The table shows exactly the plotted values, formatted with `Money`/`SignedAmount`.                                                                                                                                                     | Auto                                                 |
 | UI-16 | Charts on desktop and mobile                                 | Purchases vs Sales has one y-axis, a legend, and a crosshair tooltip. Profit bars are colored by sign, with the sign in the tooltip. No label collisions at 390px width.                                                               | Manual                                               |
+| UI-17 | First load of a tab                                          | The overlay plays, then the app is usable. Reload in that tab does not show the overlay again.                                                                                                                                         | Auto (tests) + Manual (browser)                      |
