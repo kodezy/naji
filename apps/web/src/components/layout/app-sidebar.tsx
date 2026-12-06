@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import { useState } from "react";
 
 import { AccountDialog } from "@/components/account/account-dialog";
@@ -75,7 +75,6 @@ export function AppSidebar() {
                 <SidebarMenuButton tooltip={user?.name ?? user?.email}>
                   {user ? <UserAvatar name={user.name} image={user.image} /> : <UserRound />}
                   <span className="truncate">{user?.name ?? user?.email}</span>
-                  <ChevronsUpDown className="ml-auto" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-56">
