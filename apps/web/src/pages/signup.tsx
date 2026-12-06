@@ -1,8 +1,8 @@
-import { signUpSchema } from "@naji/schemas";
+import { displayName, type SignUpInput } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 
 import { AuthCard } from "@/components/auth/auth-card";
-import { CredentialsForm } from "@/components/auth/credentials-form";
+import { SignUpForm } from "@/components/auth/sign-up-form";
 import { authClient } from "@/shared/auth/client";
 
 type SignUpPageProps = {
@@ -10,10 +10,11 @@ type SignUpPageProps = {
 };
 
 export function SignUpPage({ onSignedUp }: SignUpPageProps) {
-  async function signUp(values: { email: string; password: string }) {
+  async function signUp(values: SignUpInput) {
     const { error } = await authClient.signUp.email({
-      ...values,
-      name: values.email.slice(0, values.email.indexOf("@")),
+      email: values.email,
+      password: values.password,
+      name: displayName(values.firstName, values.lastName),
     });
 
     if (error) {
@@ -36,12 +37,7 @@ export function SignUpPage({ onSignedUp }: SignUpPageProps) {
         </>
       }
     >
-      <CredentialsForm
-        schema={signUpSchema}
-        submitLabel="Create account"
-        passwordAutoComplete="new-password"
-        onSubmit={signUp}
-      />
+      <SignUpForm onSubmit={signUp} />
     </AuthCard>
   );
 }

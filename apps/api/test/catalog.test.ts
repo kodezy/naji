@@ -27,7 +27,7 @@ describe("catalog", () => {
   async function signedUp(email = "player@mail.com"): Promise<TestAgent> {
     const { app } = await ready;
     const agent = newAgent(app as INestApplication);
-    const response = await agent.post("/api/auth/sign-up/email").send({ email, password: PASSWORD });
+    const response = await agent.post("/api/auth/sign-up/email").send({ email, password: PASSWORD, name: "Test User" });
 
     expect(response.status).toBe(200);
 

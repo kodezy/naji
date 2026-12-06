@@ -1,8 +1,10 @@
 import type { PrismaClient } from "@naji/database";
+import { userProfileSchema } from "@naji/schemas";
 import argon2 from "argon2";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import type { z } from "zod";
 
 import type { AppConfig } from "../../app/config.js";
 
@@ -54,7 +56,11 @@ export function createAuth(prisma: PrismaClient, config: AppConfig) {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === "/sign-up/email") {
-          return { context: { ...ctx, body: { ...ctx.body, name: localPart(ctx.body?.email) } } };
+          assertProfile(userProfileSchema, ctx.body);
+        }
+
+        if (ctx.path === "/update-user") {
+          assertProfile(userProfileSchema.partial(), ctx.body);
         }
 
         if (ctx.path === "/change-password") {
@@ -65,6 +71,8 @@ export function createAuth(prisma: PrismaClient, config: AppConfig) {
   });
 }
 
-function localPart(email: unknown): string {
-  return typeof email === "string" ? (email.split("@")[0] ?? "") : "";
+function assertProfile(schema: z.ZodType, body: unknown): void {
+  if (!schema.safeParse(body).success) {
+    throw new APIError("BAD_REQUEST", { message: "Invalid name or photo" });
+  }
 }
