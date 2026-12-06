@@ -16,7 +16,6 @@ import {
 import { type SeriesPoint, toPoints } from "@/components/dashboard/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Money } from "@/components/values/money";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 const config = {
@@ -57,14 +56,6 @@ export function PurchasesSalesChart({ series, empty, onGranularityChange }: Purc
           <ToggleGroupItem value="month">Month</ToggleGroupItem>
         </ToggleGroup>
       }
-      table={{
-        columns: ["Period", "Purchases", "Sales"],
-        rows: (series?.buckets ?? []).map((bucket) => [
-          formatBucketLabel(bucket.start, granularity),
-          <Money key="purchases" value={bucket.purchases} />,
-          <Money key="sales" value={bucket.sales} />,
-        ]),
-      }}
       state={!series ? "loading" : empty ? "empty" : "ready"}
     >
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>

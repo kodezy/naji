@@ -44,17 +44,17 @@ export function DashboardPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Reveal delay={0.04}>
             <StatCard
-              label="Total purchases"
+              label="Purchases"
               icon={ShoppingCart}
               value={current && <Money value={current.totalPurchases} />}
             />
           </Reveal>
           <Reveal delay={0.08}>
-            <StatCard label="Total sales" icon={Tag} value={current && <Money value={current.totalSales} />} />
+            <StatCard label="Sales" icon={Tag} value={current && <Money value={current.totalSales} />} />
           </Reveal>
           <Reveal delay={0.12}>
             <StatCard
-              label="Realized profit"
+              label="Profit"
               icon={TrendingUp}
               value={current && <SignedAmount value={current.realizedProfit} />}
             />

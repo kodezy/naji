@@ -111,12 +111,12 @@ Transaction fields:
 
 For the selected period and filters:
 
-| Indicator         | Definition                                       |
-| ----------------- | ------------------------------------------------ |
-| `Total Purchases` | Sum of the totals of purchases.                  |
-| `Total Sales`     | Sum of the totals of sales.                      |
-| `Realized Profit` | Sum of the realized profits and losses on sales. |
-| `Transactions`    | Number of purchases and sales registered.        |
+| Indicator      | Definition                                       |
+| -------------- | ------------------------------------------------ |
+| `Purchases`    | Sum of the totals of purchases.                  |
+| `Sales`        | Sum of the totals of sales.                      |
+| `Profit`       | Sum of the realized profits and losses on sales. |
+| `Transactions` | Number of purchases and sales registered.        |
 
 The dashboard shows a chart of operations by period, top customers, top assets by realized profit, and an `Inventory` section with available quantity, average unit cost, and total stock cost of the selected assets.
 

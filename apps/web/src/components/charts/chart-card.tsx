@@ -1,29 +1,20 @@
-import { Table2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/shared/cn";
 
 type LegendItem = { label: string; color: string };
-
-export type ChartTable = { columns: string[]; rows: ReactNode[][] };
 
 type ChartCardProps = {
   title: string;
   legend?: LegendItem[];
   actions?: ReactNode;
-  table: ChartTable;
   state: "loading" | "empty" | "ready";
   emptyText?: string;
   children: ReactNode;
 };
 
-export function ChartCard({ title, legend, actions, table, state, emptyText, children }: ChartCardProps) {
-  const [showTable, setShowTable] = useState(false);
-
+export function ChartCard({ title, legend, actions, state, emptyText, children }: ChartCardProps) {
   return (
     <Card className="gap-3 py-4">
       <CardHeader className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4">
@@ -38,19 +29,7 @@ export function ChartCard({ title, legend, actions, table, state, emptyText, chi
             ))}
           </ul>
         )}
-        <div className="ml-auto flex items-center gap-2">
-          {actions}
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-pressed={showTable}
-            disabled={state !== "ready"}
-            onClick={() => setShowTable((current) => !current)}
-          >
-            <Table2 />
-            {showTable ? "View as chart" : "View as table"}
-          </Button>
-        </div>
+        {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </CardHeader>
       <CardContent className="px-4">
         {state === "loading" && <Skeleton className="h-64 w-full" />}
@@ -59,37 +38,8 @@ export function ChartCard({ title, legend, actions, table, state, emptyText, chi
             {emptyText ?? "No activity in this period"}
           </div>
         )}
-        {state === "ready" && (showTable ? <DataTable table={table} /> : children)}
+        {state === "ready" && children}
       </CardContent>
     </Card>
-  );
-}
-
-function DataTable({ table }: { table: ChartTable }) {
-  return (
-    <div className="h-64 overflow-auto rounded-lg border">
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            {table.columns.map((column, index) => (
-              <TableHead key={column} className={cn(index > 0 && "text-right")}>
-                {column}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {table.rows.map((row) => (
-            <TableRow key={String(row[0])}>
-              {row.map((cell, index) => (
-                <TableCell key={table.columns[index]} className={cn(index > 0 && "text-right")}>
-                  {cell}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
   );
 }
