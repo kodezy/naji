@@ -249,14 +249,14 @@ describe("dashboard", () => {
       expect((await f.agent.get(`/api/dashboard/top-customers?${NOVEMBER}&limit=21`)).status).toBe(400);
     });
 
-    it("ranks assets by realized profit with the quantity sold", async () => {
+    async function withAssets() {
       const { app } = await ready;
       const f = await createLedgerFixture(app);
 
       await postTransaction(f, { quantity: 10, total: "1000.00", occurredOn: "2026-11-01" });
       await postTransaction(f, {
         quantity: 1000,
-        total: "100.00",
+        total: "1000.00",
         occurredOn: "2026-11-01",
         assetId: f.goldId,
         worldId: undefined,
@@ -265,17 +265,32 @@ describe("dashboard", () => {
       await postTransaction(f, {
         type: "SELL",
         quantity: 500,
-        total: "80.00",
+        total: "510.00",
         occurredOn: "2026-11-06",
         assetId: f.goldId,
         worldId: undefined,
       });
 
+      return f;
+    }
+
+    it("ranks assets by realized profit", async () => {
+      const f = await withAssets();
       const rows = await get(f, `/api/dashboard/top-assets?${NOVEMBER}`, z.array(topAssetSchema));
 
       expect(rows).toEqual([
-        { assetId: f.swordId, name: "Sword", category: "Item", profit: "100.00", quantitySold: 2 },
-        { assetId: f.goldId, name: "Gold", category: "Item", profit: "30.00", quantitySold: 500 },
+        { assetId: f.swordId, name: "Sword", category: "Item", value: "100.00" },
+        { assetId: f.goldId, name: "Gold", category: "Item", value: "10.00" },
+      ]);
+    });
+
+    it("ranks assets by sales volume", async () => {
+      const f = await withAssets();
+      const rows = await get(f, `/api/dashboard/top-assets?${NOVEMBER}&metric=volume`, z.array(topAssetSchema));
+
+      expect(rows).toEqual([
+        { assetId: f.goldId, name: "Gold", category: "Item", value: "510.00" },
+        { assetId: f.swordId, name: "Sword", category: "Item", value: "300.00" },
       ]);
     });
   });

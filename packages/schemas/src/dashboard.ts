@@ -27,7 +27,9 @@ export const seriesQuerySchema = periodSchema
 export const topCustomersQuerySchema = periodSchema
   .extend({ metric: customerMetricSchema.default("profit"), limit: limitSchema })
   .refine(validPeriod, periodIssue);
-export const topAssetsQuerySchema = periodSchema.extend({ limit: limitSchema }).refine(validPeriod, periodIssue);
+export const topAssetsQuerySchema = periodSchema
+  .extend({ metric: customerMetricSchema.default("profit"), limit: limitSchema })
+  .refine(validPeriod, periodIssue);
 export const inventoryQuerySchema = filtersSchema;
 
 export const totalsSchema = z.object({
@@ -58,8 +60,7 @@ export const topAssetSchema = z.object({
   assetId: z.string(),
   name: z.string(),
   category: z.string(),
-  profit: amountSchema,
-  quantitySold: z.number().int(),
+  value: amountSchema,
 });
 
 export const inventoryItemSchema = z.object({

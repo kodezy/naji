@@ -118,7 +118,7 @@ For the selected period and filters:
 | `Profit`       | Sum of the realized profits and losses on sales. |
 | `Transactions` | Number of purchases and sales registered.        |
 
-The dashboard shows a chart of operations by period, top customers, top assets by realized profit, and an `Inventory` section with available quantity, average unit cost, and total stock cost of the selected assets.
+The dashboard shows a chart of operations by period, top customers, top assets by realized profit or sales volume (sale totals), and an `Inventory` section with available quantity, average unit cost, and total stock cost of the selected assets.
 
 `Inventory` is the current balance, regardless of the period chosen for the indicators and the chart. When the dashboard consolidates the same asset across accounts or worlds, the average unit cost is the sum of stock costs divided by the sum of quantities. Each sale uses the average cost of its source stock.
 

@@ -37,7 +37,7 @@ Implemented:
 Routes in `routes/` only declare the path and search schema and render a component from `pages/`; components live in `components/<area>/`, data hooks in `hooks/`, and cross-cutting helpers in `shared/` (`api`, `auth`, `filters`, `format`).
 
 - Server state lives in TanStack Query; every request goes through `apiFetch`, and responses are parsed with the schemas from `packages/schemas`.
-- Filters, period, search text, page, and the dashboard `granularity` and `metric` live in the URL search params, validated by the Zod schemas in `shared/filters/search.ts`. A reload or a shared link restores the view, and filters of other screens link to it (a dashboard ranking opens Transactions with the same period and filters).
+- Filters, period, search text, page, and the dashboard `granularity` live in the URL search params, validated by the Zod schemas in `shared/filters/search.ts`. Ranking metrics on top customers and top assets are local view state. A reload or a shared link restores the URL view, and filters of other screens link to it (a dashboard ranking opens Transactions with the same period and filters).
 - Money is rendered only through `components/values` (`Money`, `SignedAmount`) so every amount shows as `R$ 1.234,56`.
 
 ## Data owners

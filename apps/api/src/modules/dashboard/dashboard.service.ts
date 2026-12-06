@@ -82,7 +82,7 @@ export class DashboardService {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId"],
       where: { ...this.where(userId, query, query.from, query.to), type: "SELL" },
-      _sum: { profit: true, quantity: true },
+      _sum: { profit: true, total: true },
     });
     const assets = await this.prisma.asset.findMany({
       where: { userId, id: { in: groups.map(({ assetId }) => assetId) } },
@@ -90,8 +90,9 @@ export class DashboardService {
     });
 
     return toTopAssets(
-      groups.map((group) => ({ assetId: group.assetId, profit: group._sum.profit, quantity: group._sum.quantity })),
+      groups.map((group) => ({ assetId: group.assetId, profit: group._sum.profit, total: group._sum.total })),
       new Map(assets.map(({ id, name, category }) => [id, { name, category: category.name }])),
+      query.metric,
       query.limit,
     );
   }

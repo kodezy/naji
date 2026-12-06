@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dashboardQuerySchema, seriesQuerySchema, topCustomersQuerySchema } from "./dashboard.js";
+import { dashboardQuerySchema, seriesQuerySchema, topAssetsQuerySchema, topCustomersQuerySchema } from "./dashboard.js";
 
 const period = { from: "2026-11-01", to: "2026-11-30" };
 
@@ -21,6 +21,7 @@ describe("dashboard queries", () => {
 
   it("defaults the ranking to profit and five rows", () => {
     expect(topCustomersQuerySchema.parse(period)).toMatchObject({ metric: "profit", limit: 5 });
+    expect(topAssetsQuerySchema.parse(period)).toMatchObject({ metric: "profit", limit: 5 });
   });
 
   it("bounds the limit and the metric", () => {
@@ -28,6 +29,10 @@ describe("dashboard queries", () => {
     expect(topCustomersQuerySchema.safeParse({ ...period, limit: "21" }).success).toBe(false);
     expect(topCustomersQuerySchema.safeParse({ ...period, limit: "20", metric: "volume" }).success).toBe(true);
     expect(topCustomersQuerySchema.safeParse({ ...period, metric: "count" }).success).toBe(false);
+    expect(topAssetsQuerySchema.safeParse({ ...period, limit: "0" }).success).toBe(false);
+    expect(topAssetsQuerySchema.safeParse({ ...period, limit: "21" }).success).toBe(false);
+    expect(topAssetsQuerySchema.safeParse({ ...period, limit: "20", metric: "volume" }).success).toBe(true);
+    expect(topAssetsQuerySchema.safeParse({ ...period, metric: "count" }).success).toBe(false);
   });
 
   it("accepts an optional granularity", () => {
