@@ -1,0 +1,96 @@
+import type { Series } from "@naji/schemas";
+import { render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
+import { ProfitChart } from "@/components/dashboard/profit-chart";
+import { PurchasesSalesChart } from "@/components/dashboard/purchases-sales-chart";
+
+const series: Series = {
+  granularity: "day",
+  buckets: [
+    { start: "2026-11-02", purchases: "100.00", sales: "0.00", profit: "-10.00", cumulativeProfit: "-10.00" },
+    { start: "2026-11-03", purchases: "0.00", sales: "80.00", profit: "40.00", cumulativeProfit: "30.00" },
+  ],
+};
+
+function mockMotion(reduced: boolean) {
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query: string) =>
+      ({
+        matches: reduced && query.includes("prefers-reduced-motion"),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList,
+  );
+}
+
+function mockChartSize() {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(640);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(256);
+  Object.defineProperty(SVGElement.prototype, "getTotalLength", {
+    configurable: true,
+    value: () => 200,
+  });
+}
+
+function curves(container: HTMLElement) {
+  return [...container.querySelectorAll(".recharts-line-curve")];
+}
+
+describe("chart draw", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(SVGElement.prototype, "getTotalLength");
+  });
+
+  it("reveals lines along the stroke", () => {
+    mockMotion(false);
+    mockChartSize();
+
+    const cumulative = render(<CumulativeProfitChart series={series} empty={false} />);
+    const purchases = render(
+      <PurchasesSalesChart series={series} empty={false} onGranularityChange={() => undefined} />,
+    );
+
+    expect(curves(cumulative.container)).toHaveLength(1);
+    expect(curves(cumulative.container)[0]).toHaveAttribute("stroke-dasharray", expect.stringMatching(/px/));
+    expect(curves(purchases.container)).toHaveLength(2);
+    expect(curves(purchases.container).every((curve) => curve.getAttribute("stroke-dasharray")?.includes("px"))).toBe(
+      true,
+    );
+  });
+
+  it("starts profit bars with no height", () => {
+    mockMotion(false);
+    mockChartSize();
+
+    const { container } = render(<ProfitChart series={series} empty={false} />);
+    const bars = [...container.querySelectorAll(".recharts-bar-rectangle")];
+
+    expect(bars.length).toBe(series.buckets.length);
+    expect(bars.every((bar) => bar.querySelector("path") == null)).toBe(true);
+  });
+
+  it("shows profit bars in place when reduced motion is requested", () => {
+    mockMotion(true);
+    mockChartSize();
+
+    const { container } = render(<ProfitChart series={series} empty={false} />);
+    const bars = [...container.querySelectorAll(".recharts-bar-rectangle path")];
+
+    expect(bars).toHaveLength(series.buckets.length);
+  });
+
+  it("shows lines in place when reduced motion is requested", () => {
+    mockMotion(true);
+    mockChartSize();
+
+    const { container } = render(<CumulativeProfitChart series={series} empty={false} />);
+    const [curve] = curves(container);
+
+    expect(curve).toBeTruthy();
+    expect(curve).not.toHaveAttribute("stroke-dasharray");
+  });
+});

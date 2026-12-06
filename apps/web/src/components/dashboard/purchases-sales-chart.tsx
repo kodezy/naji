@@ -4,6 +4,8 @@ import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartCard } from "@/components/charts/chart-card";
 import {
   axisMoney,
+  CHART_DRAW,
+  CHART_DRAW_STAGGER_MS,
   CHART_HEIGHT_CLASS,
   DESKTOP_MARGIN,
   formatBucketLabel,
@@ -103,8 +105,9 @@ export function PurchasesSalesChart({ series, empty, onGranularityChange }: Purc
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
-              isAnimationActive={false}
+              animationBegin={key === "sales" ? CHART_DRAW_STAGGER_MS : 0}
               label={isMobile ? undefined : endLabel(key, points.length, lifts[key])}
+              {...CHART_DRAW}
             />
           ))}
         </LineChart>
