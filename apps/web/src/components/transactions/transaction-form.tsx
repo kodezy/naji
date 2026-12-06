@@ -29,6 +29,7 @@ import { useStockBalance } from "@/hooks/use-stock-balance";
 import { useUpdateTransaction } from "@/hooks/use-update-transaction";
 import { ApiRequestError } from "@/shared/api/client";
 import { toIsoDate } from "@/shared/format/date";
+import { randomUuid } from "@/shared/id/random-uuid";
 
 type TransactionFormProps = {
   mode: "create" | "edit";
@@ -61,7 +62,7 @@ export function TransactionForm({
   const customers = useCustomers().data ?? [];
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
-  const idempotencyKey = useRef(crypto.randomUUID());
+  const idempotencyKey = useRef(randomUuid());
   const focused = useRef(false);
   const [balanceFailure, setBalanceFailure] = useState<BalanceFailure>();
   const [needsWorld, setNeedsWorld] = useState(true);
