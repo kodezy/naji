@@ -45,6 +45,7 @@ export function CredentialsForm({ schema, submitLabel, passwordAutoComplete, onS
             aria-invalid={!!errors.email}
             aria-describedby={errors.email ? "email-error" : undefined}
             {...register("email")}
+            disabled={isSubmitting}
           />
         </div>
         {errors.email && (
@@ -66,6 +67,7 @@ export function CredentialsForm({ schema, submitLabel, passwordAutoComplete, onS
             aria-invalid={!!errors.password}
             aria-describedby={errors.password ? "password-error" : undefined}
             {...register("password")}
+            disabled={isSubmitting}
           />
           <Button
             type="button"
@@ -74,6 +76,7 @@ export function CredentialsForm({ schema, submitLabel, passwordAutoComplete, onS
             aria-label={showPassword ? "Hide password" : "Show password"}
             aria-pressed={showPassword}
             className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
+            disabled={isSubmitting}
             onClick={() => setShowPassword((current) => !current)}
           >
             {showPassword ? <EyeOff /> : <Eye />}

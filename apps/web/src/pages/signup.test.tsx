@@ -53,4 +53,31 @@ describe("SignUpPage", () => {
     expect(await screen.findByText("User already exists")).toBeInTheDocument();
     expect(onSignedUp).not.toHaveBeenCalled();
   });
+
+  it("keeps the create screen and disables the form while the request is in flight", async () => {
+    let finish: (value: { data: object; error: null }) => void = () => undefined;
+    signUp.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(<SignUpPage onSignedUp={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText("First name"), "Jane");
+    await userEvent.type(screen.getByLabelText("Last name"), "Doe");
+    await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(screen.getByText("Create your account")).toBeInTheDocument();
+    expect(screen.getByLabelText("First name")).toBeDisabled();
+    expect(screen.getByLabelText("Last name")).toBeDisabled();
+    expect(screen.getByLabelText("Email")).toBeDisabled();
+    expect(screen.getByLabelText("Password")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Show password" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeDisabled();
+
+    finish({ data: {}, error: null });
+  });
 });
