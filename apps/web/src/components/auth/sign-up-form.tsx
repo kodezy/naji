@@ -36,6 +36,7 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
           label="First name"
           autoComplete="given-name"
           autoFocus
+          disabled={isSubmitting}
           error={errors.firstName}
           register={register("firstName")}
         />
@@ -43,6 +44,7 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
           id="last-name"
           label="Last name"
           autoComplete="family-name"
+          disabled={isSubmitting}
           error={errors.lastName}
           register={register("lastName")}
         />
@@ -60,6 +62,7 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
             aria-invalid={!!errors.email}
             aria-describedby={errors.email ? "email-error" : undefined}
             {...register("email")}
+            disabled={isSubmitting}
           />
         </div>
         {errors.email && (
@@ -81,6 +84,7 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
             aria-invalid={!!errors.password}
             aria-describedby={errors.password ? "password-error" : undefined}
             {...register("password")}
+            disabled={isSubmitting}
           />
           <Button
             type="button"
@@ -89,6 +93,7 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
             aria-label={showPassword ? "Hide password" : "Show password"}
             aria-pressed={showPassword}
             className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
+            disabled={isSubmitting}
             onClick={() => setShowPassword((current) => !current)}
           >
             {showPassword ? <EyeOff /> : <Eye />}
@@ -120,11 +125,12 @@ type NameFieldProps = {
   label: string;
   autoComplete: string;
   autoFocus?: boolean;
+  disabled?: boolean;
   error?: { message?: string };
   register: UseFormRegisterReturn;
 };
 
-function NameField({ id, label, autoComplete, autoFocus, error, register }: NameFieldProps) {
+function NameField({ id, label, autoComplete, autoFocus, disabled, error, register }: NameFieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -138,6 +144,7 @@ function NameField({ id, label, autoComplete, autoFocus, error, register }: Name
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
           {...register}
+          disabled={disabled}
         />
       </div>
       {error && (

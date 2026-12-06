@@ -52,4 +52,26 @@ describe("LoginPage", () => {
 
     expect(await screen.findByText("Invalid email or password")).toBeInTheDocument();
   });
+
+  it("disables the form while signing in", async () => {
+    let finish: (value: { data: object; error: null }) => void = () => undefined;
+    signIn.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(<LoginPage onSignedIn={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(screen.getByLabelText("Email")).toBeDisabled();
+    expect(screen.getByLabelText("Password")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Show password" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+
+    finish({ data: {}, error: null });
+  });
 });
