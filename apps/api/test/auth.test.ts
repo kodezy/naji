@@ -1,4 +1,4 @@
-import { apiErrorSchema, sessionUserSchema } from "@naji/schemas";
+import { apiErrorSchema, PROFILE_PHOTO_MAX_CHARS, sessionUserSchema } from "@naji/schemas";
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -28,7 +28,7 @@ describe("auth", () => {
   ): Promise<{ app: INestApplication; agent: TestAgent; cookies: string[] }> {
     const { app } = await ready;
     const agent = newAgent(app);
-    const response = await agent.post("/api/auth/sign-up/email").send({ email, password: PASSWORD });
+    const response = await agent.post("/api/auth/sign-up/email").send({ email, password: PASSWORD, name: "Test User" });
 
     expect(response.status).toBe(200);
 
@@ -53,7 +53,7 @@ describe("auth", () => {
     const response = await agent.get("/api/me");
 
     expect(response.status).toBe(200);
-    expect(sessionUserSchema.parse(response.body)).toMatchObject({ email: "player@mail.com", name: "player" });
+    expect(sessionUserSchema.parse(response.body)).toMatchObject({ email: "player@mail.com", name: "Test User" });
   });
 
   it("rejects me without a session", async () => {
@@ -91,10 +91,41 @@ describe("auth", () => {
     const { app } = await signedUpAgent();
     const response = await newAgent(app)
       .post("/api/auth/sign-up/email")
-      .send({ email: "player@mail.com", password: PASSWORD });
+      .send({ email: "player@mail.com", password: PASSWORD, name: "Test User" });
 
     expect(response.ok).toBe(false);
     expect(await userCount(app)).toBe(1);
+  });
+
+  it("rejects a sign-up without a name", async () => {
+    const { app } = await ready;
+    const response = await newAgent(app)
+      .post("/api/auth/sign-up/email")
+      .send({ email: "player@mail.com", password: PASSWORD, name: "   " });
+
+    expect(response.status).toBe(400);
+    expect(await userCount(app)).toBe(0);
+  });
+
+  it("updates the name and the photo", async () => {
+    const { app, agent } = await signedUpAgent();
+    const image = "data:image/jpeg;base64,abc";
+
+    expect((await agent.post("/api/auth/update-user").send({ name: "Ana Souza", image })).status).toBe(200);
+    expect(await app.get(PrismaService).user.findFirstOrThrow()).toMatchObject({ name: "Ana Souza", image });
+    expect((await agent.post("/api/auth/update-user").send({ image: "" })).status).toBe(200);
+  });
+
+  it.each([
+    ["an empty name", { name: "" }],
+    ["a photo that is not a jpeg data url", { image: "https://example.com/photo.png" }],
+    ["an oversized photo", { image: `data:image/jpeg;base64,${"a".repeat(PROFILE_PHOTO_MAX_CHARS)}` }],
+  ])("rejects a profile update with %s", async (_, body) => {
+    const { app, agent } = await signedUpAgent();
+    const response = await agent.post("/api/auth/update-user").send(body);
+
+    expect(response.status).toBe(400);
+    expect(await app.get(PrismaService).user.findFirstOrThrow()).toMatchObject({ name: "Test User", image: null });
   });
 
   it("hashes the password with argon2id", async () => {

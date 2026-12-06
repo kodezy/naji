@@ -19,7 +19,9 @@ export type LedgerFixture = {
 
 export async function signUp(app: INestApplication, email = "player@mail.com"): Promise<TestAgent> {
   const agent = newAgent(app);
-  const response = await agent.post("/api/auth/sign-up/email").send({ email, password: "correct-horse-battery" });
+  const response = await agent
+    .post("/api/auth/sign-up/email")
+    .send({ email, password: "correct-horse-battery", name: "Test User" });
 
   if (response.status !== 200) {
     throw new Error(`Sign-up failed with ${response.status}`);

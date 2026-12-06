@@ -20,11 +20,13 @@ describe("SignUpPage", () => {
     signUp.mockReset();
   });
 
-  it("derives the name from the lowercased email", async () => {
+  it("sends the joined name with a trimmed email", async () => {
     signUp.mockResolvedValue({ data: {}, error: null } as never);
     const onSignedUp = vi.fn();
     render(<SignUpPage onSignedUp={onSignedUp} />);
 
+    await userEvent.type(screen.getByLabelText("First name"), "Jonathan");
+    await userEvent.type(screen.getByLabelText("Last name"), "Viebrantz");
     await userEvent.type(screen.getByLabelText("Email"), "Jane.Doe@Mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -33,7 +35,7 @@ describe("SignUpPage", () => {
     expect(signUp).toHaveBeenCalledWith({
       email: "jane.doe@mail.com",
       password: "correct-horse-battery",
-      name: "jane.doe",
+      name: "Jonathan Viebrantz",
     });
   });
 
@@ -42,6 +44,8 @@ describe("SignUpPage", () => {
     const onSignedUp = vi.fn();
     render(<SignUpPage onSignedUp={onSignedUp} />);
 
+    await userEvent.type(screen.getByLabelText("First name"), "Jane");
+    await userEvent.type(screen.getByLabelText("Last name"), "Doe");
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));

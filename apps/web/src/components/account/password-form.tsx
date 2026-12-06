@@ -19,7 +19,7 @@ const formSchema = changePasswordSchema
 
 type PasswordValues = z.infer<typeof formSchema>;
 
-export function PasswordTab() {
+export function PasswordForm() {
   const [formError, setFormError] = useState<string>();
   const {
     register,
@@ -44,7 +44,7 @@ export function PasswordTab() {
   }
 
   return (
-    <form onSubmit={handleSubmit(submit)} noValidate className="flex max-w-sm flex-col gap-4">
+    <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-4">
       <Field id="current-password" label="Current password" error={errors.currentPassword && "Use 8 to 128 characters"}>
         <Input
           id="current-password"

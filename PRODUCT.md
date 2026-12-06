@@ -41,13 +41,13 @@ Trades happen in the games and in chats with customers; Naji only records them a
 
 ## MVP scope
 
-| Feature              | Description                                                                                          |
-| -------------------- | ---------------------------------------------------------------------------------------------------- |
-| **Sign Up / Log In** | Create a login, access your own data, and end the session.                                           |
-| **Transactions**     | Register, view, search, filter, edit, and delete purchases and sales.                                |
-| **Dashboard**        | Follow financial indicators, activity by period, and current stock.                                  |
-| **Settings**         | Register games, accounts, worlds, and categories, set each game's currency, and change the password. |
-| **Customers**        | Register the people you trade with and see a summary per customer.                                   |
+| Feature              | Description                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| **Sign Up / Log In** | Create a login, access your own data, and end the session.                            |
+| **Transactions**     | Register, view, search, filter, edit, and delete purchases and sales.                 |
+| **Dashboard**        | Follow financial indicators, activity by period, and current stock.                   |
+| **Settings**         | Register categories. Games, accounts, worlds, and each game's currency live on Games. |
+| **Customers**        | Register the people you trade with and see a summary per customer.                    |
 
 The interface is in English. All financial values are in BRL. Naji records trades already made; it does not buy or sell inside the games.
 
@@ -76,9 +76,10 @@ Money is shown as `R$ 1.234,56`: Brazilian format, 2 decimal places, rounded hal
 
 ### Sign Up / Log In
 
-- Create a login with email and password, with immediate access after sign-up.
+- Create a login with first name, last name, email, and password, with immediate access after sign-up.
 - Sign in and sign out.
 - Restrict access to the data of the authenticated user.
+- Open Account from the user menu to change the name, profile photo, and password. A password change invalidates the other sessions.
 
 ### Transactions
 
@@ -123,9 +124,7 @@ The dashboard shows a chart of operations by period, top customers, top assets b
 
 ### Settings
 
-- Register games, accounts, worlds, and categories.
-- Set a `Currency` for each game.
-- Change the password by providing the current one. The change invalidates the other sessions.
+- Register categories. Games, accounts, worlds, and each game's currency are managed on Games.
 
 ### Customers
 
@@ -209,7 +208,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 
 | Scenario                                                                                                                                | Expected result                                                                                                                                                                                |
 | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create a login with email and password.                                                                                                 | The user gets immediate access to their own data.                                                                                                                                              |
+| Create a login with first name, last name, email, and password.                                                                         | The user gets immediate access to their own data. The sidebar shows their initials from that name.                                                                                             |
 | Open a new entry after registering a purchase, then pick another asset that requires a `World`.                                         | The form suggests the game, account, and world of the last purchase. All can be changed. Switching to a game incompatible with the suggested account and world clears them.                    |
 | Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                          | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, the dashboard shows R$ 360,00 in purchases, R$ 180,00 in sales, and 3 transactions. |
 | Buy 3.000 units of `Currency` for R$ 100,00.                                                                                            | The account stock rises by 3.000 units, the entry keeps the total of R$ 100,00, and the form offers no `World`.                                                                                |

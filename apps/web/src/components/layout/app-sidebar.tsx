@@ -1,8 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronsUpDown, CircleUser, LogOut } from "lucide-react";
+import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
+import { useState } from "react";
 
+import { AccountDialog } from "@/components/account/account-dialog";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
+import { UserAvatar } from "@/components/layout/user-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +30,8 @@ export function AppSidebar() {
   const { data: session } = authClient.useSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const user = session?.user;
 
   async function signOut() {
     await authClient.signOut();
@@ -67,14 +72,23 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton tooltip={session?.user.email}>
-                  <CircleUser />
-                  <span className="truncate">{session?.user.email}</span>
+                <SidebarMenuButton tooltip={user?.name ?? user?.email}>
+                  {user ? <UserAvatar name={user.name} image={user.image} /> : <UserRound />}
+                  <span className="truncate">{user?.name ?? user?.email}</span>
                   <ChevronsUpDown className="ml-auto" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-56">
-                <DropdownMenuItem onSelect={signOut}>
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    setAccountOpen(true);
+                  }}
+                >
+                  <UserRound />
+                  Account
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void signOut()}>
                   <LogOut />
                   Sign out
                 </DropdownMenuItem>
@@ -85,6 +99,8 @@ export function AppSidebar() {
       </SidebarFooter>
 
       <SidebarRail />
+
+      {user && <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} user={user} />}
     </Sidebar>
   );
 }
