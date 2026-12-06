@@ -30,7 +30,6 @@ export type FilterSearch = z.infer<typeof filterSearchSchema>;
 
 export const dashboardSearchSchema = filterSearchSchema.extend({
   granularity: z.enum(["day", "week", "month"]).optional().catch(undefined),
-  metric: z.enum(["profit", "volume"]).optional().catch(undefined),
 });
 
 export type DashboardSearch = z.infer<typeof dashboardSearchSchema>;

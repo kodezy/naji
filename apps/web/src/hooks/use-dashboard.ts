@@ -1,4 +1,11 @@
-import { inventoryItemSchema, seriesSchema, topAssetSchema, topCustomerSchema, totalsSchema } from "@naji/schemas";
+import {
+  type CustomerMetric,
+  inventoryItemSchema,
+  seriesSchema,
+  topAssetSchema,
+  topCustomerSchema,
+  totalsSchema,
+} from "@naji/schemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { z } from "zod";
 
@@ -40,7 +47,7 @@ function useDashboardQuery<T>(name: string, path: string, params: URLSearchParam
   });
 }
 
-export function useDashboard(search: DashboardSearch) {
+export function useDashboard(search: DashboardSearch, customerMetric: CustomerMetric = "profit") {
   const period = effectivePeriod(search);
   const filters = filterParams(search);
   const withPeriod = new URLSearchParams(filters);
@@ -55,7 +62,7 @@ export function useDashboard(search: DashboardSearch) {
     series.set("granularity", search.granularity);
   }
 
-  customers.set("metric", search.metric ?? "profit");
+  customers.set("metric", customerMetric);
 
   return {
     period,

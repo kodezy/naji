@@ -83,8 +83,8 @@ describe("DashboardPage", () => {
     fetcher.mockImplementation(async (path) => responses[path.split("?")[0] ?? ""] ?? []);
   });
 
-  it("reads granularity and metric from the URL and sends them to the API", async () => {
-    renderDashboard("/dashboard?granularity=week&metric=volume&from=2026-11-01&to=2026-11-30");
+  it("reads granularity from the URL and sends it to the API", async () => {
+    renderDashboard("/dashboard?granularity=week&from=2026-11-01&to=2026-11-30");
 
     await waitFor(() => expect(callsTo("/api/dashboard/series")).toHaveLength(1));
     await waitFor(() => expect(callsTo("/api/dashboard/top-customers")).toHaveLength(1));
@@ -94,7 +94,7 @@ describe("DashboardPage", () => {
       to: "2026-11-30",
       granularity: "week",
     });
-    expect(callsTo("/api/dashboard/top-customers")[0]?.get("metric")).toBe("volume");
+    expect(callsTo("/api/dashboard/top-customers")[0]?.get("metric")).toBe("profit");
   });
 
   it("defaults the period to this month and the metric to profit", async () => {
@@ -121,14 +121,19 @@ describe("DashboardPage", () => {
     expect(router.state.location.search.from).not.toBe("2026-11-01");
   });
 
-  it("updates the URL when the granularity and the metric change", async () => {
+  it("updates the URL when granularity changes and refetches top customers when the metric changes", async () => {
     const router = renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+
+    await waitFor(() => expect(callsTo("/api/dashboard/top-customers")).toHaveLength(1));
 
     await userEvent.click(await screen.findByRole("radio", { name: "Month" }));
     await waitFor(() => expect(router.state.location.search.granularity).toBe("month"));
 
     await userEvent.click(screen.getByRole("radio", { name: "Volume" }));
-    await waitFor(() => expect(router.state.location.search.metric).toBe("volume"));
+
+    await waitFor(() => expect(callsTo("/api/dashboard/top-customers").length).toBeGreaterThanOrEqual(2));
+    expect(callsTo("/api/dashboard/top-customers").at(-1)?.get("metric")).toBe("volume");
+    expect(router.state.location.search).not.toHaveProperty("metric");
   });
 
   it("requests the inventory without a period", async () => {

@@ -1,6 +1,7 @@
 import type { CustomerMetric, Granularity } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
+import { useState } from "react";
 
 import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
 import { InventoryTable } from "@/components/dashboard/inventory-table";
@@ -24,12 +25,13 @@ export function DashboardPage() {
   const { search: filterSearch, setPeriod } = useFilters();
   const search = filterSearch as DashboardSearch;
   const navigate = useNavigate();
-  const { period, summary, series, topCustomers, topAssets, inventory } = useDashboard(search);
+  const [customerMetric, setCustomerMetric] = useState<CustomerMetric>("profit");
+  const { period, summary, series, topCustomers, topAssets, inventory } = useDashboard(search, customerMetric);
   const current = summary.data;
   const empty = current?.transactions === 0;
   const scope: FilterSearch = { ...search, from: period.from, to: period.to, q: undefined };
 
-  function setView(changes: Partial<Pick<DashboardSearch, "granularity" | "metric">>) {
+  function setView(changes: Partial<Pick<DashboardSearch, "granularity">>) {
     navigate({ to: ".", search: (prev) => ({ ...prev, ...changes }), replace: true });
   }
 
@@ -81,9 +83,9 @@ export function DashboardPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <TopCustomers
             customers={topCustomers.data}
-            metric={search.metric ?? "profit"}
+            metric={customerMetric}
             scope={scope}
-            onMetricChange={(metric: CustomerMetric) => setView({ metric })}
+            onMetricChange={setCustomerMetric}
           />
           <TopAssets assets={topAssets.data} scope={scope} />
         </div>
