@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SettingsPage } from "@/pages/settings";
+import { CategoriesPage } from "@/pages/categories";
 import { apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({
@@ -21,15 +21,15 @@ function mutations() {
   return fetcher.mock.calls.filter(([, init]) => init?.method && init.method !== "GET");
 }
 
-function renderSettings() {
+function renderCategories() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <SettingsPage />
+      <CategoriesPage />
     </QueryClientProvider>,
   );
 }
 
-describe("Settings", () => {
+describe("Categories", () => {
   beforeEach(() => {
     fetcher.mockReset();
     fetcher.mockImplementation(async (path, init) =>
@@ -37,16 +37,15 @@ describe("Settings", () => {
     );
   });
 
-  it("lists categories without a password tab", async () => {
-    renderSettings();
+  it("shows the categories heading", async () => {
+    renderCategories();
 
+    expect(screen.getByRole("heading", { name: "Categories" })).toBeInTheDocument();
     expect(await screen.findByLabelText("New category name")).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Password" })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Current password")).not.toBeInTheDocument();
   });
 
   it("creates a category", async () => {
-    renderSettings();
+    renderCategories();
 
     await userEvent.type(await screen.findByLabelText("New category name"), "Currency");
     await userEvent.click(screen.getByRole("button", { name: "Add category" }));
@@ -58,7 +57,7 @@ describe("Settings", () => {
   });
 
   it("renames a category", async () => {
-    renderSettings();
+    renderCategories();
 
     await userEvent.click(await screen.findByRole("button", { name: "Rename Item" }));
     await userEvent.clear(screen.getByLabelText("Rename category"));

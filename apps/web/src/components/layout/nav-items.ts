@@ -1,7 +1,7 @@
-import { ArrowLeftRight, LayoutDashboard, type LucideIcon, Settings, Swords, Users } from "lucide-react";
+import { ArrowLeftRight, LayoutDashboard, type LucideIcon, Swords, Tags, Users } from "lucide-react";
 
 export type NavItem = {
-  to: "/dashboard" | "/transactions" | "/customers" | "/games" | "/settings";
+  to: "/dashboard" | "/transactions" | "/customers" | "/games" | "/categories";
   label: string;
   icon: LucideIcon;
 };
@@ -11,5 +11,5 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { to: "/customers", label: "Customers", icon: Users },
   { to: "/games", label: "Games", icon: Swords },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/categories", label: "Categories", icon: Tags },
 ];

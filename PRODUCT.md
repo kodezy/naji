@@ -46,7 +46,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 | **Sign Up / Log In** | Create a login, access your own data, and end the session.                            |
 | **Transactions**     | Register, view, search, filter, edit, and delete purchases and sales.                 |
 | **Dashboard**        | Follow financial indicators, activity by period, and current stock.                   |
-| **Settings**         | Register categories. Games, accounts, worlds, and each game's currency live on Games. |
+| **Categories**       | Register categories. Games, accounts, worlds, and each game's currency live on Games. |
 | **Customers**        | Register the people you trade with and see a summary per customer.                    |
 
 The interface is in English. All financial values are in BRL. Naji records trades already made; it does not buy or sell inside the games.
@@ -67,7 +67,7 @@ Money is shown as `R$ 1.234,56`: Brazilian format, 2 decimal places, rounded hal
 | `World`       | The game world a non-currency asset belongs to in a transaction.                                              |
 | `Category`    | A classification of assets, such as `Item` or `Character`. New users get `Item`, `Character`, and `Currency`. |
 | `Asset`       | A traded asset: an item, a character, or a currency.                                                          |
-| `Currency`    | The `Asset` set in `Settings` as the game's currency. Its quantity is tracked per `Account`, with no `World`. |
+| `Currency`    | The `Asset` marked as the game's currency on Games. Its quantity is tracked per `Account`, with no `World`.   |
 | `Customer`    | Optional counterpart of a transaction: a person you buy from or sell to.                                      |
 | `Transaction` | The record of a purchase (`Buy`) or sale (`Sell`) already made.                                               |
 | `Inventory`   | Quantity and acquisition cost of the assets that remain in stock.                                             |
@@ -122,7 +122,7 @@ The dashboard shows a chart of operations by period, top customers, top assets b
 
 `Inventory` is the current balance, regardless of the period chosen for the indicators and the chart. When the dashboard consolidates the same asset across accounts or worlds, the average unit cost is the sum of stock costs divided by the sum of quantities. Each sale uses the average cost of its source stock.
 
-### Settings
+### Categories
 
 - Register categories. Games, accounts, worlds, and each game's currency are managed on Games.
 
