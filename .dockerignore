@@ -8,9 +8,7 @@
 !.env.example
 coverage
 docs
-.agents
 .claude
-.cursor
 .impeccable
 .playwright-cli
 .superpowers
