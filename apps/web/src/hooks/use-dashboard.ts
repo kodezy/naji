@@ -10,42 +10,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { z } from "zod";
 
 import { apiFetch } from "@/shared/api/client";
+import { searchParams } from "@/shared/api/search-params";
 import { type DashboardSearch, FILTER_KEYS } from "@/shared/filters/search";
 import { periodPresets } from "@/shared/format/date";
 
 export type Period = { from: string; to: string };
-
-function effectivePeriod(search: Pick<DashboardSearch, "from" | "to">, today = new Date()): Period {
-  if (search.from && search.to) {
-    return { from: search.from, to: search.to };
-  }
-
-  const month = periodPresets(today).find((preset) => preset.id === "thisMonth");
-
-  return { from: month?.from ?? "", to: month?.to ?? "" };
-}
-
-function filterParams(search: DashboardSearch): URLSearchParams {
-  const params = new URLSearchParams();
-
-  for (const key of FILTER_KEYS) {
-    const value = search[key];
-
-    if (value !== undefined) {
-      params.set(key, value);
-    }
-  }
-
-  return params;
-}
-
-function useDashboardQuery<T>(name: string, path: string, params: URLSearchParams, schema: z.ZodType<T>) {
-  return useQuery({
-    queryKey: ["dashboard", name, params.toString()],
-    queryFn: async () => schema.parse(await apiFetch<unknown>(`/api/dashboard/${path}?${params}`)),
-    placeholderData: keepPreviousData,
-  });
-}
 
 export function useDashboard(
   search: DashboardSearch,
@@ -53,7 +22,7 @@ export function useDashboard(
   assetMetric: RankingMetric = "profit",
 ) {
   const period = effectivePeriod(search);
-  const filters = filterParams(search);
+  const filters = searchParams(Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]])));
   const withPeriod = new URLSearchParams(filters);
 
   withPeriod.set("from", period.from);
@@ -72,10 +41,28 @@ export function useDashboard(
 
   return {
     period,
-    summary: useDashboardQuery("summary", "summary", withPeriod, totalsSchema),
-    series: useDashboardQuery("series", "series", series, seriesSchema),
-    topCustomers: useDashboardQuery("top-customers", "top-customers", customers, topCustomerSchema.array()),
-    topAssets: useDashboardQuery("top-assets", "top-assets", assets, topAssetSchema.array()),
-    inventory: useDashboardQuery("inventory", "inventory", filters, inventoryItemSchema.array()),
+    summary: useDashboardQuery("summary", withPeriod, totalsSchema),
+    series: useDashboardQuery("series", series, seriesSchema),
+    topCustomers: useDashboardQuery("top-customers", customers, topCustomerSchema.array()),
+    topAssets: useDashboardQuery("top-assets", assets, topAssetSchema.array()),
+    inventory: useDashboardQuery("inventory", filters, inventoryItemSchema.array()),
   };
+}
+
+function effectivePeriod(search: Pick<DashboardSearch, "from" | "to">, today = new Date()): Period {
+  if (search.from && search.to) {
+    return { from: search.from, to: search.to };
+  }
+
+  const month = periodPresets(today).find((preset) => preset.id === "thisMonth");
+
+  return { from: month?.from ?? "", to: month?.to ?? "" };
+}
+
+function useDashboardQuery<T>(path: string, params: URLSearchParams, schema: z.ZodType<T>) {
+  return useQuery({
+    queryKey: ["dashboard", path, params.toString()],
+    queryFn: async () => schema.parse(await apiFetch<unknown>(`/api/dashboard/${path}?${params}`)),
+    placeholderData: keepPreviousData,
+  });
 }

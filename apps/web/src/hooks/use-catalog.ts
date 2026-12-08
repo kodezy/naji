@@ -19,6 +19,13 @@ import { apiFetch } from "@/shared/api/client";
 
 const STALE_TIME_MS = 60_000;
 
+export const useGames = (): UseQueryResult<Game[]> => useCollection("games", gameSchema);
+export const useAccounts = (): UseQueryResult<Account[]> => useCollection("accounts", accountSchema);
+export const useWorlds = (): UseQueryResult<World[]> => useCollection("worlds", worldSchema);
+export const useCategories = (): UseQueryResult<Category[]> => useCollection("categories", categorySchema);
+export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets", assetSchema);
+export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers", customerSchema);
+
 function useCollection<T>(key: string, schema: z.ZodType<T>): UseQueryResult<T[]> {
   return useQuery({
     queryKey: [key],
@@ -26,10 +33,3 @@ function useCollection<T>(key: string, schema: z.ZodType<T>): UseQueryResult<T[]
     staleTime: STALE_TIME_MS,
   });
 }
-
-export const useGames = (): UseQueryResult<Game[]> => useCollection("games", gameSchema);
-export const useAccounts = (): UseQueryResult<Account[]> => useCollection("accounts", accountSchema);
-export const useWorlds = (): UseQueryResult<World[]> => useCollection("worlds", worldSchema);
-export const useCategories = (): UseQueryResult<Category[]> => useCollection("categories", categorySchema);
-export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets", assetSchema);
-export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers", customerSchema);

@@ -3,6 +3,11 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { DEFAULT_PAGE_SIZE, FILTER_KEYS, type FilterKey, type FilterSearch } from "@/shared/filters/search";
 
 const GAME_BOUND_KEYS: FilterKey[] = ["accountId", "worldId", "assetId"];
+const CLEARED: Partial<FilterSearch> = {
+  ...Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])),
+  from: undefined,
+  to: undefined,
+};
 
 export function useFilters() {
   const search = useSearch({ strict: false }) as FilterSearch;
@@ -35,20 +40,11 @@ export function useFilters() {
   }
 
   function clear() {
-    return update({
-      ...Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])),
-      from: undefined,
-      to: undefined,
-    });
+    return update(CLEARED);
   }
 
   function reset() {
-    return update({
-      ...Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])),
-      from: undefined,
-      to: undefined,
-      q: undefined,
-    });
+    return update({ ...CLEARED, q: undefined });
   }
 
   const activeKeys = FILTER_KEYS.filter((key) => search[key] !== undefined);

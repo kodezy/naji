@@ -1,5 +1,7 @@
 import { type ApiError, apiErrorSchema } from "@naji/schemas";
 
+const SAFE_METHODS = new Set(["GET", "HEAD"]);
+
 export class ApiRequestError extends Error {
   readonly status: number;
   readonly code: string;
@@ -13,8 +15,6 @@ export class ApiRequestError extends Error {
     this.details = error.details;
   }
 }
-
-const SAFE_METHODS = new Set(["GET", "HEAD"]);
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);

@@ -3,14 +3,9 @@ import type { ReactNode } from "react";
 
 import type { FilterSearch } from "@/shared/filters/search";
 
-type RankedItem = { id: string; label: string; value: number; search: FilterSearch };
+type RankedItem = { id: string; label: string; value: number; display: ReactNode; search: FilterSearch };
 
-type RankedBarListProps = {
-  items: RankedItem[];
-  format: (item: RankedItem) => ReactNode;
-};
-
-export function RankedBarList({ items, format }: RankedBarListProps) {
+export function RankedBarList({ items }: { items: RankedItem[] }) {
   const max = Math.max(...items.map((item) => Math.abs(item.value)), 0);
 
   return (
@@ -24,7 +19,7 @@ export function RankedBarList({ items, format }: RankedBarListProps) {
           >
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="truncate font-medium">{item.label}</span>
-              <span className="shrink-0">{format(item)}</span>
+              <span className="shrink-0">{item.display}</span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-muted" aria-hidden>
               <div

@@ -2,17 +2,12 @@ import { type CustomerSummary, customerSummarySchema } from "@naji/schemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
+import { searchParams } from "@/shared/api/search-params";
 
 type CustomerPeriod = { q?: string; from?: string; to?: string };
 
 export function useCustomerSummaries({ q, from, to }: CustomerPeriod) {
-  const params = new URLSearchParams();
-
-  for (const [key, value] of Object.entries({ q, from, to })) {
-    if (value !== undefined) {
-      params.set(key, value);
-    }
-  }
+  const params = searchParams({ q, from, to });
 
   return useQuery({
     queryKey: ["customers", "summaries", params.toString()],
