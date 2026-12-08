@@ -1,8 +1,8 @@
 import type {
   Bucket,
-  CustomerMetric,
   Granularity,
   InventoryItem,
+  RankingMetric,
   Series,
   TopAsset,
   TopCustomer,
@@ -103,7 +103,7 @@ export function toSeries(
 export function toTopCustomers(
   groups: CustomerGroup[],
   names: Map<string, string>,
-  metric: CustomerMetric,
+  metric: RankingMetric,
   limit: number,
 ): TopCustomer[] {
   return groups
@@ -122,7 +122,7 @@ export function toTopCustomers(
 export function toTopAssets(
   groups: AssetGroup[],
   assets: Map<string, { name: string; category: string }>,
-  metric: CustomerMetric,
+  metric: RankingMetric,
   limit: number,
 ): TopAsset[] {
   return groups

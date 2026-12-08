@@ -1,4 +1,11 @@
-import type { CreateTransactionInput, Suggestion, TransactionDto, UpdateTransactionInput } from "@naji/schemas";
+import {
+  type CreateTransactionInput,
+  type Suggestion,
+  type TransactionDto,
+  type TransactionType,
+  transactionTypeSchema,
+  type UpdateTransactionInput,
+} from "@naji/schemas";
 import { z } from "zod";
 
 import { parseMoneyInput } from "@/shared/format/money";
@@ -6,8 +13,10 @@ import { parseMoneyInput } from "@/shared/format/money";
 const GROUPED_QUANTITY = /^\d{1,3}(\.\d{3})+$/;
 const PLAIN_QUANTITY = /^\d+$/;
 
+type Shared = Omit<UpdateTransactionInput, "assetId" | "customerId">;
+
 export type TransactionFormValues = {
-  type: "BUY" | "SELL";
+  type: TransactionType;
   gameId: string;
   accountId: string;
   worldId: string;
@@ -37,7 +46,7 @@ export function parseQuantityInput(text: string): number | null {
 export function buildFormSchema({ needsWorld }: { needsWorld: boolean }) {
   return z
     .object({
-      type: z.enum(["BUY", "SELL"]),
+      type: transactionTypeSchema,
       gameId: z.string().min(1, "Choose a game"),
       accountId: z.string().min(1, "Choose an account"),
       worldId: z.string(),
@@ -106,21 +115,6 @@ export function editDefaults(transaction: TransactionDto): TransactionFormValues
   };
 }
 
-type Shared = Omit<UpdateTransactionInput, "assetId" | "customerId">;
-
-function sharedFields(values: TransactionFormValues, isCurrency: boolean): Shared {
-  return {
-    type: values.type,
-    gameId: values.gameId,
-    accountId: values.accountId,
-    worldId: isCurrency || !values.worldId ? undefined : values.worldId,
-    quantity: parseQuantityInput(values.quantity) ?? 0,
-    total: parseMoneyInput(values.total) ?? "0",
-    occurredOn: values.occurredOn,
-    description: values.description || undefined,
-  };
-}
-
 export function toCreateInput(values: TransactionFormValues, isCurrency: boolean): CreateTransactionInput {
   const asset = values.assetId
     ? { assetId: values.assetId }
@@ -139,5 +133,18 @@ export function toUpdateInput(values: TransactionFormValues, isCurrency: boolean
     ...sharedFields(values, isCurrency),
     assetId: values.assetId,
     customerId: values.customerId || undefined,
+  };
+}
+
+function sharedFields(values: TransactionFormValues, isCurrency: boolean): Shared {
+  return {
+    type: values.type,
+    gameId: values.gameId,
+    accountId: values.accountId,
+    worldId: isCurrency || !values.worldId ? undefined : values.worldId,
+    quantity: parseQuantityInput(values.quantity) ?? 0,
+    total: parseMoneyInput(values.total) ?? "0",
+    occurredOn: values.occurredOn,
+    description: values.description || undefined,
   };
 }

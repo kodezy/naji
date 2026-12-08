@@ -1,4 +1,4 @@
-import type { CustomerMetric, TopCustomer } from "@naji/schemas";
+import type { RankingMetric, TopCustomer } from "@naji/schemas";
 
 import { ChartCard } from "@/components/charts/chart-card";
 import { RankedBarList } from "@/components/charts/ranked-bar-list";
@@ -9,9 +9,9 @@ import type { FilterSearch } from "@/shared/filters/search";
 
 type TopCustomersProps = {
   customers: TopCustomer[] | undefined;
-  metric: CustomerMetric;
+  metric: RankingMetric;
   scope: FilterSearch;
-  onMetricChange: (metric: CustomerMetric) => void;
+  onMetricChange: (metric: RankingMetric) => void;
 };
 
 export function TopCustomers({ customers, metric, scope, onMetricChange }: TopCustomersProps) {
@@ -28,7 +28,7 @@ export function TopCustomers({ customers, metric, scope, onMetricChange }: TopCu
           size="sm"
           aria-label="Ranking metric"
           value={metric}
-          onValueChange={(next) => next && onMetricChange(next as CustomerMetric)}
+          onValueChange={(next) => next && onMetricChange(next as RankingMetric)}
         >
           <ToggleGroupItem value="profit">Profit</ToggleGroupItem>
           <ToggleGroupItem value="volume">Volume</ToggleGroupItem>

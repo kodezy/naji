@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { Suggestion, TransactionDto } from "@naji/schemas";
+import type { Suggestion, TransactionDto, TransactionType } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -162,7 +162,7 @@ export function TransactionForm({
     setValue("newAssetName", name, { shouldDirty: true, shouldValidate: formState.isSubmitted });
   }
 
-  function changeType(next: "BUY" | "SELL", onChange: (value: "BUY" | "SELL") => void) {
+  function changeType(next: TransactionType, onChange: (value: TransactionType) => void) {
     onChange(next);
 
     if (next === "SELL" && newAssetName) {
@@ -210,7 +210,7 @@ export function TransactionForm({
               value={field.value}
               aria-label="Type"
               className="w-full"
-              onValueChange={(next) => next && changeType(next as "BUY" | "SELL", field.onChange)}
+              onValueChange={(next) => next && changeType(next as TransactionType, field.onChange)}
             >
               <ToggleGroupItem value="BUY" className="flex-1">
                 <ArrowDownLeft />

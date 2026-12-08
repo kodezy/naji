@@ -7,11 +7,13 @@ const idSchema = z.string().min(1);
 const quantitySchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const descriptionSchema = z.string().trim().max(500);
 
+export const transactionTypeSchema = z.enum(["BUY", "SELL"]);
+
 const transactionFields = {
   gameId: idSchema,
   accountId: idSchema,
   worldId: idSchema.optional(),
-  type: z.enum(["BUY", "SELL"]),
+  type: transactionTypeSchema,
   quantity: quantitySchema,
   total: moneySchema,
   occurredOn: isoDateSchema,
@@ -57,7 +59,7 @@ export const updateTransactionSchema = z.strictObject({
 
 export const transactionSchema = z.object({
   id: z.string(),
-  type: z.enum(["BUY", "SELL"]),
+  type: transactionTypeSchema,
   gameId: z.string(),
   accountId: z.string(),
   assetId: z.string(),
@@ -109,6 +111,7 @@ export const balanceSchema = z.object({
   averageCost: z.string().nullable(),
 });
 
+export type TransactionType = z.infer<typeof transactionTypeSchema>;
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 export type TransactionDto = z.infer<typeof transactionSchema>;
