@@ -9,9 +9,8 @@ import type {
   Totals,
 } from "@naji/schemas";
 
-import { Decimal } from "../../shared/money/decimal.js";
-
-type Amount = { toString(): string } | null;
+import { toIsoDate } from "../../shared/date/iso-date.js";
+import { type Amount, Decimal, sumAmounts } from "../../shared/money/decimal.js";
 
 export type TotalsGroup = {
   type: "BUY" | "SELL";
@@ -51,9 +50,9 @@ const ZERO = new Decimal(0);
 
 export function toTotals(groups: TotalsGroup[]): Totals {
   return {
-    totalPurchases: money(sum(groups.filter(({ type }) => type === "BUY").map(({ total }) => total))),
-    totalSales: money(sum(groups.filter(({ type }) => type === "SELL").map(({ total }) => total))),
-    realizedProfit: money(sum(groups.map(({ profit }) => profit))),
+    totalPurchases: money(sumAmounts(groups.filter(({ type }) => type === "BUY").map(({ total }) => total))),
+    totalSales: money(sumAmounts(groups.filter(({ type }) => type === "SELL").map(({ total }) => total))),
+    realizedProfit: money(sumAmounts(groups.map(({ profit }) => profit))),
     transactions: groups.reduce((count, group) => count + group.count, 0),
   };
 }
@@ -67,7 +66,7 @@ export function toSeries(
   const sums = new Map(starts.map((start) => [start, { purchases: ZERO, sales: ZERO, profit: ZERO }]));
 
   for (const group of groups) {
-    const entry = sums.get(startOf(group.occurredOn.toISOString().slice(0, 10)));
+    const entry = sums.get(startOf(toIsoDate(group.occurredOn)));
 
     if (!entry) {
       continue;
@@ -165,10 +164,6 @@ export function toInventory(stocks: StockRow[]): InventoryItem[] {
       averageCost: quantity > 0n ? money(cost.dividedBy(quantity.toString())) : null,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-function sum(values: Amount[]): Decimal {
-  return values.reduce<Decimal>((total, value) => (value ? total.plus(value.toString()) : total), ZERO);
 }
 
 function money(value: Decimal): string {

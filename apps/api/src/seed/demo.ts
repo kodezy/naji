@@ -6,6 +6,7 @@ import { AUTH, type Auth } from "../modules/auth/auth.js";
 import { CatalogService } from "../modules/catalog/catalog.service.js";
 import { CustomersService } from "../modules/customers/customers.service.js";
 import { TransactionsService } from "../modules/transactions/transactions.service.js";
+import { toIsoDate } from "../shared/date/iso-date.js";
 import { PrismaService } from "../shared/prisma/prisma.service.js";
 
 const DAYS = 60;
@@ -147,5 +148,5 @@ function daysAgo(offset: number): string {
 
   date.setUTCDate(date.getUTCDate() - offset);
 
-  return date.toISOString().slice(0, 10);
+  return toIsoDate(date);
 }

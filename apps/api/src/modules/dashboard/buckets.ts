@@ -1,5 +1,7 @@
 import type { Granularity } from "@naji/schemas";
 
+import { fromIsoDate, toIsoDate } from "../../shared/date/iso-date.js";
+
 const DAY_MS = 86_400_000;
 const MAX_DAILY_DAYS = 31;
 const MAX_WEEKLY_DAYS = 26 * 7;
@@ -19,23 +21,23 @@ export function bucketsFor(from: string, to: string, granularity?: Granularity):
 }
 
 export function bucketStart(date: string, granularity: Granularity): string {
-  const value = parse(date);
+  const value = fromIsoDate(date);
 
   if (granularity === "month") {
-    return format(new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), 1)));
+    return toIsoDate(new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), 1)));
   }
 
   if (granularity === "week") {
     const sinceMonday = (value.getUTCDay() + 6) % 7;
 
-    return format(new Date(value.getTime() - sinceMonday * DAY_MS));
+    return toIsoDate(new Date(value.getTime() - sinceMonday * DAY_MS));
   }
 
   return date;
 }
 
 function automaticGranularity(from: string, to: string): Granularity {
-  const days = Math.round((parse(to).getTime() - parse(from).getTime()) / DAY_MS) + 1;
+  const days = Math.round((fromIsoDate(to).getTime() - fromIsoDate(from).getTime()) / DAY_MS) + 1;
 
   if (days <= MAX_DAILY_DAYS) {
     return "day";
@@ -45,19 +47,11 @@ function automaticGranularity(from: string, to: string): Granularity {
 }
 
 function nextStart(start: string, granularity: Granularity): string {
-  const value = parse(start);
+  const value = fromIsoDate(start);
 
   if (granularity === "month") {
-    return format(new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 1)));
+    return toIsoDate(new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 1)));
   }
 
-  return format(new Date(value.getTime() + (granularity === "week" ? 7 : 1) * DAY_MS));
-}
-
-function parse(date: string): Date {
-  return new Date(`${date}T00:00:00Z`);
-}
-
-function format(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  return toIsoDate(new Date(value.getTime() + (granularity === "week" ? 7 : 1) * DAY_MS));
 }

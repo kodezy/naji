@@ -1,6 +1,7 @@
 import type { Prisma } from "@naji/database";
 import type { TransactionDto } from "@naji/schemas";
 
+import { toIsoDate } from "../../shared/date/iso-date.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
 
 export const TRANSACTION_INCLUDE = {
@@ -26,7 +27,7 @@ export function toTransactionDto(row: TransactionWithRelations): TransactionDto 
     quantity,
     total: row.total.toFixed(2),
     unitPrice: row.total.dividedBy(row.quantity.toString()).toFixed(2),
-    occurredOn: row.occurredOn.toISOString().slice(0, 10),
+    occurredOn: toIsoDate(row.occurredOn),
     description: row.description,
     costOfSale: row.costOfSale?.toFixed(2) ?? null,
     profit: row.profit?.toFixed(2) ?? null,

@@ -15,10 +15,13 @@ export async function lockStocks(tx: Prisma.TransactionClient, stockIds: string[
   await tx.$queryRaw`SELECT "id" FROM "stock" WHERE "id" IN (${Prisma.join(ids)}) ORDER BY "id" FOR UPDATE`;
 }
 
-export async function rebuildFrom(tx: Prisma.TransactionClient, stockId: string, from: Position | null): Promise<void> {
-  const before = from ? await balanceBefore(tx, stockId, from) : { quantity: 0n, cost: new Decimal(0) };
+export async function rebuildFrom(tx: Prisma.TransactionClient, stockId: string, from: Position): Promise<void> {
+  const before = await balanceBefore(tx, stockId, from);
   const rows = await tx.transaction.findMany({
-    where: { stockId, ...(from ? { OR: [{ occurredOn: { gt: from.occurredOn } }, atOrAfter(from)] } : {}) },
+    where: {
+      stockId,
+      OR: [{ occurredOn: { gt: from.occurredOn } }, { occurredOn: from.occurredOn, sequence: { gte: from.sequence } }],
+    },
     orderBy: [{ occurredOn: "asc" }, { sequence: "asc" }],
   });
   const entries: LedgerEntry[] = rows.map((row) => ({
@@ -66,10 +69,6 @@ async function balanceBefore(tx: Prisma.TransactionClient, stockId: string, from
   return previous
     ? { quantity: previous.balanceQuantity, cost: new Decimal(previous.balanceCost.toString()) }
     : { quantity: 0n, cost: new Decimal(0) };
-}
-
-function atOrAfter(from: Position) {
-  return { occurredOn: from.occurredOn, sequence: { gte: from.sequence } };
 }
 
 function isUpToDate(
