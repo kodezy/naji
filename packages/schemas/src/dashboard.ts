@@ -5,31 +5,23 @@ import { filtersSchema, isoDateSchema } from "./common.js";
 const DAY_MS = 86_400_000;
 const MAX_SPAN_DAYS = 3660;
 const amountSchema = z.string();
+const limitSchema = z.coerce.number().int().min(1).max(20).default(5);
+const periodIssue = { path: ["to"], message: "to must not be before from and the period must be under ten years" };
 
 export const granularitySchema = z.enum(["day", "week", "month"]);
-export const customerMetricSchema = z.enum(["profit", "volume"]);
+export const rankingMetricSchema = z.enum(["profit", "volume"]);
 
 const periodSchema = filtersSchema.extend({ from: isoDateSchema, to: isoDateSchema });
-
-function validPeriod({ from, to }: { from: string; to: string }): boolean {
-  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;
-
-  return days >= 0 && days < MAX_SPAN_DAYS;
-}
-
-const periodIssue = { path: ["to"], message: "to must not be before from and the period must be under ten years" };
-const limitSchema = z.coerce.number().int().min(1).max(20).default(5);
+const rankingQuerySchema = periodSchema
+  .extend({ metric: rankingMetricSchema.default("profit"), limit: limitSchema })
+  .refine(validPeriod, periodIssue);
 
 export const dashboardQuerySchema = periodSchema.refine(validPeriod, periodIssue);
 export const seriesQuerySchema = periodSchema
   .extend({ granularity: granularitySchema.optional() })
   .refine(validPeriod, periodIssue);
-export const topCustomersQuerySchema = periodSchema
-  .extend({ metric: customerMetricSchema.default("profit"), limit: limitSchema })
-  .refine(validPeriod, periodIssue);
-export const topAssetsQuerySchema = periodSchema
-  .extend({ metric: customerMetricSchema.default("profit"), limit: limitSchema })
-  .refine(validPeriod, periodIssue);
+export const topCustomersQuerySchema = rankingQuerySchema;
+export const topAssetsQuerySchema = rankingQuerySchema;
 export const inventoryQuerySchema = filtersSchema;
 
 export const totalsSchema = z.object({
@@ -73,7 +65,7 @@ export const inventoryItemSchema = z.object({
 });
 
 export type Granularity = z.infer<typeof granularitySchema>;
-export type CustomerMetric = z.infer<typeof customerMetricSchema>;
+export type RankingMetric = z.infer<typeof rankingMetricSchema>;
 export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
 export type SeriesQuery = z.infer<typeof seriesQuerySchema>;
 export type TopCustomersQuery = z.infer<typeof topCustomersQuerySchema>;
@@ -85,3 +77,9 @@ export type Series = z.infer<typeof seriesSchema>;
 export type TopCustomer = z.infer<typeof topCustomerSchema>;
 export type TopAsset = z.infer<typeof topAssetSchema>;
 export type InventoryItem = z.infer<typeof inventoryItemSchema>;
+
+function validPeriod({ from, to }: { from: string; to: string }): boolean {
+  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;
+
+  return days >= 0 && days < MAX_SPAN_DAYS;
+}

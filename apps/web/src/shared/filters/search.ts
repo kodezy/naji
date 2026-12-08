@@ -1,4 +1,4 @@
-import { isoDateSchema } from "@naji/schemas";
+import { granularitySchema, isoDateSchema } from "@naji/schemas";
 import { z } from "zod";
 
 const text = z.string().min(1).optional().catch(undefined);
@@ -29,7 +29,7 @@ export const filterSearchSchema = z.object({
 export type FilterSearch = z.infer<typeof filterSearchSchema>;
 
 export const dashboardSearchSchema = filterSearchSchema.extend({
-  granularity: z.enum(["day", "week", "month"]).optional().catch(undefined),
+  granularity: granularitySchema.optional().catch(undefined),
 });
 
 export type DashboardSearch = z.infer<typeof dashboardSearchSchema>;

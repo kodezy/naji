@@ -1,6 +1,6 @@
 import {
-  type CustomerMetric,
   inventoryItemSchema,
+  type RankingMetric,
   seriesSchema,
   topAssetSchema,
   topCustomerSchema,
@@ -49,8 +49,8 @@ function useDashboardQuery<T>(name: string, path: string, params: URLSearchParam
 
 export function useDashboard(
   search: DashboardSearch,
-  customerMetric: CustomerMetric = "profit",
-  assetMetric: CustomerMetric = "profit",
+  customerMetric: RankingMetric = "profit",
+  assetMetric: RankingMetric = "profit",
 ) {
   const period = effectivePeriod(search);
   const filters = filterParams(search);

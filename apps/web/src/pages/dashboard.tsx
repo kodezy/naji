@@ -1,4 +1,4 @@
-import type { CustomerMetric, Granularity } from "@naji/schemas";
+import type { Granularity, RankingMetric } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
 import { useState } from "react";
@@ -25,8 +25,8 @@ export function DashboardPage() {
   const { search: filterSearch, setPeriod } = useFilters();
   const search = filterSearch as DashboardSearch;
   const navigate = useNavigate();
-  const [customerMetric, setCustomerMetric] = useState<CustomerMetric>("profit");
-  const [assetMetric, setAssetMetric] = useState<CustomerMetric>("profit");
+  const [customerMetric, setRankingMetric] = useState<RankingMetric>("profit");
+  const [assetMetric, setAssetMetric] = useState<RankingMetric>("profit");
   const { period, summary, series, topCustomers, topAssets, inventory } = useDashboard(
     search,
     customerMetric,
@@ -90,7 +90,7 @@ export function DashboardPage() {
             customers={topCustomers.data}
             metric={customerMetric}
             scope={scope}
-            onMetricChange={setCustomerMetric}
+            onMetricChange={setRankingMetric}
           />
           <TopAssets assets={topAssets.data} metric={assetMetric} scope={scope} onMetricChange={setAssetMetric} />
         </div>
