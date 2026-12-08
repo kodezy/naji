@@ -13,12 +13,13 @@ import type {
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { AppError } from "../../shared/http/app-error.js";
+import { fromIsoDate, toIsoDate } from "../../shared/date/iso-date.js";
+import { AppError, invalidReference, notFound } from "../../shared/http/app-error.js";
 import { Decimal } from "../../shared/money/decimal.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
-import { isUniqueViolation } from "../../shared/prisma/unique-violation.js";
+import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { claimKey, completeKey } from "./idempotency/idempotency.js";
 import { requestHash } from "./idempotency/request-hash.js";
 import { InsufficientBalanceError } from "./ledger/replay.js";
@@ -70,7 +71,7 @@ export class TransactionsService {
     const row = await this.prisma.transaction.findFirst({ where: { id, userId }, include: TRANSACTION_INCLUDE });
 
     if (!row) {
-      throw new AppError(404, "NOT_FOUND", "Resource not found");
+      throw notFound();
     }
 
     return toTransactionDto(row);
@@ -192,7 +193,7 @@ export class TransactionsService {
       type: input.type,
       quantity: BigInt(input.quantity),
       total: input.total,
-      occurredOn: new Date(`${input.occurredOn}T00:00:00Z`),
+      occurredOn: fromIsoDate(input.occurredOn),
       description: input.description || null,
     };
   }
@@ -232,7 +233,7 @@ export class TransactionsService {
         throw invalidReference("The category does not exist");
       }
 
-      const asset = await this.unique(() =>
+      const asset = await uniqueName(() =>
         tx.asset.create({
           data: { userId, gameId: game.id, categoryId: category.id, name: newAsset.name },
         }),
@@ -274,7 +275,7 @@ export class TransactionsService {
     const { newCustomer } = input;
 
     if (newCustomer) {
-      const customer = await this.unique(() => tx.customer.create({ data: { userId, ...newCustomer } }));
+      const customer = await uniqueName(() => tx.customer.create({ data: { userId, ...newCustomer } }));
 
       return customer.id;
     }
@@ -308,7 +309,7 @@ export class TransactionsService {
     const row = await tx.transaction.findFirst({ where: { id, userId } });
 
     if (!row) {
-      throw new AppError(404, "NOT_FOUND", "Resource not found");
+      throw notFound();
     }
 
     return row;
@@ -337,7 +338,7 @@ export class TransactionsService {
 
       throw new AppError(409, "INSUFFICIENT_BALANCE", "The change would leave a sale without enough balance", {
         transactionId: error.transactionId,
-        occurredOn: sale.occurredOn.toISOString().slice(0, 10),
+        occurredOn: toIsoDate(sale.occurredOn),
         available: toSafeInteger(error.available),
         requested: toSafeInteger(error.requested),
       });
@@ -347,20 +348,4 @@ export class TransactionsService {
   private async load(tx: Tx, id: string): Promise<TransactionDto> {
     return toTransactionDto(await tx.transaction.findUniqueOrThrow({ where: { id }, include: TRANSACTION_INCLUDE }));
   }
-
-  private async unique<T>(operation: () => Promise<T>): Promise<T> {
-    try {
-      return await operation();
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw new AppError(409, "DUPLICATE_NAME", "A record with this name already exists");
-      }
-
-      throw error;
-    }
-  }
-}
-
-function invalidReference(message: string): AppError {
-  return new AppError(422, "INVALID_REFERENCE", message);
 }

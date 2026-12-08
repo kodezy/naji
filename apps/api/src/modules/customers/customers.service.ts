@@ -1,11 +1,13 @@
 import type { CreateCustomerInput, CustomersQuery, UpdateCustomerInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { AppError } from "../../shared/http/app-error.js";
+import { inUse, notFound } from "../../shared/http/app-error.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
-import { isUniqueViolation } from "../../shared/prisma/unique-violation.js";
+import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { toCustomer, toCustomerSummary } from "./customer.mapper.js";
+
+const DUPLICATE_CUSTOMER = "A customer with this name already exists";
 
 @Injectable()
 export class CustomersService {
@@ -28,20 +30,24 @@ export class CustomersService {
   }
 
   async create(userId: string, input: CreateCustomerInput) {
-    return toCustomer(await this.unique(() => this.prisma.customer.create({ data: { userId, ...input } })));
+    return toCustomer(
+      await uniqueName(() => this.prisma.customer.create({ data: { userId, ...input } }), DUPLICATE_CUSTOMER),
+    );
   }
 
   async update(userId: string, id: string, input: UpdateCustomerInput) {
     await this.find(userId, id);
 
-    return toCustomer(await this.unique(() => this.prisma.customer.update({ where: { id }, data: input })));
+    return toCustomer(
+      await uniqueName(() => this.prisma.customer.update({ where: { id }, data: input }), DUPLICATE_CUSTOMER),
+    );
   }
 
   async remove(userId: string, id: string) {
     await this.find(userId, id);
 
     if ((await this.prisma.transaction.count({ where: { customerId: id } })) > 0) {
-      throw new AppError(409, "IN_USE", "The customer has transactions");
+      throw inUse("The customer has transactions");
     }
 
     await this.prisma.customer.delete({ where: { id } });
@@ -80,21 +86,9 @@ export class CustomersService {
     const customer = await this.prisma.customer.findFirst({ where: { id, userId } });
 
     if (!customer) {
-      throw new AppError(404, "NOT_FOUND", "Resource not found");
+      throw notFound();
     }
 
     return customer;
-  }
-
-  private async unique<T>(operation: () => Promise<T>): Promise<T> {
-    try {
-      return await operation();
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw new AppError(409, "DUPLICATE_NAME", "A customer with this name already exists");
-      }
-
-      throw error;
-    }
   }
 }

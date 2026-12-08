@@ -9,3 +9,15 @@ export class AppError extends Error {
     this.name = "AppError";
   }
 }
+
+export function notFound(): AppError {
+  return new AppError(404, "NOT_FOUND", "Resource not found");
+}
+
+export function inUse(message: string): AppError {
+  return new AppError(409, "IN_USE", message);
+}
+
+export function invalidReference(message: string): AppError {
+  return new AppError(422, "INVALID_REFERENCE", message);
+}

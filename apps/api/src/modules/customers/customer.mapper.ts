@@ -1,14 +1,15 @@
 import type { Customer, CustomerSummary } from "@naji/schemas";
 
-import { Decimal } from "../../shared/money/decimal.js";
+import { toIsoDate } from "../../shared/date/iso-date.js";
+import { type Amount, sumAmounts } from "../../shared/money/decimal.js";
 
 type CustomerRow = { id: string; name: string; phone: string | null };
 
 export type SummaryGroup = {
   type: "BUY" | "SELL";
   count: number;
-  total: { toString(): string } | null;
-  profit: { toString(): string } | null;
+  total: Amount;
+  profit: Amount;
   lastOn: Date | null;
 };
 
@@ -17,9 +18,9 @@ export function toCustomer({ id, name, phone }: CustomerRow): Customer {
 }
 
 export function toCustomerSummary(row: CustomerRow, groups: SummaryGroup[]): CustomerSummary {
-  const bought = sum(groups.filter(({ type }) => type === "BUY").map(({ total }) => total));
-  const sold = sum(groups.filter(({ type }) => type === "SELL").map(({ total }) => total));
-  const profit = sum(groups.map(({ profit }) => profit));
+  const bought = sumAmounts(groups.filter(({ type }) => type === "BUY").map(({ total }) => total));
+  const sold = sumAmounts(groups.filter(({ type }) => type === "SELL").map(({ total }) => total));
+  const profit = sumAmounts(groups.map(({ profit }) => profit));
   const last = groups.flatMap(({ lastOn }) => (lastOn ? [lastOn] : [])).sort((a, b) => b.getTime() - a.getTime())[0];
 
   return {
@@ -28,10 +29,6 @@ export function toCustomerSummary(row: CustomerRow, groups: SummaryGroup[]): Cus
     totalSold: sold.toFixed(2),
     transactions: groups.reduce((count, group) => count + group.count, 0),
     realizedProfit: profit.toFixed(2),
-    lastTransactionOn: last ? last.toISOString().slice(0, 10) : null,
+    lastTransactionOn: last ? toIsoDate(last) : null,
   };
-}
-
-function sum(values: ({ toString(): string } | null)[]): Decimal {
-  return values.reduce<Decimal>((total, value) => (value ? total.plus(value.toString()) : total), new Decimal(0));
 }

@@ -23,14 +23,28 @@ export class DashboardService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async summary(userId: string, query: DashboardQuery): Promise<Totals> {
-    return this.totals(userId, query, query.from, query.to);
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["type"],
+      where: this.where(userId, query),
+      _count: { _all: true },
+      _sum: { total: true, profit: true },
+    });
+
+    return toTotals(
+      groups.map((group) => ({
+        type: group.type,
+        count: group._count._all,
+        total: group._sum.total,
+        profit: group._sum.profit,
+      })),
+    );
   }
 
   async series(userId: string, query: SeriesQuery): Promise<Series> {
     const { granularity, starts } = bucketsFor(query.from, query.to, query.granularity);
     const groups = await this.prisma.transaction.groupBy({
       by: ["occurredOn", "type"],
-      where: this.where(userId, query, query.from, query.to),
+      where: this.where(userId, query),
       _sum: { total: true, profit: true },
     });
 
@@ -50,7 +64,7 @@ export class DashboardService {
   async topCustomers(userId: string, query: TopCustomersQuery): Promise<TopCustomer[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["customerId"],
-      where: { ...this.where(userId, query, query.from, query.to), customerId: query.customerId ?? { not: null } },
+      where: { ...this.where(userId, query), customerId: query.customerId ?? { not: null } },
       _count: { _all: true },
       _sum: { total: true, profit: true },
     });
@@ -81,7 +95,7 @@ export class DashboardService {
   async topAssets(userId: string, query: TopAssetsQuery): Promise<TopAsset[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId"],
-      where: { ...this.where(userId, query, query.from, query.to), type: "SELL" },
+      where: { ...this.where(userId, query), type: "SELL" },
       _sum: { profit: true, total: true },
     });
     const assets = await this.prisma.asset.findMany({
@@ -115,26 +129,8 @@ export class DashboardService {
     return toInventory(stocks);
   }
 
-  private async totals(userId: string, filters: InventoryQuery, from: string, to: string) {
-    const groups = await this.prisma.transaction.groupBy({
-      by: ["type"],
-      where: this.where(userId, filters, from, to),
-      _count: { _all: true },
-      _sum: { total: true, profit: true },
-    });
-
-    return toTotals(
-      groups.map((group) => ({
-        type: group.type,
-        count: group._count._all,
-        total: group._sum.total,
-        profit: group._sum.profit,
-      })),
-    );
-  }
-
-  private where(userId: string, filters: InventoryQuery, from: string, to: string): Prisma.TransactionWhereInput {
-    const { gameId, accountId, worldId, categoryId, assetId, customerId } = filters;
+  private where(userId: string, query: DashboardQuery): Prisma.TransactionWhereInput {
+    const { gameId, accountId, worldId, categoryId, assetId, customerId, from, to } = query;
 
     return {
       userId,
