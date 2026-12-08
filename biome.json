@@ -11,14 +11,11 @@
       "!**/generated",
       "!**/routeTree.gen.ts",
       "!**/migrations",
-      "!.agents",
       "!.claude",
-      "!.cursor",
       "!.playwright-cli",
       "!.superpowers",
       "!.impeccable",
-      "!docs",
-      "!.brantz-lock.json"
+      "!docs"
     ]
   },
   "formatter": {
