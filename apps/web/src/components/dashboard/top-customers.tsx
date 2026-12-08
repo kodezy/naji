@@ -1,10 +1,6 @@
 import type { RankingMetric, TopCustomer } from "@naji/schemas";
 
-import { ChartCard } from "@/components/charts/chart-card";
-import { RankedBarList } from "@/components/charts/ranked-bar-list";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Money } from "@/components/values/money";
-import { SignedAmount } from "@/components/values/signed-amount";
+import { RankingCard } from "@/components/dashboard/ranking-card";
 import type { FilterSearch } from "@/shared/filters/search";
 
 type TopCustomersProps = {
@@ -15,36 +11,18 @@ type TopCustomersProps = {
 };
 
 export function TopCustomers({ customers, metric, scope, onMetricChange }: TopCustomersProps) {
-  const render = (value: string) => (metric === "profit" ? <SignedAmount value={value} /> : <Money value={value} />);
-
   return (
-    <ChartCard
+    <RankingCard
       title="Top customers"
       emptyText="No customers with activity in this period"
-      actions={
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          aria-label="Ranking metric"
-          value={metric}
-          onValueChange={(next) => next && onMetricChange(next as RankingMetric)}
-        >
-          <ToggleGroupItem value="profit">Profit</ToggleGroupItem>
-          <ToggleGroupItem value="volume">Volume</ToggleGroupItem>
-        </ToggleGroup>
-      }
-      state={!customers ? "loading" : customers.length === 0 ? "empty" : "ready"}
-    >
-      <RankedBarList
-        items={(customers ?? []).map((row) => ({
-          id: row.customerId,
-          label: row.name,
-          value: Number(row.value),
-          search: { ...scope, customerId: row.customerId },
-        }))}
-        format={(item) => render(customers?.find((row) => row.customerId === item.id)?.value ?? "0")}
-      />
-    </ChartCard>
+      rows={customers?.map((row) => ({
+        id: row.customerId,
+        label: row.name,
+        value: row.value,
+        search: { ...scope, customerId: row.customerId },
+      }))}
+      metric={metric}
+      onMetricChange={onMetricChange}
+    />
   );
 }

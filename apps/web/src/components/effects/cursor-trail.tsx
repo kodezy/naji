@@ -7,13 +7,6 @@ const ALPHA = 0.22;
 
 type Point = { x: number; y: number; at: number };
 
-function isEnabled() {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  return fine && !reduced;
-}
-
 export function CursorTrail() {
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -103,4 +96,11 @@ export function CursorTrail() {
   }, []);
 
   return <canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 z-[100] size-full" />;
+}
+
+function isEnabled() {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  return fine && !reduced;
 }

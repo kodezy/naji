@@ -6,13 +6,6 @@ export type CatalogResource = "games" | "accounts" | "worlds" | "categories" | "
 
 const RELATED_KEYS = ["transactions", "stocks", "dashboard"] as const;
 
-function useInvalidateCatalog(resource: CatalogResource) {
-  const queryClient = useQueryClient();
-
-  return () =>
-    Promise.all([resource, ...RELATED_KEYS].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
-}
-
 export function useCreateCatalogItem(resource: CatalogResource) {
   const invalidate = useInvalidateCatalog(resource);
 
@@ -50,4 +43,11 @@ export function useSetCurrency(gameId: string) {
       apiFetch<unknown>(`/api/games/${gameId}/currency`, { method: "PUT", body: JSON.stringify({ assetId }) }),
     onSuccess: invalidate,
   });
+}
+
+function useInvalidateCatalog(resource: CatalogResource) {
+  const queryClient = useQueryClient();
+
+  return () =>
+    Promise.all([resource, ...RELATED_KEYS].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }
