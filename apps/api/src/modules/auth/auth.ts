@@ -41,6 +41,26 @@ export function createAuth(prisma: PrismaClient, config: AppConfig) {
     advanced: {
       useSecureCookies: config.nodeEnv === "production",
     },
+    rateLimit: {
+      enabled: config.rateLimit.authEnabled,
+      window: config.rateLimit.authWindowSec,
+      max: config.rateLimit.authMax,
+      storage: "memory",
+      customRules: {
+        "/sign-in/email": {
+          window: config.rateLimit.authSensitiveWindowSec,
+          max: config.rateLimit.authSensitiveMax,
+        },
+        "/sign-up/email": {
+          window: config.rateLimit.authSensitiveWindowSec,
+          max: config.rateLimit.authSensitiveMax,
+        },
+        "/change-password": {
+          window: config.rateLimit.authSensitiveWindowSec,
+          max: config.rateLimit.authSensitiveMax,
+        },
+      },
+    },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === "/sign-up/email") {
