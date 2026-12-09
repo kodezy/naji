@@ -1,6 +1,10 @@
 import { execSync } from "node:child_process";
 
+import { ensureTestObjectStorageEnv } from "./test-env.js";
+
 export default function setup(): void {
+  ensureTestObjectStorageEnv();
+
   const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
   if (!testDatabaseUrl) {

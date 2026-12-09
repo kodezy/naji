@@ -1,8 +1,9 @@
 import type { INestApplication } from "@nestjs/common";
 import supertest from "supertest";
 
-import { loadConfig } from "../../src/app/config.js";
+import { type AppConfig, loadConfig } from "../../src/app/config.js";
 import { createApp } from "../../src/app/create-app.js";
+import { ensureTestObjectStorageEnv } from "./test-env.js";
 
 export const TEST_ORIGIN = "http://localhost:5173";
 
@@ -10,14 +11,24 @@ const WRITE_METHODS = ["post", "put", "patch", "delete"] as const;
 
 export type TestAgent = ReturnType<typeof supertest.agent>;
 
-export async function testApp(): Promise<{ app: INestApplication; http: TestAgent }> {
-  const config = loadConfig({
+export function loadTestConfig(): AppConfig {
+  ensureTestObjectStorageEnv();
+
+  return loadConfig({
     BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-00",
     BETTER_AUTH_URL: TEST_ORIGIN,
     TRUSTED_ORIGINS: TEST_ORIGIN,
     ...process.env,
     DATABASE_URL: process.env.TEST_DATABASE_URL,
   });
+}
+
+export async function testApp(): Promise<{ app: INestApplication; http: TestAgent }> {
+  const config = loadTestConfig();
+
+  config.rateLimit.nestEnabled = false;
+  config.rateLimit.authEnabled = false;
+
   const app = await createApp(config);
 
   await app.init();
