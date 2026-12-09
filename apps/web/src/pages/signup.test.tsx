@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SignUpPage } from "./signup";
+import { Toaster } from "@/components/ui/sonner";
 import { authClient } from "@/shared/auth/client";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -20,12 +21,22 @@ describe("SignUpPage", () => {
     signUp.mockReset();
   });
 
-  it("shows an email error after blur without submitting", async () => {
-    render(<SignUpPage onSignedUp={vi.fn()} />);
+  it("stays quiet on blur and shows the email error after submitting", async () => {
+    render(
+      <>
+        <SignUpPage onSignedUp={vi.fn()} />
+        <Toaster />
+      </>,
+    );
 
     const email = screen.getByLabelText("Email");
     await userEvent.type(email, "not-valid");
     await userEvent.tab();
+
+    expect(screen.queryByText("Enter a valid email address")).not.toBeInTheDocument();
+    expect(email).not.toHaveAttribute("aria-invalid", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: /create account|sign up/i }));
 
     expect(await screen.findByText("Enter a valid email address")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
@@ -34,7 +45,12 @@ describe("SignUpPage", () => {
   it("sends the joined name with a trimmed email", async () => {
     signUp.mockResolvedValue({ data: {}, error: null } as never);
     const onSignedUp = vi.fn();
-    render(<SignUpPage onSignedUp={onSignedUp} />);
+    render(
+      <>
+        <SignUpPage onSignedUp={onSignedUp} />
+        <Toaster />
+      </>,
+    );
 
     await userEvent.type(screen.getByLabelText("First name"), "Jonathan");
     await userEvent.type(screen.getByLabelText("Last name"), "Viebrantz");
@@ -50,10 +66,15 @@ describe("SignUpPage", () => {
     });
   });
 
-  it("shows a duplicate-email error and stays on the page", async () => {
+  it("toasts a duplicate email, stays on the page, and focuses the email", async () => {
     signUp.mockResolvedValue({ data: null, error: { message: "User already exists" } } as never);
     const onSignedUp = vi.fn();
-    render(<SignUpPage onSignedUp={onSignedUp} />);
+    render(
+      <>
+        <SignUpPage onSignedUp={onSignedUp} />
+        <Toaster />
+      </>,
+    );
 
     await userEvent.type(screen.getByLabelText("First name"), "Jane");
     await userEvent.type(screen.getByLabelText("Last name"), "Doe");
@@ -61,8 +82,12 @@ describe("SignUpPage", () => {
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(await screen.findByText("User already exists")).toBeInTheDocument();
+    expect((await screen.findByText("User already exists")).closest("[data-sonner-toast]")).toHaveAttribute(
+      "data-type",
+      "error",
+    );
     expect(onSignedUp).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus());
   });
 
   it("keeps the create screen and disables the form while the request is in flight", async () => {
@@ -73,7 +98,12 @@ describe("SignUpPage", () => {
           finish = resolve;
         }),
     );
-    render(<SignUpPage onSignedUp={vi.fn()} />);
+    render(
+      <>
+        <SignUpPage onSignedUp={vi.fn()} />
+        <Toaster />
+      </>,
+    );
 
     await userEvent.type(screen.getByLabelText("First name"), "Jane");
     await userEvent.type(screen.getByLabelText("Last name"), "Doe");

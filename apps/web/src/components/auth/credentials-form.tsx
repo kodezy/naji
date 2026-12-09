@@ -1,10 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
 import type { z } from "zod";
 
 import { EmailField, PasswordField } from "@/components/auth/credential-fields";
 import { Button } from "@/components/ui/button";
+import { useFocusAfterFailure } from "@/hooks/use-focus-after-failure";
+import { notifyError } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 
 type Credentials = { email: string; password: string };
@@ -17,15 +18,22 @@ type CredentialsFormProps = {
 };
 
 export function CredentialsForm({ schema, submitLabel, passwordAutoComplete, onSubmit }: CredentialsFormProps) {
-  const [formError, setFormError] = useState<string>();
   const {
     register,
     handleSubmit,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useZodForm<Credentials, unknown, Credentials>({ resolver: zodResolver(schema) });
 
+  const focusEmailAfterSubmit = useFocusAfterFailure(isSubmitting, () => setFocus("email"));
+
   async function submit(values: Credentials) {
-    setFormError(await onSubmit(values));
+    const failure = await onSubmit(values);
+
+    if (failure) {
+      notifyError(failure);
+      focusEmailAfterSubmit();
+    }
   }
 
   return (
@@ -38,12 +46,6 @@ export function CredentialsForm({ schema, submitLabel, passwordAutoComplete, onS
         disabled={isSubmitting}
         autoComplete={passwordAutoComplete}
       />
-
-      {formError && (
-        <p role="alert" className="text-sm text-destructive">
-          {formError}
-        </p>
-      )}
 
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting && <Loader2 className="animate-spin" />}

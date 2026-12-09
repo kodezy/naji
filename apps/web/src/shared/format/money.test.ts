@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAxisMoney, formatMoney, formatSigned, parseMoneyInput } from "./money";
+import { formatAxisMoney, formatMoney, formatSigned, maskMoneyInput, parseMoneyInput, sumMoney } from "./money";
 
 const plain = (text: string) => text.replaceAll(" ", " ");
 
@@ -44,14 +44,35 @@ describe("parseMoneyInput", () => {
     ["1.234", "1234"],
     ["0,5", "0.5"],
     ["R$ 200,00", "200.00"],
+    ["R$ 1.234,56", "1234.56"],
+    ["1234.56", "1234.56"],
     ["  160 ", "160"],
     ["1.234.567,89", "1234567.89"],
   ])("parses %s", (text, expected) => {
     expect(parseMoneyInput(text)).toBe(expected);
   });
 
-  it.each(["abc", "", "1,234,56", "12,345", "1.23", "-5", "1..234"])("rejects %j", (text) => {
+  it.each(["abc", "", "1,234,56", "12,345", "-5", "1..234"])("rejects %j", (text) => {
     expect(parseMoneyInput(text)).toBeNull();
+  });
+});
+
+describe("maskMoneyInput", () => {
+  it("treats typed digits as cents", () => {
+    expect(plain(maskMoneyInput("123456", "type"))).toBe("R$ 1.234,56");
+  });
+
+  it("masks a pasted whole number as reais", () => {
+    expect(plain(maskMoneyInput("50", "paste"))).toBe("R$ 50,00");
+  });
+
+  it.each(["R$ 1.234,56", "1234,56", "1234.56"])("accepts pasted %s", (text) => {
+    expect(plain(maskMoneyInput(text, "paste"))).toBe("R$ 1.234,56");
+  });
+
+  it("keeps an empty field empty", () => {
+    expect(maskMoneyInput("", "type")).toBe("");
+    expect(maskMoneyInput("", "paste")).toBe("");
   });
 });
 
@@ -59,5 +80,17 @@ describe("formatAxisMoney", () => {
   it("drops the decimals", () => {
     expect(formatAxisMoney(1234.56).replaceAll(" ", " ")).toBe("R$ 1.235");
     expect(formatAxisMoney(0).replaceAll(" ", " ")).toBe("R$ 0");
+  });
+});
+
+describe("sumMoney", () => {
+  it.each([
+    [[], "0.00"],
+    [["0.10", "0.20"], "0.30"],
+    [["7311.23", "2724.29", "0.05"], "10035.57"],
+    [["-20.00", "5.50"], "-14.50"],
+    [["1.5"], "1.50"],
+  ])("sums %j exactly", (values, expected) => {
+    expect(sumMoney(values)).toBe(expected);
   });
 });

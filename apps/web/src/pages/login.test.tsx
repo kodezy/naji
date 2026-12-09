@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LoginPage } from "./login";
+import { Toaster } from "@/components/ui/sonner";
 import { authClient } from "@/shared/auth/client";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -21,7 +22,12 @@ describe("LoginPage", () => {
   });
 
   it("shows field errors and does not sign in on an empty submit", async () => {
-    render(<LoginPage onSignedIn={vi.fn()} />);
+    render(
+      <>
+        <LoginPage onSignedIn={vi.fn()} />
+        <Toaster />
+      </>,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -32,7 +38,12 @@ describe("LoginPage", () => {
   it("signs in with a trimmed, lowercased email", async () => {
     signIn.mockResolvedValue({ data: {}, error: null } as never);
     const onSignedIn = vi.fn();
-    render(<LoginPage onSignedIn={onSignedIn} />);
+    render(
+      <>
+        <LoginPage onSignedIn={onSignedIn} />
+        <Toaster />
+      </>,
+    );
 
     await userEvent.type(screen.getByLabelText("Email"), "  Player@Mail.com ");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
@@ -42,15 +53,24 @@ describe("LoginPage", () => {
     expect(signIn).toHaveBeenCalledWith({ email: "player@mail.com", password: "correct-horse-battery" });
   });
 
-  it("shows the API error message", async () => {
+  it("toasts a failed sign-in and puts the focus back on the email", async () => {
     signIn.mockResolvedValue({ data: null, error: { message: "Invalid email or password" } } as never);
-    render(<LoginPage onSignedIn={vi.fn()} />);
+    render(
+      <>
+        <LoginPage onSignedIn={vi.fn()} />
+        <Toaster />
+      </>,
+    );
 
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "wrong-password");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByText("Invalid email or password")).toBeInTheDocument();
+    const toast = (await screen.findByText("Invalid email or password")).closest("[data-sonner-toast]");
+
+    expect(toast).toHaveAttribute("data-type", "error");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus());
   });
 
   it("disables the form while signing in", async () => {
@@ -61,7 +81,12 @@ describe("LoginPage", () => {
           finish = resolve;
         }),
     );
-    render(<LoginPage onSignedIn={vi.fn()} />);
+    render(
+      <>
+        <LoginPage onSignedIn={vi.fn()} />
+        <Toaster />
+      </>,
+    );
 
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");

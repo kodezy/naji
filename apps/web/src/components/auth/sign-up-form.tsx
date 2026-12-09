@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signUpSchema } from "@naji/schemas";
 import { Loader2, User } from "lucide-react";
-import { useState } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import type { z } from "zod";
 
@@ -9,6 +8,8 @@ import { EmailField, PasswordField } from "@/components/auth/credential-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useFocusAfterFailure } from "@/hooks/use-focus-after-failure";
+import { notifyError } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 
 type SignUpValues = z.infer<typeof signUpSchema>;
@@ -18,15 +19,22 @@ type SignUpFormProps = {
 };
 
 export function SignUpForm({ onSubmit }: SignUpFormProps) {
-  const [formError, setFormError] = useState<string>();
   const {
     register,
     handleSubmit,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useZodForm<SignUpValues, unknown, SignUpValues>({ resolver: zodResolver(signUpSchema) });
 
+  const focusEmailAfterSubmit = useFocusAfterFailure(isSubmitting, () => setFocus("email"));
+
   async function submit(values: SignUpValues) {
-    setFormError(await onSubmit(values));
+    const failure = await onSubmit(values);
+
+    if (failure) {
+      notifyError(failure);
+      focusEmailAfterSubmit();
+    }
   }
 
   return (
@@ -59,12 +67,6 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
         disabled={isSubmitting}
         autoComplete="new-password"
       />
-
-      {formError && (
-        <p role="alert" className="text-sm text-destructive">
-          {formError}
-        </p>
-      )}
 
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting && <Loader2 className="animate-spin" />}

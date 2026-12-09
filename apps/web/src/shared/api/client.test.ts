@@ -64,4 +64,15 @@ describe("apiFetch", () => {
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(new Headers(init.headers).get("Content-Type")).toBe("text/plain");
   });
+
+  it("does not force JSON content type when the body is FormData", async () => {
+    const fetchMock = mockFetch(200, {});
+    const body = new FormData();
+    body.append("file", new File(["x"], "a.jpg", { type: "image/jpeg" }));
+
+    await apiFetch("/api/transactions/t1/media", { method: "POST", body });
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(new Headers(init.headers).has("Content-Type")).toBe(false);
+  });
 });

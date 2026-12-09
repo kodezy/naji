@@ -23,7 +23,7 @@ export function RankedBarList({ items }: { items: RankedItem[] }) {
             </div>
             <div className="h-1.5 w-full rounded-full bg-muted" aria-hidden>
               <div
-                className="h-full rounded-full bg-muted-foreground"
+                className="h-full rounded-full bg-muted-foreground transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 style={{ width: `${max === 0 ? 0 : (Math.abs(item.value) / max) * 100}%` }}
               />
             </div>
