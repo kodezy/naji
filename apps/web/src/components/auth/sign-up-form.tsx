@@ -2,13 +2,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { signUpSchema } from "@naji/schemas";
 import { Loader2, User } from "lucide-react";
 import { useState } from "react";
-import { type UseFormRegisterReturn, useForm } from "react-hook-form";
+import type { UseFormRegisterReturn } from "react-hook-form";
 import type { z } from "zod";
 
 import { EmailField, PasswordField } from "@/components/auth/credential-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useZodForm } from "@/shared/forms/use-zod-form";
 
 type SignUpValues = z.infer<typeof signUpSchema>;
 
@@ -22,7 +23,7 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<SignUpValues, unknown, SignUpValues>({ resolver: zodResolver(signUpSchema) });
+  } = useZodForm<SignUpValues, unknown, SignUpValues>({ resolver: zodResolver(signUpSchema) });
 
   async function submit(values: SignUpValues) {
     setFormError(await onSubmit(values));

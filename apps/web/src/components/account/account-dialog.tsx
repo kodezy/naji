@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { displayName, updateProfileNameSchema } from "@naji/schemas";
 import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 
@@ -15,6 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { authClient } from "@/shared/auth/client";
 import { splitDisplayName } from "@/shared/auth/display-name";
 import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
+import { useZodForm } from "@/shared/forms/use-zod-form";
 
 type AccountUser = {
   name: string;
@@ -160,7 +160,7 @@ function NameForm({ user }: { user: AccountUser }) {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<NameValues, unknown, NameValues>({
+  } = useZodForm<NameValues, unknown, NameValues>({
     resolver: zodResolver(updateProfileNameSchema),
     defaultValues: { firstName: parts.firstName, lastName: parts.lastName },
   });

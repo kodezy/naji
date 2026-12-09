@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ pattern: z.regexes.email }));
 
 const passwordSchema = z.string().min(8).max(128);
 
@@ -45,7 +49,7 @@ export const userProfileSchema = z.object({
 
 export const sessionUserSchema = z.object({
   id: z.string(),
-  email: z.email(),
+  email: emailSchema,
   name: z.string(),
 });
 
