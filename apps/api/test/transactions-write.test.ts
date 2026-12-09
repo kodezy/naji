@@ -36,7 +36,7 @@ describe("transactions write path", () => {
   const body = transactionBody;
   const post = postTransaction;
 
-  async function stockOf(f: Fixture, accountId = f.accountId, assetId = f.swordId) {
+  async function stockOf(f: Fixture, accountId: string | null = f.accountId, assetId = f.swordId) {
     const { app } = await ready;
     const stock = await app.get(PrismaService).stock.findFirst({ where: { accountId, assetId } });
 
@@ -55,9 +55,9 @@ describe("transactions write path", () => {
   it("computes the buy-buy-sell scenario", async () => {
     const f = await fixture();
 
-    await post(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-01" });
-    await post(f, { quantity: 1, total: "160.00", occurredOn: "2026-11-02" });
-    const sale = await post(f, { type: "SELL", quantity: 1, total: "180.00", occurredOn: "2026-11-03" });
+    await post(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-01T00:00" });
+    await post(f, { quantity: 1, total: "160.00", occurredOn: "2026-11-02T00:00" });
+    const sale = await post(f, { type: "SELL", quantity: 1, total: "180.00", occurredOn: "2026-11-03T00:00" });
 
     expect(sale.status).toBe(201);
     expect(transactionSchema.parse(sale.body)).toMatchObject({
@@ -68,81 +68,211 @@ describe("transactions write path", () => {
     expect(await stockOf(f)).toEqual({ quantity: 2n, cost: "240.00" });
   });
 
-  it("books a currency purchase without a world and refuses one with a world", async () => {
+  it("books a currency-category asset with or without a world", async () => {
     const f = await fixture();
-    const ok = await post(f, { assetId: f.goldId, worldId: undefined, quantity: 3000, total: "100.00" });
-    const bad = await post(f, { assetId: f.goldId, quantity: 3000, total: "100.00" });
+    const without = await post(f, { assetId: f.goldId, worldId: undefined, quantity: 3000, total: "100.00" });
+    const withWorld = await post(f, {
+      assetId: f.goldId,
+      accountId: f.otherAccountId,
+      quantity: 1000,
+      total: "40.00",
+    });
 
-    expect(ok.status).toBe(201);
-    expect(transactionSchema.parse(ok.body)).toMatchObject({ world: null, asset: { isCurrency: true } });
-    expect(bad.status).toBe(422);
-    expect(apiErrorSchema.parse(bad.body).code).toBe("INVALID_REFERENCE");
+    expect(without.status).toBe(201);
+    expect(transactionSchema.parse(without.body)).toMatchObject({ world: null, asset: { name: "Gold" } });
+    expect(withWorld.status).toBe(201);
+    expect(transactionSchema.parse(withWorld.body).worldId).toBe(f.worldId);
   });
 
-  it("refuses an item without a world and leaves stock unchanged", async () => {
+  it("books an item without an account or world onto its own stock", async () => {
     const f = await fixture();
-    const before = await snapshot();
-    const response = await post(f, { worldId: undefined });
+    const response = await post(f, { accountId: undefined, worldId: undefined, quantity: 2, total: "200.00" });
 
-    expect(response.status).toBe(422);
-    expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
-    expect(await snapshot()).toBe(before);
+    expect(response.status).toBe(201);
+    expect(transactionSchema.parse(response.body)).toMatchObject({ accountId: null, account: null, worldId: null });
+    expect(await stockOf(f, null)).toEqual({ quantity: 2n, cost: "200.00" });
   });
 
-  it("refuses a sale from an account that holds no stock", async () => {
+  it("sells from the null-account pile and leaves a named-account sale on its own pile", async () => {
+    const f = await fixture();
+
+    await post(f, { accountId: undefined, worldId: undefined, quantity: 2, total: "200.00" });
+
+    const sale = await post(f, {
+      type: "SELL",
+      accountId: undefined,
+      worldId: undefined,
+      quantity: 1,
+      total: "150.00",
+      occurredOn: "2026-11-05T00:00",
+    });
+    const named = await post(f, { type: "SELL", quantity: 1, total: "50.00", occurredOn: "2026-11-06T00:00" });
+
+    expect(sale.status).toBe(201);
+    expect(transactionSchema.parse(sale.body)).toMatchObject({ costOfSale: "100.00", profit: "50.00", account: null });
+    expect(named.status).toBe(201);
+    expect(transactionSchema.parse(named.body)).toMatchObject({ costOfSale: "0.00", profit: "50.00" });
+    expect(await stockOf(f, null)).toEqual({ quantity: 1n, cost: "100.00" });
+    expect(await stockOf(f)).toEqual({ quantity: -1n, cost: "0.00" });
+  });
+
+  it("records a sale on an account that holds no stock", async () => {
     const f = await fixture();
 
     await post(f, { quantity: 5, total: "500.00" });
 
     const response = await post(f, { type: "SELL", accountId: f.otherAccountId, quantity: 1, total: "50.00" });
 
-    expect(response.status).toBe(409);
-    expect(apiErrorSchema.parse(response.body).code).toBe("INSUFFICIENT_BALANCE");
+    expect(response.status).toBe(201);
+    expect(transactionSchema.parse(response.body)).toMatchObject({ costOfSale: "0.00", profit: "50.00" });
+    expect(await stockOf(f)).toEqual({ quantity: 5n, cost: "500.00" });
+    expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: -1n, cost: "0.00" });
   });
 
-  it("refuses deleting a buy that backs a later sale and names the sale", async () => {
+  it("records a sale before any purchase", async () => {
+    const f = await fixture();
+    const response = await post(f, { type: "SELL", quantity: 2, total: "300.00" });
+
+    expect(response.status).toBe(201);
+    expect(transactionSchema.parse(response.body)).toMatchObject({ costOfSale: "0.00", profit: "300.00" });
+    expect(await stockOf(f)).toEqual({ quantity: -2n, cost: "0.00" });
+  });
+
+  it("deletes a buy that backed a sale and reprices that sale", async () => {
     const f = await fixture();
     const buy = transactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
     const sale = transactionSchema.parse(
-      (await post(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05" })).body,
+      (await post(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" })).body,
     );
-    const before = await snapshot();
-    const response = await f.agent.delete(`/api/transactions/${buy.id}`);
-    const error = apiErrorSchema.parse(response.body);
 
-    expect(response.status).toBe(409);
-    expect(error.code).toBe("INSUFFICIENT_BALANCE");
-    expect(error.details).toMatchObject({
-      transactionId: sale.id,
-      occurredOn: "2026-11-05",
-      available: 0,
-      requested: 2,
-    });
-    expect(await snapshot()).toBe(before);
+    expect((await f.agent.delete(`/api/transactions/${buy.id}`)).status).toBe(204);
+
+    const { app } = await ready;
+    const row = await app.get(PrismaService).transaction.findUniqueOrThrow({ where: { id: sale.id } });
+
+    expect(row.costOfSale?.toFixed(2)).toBe("0.00");
+    expect(row.profit?.toFixed(2)).toBe("300.00");
+    expect(await stockOf(f)).toEqual({ quantity: -2n, cost: "0.00" });
   });
 
   it("deletes a transaction and rebuilds the stock", async () => {
     const f = await fixture();
     const first = transactionSchema.parse((await post(f, { quantity: 1, total: "100.00" })).body);
 
-    await post(f, { quantity: 1, total: "300.00", occurredOn: "2026-11-02" });
+    await post(f, { quantity: 1, total: "300.00", occurredOn: "2026-11-02T00:00" });
 
     expect((await f.agent.delete(`/api/transactions/${first.id}`)).status).toBe(204);
     expect(await stockOf(f)).toEqual({ quantity: 1n, cost: "300.00" });
   });
 
+  describe("bulk delete", () => {
+    const bulk = (f: LedgerFixture, ids: string[]) => f.agent.post("/api/transactions/bulk-delete").send({ ids });
+
+    it("deletes several transactions and rebuilds each stock once", async () => {
+      const f = await fixture();
+      const first = transactionSchema.parse((await post(f, { quantity: 1, total: "100.00" })).body);
+      const second = transactionSchema.parse(
+        (await post(f, { quantity: 1, total: "300.00", occurredOn: "2026-11-02T00:00" })).body,
+      );
+      const other = transactionSchema.parse(
+        (await post(f, { accountId: f.otherAccountId, quantity: 4, total: "400.00", occurredOn: "2026-11-03T00:00" }))
+          .body,
+      );
+
+      await post(f, { quantity: 2, total: "700.00", occurredOn: "2026-11-04T00:00" });
+
+      expect((await bulk(f, [first.id, second.id, other.id])).status).toBe(204);
+      expect(await stockOf(f)).toEqual({ quantity: 2n, cost: "700.00" });
+      expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: 0n, cost: "0.00" });
+
+      const { app } = await ready;
+
+      expect(await app.get(PrismaService).transaction.count()).toBe(1);
+    });
+
+    it("recalculates a later sale when its buys go together", async () => {
+      const f = await fixture();
+      const buy = transactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
+
+      await post(f, { quantity: 2, total: "400.00", occurredOn: "2026-11-02T00:00" });
+
+      const sale = transactionSchema.parse(
+        (await post(f, { type: "SELL", quantity: 1, total: "300.00", occurredOn: "2026-11-05T00:00" })).body,
+      );
+
+      expect((await bulk(f, [buy.id])).status).toBe(204);
+
+      const { app } = await ready;
+      const row = await app.get(PrismaService).transaction.findUniqueOrThrow({ where: { id: sale.id } });
+
+      expect(row.costOfSale?.toFixed(2)).toBe("200.00");
+    });
+
+    it("deletes a buy together with the sale it backs", async () => {
+      const f = await fixture();
+      const buy = transactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
+      const sale = transactionSchema.parse(
+        (await post(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" })).body,
+      );
+
+      expect((await bulk(f, [buy.id, sale.id])).status).toBe(204);
+    });
+
+    it("deletes a buy a later sale drew from and reprices that sale", async () => {
+      const f = await fixture();
+      const buy = transactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
+      const extra = transactionSchema.parse(
+        (await post(f, { assetId: f.goldId, worldId: undefined, quantity: 10, total: "10.00" })).body,
+      );
+      const sale = transactionSchema.parse(
+        (await post(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" })).body,
+      );
+
+      expect((await bulk(f, [extra.id, buy.id])).status).toBe(204);
+
+      const { app } = await ready;
+      const row = await app.get(PrismaService).transaction.findUniqueOrThrow({ where: { id: sale.id } });
+
+      expect(row.costOfSale?.toFixed(2)).toBe("0.00");
+      expect(row.profit?.toFixed(2)).toBe("300.00");
+      expect(await stockOf(f)).toEqual({ quantity: -2n, cost: "0.00" });
+    });
+
+    it("returns 404 for any unknown or foreign id and deletes nothing", async () => {
+      const f = await fixture();
+      const mine = transactionSchema.parse((await post(f, { quantity: 1, total: "100.00" })).body);
+      const { app } = await ready;
+      const intruder = await signUp(app, "intruder@mail.com");
+      const before = await snapshot();
+
+      expect((await bulk(f, [mine.id, "missing"])).status).toBe(404);
+      expect((await intruder.post("/api/transactions/bulk-delete").send({ ids: [mine.id] })).status).toBe(404);
+      expect(await snapshot()).toBe(before);
+    });
+
+    it("validates the ids", async () => {
+      const f = await fixture();
+
+      for (const ids of [[], ["a", "a"], Array.from({ length: 101 }, (_, index) => `id${index}`)]) {
+        expect((await bulk(f, ids)).status).toBe(400);
+      }
+
+      expect((await f.agent.post("/api/transactions/bulk-delete").send({})).status).toBe(400);
+    });
+  });
+
   it("recalculates a later sale when a buy is inserted retroactively", async () => {
     const f = await fixture();
 
-    await post(f, { quantity: 1, total: "100.00", occurredOn: "2026-11-01" });
+    await post(f, { quantity: 1, total: "100.00", occurredOn: "2026-11-01T00:00" });
 
     const sale = transactionSchema.parse(
-      (await post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-10" })).body,
+      (await post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-10T00:00" })).body,
     );
 
     expect(sale.costOfSale).toBe("100.00");
 
-    await post(f, { quantity: 1, total: "50.00", occurredOn: "2026-10-01" });
+    await post(f, { quantity: 1, total: "50.00", occurredOn: "2026-10-01T00:00" });
 
     const { app } = await ready;
     const row = await app.get(PrismaService).transaction.findUniqueOrThrow({ where: { id: sale.id } });
@@ -159,13 +289,17 @@ describe("transactions write path", () => {
     await post(f, { accountId: f.otherAccountId, quantity: 2, total: "400.00" });
 
     const sale = transactionSchema.parse(
-      (await post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05" })).body,
+      (await post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05T00:00" })).body,
     );
-    const response = await f.agent
-      .patch(`/api/transactions/${sale.id}`)
-      .send(
-        body(f, { type: "SELL", accountId: f.otherAccountId, quantity: 1, total: "150.00", occurredOn: "2026-11-05" }),
-      );
+    const response = await f.agent.patch(`/api/transactions/${sale.id}`).send(
+      body(f, {
+        type: "SELL",
+        accountId: f.otherAccountId,
+        quantity: 1,
+        total: "150.00",
+        occurredOn: "2026-11-05T00:00",
+      }),
+    );
 
     expect(response.status).toBe(200);
     expect(transactionSchema.parse(response.body)).toMatchObject({ costOfSale: "200.00", profit: "-50.00" });
@@ -173,38 +307,46 @@ describe("transactions write path", () => {
     expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: 1n, cost: "200.00" });
   });
 
-  it("refuses moving a sale to a stock that cannot cover it and changes nothing", async () => {
+  it("moves a sale onto an empty pile and restores the pile it left", async () => {
     const f = await fixture();
 
     await post(f, { quantity: 2, total: "200.00" });
 
     const sale = transactionSchema.parse(
-      (await post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05" })).body,
+      (await post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05T00:00" })).body,
     );
-    const before = await snapshot();
-    const response = await f.agent
-      .patch(`/api/transactions/${sale.id}`)
-      .send(
-        body(f, { type: "SELL", accountId: f.otherAccountId, quantity: 1, total: "150.00", occurredOn: "2026-11-05" }),
-      );
+    const response = await f.agent.patch(`/api/transactions/${sale.id}`).send(
+      body(f, {
+        type: "SELL",
+        accountId: f.otherAccountId,
+        quantity: 1,
+        total: "150.00",
+        occurredOn: "2026-11-05T00:00",
+      }),
+    );
 
-    expect(response.status).toBe(409);
-    expect(apiErrorSchema.parse(response.body).details).toMatchObject({ transactionId: sale.id });
-    expect(await snapshot()).toBe(before);
+    expect(response.status).toBe(200);
+    expect(transactionSchema.parse(response.body)).toMatchObject({
+      accountId: f.otherAccountId,
+      costOfSale: "0.00",
+      profit: "150.00",
+    });
+    expect(await stockOf(f)).toEqual({ quantity: 2n, cost: "200.00" });
+    expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: -1n, cost: "0.00" });
   });
 
-  it("allows only one of two concurrent sales of the last unit", async () => {
+  it("applies both concurrent sales of the last unit", async () => {
     const f = await fixture();
 
     await post(f, { quantity: 1, total: "100.00" });
 
     const results = await Promise.all([
-      post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05" }),
-      post(f, { type: "SELL", quantity: 1, total: "160.00", occurredOn: "2026-11-05" }),
+      post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05T00:00" }),
+      post(f, { type: "SELL", quantity: 1, total: "160.00", occurredOn: "2026-11-05T00:00" }),
     ]);
 
-    expect(results.map(({ status }) => status).sort()).toEqual([201, 409]);
-    expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
+    expect(results.map(({ status }) => status).sort()).toEqual([201, 201]);
+    expect(await stockOf(f)).toEqual({ quantity: -1n, cost: "0.00" });
   });
 
   it("creates a new asset and customer inline, atomically", async () => {
@@ -212,7 +354,7 @@ describe("transactions write path", () => {
     const response = await post(f, {
       assetId: undefined,
       newAsset: { name: "Dragon Shield", categoryId: f.categoryId },
-      newCustomer: { name: "Ana", phone: "123" },
+      newCustomer: { name: "Ana", phone: "+5511999990000" },
     });
 
     expect(response.status).toBe(201);
@@ -226,7 +368,7 @@ describe("transactions write path", () => {
     const f = await fixture();
     const response = await post(f, {
       assetId: undefined,
-      worldId: undefined,
+      worldId: "missing",
       newAsset: { name: "Dragon Shield", categoryId: f.categoryId },
       newCustomer: { name: "Ana" },
     });
@@ -284,14 +426,13 @@ describe("transactions write path", () => {
     }
   });
 
-  it("protects a customer with transactions and blocks currency changes on used assets", async () => {
+  it("protects a customer with transactions", async () => {
     const f = await fixture();
     const created = transactionSchema.parse((await post(f, { newCustomer: { name: "Ana" } })).body);
     const customerId = created.customerId ?? "";
-    const swap = await f.agent.put(`/api/games/${f.gameId}/currency`).send({ assetId: f.swordId });
+    const response = await f.agent.delete(`/api/customers/${customerId}`);
 
-    expect((await f.agent.delete(`/api/customers/${customerId}`)).status).toBe(409);
-    expect(swap.status).toBe(409);
-    expect(apiErrorSchema.parse(swap.body).code).toBe("IN_USE");
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.parse(response.body).code).toBe("IN_USE");
   });
 });

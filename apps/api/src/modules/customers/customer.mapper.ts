@@ -1,6 +1,6 @@
 import type { Customer, CustomerSummary } from "@naji/schemas";
 
-import { toIsoDate } from "../../shared/date/iso-date.js";
+import { toIsoDateTime } from "../../shared/date/iso-date.js";
 import { type Amount, sumAmounts } from "../../shared/money/decimal.js";
 
 type CustomerRow = { id: string; name: string; phone: string | null };
@@ -29,6 +29,6 @@ export function toCustomerSummary(row: CustomerRow, groups: SummaryGroup[]): Cus
     totalSold: sold.toFixed(2),
     transactions: groups.reduce((count, group) => count + group.count, 0),
     realizedProfit: profit.toFixed(2),
-    lastTransactionOn: last ? toIsoDate(last) : null,
+    lastTransactionOn: last ? toIsoDateTime(last) : null,
   };
 }

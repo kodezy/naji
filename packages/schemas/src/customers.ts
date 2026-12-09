@@ -1,9 +1,12 @@
 import { z } from "zod";
 
-import { isoDateSchema } from "./common.js";
+import { isoDateSchema, isoDateTimeSchema } from "./common.js";
 
 const nameSchema = z.string().trim().min(1).max(100);
-const phoneSchema = z.string().trim().min(1).max(30);
+const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^\+[1-9]\d{1,14}$/, "Enter a valid phone number");
 
 export const customerFieldsSchema = z.strictObject({ name: nameSchema, phone: phoneSchema.optional() });
 export const createCustomerSchema = customerFieldsSchema;
@@ -26,7 +29,7 @@ export const customerSummarySchema = customerSchema.extend({
   totalSold: z.string(),
   transactions: z.number().int(),
   realizedProfit: z.string(),
-  lastTransactionOn: isoDateSchema.nullable(),
+  lastTransactionOn: isoDateTimeSchema.nullable(),
 });
 
 export type CreateCustomerInput = z.infer<typeof createCustomerSchema>;
@@ -34,3 +37,5 @@ export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>;
 export type CustomersQuery = z.infer<typeof customersQuerySchema>;
 export type Customer = z.infer<typeof customerSchema>;
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
+
+export const customersInUseDetailsSchema = z.object({ customerIds: z.array(z.string()) });

@@ -67,8 +67,8 @@ describe("duplicate protection", () => {
     await post(randomUUID(), { quantity: 4, total: "400.00" });
 
     const key = randomUUID();
-    const first = await post(key, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-02" });
-    const second = await post(key, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-02" });
+    const first = await post(key, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-02T00:00" });
+    const second = await post(key, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-02T00:00" });
 
     expect(second.status).toBe(201);
     expect(second.body).toEqual(first.body);
@@ -105,14 +105,10 @@ describe("duplicate protection", () => {
   it("processes a key again when its first attempt failed", async () => {
     const { post, prisma } = await fixture();
     const key = randomUUID();
-    const sale = { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-02" };
 
-    expect((await post(key, sale)).status).toBe(409);
+    expect((await post(key, { accountId: randomUUID() })).status).toBe(422);
     expect(await prisma.idempotencyKey.count()).toBe(0);
-
-    await post(randomUUID(), { quantity: 1, total: "100.00" });
-
-    expect((await post(key, sale)).status).toBe(201);
-    expect(await prisma.transaction.count()).toBe(2);
+    expect((await post(key)).status).toBe(201);
+    expect(await prisma.transaction.count()).toBe(1);
   });
 });

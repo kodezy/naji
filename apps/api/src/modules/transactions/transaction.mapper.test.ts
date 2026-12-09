@@ -17,17 +17,18 @@ function row(overrides: Partial<TransactionWithRelations> = {}): TransactionWith
     type: "SELL",
     quantity: 3n,
     total: new Prisma.Decimal("200"),
-    occurredOn: new Date("2026-11-30T00:00:00Z"),
+    occurredOn: new Date("2026-11-30T14:05:00.000Z"),
     description: null,
     costOfSale: new Prisma.Decimal("140.0000000000"),
     profit: new Prisma.Decimal("60.0000000000"),
     balanceQuantity: 0n,
     balanceCost: new Prisma.Decimal("0"),
     createdAt: new Date("2026-12-01T10:00:00Z"),
-    asset: { id: "x", name: "Sword", game: { currencyAssetId: null } },
+    asset: { id: "x", name: "Sword" },
     account: { id: "a", name: "Main" },
     world: { id: "w", name: "Antica" },
     customer: null,
+    media: [],
     ...overrides,
   };
 }
@@ -42,23 +43,16 @@ describe("toTransactionDto", () => {
       costOfSale: "140.00",
       profit: "60.00",
       quantity: 3,
-      occurredOn: "2026-11-30",
+      occurredOn: "2026-11-30T14:05",
       world: { id: "w", name: "Antica" },
       customer: null,
     });
   });
 
-  it("keeps a currency flag and null sale fields on a buy", () => {
-    const dto = toTransactionDto(
-      row({
-        type: "BUY",
-        costOfSale: null,
-        profit: null,
-        asset: { id: "x", name: "Gold", game: { currencyAssetId: "x" } },
-      }),
-    );
+  it("keeps null sale fields on a buy", () => {
+    const dto = toTransactionDto(row({ type: "BUY", costOfSale: null, profit: null }));
 
-    expect(dto).toMatchObject({ costOfSale: null, profit: null, asset: { isCurrency: true } });
+    expect(dto).toMatchObject({ costOfSale: null, profit: null, asset: { name: "Sword" } });
   });
 
   it("keeps a quantity above 2^31 exact", () => {
@@ -78,7 +72,7 @@ describe("toTransactionDto", () => {
     process.env.TZ = zone;
 
     try {
-      expect(toTransactionDto(row()).occurredOn).toBe("2026-11-30");
+      expect(toTransactionDto(row()).occurredOn).toBe("2026-11-30T14:05");
     } finally {
       process.env.TZ = previous;
     }

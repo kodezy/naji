@@ -1,7 +1,12 @@
-import type { CreateCustomerInput, CustomersQuery, UpdateCustomerInput } from "@naji/schemas";
+import {
+  type CreateCustomerInput,
+  type CustomersQuery,
+  customersInUseDetailsSchema,
+  type UpdateCustomerInput,
+} from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { inUse, notFound } from "../../shared/http/app-error.js";
+import { AppError, inUse, notFound } from "../../shared/http/app-error.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
@@ -51,6 +56,34 @@ export class CustomersService {
     }
 
     await this.prisma.customer.delete({ where: { id } });
+  }
+
+  async removeMany(userId: string, ids: string[]) {
+    await this.prisma.$transaction(async (tx) => {
+      const owned = await tx.customer.count({ where: { userId, id: { in: ids } } });
+
+      if (owned !== ids.length) {
+        throw notFound();
+      }
+
+      const used = await tx.transaction.groupBy({
+        by: ["customerId"],
+        where: { userId, customerId: { in: ids } },
+      });
+
+      if (used.length > 0) {
+        throw new AppError(
+          409,
+          "IN_USE",
+          "Some customers have transactions",
+          customersInUseDetailsSchema.parse({
+            customerIds: used.flatMap(({ customerId }) => (customerId ? [customerId] : [])),
+          }),
+        );
+      }
+
+      await tx.customer.deleteMany({ where: { userId, id: { in: ids } } });
+    });
   }
 
   private async summarize(

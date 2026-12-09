@@ -1,4 +1,6 @@
 import {
+  type BulkDeleteInput,
+  bulkDeleteSchema,
   type CreateCustomerInput,
   type CustomersQuery,
   createCustomerSchema,
@@ -20,6 +22,12 @@ export class CustomersController {
   @Get()
   list(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(customersQuerySchema)) query: CustomersQuery) {
     return this.customers.list(user.id, query);
+  }
+
+  @Post("bulk-delete")
+  @HttpCode(204)
+  removeMany(@CurrentUser() user: SessionUser, @Body(new ZodValidationPipe(bulkDeleteSchema)) body: BulkDeleteInput) {
+    return this.customers.removeMany(user.id, body.ids);
   }
 
   @Get(":id")

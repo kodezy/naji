@@ -1,4 +1,6 @@
 import {
+  type BulkDeleteInput,
+  bulkDeleteSchema,
   type CreateTransactionInput,
   createTransactionSchema,
   type SessionUser,
@@ -7,12 +9,29 @@ import {
   type UpdateTransactionInput,
   updateTransactionSchema,
 } from "@naji/schemas";
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Res } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
+} from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import type { Response } from "express";
+import { memoryStorage } from "multer";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
 import { IdempotencyKey } from "./idempotency/idempotency-key.decorator.js";
+import { MAX_PHOTO_BYTES } from "./process-photo.js";
 import { TransactionsService } from "./transactions.service.js";
 
 @Controller("transactions")
@@ -30,6 +49,42 @@ export class TransactionsController {
   @Get("suggestion")
   async suggestion(@CurrentUser() user: SessionUser, @Res() response: Response): Promise<void> {
     response.json(await this.transactions.suggestion(user.id));
+  }
+
+  @Get(":id/media/:mediaId")
+  async getMedia(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Param("mediaId") mediaId: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    const bytes = await this.transactions.getMedia(user.id, id, mediaId);
+
+    response.status(200).type("image/jpeg").send(Buffer.from(bytes));
+  }
+
+  @Post(":id/media")
+  @UseInterceptors(
+    FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: MAX_PHOTO_BYTES, files: 1 } }),
+  )
+  addMedia(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.transactions.addMedia(user.id, id, file);
+  }
+
+  @Delete(":id/media/:mediaId")
+  @HttpCode(204)
+  removeMedia(@CurrentUser() user: SessionUser, @Param("id") id: string, @Param("mediaId") mediaId: string) {
+    return this.transactions.removeMedia(user.id, id, mediaId);
+  }
+
+  @Post("bulk-delete")
+  @HttpCode(204)
+  removeMany(@CurrentUser() user: SessionUser, @Body(new ZodValidationPipe(bulkDeleteSchema)) body: BulkDeleteInput) {
+    return this.transactions.removeMany(user.id, body.ids);
   }
 
   @Get(":id")
