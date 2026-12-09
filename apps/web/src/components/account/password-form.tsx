@@ -7,6 +7,7 @@ import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/shared/auth/client";
+import { AUTH_RATE_LIMITED_MESSAGE, authClientErrorMessage } from "@/shared/auth/error-message";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 
@@ -47,7 +48,9 @@ export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean
     }
 
     if (error) {
-      notifyError(`Password not changed: ${error.message ?? "try again."}`);
+      const mapped = authClientErrorMessage(error, "try again.");
+
+      notifyError(mapped === AUTH_RATE_LIMITED_MESSAGE ? mapped : `Password not changed: ${mapped}`);
 
       return;
     }

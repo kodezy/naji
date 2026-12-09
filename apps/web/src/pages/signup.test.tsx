@@ -90,6 +90,29 @@ describe("SignUpPage", () => {
     await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus());
   });
 
+  it("shows the auth rate-limit copy on 429", async () => {
+    signUp.mockResolvedValue({
+      data: null,
+      error: { status: 429, message: "Too many requests. Please try again later." },
+    } as never);
+    render(
+      <>
+        <SignUpPage onSignedUp={vi.fn()} />
+        <Toaster />
+      </>,
+    );
+
+    await userEvent.type(screen.getByLabelText("First name"), "Jane");
+    await userEvent.type(screen.getByLabelText("Last name"), "Doe");
+    await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByText("Too many attempts. Wait a minute and try again.")).toBeInTheDocument();
+    expect(screen.queryByText("Too many requests. Please try again later.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("keeps the create screen and disables the form while the request is in flight", async () => {
     let finish: (value: { data: object; error: null }) => void = () => undefined;
     signUp.mockImplementation(

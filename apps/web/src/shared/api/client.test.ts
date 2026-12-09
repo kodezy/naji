@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiRequestError, apiFetch } from "@/shared/api/client";
+import { ApiRequestError, apiFetch, shouldRetryQuery } from "@/shared/api/client";
 
 function mockFetch(status: number, body: unknown) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
@@ -54,6 +54,27 @@ describe("apiFetch", () => {
 
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(new Headers(init.headers).has("Content-Type")).toBe(false);
+  });
+
+  it("maps RATE_LIMITED to the toast copy", async () => {
+    mockFetch(429, { code: "RATE_LIMITED", message: "Too many requests" });
+
+    const error = await apiFetch("/api/games").catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      status: 429,
+      code: "RATE_LIMITED",
+      message: "Too many requests. Wait a moment and try again.",
+    });
+  });
+
+  it("does not retry a 429 and still retries a 500 once", () => {
+    const limited = new ApiRequestError(429, { code: "RATE_LIMITED", message: "Too many requests" });
+    const server = new ApiRequestError(500, { code: "INTERNAL_ERROR", message: "Unexpected error" });
+
+    expect(shouldRetryQuery(0, limited)).toBe(false);
+    expect(shouldRetryQuery(0, server)).toBe(true);
+    expect(shouldRetryQuery(1, server)).toBe(false);
   });
 
   it("keeps a content type passed by the caller", async () => {

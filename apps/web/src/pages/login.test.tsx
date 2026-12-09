@@ -73,6 +73,27 @@ describe("LoginPage", () => {
     await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus());
   });
 
+  it("shows the auth rate-limit copy on 429", async () => {
+    signIn.mockResolvedValue({
+      data: null,
+      error: { status: 429, message: "Too many requests. Please try again later." },
+    } as never);
+    render(
+      <>
+        <LoginPage onSignedIn={vi.fn()} />
+        <Toaster />
+      </>,
+    );
+
+    await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByText("Too many attempts. Wait a minute and try again.")).toBeInTheDocument();
+    expect(screen.queryByText("Too many requests. Please try again later.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("disables the form while signing in", async () => {
     let finish: (value: { data: object; error: null }) => void = () => undefined;
     signIn.mockImplementation(

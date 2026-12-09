@@ -2,18 +2,28 @@ import { type ApiError, apiErrorSchema } from "@naji/schemas";
 
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
 
+export const RATE_LIMITED_MESSAGE = "Too many requests. Wait a moment and try again.";
+
 export class ApiRequestError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details: unknown;
 
   constructor(status: number, error: ApiError) {
-    super(error.message);
+    super(error.code === "RATE_LIMITED" ? RATE_LIMITED_MESSAGE : error.message);
     this.name = "ApiRequestError";
     this.status = status;
     this.code = error.code;
     this.details = error.details;
   }
+}
+
+export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
+  if (error instanceof ApiRequestError && error.status === 429) {
+    return false;
+  }
+
+  return failureCount < 1;
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {

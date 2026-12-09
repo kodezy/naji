@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { AuthCard } from "@/components/auth/auth-card";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 import { authClient } from "@/shared/auth/client";
+import { authClientErrorMessage } from "@/shared/auth/error-message";
 
 type SignUpPageProps = {
   onSignedUp: () => void;
@@ -18,7 +19,7 @@ export function SignUpPage({ onSignedUp }: SignUpPageProps) {
     });
 
     if (error) {
-      return error.message ?? "Could not create the account";
+      return authClientErrorMessage(error, "Could not create the account");
     }
 
     onSignedUp();
