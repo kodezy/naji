@@ -1,16 +1,9 @@
+import { insufficientBalanceDetailsSchema } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
-import { z } from "zod";
 
 import { Quantity } from "@/components/values/quantity";
 import { formatDate } from "@/shared/format/date";
-
-const detailsSchema = z.object({
-  transactionId: z.string(),
-  occurredOn: z.string(),
-  available: z.number(),
-  requested: z.number(),
-});
 
 type InsufficientBalanceAlertProps = {
   details: unknown;
@@ -19,7 +12,7 @@ type InsufficientBalanceAlertProps = {
 };
 
 export function InsufficientBalanceAlert({ details, assetName, onNavigate }: InsufficientBalanceAlertProps) {
-  const parsed = detailsSchema.safeParse(details);
+  const parsed = insufficientBalanceDetailsSchema.safeParse(details);
 
   return (
     <div role="alert" className="flex gap-2 rounded-md border border-destructive/50 p-3 text-sm">

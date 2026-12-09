@@ -56,7 +56,7 @@ export class CatalogService {
 
     if (
       asset.id !== game.currencyAssetId &&
-      (await this.hasLedger({ assetId: { in: [asset.id, game.currencyAssetId ?? asset.id] } }))
+      (await this.hasLedger(userId, { assetId: { in: [asset.id, game.currencyAssetId ?? asset.id] } }))
     ) {
       throw inUse("The current or the new currency already has transactions");
     }
@@ -68,9 +68,9 @@ export class CatalogService {
     await this.findGame(userId, id);
 
     const [accounts, worlds, assets] = await Promise.all([
-      this.prisma.account.count({ where: { gameId: id } }),
-      this.prisma.world.count({ where: { gameId: id } }),
-      this.prisma.asset.count({ where: { gameId: id } }),
+      this.prisma.account.count({ where: { userId, gameId: id } }),
+      this.prisma.world.count({ where: { userId, gameId: id } }),
+      this.prisma.asset.count({ where: { userId, gameId: id } }),
     ]);
 
     if (accounts + worlds + assets > 0) {
@@ -110,7 +110,7 @@ export class CatalogService {
   async deleteAccount(userId: string, id: string) {
     await this.findAccount(userId, id);
 
-    if (await this.hasLedger({ accountId: id })) {
+    if (await this.hasLedger(userId, { accountId: id })) {
       throw inUse("The account has transactions");
     }
 
@@ -144,7 +144,7 @@ export class CatalogService {
   async deleteWorld(userId: string, id: string) {
     await this.findWorld(userId, id);
 
-    if (await this.hasLedger({ worldId: id })) {
+    if (await this.hasLedger(userId, { worldId: id })) {
       throw inUse("The world has transactions");
     }
 
@@ -176,7 +176,7 @@ export class CatalogService {
   async deleteCategory(userId: string, id: string) {
     await this.findCategory(userId, id);
 
-    if ((await this.prisma.asset.count({ where: { categoryId: id } })) > 0) {
+    if ((await this.prisma.asset.count({ where: { userId, categoryId: id } })) > 0) {
       throw inUse("The category still has assets");
     }
 
@@ -236,17 +236,21 @@ export class CatalogService {
       throw inUse("The asset is the currency of its game");
     }
 
-    if (await this.hasLedger({ assetId: id })) {
+    if (await this.hasLedger(userId, { assetId: id })) {
       throw inUse("The asset has transactions");
     }
 
     await this.prisma.asset.delete({ where: { id } });
   }
 
-  private async hasLedger(where: { accountId?: string; worldId?: string; assetId?: string | { in: string[] } }) {
+  private async hasLedger(
+    userId: string,
+    where: { accountId?: string; worldId?: string; assetId?: string | { in: string[] } },
+  ) {
+    const scoped = { userId, ...where };
     const [transactions, stocks] = await Promise.all([
-      this.prisma.transaction.count({ where }),
-      this.prisma.stock.count({ where }),
+      this.prisma.transaction.count({ where: scoped }),
+      this.prisma.stock.count({ where: scoped }),
     ]);
 
     return transactions + stocks > 0;
