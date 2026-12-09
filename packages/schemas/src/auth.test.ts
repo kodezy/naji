@@ -18,6 +18,14 @@ describe("auth schemas", () => {
     expect(signInSchema.safeParse({ email: "not-an-email", password: "12345678" }).success).toBe(false);
   });
 
+  it.each(["user@", "@domain.com", "a@@b.com", "a@b", "   "])("rejects malformed email %s", (email) => {
+    expect(signInSchema.safeParse({ email, password: "12345678" }).success).toBe(false);
+  });
+
+  it("accepts a practical address with subdomain and plus tag", () => {
+    expect(signInSchema.safeParse({ email: "user+tag@mail.example.com", password: "12345678" }).success).toBe(true);
+  });
+
   it.each([7, 129])("rejects a password of %i characters", (length) => {
     expect(
       signUpSchema.safeParse({

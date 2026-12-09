@@ -3,7 +3,7 @@ import type { Suggestion, TransactionDto, TransactionType } from "@naji/schemas"
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
@@ -29,6 +29,7 @@ import { useStockBalance } from "@/hooks/use-stock-balance";
 import { useUpdateTransaction } from "@/hooks/use-update-transaction";
 import { ApiRequestError } from "@/shared/api/client";
 import { toIsoDate } from "@/shared/format/date";
+import { useZodForm } from "@/shared/forms/use-zod-form";
 import { randomUuid } from "@/shared/id/random-uuid";
 
 type TransactionFormProps = {
@@ -67,7 +68,7 @@ export function TransactionForm({
   const [balanceFailure, setBalanceFailure] = useState<BalanceFailure>();
   const [needsWorld, setNeedsWorld] = useState(true);
   const schema = useMemo(() => buildFormSchema({ needsWorld }), [needsWorld]);
-  const form = useForm<TransactionFormValues>({
+  const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
     defaultValues: isEdit ? editDefaults(transaction) : createDefaults(suggestion, toIsoDate(new Date())),
   });
@@ -148,7 +149,7 @@ export function TransactionForm({
   }
 
   function changeAsset(id: string) {
-    setValue("assetId", id, { shouldDirty: true, shouldValidate: formState.isSubmitted });
+    setValue("assetId", id, { shouldDirty: true, shouldValidate: true });
     setValue("newAssetName", "");
     setValue("newAssetCategoryId", "");
 
@@ -159,7 +160,7 @@ export function TransactionForm({
 
   function createAsset(name: string) {
     setValue("assetId", "", { shouldDirty: true });
-    setValue("newAssetName", name, { shouldDirty: true, shouldValidate: formState.isSubmitted });
+    setValue("newAssetName", name, { shouldDirty: true, shouldValidate: true });
   }
 
   function changeType(next: TransactionType, onChange: (value: TransactionType) => void) {

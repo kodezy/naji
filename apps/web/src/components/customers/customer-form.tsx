@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Customer } from "@naji/schemas";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { describeCatalogError } from "@/components/catalog/catalog-error";
@@ -17,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { useZodForm } from "@/shared/forms/use-zod-form";
 
 const formSchema = z.object({
   name: z.string().trim().min(1, "Enter a name").max(100, "Use at most 100 characters"),
@@ -51,7 +51,7 @@ function CustomerFields({ customer, onDone, onCancel }: CustomerFieldsProps) {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<CustomerValues>({
+  } = useZodForm<CustomerValues>({
     resolver: zodResolver(formSchema),
     defaultValues: { name: customer?.name ?? "", phone: customer?.phone ?? "" },
   });
@@ -85,7 +85,13 @@ function CustomerFields({ customer, onDone, onCancel }: CustomerFieldsProps) {
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="customer-phone">Phone</Label>
-        <Input id="customer-phone" autoComplete="off" placeholder="Optional" {...register("phone")} />
+        <Input
+          id="customer-phone"
+          autoComplete="off"
+          placeholder="Optional"
+          aria-invalid={!!errors.phone}
+          {...register("phone")}
+        />
         {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
       </div>
       {formError && (

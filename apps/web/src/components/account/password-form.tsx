@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { changePasswordSchema } from "@naji/schemas";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -9,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/shared/auth/client";
+import { useZodForm } from "@/shared/forms/use-zod-form";
 
 const formSchema = changePasswordSchema
   .extend({ confirmPassword: z.string() })
@@ -26,7 +26,7 @@ export function PasswordForm() {
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<PasswordValues>({ resolver: zodResolver(formSchema) });
+  } = useZodForm<PasswordValues>({ resolver: zodResolver(formSchema) });
 
   async function submit({ currentPassword, newPassword }: PasswordValues) {
     setFormError(undefined);

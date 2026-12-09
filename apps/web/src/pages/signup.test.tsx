@@ -20,6 +20,17 @@ describe("SignUpPage", () => {
     signUp.mockReset();
   });
 
+  it("shows an email error after blur without submitting", async () => {
+    render(<SignUpPage onSignedUp={vi.fn()} />);
+
+    const email = screen.getByLabelText("Email");
+    await userEvent.type(email, "not-valid");
+    await userEvent.tab();
+
+    expect(await screen.findByText("Enter a valid email address")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("sends the joined name with a trimmed email", async () => {
     signUp.mockResolvedValue({ data: {}, error: null } as never);
     const onSignedUp = vi.fn();

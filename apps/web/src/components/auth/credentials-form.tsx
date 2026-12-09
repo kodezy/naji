@@ -1,11 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import { EmailField, PasswordField } from "@/components/auth/credential-fields";
 import { Button } from "@/components/ui/button";
+import { useZodForm } from "@/shared/forms/use-zod-form";
 
 type Credentials = { email: string; password: string };
 
@@ -22,7 +22,7 @@ export function CredentialsForm({ schema, submitLabel, passwordAutoComplete, onS
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<Credentials, unknown, Credentials>({ resolver: zodResolver(schema) });
+  } = useZodForm<Credentials, unknown, Credentials>({ resolver: zodResolver(schema) });
 
   async function submit(values: Credentials) {
     setFormError(await onSubmit(values));
