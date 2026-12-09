@@ -5,7 +5,7 @@ import { GamePage } from "@/pages/game";
 
 const searchSchema = z.object({ tab: z.enum(["accounts", "worlds", "assets"]).optional().catch(undefined) });
 
-export const Route = createFileRoute("/_app/games/$gameId")({
+export const Route = createFileRoute("/_authenticated/games/$gameId")({
   validateSearch: searchSchema,
   component: GameRoute,
 });
