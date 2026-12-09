@@ -3,7 +3,9 @@ import { z } from "zod";
 
 import { GamePage } from "@/pages/game";
 
-const searchSchema = z.object({ tab: z.enum(["accounts", "worlds", "assets"]).optional().catch(undefined) });
+const searchSchema = z.object({
+  tab: z.enum(["accounts", "worlds", "categories", "assets"]).optional().catch(undefined),
+});
 
 export const Route = createFileRoute("/_authenticated/games/$gameId")({
   validateSearch: searchSchema,
@@ -19,7 +21,7 @@ function GameRoute() {
     <GamePage
       gameId={gameId}
       tab={tab ?? "accounts"}
-      onTabChange={(next) => navigate({ search: { tab: next }, replace: true })}
+      onTabChange={(next) => navigate({ search: { tab: next }, replace: true, resetScroll: false })}
     />
   );
 }

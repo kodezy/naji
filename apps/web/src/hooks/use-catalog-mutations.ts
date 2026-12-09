@@ -4,13 +4,17 @@ import { apiFetch } from "@/shared/api/client";
 
 export type CatalogResource = "games" | "accounts" | "worlds" | "categories" | "assets" | "customers";
 
-const RELATED_KEYS = ["transactions", "stocks", "dashboard"] as const;
+const RELATED_KEYS = ["transactions", "stocks", "dashboard", "inventory"] as const;
+
+const DEPENDENT_RESOURCES: Partial<Record<CatalogResource, CatalogResource[]>> = {
+  games: ["assets", "categories"],
+};
 
 export function useCreateCatalogItem(resource: CatalogResource) {
   const invalidate = useInvalidateCatalog(resource);
 
   return useMutation({
-    mutationFn: (body: Record<string, string>) =>
+    mutationFn: (body: Record<string, unknown>) =>
       apiFetch<unknown>(`/api/${resource}`, { method: "POST", body: JSON.stringify(body) }),
     onSuccess: invalidate,
   });
@@ -35,19 +39,13 @@ export function useDeleteCatalogItem(resource: CatalogResource) {
   });
 }
 
-export function useSetCurrency(gameId: string) {
-  const invalidate = useInvalidateCatalog("games");
-
-  return useMutation({
-    mutationFn: (assetId: string) =>
-      apiFetch<unknown>(`/api/games/${gameId}/currency`, { method: "PUT", body: JSON.stringify({ assetId }) }),
-    onSuccess: invalidate,
-  });
-}
-
 function useInvalidateCatalog(resource: CatalogResource) {
   const queryClient = useQueryClient();
 
   return () =>
-    Promise.all([resource, ...RELATED_KEYS].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+    Promise.all(
+      [resource, ...(DEPENDENT_RESOURCES[resource] ?? []), ...RELATED_KEYS].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
 }

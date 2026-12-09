@@ -1,15 +1,19 @@
 import { Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { useState } from "react";
 
+import { CategoriesList } from "@/components/categories/categories-list";
 import { AccountsTab } from "@/components/games/accounts-tab";
 import { AssetsTab } from "@/components/games/assets-tab";
-import { GameHeader } from "@/components/games/game-header";
+import { GameTitle } from "@/components/games/game-title";
 import { WorldsTab } from "@/components/games/worlds-tab";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGames } from "@/hooks/use-catalog";
 
-export type GameTab = "accounts" | "worlds" | "assets";
+export type GameTab = "accounts" | "worlds" | "categories" | "assets";
 
 type GamePageProps = {
   gameId: string;
@@ -17,13 +21,21 @@ type GamePageProps = {
   onTabChange: (tab: GameTab) => void;
 };
 
+const NOUNS: Record<GameTab, string> = {
+  accounts: "account",
+  worlds: "world",
+  categories: "category",
+  assets: "asset",
+};
+
 export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
+  const [creating, setCreating] = useState(false);
   const games = useGames();
   const game = games.data?.find((candidate) => candidate.id === gameId);
 
   return (
     <>
-      <PageHeader title="Games" />
+      <PageHeader title={game ? <GameTitle game={game} /> : "Game"} parent={{ label: "Games", to: "/games" }} />
       <div className="flex flex-col gap-4 p-4 md:p-6">
         {games.isPending && <Skeleton className="h-16 w-full" />}
         {games.data && !game && (
@@ -35,25 +47,36 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
           </p>
         )}
         {game && (
-          <>
-            <GameHeader game={game} />
-            <Tabs value={tab} onValueChange={(next) => onTabChange(next as GameTab)}>
+          <Tabs value={tab} onValueChange={(next) => onTabChange(next as GameTab)}>
+            <div className="flex items-center justify-between gap-2">
               <TabsList>
                 <TabsTrigger value="accounts">Accounts</TabsTrigger>
                 <TabsTrigger value="worlds">Worlds</TabsTrigger>
+                <TabsTrigger value="categories">Categories</TabsTrigger>
                 <TabsTrigger value="assets">Assets</TabsTrigger>
               </TabsList>
-              <TabsContent value="accounts" className="pt-2">
-                <AccountsTab gameId={game.id} />
-              </TabsContent>
-              <TabsContent value="worlds" className="pt-2">
-                <WorldsTab gameId={game.id} />
-              </TabsContent>
-              <TabsContent value="assets" className="pt-2">
-                <AssetsTab gameId={game.id} />
-              </TabsContent>
-            </Tabs>
-          </>
+              <Button onClick={() => setCreating(true)}>
+                <Plus />
+                New {NOUNS[tab]}
+              </Button>
+            </div>
+            <TabsContent value="accounts" className="pt-2">
+              <AccountsTab gameId={game.id} creating={creating && tab === "accounts"} onCreatingChange={setCreating} />
+            </TabsContent>
+            <TabsContent value="worlds" className="pt-2">
+              <WorldsTab gameId={game.id} creating={creating && tab === "worlds"} onCreatingChange={setCreating} />
+            </TabsContent>
+            <TabsContent value="categories" className="pt-2">
+              <CategoriesList
+                gameId={game.id}
+                creating={creating && tab === "categories"}
+                onCreatingChange={setCreating}
+              />
+            </TabsContent>
+            <TabsContent value="assets" className="pt-2">
+              <AssetsTab gameId={game.id} creating={creating && tab === "assets"} onCreatingChange={setCreating} />
+            </TabsContent>
+          </Tabs>
         )}
       </div>
     </>

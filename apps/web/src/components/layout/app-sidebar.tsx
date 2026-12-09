@@ -23,6 +23,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { authClient } from "@/shared/auth/client";
 
@@ -41,7 +42,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="h-14 justify-center">
         <Link
           to="/dashboard"
           aria-label="Naji"
@@ -51,6 +52,8 @@ export function AppSidebar() {
           <span className="truncate text-base font-semibold group-data-[collapsible=icon]:hidden">Naji</span>
         </Link>
       </SidebarHeader>
+
+      <SidebarSeparator />
 
       <SidebarContent>
         <SidebarGroup>
@@ -70,6 +73,8 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+
+      <SidebarSeparator />
 
       <SidebarFooter>
         <SidebarMenu>

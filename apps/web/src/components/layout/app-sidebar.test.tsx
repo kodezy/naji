@@ -65,4 +65,30 @@ describe("AppSidebar", () => {
 
     expect(screen.getByRole("link", { name: "Naji" })).toHaveAttribute("href", "/dashboard");
   });
+
+  it("lists the pages in order and divides the brand, the pages, and the account menu", () => {
+    vi.mocked(authClient.useSession).mockReturnValue({
+      data: { user: { name: "Jonathan Viebrantz", email: "jonathan@mail.com", image: null } },
+    } as never);
+
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SidebarProvider>
+          <AppSidebar />
+        </SidebarProvider>
+      </QueryClientProvider>,
+    );
+    const pages = screen
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .filter((text) => text && text !== "Naji");
+    const parts = [
+      ...container.querySelectorAll(
+        '[data-sidebar="header"], [data-sidebar="separator"], [data-sidebar="content"], [data-sidebar="footer"]',
+      ),
+    ].map((part) => part.getAttribute("data-sidebar"));
+
+    expect(pages).toEqual(["Dashboard", "Transactions", "Inventory", "Customers", "Games"]);
+    expect(parts).toEqual(["header", "separator", "content", "separator", "footer"]);
+  });
 });

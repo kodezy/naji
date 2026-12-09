@@ -15,3 +15,7 @@ export function describeCatalogError(error: unknown, noun: string): string {
 
   return "Could not reach the server. Try again.";
 }
+
+export function isDuplicateName(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.code === "DUPLICATE_NAME";
+}
