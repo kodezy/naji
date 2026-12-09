@@ -1,0 +1,248 @@
+import type { InventoryItem, InventoryStock } from "@naji/schemas";
+import {
+  createColumnHelper,
+  createExpandedRowModel,
+  createSortedRowModel,
+  rowExpandingFeature,
+  rowSortingFeature,
+  sortFn_basic,
+  sortFn_text,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
+import { Boxes, SearchX, TriangleAlert } from "lucide-react";
+import { Fragment } from "react";
+
+import { CategoryIcon } from "@/components/categories/category-icon";
+import { EmptyFrame } from "@/components/layout/empty-frame";
+import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
+import { Button } from "@/components/ui/button";
+import { RowExpander } from "@/components/ui/row-expander";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SortableHead } from "@/components/ui/sortable-head";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Money } from "@/components/values/money";
+import { Quantity } from "@/components/values/quantity";
+import type { SortOrder, SortState } from "@/hooks/use-table-sort";
+import { cn } from "@/shared/cn";
+
+const COLUMNS = [
+  { key: "toggle", label: "", width: "w-10", align: "left" },
+  { key: "asset", label: "Asset", width: "", align: "left" },
+  { key: "quantity", label: "Quantity", width: "w-28", align: "right" },
+  { key: "averageCost", label: "Average cost", width: "w-36", align: "right" },
+  { key: "cost", label: "Total cost", width: "w-36", align: "right" },
+] as const;
+
+export type InventorySortKey = "asset" | "quantity" | "averageCost" | "cost";
+
+export const INVENTORY_SORT_ORDERS: Record<InventorySortKey, SortOrder> = {
+  asset: "asc",
+  quantity: "desc",
+  averageCost: "desc",
+  cost: "desc",
+};
+
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { text: sortFn_text, basic: sortFn_basic },
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
+});
+
+const column = createColumnHelper<typeof features, InventoryItem>();
+
+const tableColumns = column.columns([
+  column.accessor((item) => item.name, { id: "asset", sortFn: "text" }),
+  column.accessor((item) => item.quantity, { id: "quantity", sortFn: "basic" }),
+  column.accessor((item) => (item.averageCost === null ? undefined : Number(item.averageCost)), {
+    id: "averageCost",
+    sortFn: "basic",
+    sortUndefined: "last",
+  }),
+  column.accessor((item) => Number(item.cost), { id: "cost", sortFn: "basic" }),
+]);
+
+const NO_ITEMS: InventoryItem[] = [];
+
+const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
+
+type InventoryTableProps = {
+  sort: SortState<InventorySortKey> | undefined;
+  onSort: (key: InventorySortKey) => void;
+  items: InventoryItem[] | undefined;
+  loading: boolean;
+  refreshing: boolean;
+  failed: boolean;
+  hasFilters: boolean;
+  onNew: () => void;
+  onClearFilters: () => void;
+  onRetry: () => void;
+};
+
+export function InventoryTable(props: InventoryTableProps) {
+  const { items, loading, refreshing, failed, sort } = props;
+  const table = useTable({
+    features,
+    columns: tableColumns,
+    data: items ?? NO_ITEMS,
+    getRowId: (item) => item.assetId,
+    getRowCanExpand: () => true,
+    state: { sorting: sort ? [{ id: sort.key, desc: sort.order === "desc" }] : [] },
+  });
+  const rows = table.getRowModel().rows;
+
+  return (
+    <div className="overflow-x-auto rounded-lg border">
+      <Table className={cn("min-w-[640px] table-fixed transition-opacity", refreshing && "opacity-60")}>
+        <colgroup>
+          {COLUMNS.map(({ key, width }) => (
+            <col key={key} className={width} />
+          ))}
+        </colgroup>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            {COLUMNS.map(({ key, label, align }) =>
+              key === "toggle" ? (
+                <TableHead key={key} />
+              ) : (
+                <SortableHead
+                  key={key}
+                  label={label}
+                  align={align}
+                  order={sort?.key === key ? sort.order : undefined}
+                  onSort={() => props.onSort(key)}
+                />
+              ),
+            )}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading &&
+            SKELETON_ROWS.map((id) => (
+              <TableRow key={id} className="hover:bg-transparent">
+                {COLUMNS.map(({ key }) => (
+                  <TableCell key={key}>
+                    <Skeleton className="h-4 w-full" />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          {!loading && (failed || items?.length === 0) && (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={COLUMNS.length} className="h-90 p-0">
+                <InventoryEmpty {...props} />
+              </TableCell>
+            </TableRow>
+          )}
+          {!loading &&
+            !failed &&
+            rows.map((row) => {
+              const item = row.original;
+              const open = row.getIsExpanded();
+              const stockIds = item.stocks.map((_, index) => `stock-${item.assetId}-${index}`);
+
+              return (
+                <Fragment key={row.id}>
+                  <TableRow className="cursor-pointer" onClick={() => row.toggleExpanded()}>
+                    <TableCell className="pr-0">
+                      <RowExpander
+                        open={open}
+                        label={`stock of ${item.name}`}
+                        controls={stockIds.join(" ")}
+                        onToggle={() => row.toggleExpanded()}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <CategoryIcon icon={item.categoryIcon} />
+                        <span className="truncate font-medium">{item.name}</span>
+                        <span className="hidden truncate text-muted-foreground md:inline">{item.game}</span>
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Quantity value={item.quantity} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {item.averageCost ? <Money value={item.averageCost} /> : "—"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Money value={item.cost} />
+                    </TableCell>
+                  </TableRow>
+                  {open &&
+                    item.stocks.map((stock, index) => (
+                      <TableRow
+                        key={`${stock.accountId}-${stock.worldId}`}
+                        id={stockIds[index]}
+                        className="bg-muted/20 text-muted-foreground hover:bg-muted/20"
+                      >
+                        <TableCell />
+                        <TableCell className="pl-8">
+                          <span className="truncate">{stockPlace(stock)}</span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Quantity value={stock.quantity} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {stock.averageCost ? <Money value={stock.averageCost} /> : "—"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Money value={stock.cost} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </Fragment>
+              );
+            })}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+function InventoryEmpty({ failed, hasFilters, onNew, onClearFilters, onRetry }: InventoryTableProps) {
+  if (failed) {
+    return (
+      <EmptyFrame
+        icon={<TriangleAlert />}
+        title="Could not load the inventory"
+        description="Check your connection and try again."
+        action={
+          <Button variant="outline" onClick={onRetry}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (hasFilters) {
+    return (
+      <EmptyFrame
+        icon={<SearchX />}
+        title="No stock matches these filters"
+        description="Try other filters or clear them."
+        action={
+          <Button variant="outline" onClick={onClearFilters}>
+            Clear filters
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <EmptyFrame
+      icon={<Boxes />}
+      title="No stock yet"
+      description="Stock comes from your purchases. Record one to see what you hold and what it cost."
+      action={<NewTransactionButton onClick={onNew} />}
+    />
+  );
+}
+
+function stockPlace(stock: InventoryStock) {
+  return [stock.account, stock.world].filter(Boolean).join(" · ") || "No account";
+}

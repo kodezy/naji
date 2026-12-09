@@ -1,25 +1,22 @@
+import { gameSchema } from "@naji/schemas";
+import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 
-import { describeCatalogError } from "@/components/catalog/catalog-error";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { describeCatalogError, isDuplicateName } from "@/components/catalog/catalog-error";
+import { Field, FieldControl } from "@/components/ui/field";
+import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useCreateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type NewGameDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
 export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
   const create = useCreateCatalogItem("games");
+  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
+  const canSubmit = Boolean(name.trim());
 
   function change(next: boolean) {
     setName("");
@@ -30,41 +27,43 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
   async function submit(event: FormEvent) {
     event.preventDefault();
 
+    if (!canSubmit) {
+      return;
+    }
+
     try {
-      await create.mutateAsync({ name: name.trim() });
+      const game = gameSchema.parse(await create.mutateAsync({ name: name.trim() }));
+
       change(false);
+      notifySuccess("Game created");
+      await navigate({ to: "/games/$gameId", params: { gameId: game.id }, search: { tab: undefined } });
     } catch (failure) {
-      setError(describeCatalogError(failure, "game"));
+      if (isDuplicateName(failure)) {
+        setError(describeCatalogError(failure, "game"));
+      } else {
+        notifyError(describeCatalogError(failure, "game"));
+      }
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={change}>
-      <DialogContent>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>New game</DialogTitle>
-            <DialogDescription>You can add its accounts, worlds, assets, and currency next.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="game-name">Name</Label>
-            <Input id="game-name" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => change(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!name.trim() || create.isPending}>
-              Create game
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      dirty={Boolean(name.trim())}
+      title="New game"
+      description="Item, Character, and Currency categories are added with the game. Accounts and worlds can wait."
+      onOpenChange={change}
+    >
+      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+        <FormDialogBody>
+          <Field label="Name" htmlFor="game-name" error={error}>
+            <FieldControl>
+              <Input id="game-name" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
+            </FieldControl>
+          </Field>
+        </FormDialogBody>
+        <FormDialogFooter submitting={create.isPending} submitDisabled={!canSubmit} submitLabel="Create game" />
+      </form>
+    </FormDialog>
   );
 }

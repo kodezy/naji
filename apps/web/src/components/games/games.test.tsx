@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { GamePage } from "@/pages/game";
 import { GamesPage } from "@/pages/games";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
@@ -12,7 +14,10 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
   apiFetch: vi.fn(),
 }));
 
+const navigate = vi.fn();
+
 vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => navigate,
   Link: ({
     to,
     params,
@@ -32,9 +37,9 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@/components/layout/page-header", () => ({
-  PageHeader: ({ title, action }: { title: string; action?: React.ReactNode }) => (
+  PageHeader: ({ title, action }: { title: React.ReactNode; action?: React.ReactNode }) => (
     <header>
-      <h1>{title}</h1>
+      {title}
       {action}
     </header>
   ),
@@ -44,8 +49,8 @@ const fetcher = vi.mocked(apiFetch);
 
 const data: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia", currencyAssetId: "gold" },
-    { id: "g2", name: "Ragnarok", currencyAssetId: null },
+    { id: "g1", name: "Tibia" },
+    { id: "g2", name: "Ragnarok" },
   ],
   "/api/accounts": [
     { id: "a1", gameId: "g1", name: "Main" },
@@ -53,12 +58,14 @@ const data: Record<string, unknown> = {
   ],
   "/api/worlds": [{ id: "w1", gameId: "g1", name: "Antica" }],
   "/api/categories": [
-    { id: "c1", name: "Item" },
-    { id: "c2", name: "Character" },
+    { id: "c1", gameId: "g1", name: "Item", icon: "package" },
+    { id: "c2", gameId: "g1", name: "Character", icon: "user-round" },
+    { id: "c3", gameId: "g1", name: "Currency", icon: "coins" },
   ],
   "/api/assets": [
-    { id: "gold", gameId: "g1", categoryId: "c1", name: "Gold", isCurrency: true },
-    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", isCurrency: false },
+    { id: "gold", gameId: "g1", categoryId: "c3", name: "Gold" },
+    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword" },
+    { id: "zeny", gameId: "g2", categoryId: "c1", name: "Zeny" },
   ],
 };
 
@@ -69,7 +76,8 @@ function mutations() {
 function wrap(node: React.ReactNode) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      {node}
+      <TooltipProvider>{node}</TooltipProvider>
+      <Toaster />
     </QueryClientProvider>,
   );
 }
@@ -77,6 +85,7 @@ function wrap(node: React.ReactNode) {
 describe("Games", () => {
   beforeEach(() => {
     fetcher.mockReset();
+    navigate.mockReset();
     fetcher.mockImplementation(async (path, init) => (init?.method ? {} : (data[path] ?? [])));
   });
 
@@ -85,22 +94,45 @@ describe("Games", () => {
 
     const tibia = await screen.findByRole("link", { name: /Tibia/ });
 
-    expect(tibia).toHaveTextContent("2 accounts · 1 worlds · 2 assets");
+    expect(tibia).toHaveTextContent("2 accounts · 1 world · 2 assets");
     expect(tibia).toHaveAttribute("href", "/games/g1");
-    expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 accounts · 0 worlds · 0 assets");
+    expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 accounts · 0 worlds · 1 asset");
   });
 
-  it("creates a game from New game", async () => {
+  it("requires a name before creating a game", async () => {
     wrap(<GamesPage />);
 
     await userEvent.click(await screen.findByRole("button", { name: "New game" }));
-    await userEvent.type(screen.getByLabelText("Name"), "  Lineage ");
+
+    expect(screen.getByRole("button", { name: "Create game" })).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText("Name"), "Lineage");
+
+    expect(screen.getByRole("button", { name: "Create game" })).toBeEnabled();
+  });
+
+  it("creates a game and opens it", async () => {
+    fetcher.mockImplementation(async (path, init) =>
+      init?.method ? { id: "g3", name: "Ragnarok" } : (data[path] ?? []),
+    );
+    wrap(<GamesPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "New game" }));
+    await userEvent.type(screen.getByLabelText("Name"), "  Ragnarok ");
     await userEvent.click(screen.getByRole("button", { name: "Create game" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
 
     expect(mutations()[0]?.[0]).toBe("/api/games");
-    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Lineage" });
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Ragnarok" });
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: "/games/$gameId", params: { gameId: "g3" } }));
+  });
+
+  it("opens the new game dialog when asked from the URL", async () => {
+    wrap(<GamesPage createOpen />);
+
+    expect(await screen.findByRole("dialog", { name: "New game" })).toBeInTheDocument();
   });
 
   it("shows the empty state with a way to create the first game", async () => {
@@ -109,6 +141,21 @@ describe("Games", () => {
 
     expect(await screen.findByText("No games yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create your first game" })).toBeInTheDocument();
+  });
+
+  it("shows an error with a retry when the games fail to load", async () => {
+    fetcher.mockImplementation(async (path) => {
+      if (path === "/api/games") {
+        throw new Error("offline");
+      }
+
+      return [];
+    });
+    wrap(<GamesPage />);
+
+    expect(await screen.findByText("Could not load the games")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByText("No games yet")).not.toBeInTheDocument();
   });
 
   it("opens the tab from the URL", async () => {
@@ -130,8 +177,12 @@ describe("Games", () => {
   it("adds an account with the game id", async () => {
     wrap(<GamePage gameId="g1" tab="accounts" onTabChange={vi.fn()} />);
 
-    await userEvent.type(await screen.findByLabelText("New account name"), "Bank");
-    await userEvent.click(screen.getByRole("button", { name: "Add account" }));
+    await screen.findByText("Main");
+    await userEvent.click(screen.getByRole("button", { name: "New account" }));
+    const dialog = await screen.findByRole("dialog", { name: "New account" });
+
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Bank");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create account" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
@@ -142,7 +193,7 @@ describe("Games", () => {
   it("renames an account", async () => {
     wrap(<GamePage gameId="g1" tab="accounts" onTabChange={vi.fn()} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Rename Main" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Main" }));
     await userEvent.clear(screen.getByLabelText("Rename account"));
     await userEvent.type(screen.getByLabelText("Rename account"), "Primary{Enter}");
 
@@ -167,15 +218,18 @@ describe("Games", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Delete Main" }));
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("in use");
+    expect(await screen.findByText(/is in use by transactions/)).toBeInTheDocument();
     expect(screen.getByText("Main")).toBeInTheDocument();
   });
 
   it("creates an asset with a category", async () => {
     wrap(<GamePage gameId="g1" tab="assets" onTabChange={vi.fn()} />);
 
-    await userEvent.type(await screen.findByLabelText("New asset name"), "Fire Axe");
-    await userEvent.click(screen.getByRole("button", { name: "Add asset" }));
+    await userEvent.click(await screen.findByRole("button", { name: "New asset" }));
+    const dialog = await screen.findByRole("dialog", { name: "New asset" });
+
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Fire Axe");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create asset" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
@@ -185,8 +239,8 @@ describe("Games", () => {
   it("changes an asset's category", async () => {
     wrap(<GamePage gameId="g1" tab="assets" onTabChange={vi.fn()} />);
 
-    await userEvent.click(await screen.findByRole("combobox", { name: "Category of Magic Sword" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Character" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Category for Magic Sword" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Character" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
@@ -194,41 +248,36 @@ describe("Games", () => {
     expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ categoryId: "c2" });
   });
 
-  it("shows the currency, links to the dashboard, and changes the currency", async () => {
-    wrap(<GamePage gameId="g1" tab="accounts" onTabChange={vi.fn()} />);
+  it("shows a currency asset as its category", async () => {
+    wrap(<GamePage gameId="g1" tab="assets" onTabChange={vi.fn()} />);
 
     expect(await screen.findByText("Gold")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View dashboard" })).toHaveAttribute("href", "/dashboard?gameId=g1");
+    expect(screen.getByText("Currency")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Change" }));
-    await userEvent.click(await screen.findByRole("combobox", { name: "Currency asset" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Magic Sword" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save currency" }));
+    expect(screen.getByRole("button", { name: "Category for Gold" })).toHaveTextContent("Currency");
+  });
+
+  it("renames the game from the page title", async () => {
+    wrap(<GamePage gameId="g1" tab="accounts" onTabChange={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Rename Tibia" }));
+    await userEvent.clear(screen.getByLabelText("Game name"));
+    await userEvent.type(screen.getByLabelText("Game name"), "Tibia Classic{Enter}");
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
-    expect(mutations()[0]?.[0]).toBe("/api/games/g1/currency");
-    expect(mutations()[0]?.[1]?.method).toBe("PUT");
-    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ assetId: "x1" });
+    expect(mutations()[0]?.[0]).toBe("/api/games/g1");
+    expect(mutations()[0]?.[1]?.method).toBe("PATCH");
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Tibia Classic" });
   });
 
-  it("shows the API message when the currency cannot change", async () => {
-    fetcher.mockImplementation(async (path, init) => {
-      if (init?.method === "PUT") {
-        throw new ApiRequestError(409, { code: "CONFLICT", message: "The currency has transactions" });
-      }
+  it("lists the game's categories", async () => {
+    wrap(<GamePage gameId="g1" tab="categories" onTabChange={vi.fn()} />);
 
-      return data[path] ?? [];
-    });
-
-    wrap(<GamePage gameId="g1" tab="accounts" onTabChange={vi.fn()} />);
-
-    await userEvent.click(await screen.findByRole("button", { name: "Change" }));
-    await userEvent.click(await screen.findByRole("combobox", { name: "Currency asset" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Magic Sword" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save currency" }));
-
-    expect(await screen.findByText("The currency has transactions")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "New category" })).toBeInTheDocument();
+    expect(await screen.findByText("Item")).toBeInTheDocument();
+    expect(screen.getByText("Character")).toBeInTheDocument();
+    expect(screen.getByText("Currency")).toBeInTheDocument();
   });
 
   it("says when the game does not exist", async () => {

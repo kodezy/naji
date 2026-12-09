@@ -1,0 +1,87 @@
+import type { CategoryIcon as CategoryIconKey } from "@naji/schemas";
+import {
+  Axe,
+  BookOpen,
+  BowArrow,
+  Box,
+  Boxes,
+  Castle,
+  CircleDollarSign,
+  Coins,
+  Crown,
+  Diamond,
+  Egg,
+  Feather,
+  Fish,
+  Flame,
+  FlaskConical,
+  Footprints,
+  Gem,
+  Ghost,
+  Gift,
+  KeyRound,
+  Leaf,
+  type LucideIcon,
+  Map as MapIcon,
+  Package,
+  PawPrint,
+  ScrollText,
+  Shield,
+  Shirt,
+  Skull,
+  Sparkles,
+  Sword,
+  Swords,
+  Tag,
+  Ticket,
+  UserRound,
+  WandSparkles,
+} from "lucide-react";
+
+import { cn } from "@/shared/cn";
+
+type IconEntry = { icon: LucideIcon; label: string };
+
+export const CATEGORY_ICONS: Record<CategoryIconKey, IconEntry> = {
+  package: { icon: Package, label: "Package" },
+  box: { icon: Box, label: "Box" },
+  boxes: { icon: Boxes, label: "Boxes" },
+  gem: { icon: Gem, label: "Gem" },
+  diamond: { icon: Diamond, label: "Diamond" },
+  coins: { icon: Coins, label: "Coins" },
+  "circle-dollar-sign": { icon: CircleDollarSign, label: "Money" },
+  crown: { icon: Crown, label: "Crown" },
+  sword: { icon: Sword, label: "Sword" },
+  swords: { icon: Swords, label: "Swords" },
+  shield: { icon: Shield, label: "Shield" },
+  axe: { icon: Axe, label: "Axe" },
+  "bow-arrow": { icon: BowArrow, label: "Bow" },
+  "wand-sparkles": { icon: WandSparkles, label: "Wand" },
+  "scroll-text": { icon: ScrollText, label: "Scroll" },
+  "book-open": { icon: BookOpen, label: "Book" },
+  "flask-conical": { icon: FlaskConical, label: "Potion" },
+  shirt: { icon: Shirt, label: "Costume" },
+  footprints: { icon: Footprints, label: "Footprints" },
+  "key-round": { icon: KeyRound, label: "Key" },
+  sparkles: { icon: Sparkles, label: "Sparkles" },
+  flame: { icon: Flame, label: "Flame" },
+  leaf: { icon: Leaf, label: "Leaf" },
+  fish: { icon: Fish, label: "Fish" },
+  "paw-print": { icon: PawPrint, label: "Pet" },
+  egg: { icon: Egg, label: "Egg" },
+  feather: { icon: Feather, label: "Feather" },
+  skull: { icon: Skull, label: "Skull" },
+  ghost: { icon: Ghost, label: "Ghost" },
+  "user-round": { icon: UserRound, label: "Character" },
+  castle: { icon: Castle, label: "Castle" },
+  map: { icon: MapIcon, label: "Map" },
+  ticket: { icon: Ticket, label: "Ticket" },
+  gift: { icon: Gift, label: "Gift" },
+  tag: { icon: Tag, label: "Tag" },
+};
+
+export function CategoryIcon({ icon, className }: { icon: CategoryIconKey; className?: string }) {
+  const Icon = CATEGORY_ICONS[icon].icon;
+
+  return <Icon aria-hidden className={cn("size-4 shrink-0 text-muted-foreground", className)} />;
+}
