@@ -1,4 +1,5 @@
-import type { Granularity, Series } from "@naji/schemas";
+import type { Series } from "@naji/schemas";
+import { memo, useMemo } from "react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import { ChartCard } from "@/components/charts/chart-card";
@@ -13,9 +14,8 @@ import {
   MOBILE_MARGIN,
   tooltipMoney,
 } from "@/components/dashboard/chart-format";
-import { type SeriesPoint, toPoints } from "@/components/dashboard/series-data";
+import { endLabelsFit, toPoints } from "@/components/dashboard/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 const config = {
@@ -23,17 +23,13 @@ const config = {
   sales: { label: "Sales", color: "var(--chart-sales)" },
 } satisfies ChartConfig;
 
-type PurchasesSalesChartProps = {
-  series: Series | undefined;
-  empty: boolean;
-  onGranularityChange: (granularity: Granularity) => void;
-};
+type PurchasesSalesChartProps = { series: Series | undefined; empty: boolean };
 
-export function PurchasesSalesChart({ series, empty, onGranularityChange }: PurchasesSalesChartProps) {
+export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, empty }: PurchasesSalesChartProps) {
   const isMobile = useIsMobile();
   const granularity = series?.granularity ?? "day";
-  const points = toPoints(series?.buckets ?? []);
-  const lifts = labelLifts(points);
+  const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
+  const showLabels = !isMobile && endLabelsFit(points);
 
   return (
     <ChartCard
@@ -42,20 +38,6 @@ export function PurchasesSalesChart({ series, empty, onGranularityChange }: Purc
         { label: "Purchases", color: config.purchases.color },
         { label: "Sales", color: config.sales.color },
       ]}
-      actions={
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          aria-label="Granularity"
-          value={granularity}
-          onValueChange={(next) => next && onGranularityChange(next as Granularity)}
-        >
-          <ToggleGroupItem value="day">Day</ToggleGroupItem>
-          <ToggleGroupItem value="week">Week</ToggleGroupItem>
-          <ToggleGroupItem value="month">Month</ToggleGroupItem>
-        </ToggleGroup>
-      }
       state={!series ? "loading" : empty ? "empty" : "ready"}
     >
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
@@ -97,7 +79,7 @@ export function PurchasesSalesChart({ series, empty, onGranularityChange }: Purc
               dot={false}
               activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
               animationBegin={key === "sales" ? CHART_DRAW_STAGGER_MS : 0}
-              label={isMobile ? undefined : endLabel(key, points.length, lifts[key])}
+              label={showLabels ? endLabel(key, points.length) : undefined}
               {...CHART_DRAW}
             />
           ))}
@@ -105,26 +87,12 @@ export function PurchasesSalesChart({ series, empty, onGranularityChange }: Purc
       </ChartContainer>
     </ChartCard>
   );
-}
+});
 
-const LABEL_GAP_PX = 14;
-const CLOSE_RATIO = 0.1;
-
-function labelLifts(points: SeriesPoint[]): Record<"purchases" | "sales", number> {
-  const last = points.at(-1);
-  const max = Math.max(...points.flatMap((point) => [point.purchases, point.sales]), 0);
-
-  if (!last || Math.abs(last.purchases - last.sales) >= max * CLOSE_RATIO) {
-    return { purchases: 0, sales: 0 };
-  }
-
-  return last.purchases >= last.sales ? { purchases: LABEL_GAP_PX, sales: 0 } : { purchases: 0, sales: LABEL_GAP_PX };
-}
-
-function endLabel(key: keyof typeof config, count: number, lift: number) {
+function endLabel(key: keyof typeof config, count: number) {
   return ({ x, y, index }: { x?: number | string; y?: number | string; index?: number }) =>
     index === count - 1 ? (
-      <text key={key} x={Number(x) + 8} y={Number(y) - lift} dy={-2} className="fill-muted-foreground text-xs">
+      <text key={key} x={Number(x) + 8} y={Number(y)} dy={4} className="fill-muted-foreground text-xs">
         {config[key].label}
       </text>
     ) : (

@@ -16,14 +16,24 @@ import { filterSearchSchema } from "@/shared/filters/search";
 vi.mock("@/hooks/use-catalog", () => ({
   useGames: () => ({
     data: [
-      { id: "g1", name: "Tibia", currencyAssetId: null },
-      { id: "g2", name: "Ragnarok", currencyAssetId: null },
+      { id: "g1", name: "Tibia" },
+      { id: "g2", name: "Ragnarok" },
     ],
   }),
-  useAccounts: () => ({ data: [{ id: "a1", gameId: "g1", name: "Main" }] }),
+  useAccounts: () => ({
+    data: [
+      { id: "a1", gameId: "g1", name: "Main" },
+      { id: "a2", gameId: "g2", name: "Bank" },
+    ],
+  }),
   useWorlds: () => ({ data: [{ id: "w1", gameId: "g1", name: "Antica" }] }),
-  useCategories: () => ({ data: [{ id: "c1", name: "Item" }] }),
-  useAssets: () => ({ data: [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Sword", isCurrency: false }] }),
+  useCategories: () => ({ data: [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }] }),
+  useAssets: () => ({
+    data: [
+      { id: "x1", gameId: "g1", categoryId: "c1", name: "Sword" },
+      { id: "x2", gameId: "g2", categoryId: "c1", name: "Sword" },
+    ],
+  }),
   useCustomers: () => ({ data: [{ id: "u1", name: "Ana", phone: null }] }),
 }));
 
@@ -55,25 +65,86 @@ async function openFilters() {
 }
 
 describe("FilterBar", () => {
-  it("writes the game to the URL and clears the filters that depend on it", async () => {
+  it("adds a second game to the selection and keeps the dependents of both", async () => {
     const router = renderBar("/?gameId=g1&accountId=a1&worldId=w1&assetId=x1&categoryId=c1");
 
     await openFilters();
     await userEvent.click(await screen.findByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Ragnarok" }));
 
-    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g2", categoryId: "c1" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        gameId: "g1,g2",
+        accountId: "a1",
+        worldId: "w1",
+        assetId: "x1",
+        categoryId: "c1",
+      }),
+    );
   });
 
-  it("shows the active count and a removable chip beside the button on desktop", async () => {
-    const router = renderBar("/?gameId=g1&customerId=u1");
+  it("drops the dependents of a game that leaves the selection", async () => {
+    const router = renderBar("/?gameId=g1,g2&accountId=a1,a2&worldId=w1&assetId=x1&categoryId=c1");
+
+    await openFilters();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Game" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g2", accountId: "a2" }));
+  });
+
+  it("selects several values in one filter and shows the count", async () => {
+    const router = renderBar("/");
+
+    await openFilters();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Account" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Main" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Bank" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ accountId: "a1,a2" }));
+    expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("2");
+    expect(screen.getByRole("option", { name: "Main" })).toHaveAttribute("data-checked", "true");
+
+    await userEvent.click(screen.getByRole("option", { name: "Main" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ accountId: "a2" }));
+  });
+
+  it("names the game when an asset name exists in more than one game", async () => {
+    renderBar("/");
+
+    await openFilters();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));
+
+    expect(await screen.findByRole("option", { name: "Sword · Tibia" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Sword · Ragnarok" })).toBeInTheDocument();
+  });
+
+  it("limits the game-bound options to the selected games", async () => {
+    renderBar("/?gameId=g2");
+
+    await openFilters();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Account" }));
+
+    expect(await screen.findByRole("option", { name: "Bank" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Main" })).not.toBeInTheDocument();
+  });
+
+  it("shows the active count and a removable chip per value beside the button on desktop", async () => {
+    const router = renderBar("/?gameId=g1,g2&customerId=u1");
 
     expect(await screen.findByText("Ana")).toBeInTheDocument();
+    expect(screen.getByText("Tibia")).toBeInTheDocument();
+    expect(screen.getByText("Ragnarok")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Filters/ })).toHaveTextContent("2");
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove Customer filter" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Game Tibia" }));
 
-    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g2", customerId: "u1" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove Customer Ana" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g2" }));
   });
 
   it("clears every filter but keeps the search text", async () => {
@@ -95,7 +166,7 @@ describe("FilterBar", () => {
       expect(await screen.findByText("Ana")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Filters/ })).toHaveTextContent("2");
 
-      await userEvent.click(screen.getByRole("button", { name: "Remove Customer filter" }));
+      await userEvent.click(screen.getByRole("button", { name: "Remove Customer Ana" }));
 
       await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1" }));
     } finally {
@@ -103,14 +174,13 @@ describe("FilterBar", () => {
     }
   });
 
-  it("disables the game-bound filters until a game is chosen", async () => {
+  it("keeps the game-bound filters usable before a game is chosen", async () => {
     renderBar("/");
 
     await openFilters();
 
-    expect(await screen.findByRole("combobox", { name: "Account" })).toBeDisabled();
-    expect(screen.getByRole("combobox", { name: "World" })).toBeDisabled();
-    expect(screen.getByRole("combobox", { name: "Asset" })).toBeDisabled();
-    expect(screen.getByRole("combobox", { name: "Customer" })).toBeEnabled();
+    for (const name of ["Account", "World", "Asset", "Customer"]) {
+      expect(await screen.findByRole("combobox", { name })).toBeEnabled();
+    }
   });
 });

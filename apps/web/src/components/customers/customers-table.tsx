@@ -1,71 +1,171 @@
 import type { CustomerSummary } from "@naji/schemas";
-import { Users } from "lucide-react";
+import {
+  createColumnHelper,
+  createExpandedRowModel,
+  createSortedRowModel,
+  rowExpandingFeature,
+  rowSortingFeature,
+  sortFn_basic,
+  sortFn_text,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
+import { SearchX, TriangleAlert, Users } from "lucide-react";
+import { Fragment } from "react";
 
+import type { CustomerSortKey } from "@/components/customers/customer-sort";
+import { CustomerTransactions } from "@/components/customers/customer-transactions";
+import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RowActions } from "@/components/ui/row-actions";
+import { RowExpander } from "@/components/ui/row-expander";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Money } from "@/components/values/money";
+import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
+import { useIsMobile } from "@/hooks/use-mobile";
+import type { RowSelection } from "@/hooks/use-row-selection";
+import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
-import { formatDate } from "@/shared/format/date";
+import { formatDateTime } from "@/shared/format/date";
+import { formatPhone } from "@/shared/format/phone";
 
 const COLUMNS = [
-  { key: "name", label: "Customer", width: "", align: "left" },
-  { key: "bought", label: "Bought", width: "w-32", align: "right" },
-  { key: "sold", label: "Sold", width: "w-32", align: "right" },
-  { key: "count", label: "Transactions", width: "w-32", align: "right" },
-  { key: "profit", label: "Realized profit", width: "w-36", align: "right" },
-  { key: "last", label: "Last transaction", width: "w-36", align: "right" },
+  { key: "select", label: "", width: "w-9 md:w-10", align: "left", wide: false },
+  { key: "toggle", label: "", width: "w-9 md:w-10", align: "left", wide: false },
+  { key: "name", label: "Customer", width: "", align: "left", wide: false },
+  { key: "bought", label: "Bought", width: "w-32", align: "right", wide: true },
+  { key: "sold", label: "Sold", width: "w-32", align: "right", wide: true },
+  { key: "transactions", label: "Transactions", width: "w-32", align: "right", wide: true },
+  { key: "profit", label: "Realized profit", width: "w-24 md:w-36", align: "right", wide: false },
+  { key: "lastTransaction", label: "Last transaction", width: "w-36", align: "right", wide: true },
+  { key: "actions", label: "", width: "w-20", align: "left", wide: false },
 ] as const;
 
+const WIDE_ONLY = "hidden md:table-cell";
+
 const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
+
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { text: sortFn_text, basic: sortFn_basic },
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
+});
+
+const column = createColumnHelper<typeof features, CustomerSummary>();
+
+const tableColumns = column.columns([
+  column.accessor((customer) => customer.name, { id: "name", sortFn: "text" }),
+  column.accessor((customer) => Number(customer.totalBought), { id: "bought", sortFn: "basic" }),
+  column.accessor((customer) => Number(customer.totalSold), { id: "sold", sortFn: "basic" }),
+  column.accessor((customer) => customer.transactions, { id: "transactions", sortFn: "basic" }),
+  column.accessor((customer) => Number(customer.realizedProfit), { id: "profit", sortFn: "basic" }),
+  column.accessor((customer) => customer.lastTransactionOn ?? undefined, {
+    id: "lastTransaction",
+    sortFn: "basic",
+    sortUndefined: "last",
+  }),
+]);
+
+const NO_CUSTOMERS: CustomerSummary[] = [];
 
 type CustomersTableProps = {
   data: CustomerSummary[] | undefined;
   loading: boolean;
+  refreshing: boolean;
   failed: boolean;
   hasFilters: boolean;
-  onOpen: (customer: CustomerSummary) => void;
+  period: { from?: string; to?: string };
+  selection: RowSelection;
+  sort: SortState<CustomerSortKey> | undefined;
+  onSort: (key: CustomerSortKey) => void;
+  onEdit: (customer: CustomerSummary) => void;
+  onDelete: (customer: CustomerSummary) => void;
   onNew: () => void;
   onClearFilters: () => void;
   onRetry: () => void;
 };
 
-export function CustomersTable({
-  data,
-  loading,
-  failed,
-  hasFilters,
-  onOpen,
-  onNew,
-  onClearFilters,
-  onRetry,
-}: CustomersTableProps) {
+export function CustomersTable(props: CustomersTableProps) {
+  const { data, loading, refreshing, failed, hasFilters, period, sort } = props;
+  const span = useIsMobile() ? COLUMNS.filter(({ wide }) => !wide).length : COLUMNS.length;
   const empty = !loading && (failed ? !data : data?.length === 0);
+  const table = useTable({
+    features,
+    columns: tableColumns,
+    data: data ?? NO_CUSTOMERS,
+    getRowId: (customer) => customer.id,
+    getRowCanExpand: () => true,
+    state: { sorting: sort ? [{ id: sort.key, desc: sort.order === "desc" }] : [] },
+  });
 
   return (
     <div className="overflow-hidden rounded-lg border">
-      <Table className="table-fixed min-w-[820px]">
+      <div className="h-0.5" aria-hidden={!refreshing}>
+        {refreshing && (
+          <div
+            role="progressbar"
+            aria-label="Loading customers"
+            className="h-full w-full animate-pulse bg-muted-foreground"
+          />
+        )}
+      </div>
+      <Table className={cn("table-fixed md:min-w-[900px]", refreshing && "opacity-60")}>
         <colgroup>
-          {COLUMNS.map(({ key, width }) => (
-            <col key={key} className={width} />
+          {COLUMNS.map(({ key, width, wide }) => (
+            <col key={key} className={cn(width, wide && "hidden md:table-column")} />
           ))}
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            {COLUMNS.map(({ key, label, align }) => (
-              <TableHead key={key} className={cn(align === "right" && "text-right")}>
-                {label}
-              </TableHead>
-            ))}
+            {COLUMNS.map(({ key, label, align, wide }) => {
+              const className = cn(wide && WIDE_ONLY, "whitespace-normal md:whitespace-nowrap");
+
+              if (key === "select") {
+                return (
+                  <TableHead key={key} className="pr-0">
+                    <Checkbox
+                      aria-label="Select all customers"
+                      checked={props.selection.allChecked}
+                      disabled={!data || data.length === 0}
+                      onCheckedChange={props.selection.toggleAll}
+                    />
+                  </TableHead>
+                );
+              }
+
+              if (key === "toggle" || key === "actions") {
+                return (
+                  <TableHead key={key} className={className}>
+                    {key === "actions" && <span className="sr-only">Actions</span>}
+                  </TableHead>
+                );
+              }
+
+              return (
+                <SortableHead
+                  key={key}
+                  label={label}
+                  align={align}
+                  className={className}
+                  order={sort?.key === key ? sort.order : undefined}
+                  onSort={() => props.onSort(key)}
+                />
+              );
+            })}
           </TableRow>
         </TableHeader>
         <TableBody>
           {loading &&
             SKELETON_ROWS.map((id) => (
               <TableRow key={id} data-slot="skeleton-row" className="hover:bg-transparent">
-                {COLUMNS.map(({ key }) => (
-                  <TableCell key={key}>
+                {COLUMNS.map(({ key, wide }) => (
+                  <TableCell key={key} className={cn(wide && WIDE_ONLY)}>
                     <Skeleton className="h-4 w-full" />
                   </TableCell>
                 ))}
@@ -73,54 +173,94 @@ export function CustomersTable({
             ))}
           {empty && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={COLUMNS.length} className="h-72 p-0">
+              <TableCell colSpan={span} className="h-90 p-0">
                 <EmptyState
                   kind={failed ? "error" : hasFilters ? "filtered" : "none"}
-                  onNew={onNew}
-                  onClearFilters={onClearFilters}
-                  onRetry={onRetry}
+                  onNew={props.onNew}
+                  onClearFilters={props.onClearFilters}
+                  onRetry={props.onRetry}
                 />
               </TableCell>
             </TableRow>
           )}
-          {!loading && data?.map((customer) => <CustomerRow key={customer.id} customer={customer} onOpen={onOpen} />)}
+          {!loading &&
+            table.getRowModel().rows.map((row) => {
+              const customer = row.original;
+              const open = row.getIsExpanded();
+              const detailId = `customer-${customer.id}-transactions`;
+
+              return (
+                <Fragment key={row.id}>
+                  <TableRow
+                    className="cursor-pointer"
+                    data-state={props.selection.isSelected(customer.id) ? "selected" : undefined}
+                    onClick={row.getToggleExpandedHandler()}
+                  >
+                    <TableCell className="pr-0" onClick={(event) => event.stopPropagation()}>
+                      <Checkbox
+                        aria-label={`Select ${customer.name}`}
+                        checked={props.selection.isSelected(customer.id)}
+                        onCheckedChange={() => props.selection.toggle(customer.id)}
+                      />
+                    </TableCell>
+                    <TableCell className="pr-0">
+                      <RowExpander
+                        open={open}
+                        label={`transactions of ${customer.name}`}
+                        controls={detailId}
+                        onToggle={() => row.toggleExpanded()}
+                      />
+                    </TableCell>
+                    <TableCell className="overflow-hidden">
+                      <div className="flex min-w-0 items-baseline gap-2">
+                        <span className="truncate font-medium">{customer.name}</span>
+                        {customer.phone && (
+                          <span className="hidden truncate text-muted-foreground md:inline">
+                            {formatPhone(customer.phone)}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className={cn("text-right", WIDE_ONLY)}>
+                      <Money value={customer.totalBought} />
+                    </TableCell>
+                    <TableCell className={cn("text-right", WIDE_ONLY)}>
+                      <Money value={customer.totalSold} />
+                    </TableCell>
+                    <TableCell className={cn("text-right", WIDE_ONLY)}>
+                      <Quantity value={customer.transactions} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <SignedAmount value={customer.realizedProfit} />
+                    </TableCell>
+                    <TableCell className={cn("tabular text-right", WIDE_ONLY)}>
+                      {customer.lastTransactionOn ? (
+                        formatDateTime(customer.lastTransactionOn)
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <RowActions
+                        name={customer.name}
+                        onEdit={() => props.onEdit(customer)}
+                        onDelete={() => props.onDelete(customer)}
+                      />
+                    </TableCell>
+                  </TableRow>
+                  {open && (
+                    <TableRow id={detailId} className="bg-muted/20 hover:bg-muted/20">
+                      <TableCell colSpan={span} className="h-auto whitespace-normal p-0">
+                        <CustomerTransactions customer={customer} period={period} />
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
+              );
+            })}
         </TableBody>
       </Table>
     </div>
-  );
-}
-
-function CustomerRow({ customer, onOpen }: { customer: CustomerSummary; onOpen: (customer: CustomerSummary) => void }) {
-  return (
-    <TableRow>
-      <TableCell className="overflow-hidden">
-        <button
-          type="button"
-          className="flex min-w-0 items-baseline gap-2 rounded-sm text-left hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          onClick={() => onOpen(customer)}
-        >
-          <span className="truncate font-medium">{customer.name}</span>
-          {customer.phone && <span className="truncate text-muted-foreground">{customer.phone}</span>}
-        </button>
-      </TableCell>
-      <TableCell className="text-right">
-        <Money value={customer.totalBought} />
-      </TableCell>
-      <TableCell className="text-right">
-        <Money value={customer.totalSold} />
-      </TableCell>
-      <TableCell className="tabular text-right">{customer.transactions}</TableCell>
-      <TableCell className="text-right">
-        <SignedAmount value={customer.realizedProfit} />
-      </TableCell>
-      <TableCell className="tabular text-right">
-        {customer.lastTransactionOn ? (
-          formatDate(customer.lastTransactionOn)
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
-      </TableCell>
-    </TableRow>
   );
 }
 
@@ -132,30 +272,42 @@ type EmptyStateProps = {
 };
 
 function EmptyState({ kind, onNew, onClearFilters, onRetry }: EmptyStateProps) {
-  const copy = {
-    none: ["No customers yet", "Customers are the people you trade with. Add one to see what you bought and sold."],
-    filtered: ["No customers match these filters", "Try a different period or clear the filters."],
-    error: ["Could not load customers", "Check your connection and try again."],
-  }[kind];
+  if (kind === "error") {
+    return (
+      <EmptyFrame
+        icon={<TriangleAlert />}
+        title="Could not load customers"
+        description="Check your connection and try again."
+        action={
+          <Button variant="outline" onClick={onRetry}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (kind === "filtered") {
+    return (
+      <EmptyFrame
+        icon={<SearchX />}
+        title="No customers match these filters"
+        description="Try a different period or clear the filters."
+        action={
+          <Button variant="outline" onClick={onClearFilters}>
+            Clear filters
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center whitespace-normal">
-      <Users className="size-6 text-muted-foreground" />
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">{copy[0]}</p>
-        <p className="max-w-sm text-sm text-muted-foreground">{copy[1]}</p>
-      </div>
-      {kind === "none" && <Button onClick={onNew}>New customer</Button>}
-      {kind === "filtered" && (
-        <Button variant="outline" onClick={onClearFilters}>
-          Clear filters
-        </Button>
-      )}
-      {kind === "error" && (
-        <Button variant="outline" onClick={onRetry}>
-          Try again
-        </Button>
-      )}
-    </div>
+    <EmptyFrame
+      icon={<Users />}
+      title="No customers yet"
+      description="Customers are the people you trade with. Add one to see what you bought and sold."
+      action={<Button onClick={onNew}>New customer</Button>}
+    />
   );
 }

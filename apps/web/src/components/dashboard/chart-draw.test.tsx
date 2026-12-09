@@ -50,9 +50,7 @@ describe("chart draw", () => {
     mockChartSize();
 
     const cumulative = render(<CumulativeProfitChart series={series} empty={false} />);
-    const purchases = render(
-      <PurchasesSalesChart series={series} empty={false} onGranularityChange={() => undefined} />,
-    );
+    const purchases = render(<PurchasesSalesChart series={series} empty={false} />);
 
     expect(curves(cumulative.container)).toHaveLength(1);
     expect(curves(cumulative.container)[0]).toHaveAttribute("stroke-dasharray", expect.stringMatching(/px/));
@@ -60,6 +58,12 @@ describe("chart draw", () => {
     expect(curves(purchases.container).every((curve) => curve.getAttribute("stroke-dasharray")?.includes("px"))).toBe(
       true,
     );
+
+    const before = curves(purchases.container).map((curve) => curve.getAttribute("stroke-dasharray"));
+
+    purchases.rerender(<PurchasesSalesChart series={series} empty={false} />);
+
+    expect(curves(purchases.container).map((curve) => curve.getAttribute("stroke-dasharray"))).toEqual(before);
   });
 
   it("starts profit bars with no height", () => {

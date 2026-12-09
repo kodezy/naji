@@ -1,10 +1,9 @@
 import type { Granularity, RankingMetric } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
-import { InventoryTable } from "@/components/dashboard/inventory-table";
 import { ProfitChart } from "@/components/dashboard/profit-chart";
 import { PurchasesSalesChart } from "@/components/dashboard/purchases-sales-chart";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -15,6 +14,9 @@ import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { FilterSheet } from "@/components/filters/filter-sheet";
 import { PageHeader } from "@/components/layout/page-header";
+import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
+import { TransactionDialog } from "@/components/transactions/transaction-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Money } from "@/components/values/money";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { useDashboard } from "@/hooks/use-dashboard";
@@ -27,24 +29,42 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const [customerMetric, setRankingMetric] = useState<RankingMetric>("profit");
   const [assetMetric, setAssetMetric] = useState<RankingMetric>("profit");
-  const { period, summary, series, topCustomers, topAssets, inventory } = useDashboard(
-    search,
-    customerMetric,
-    assetMetric,
-  );
+  const [creating, setCreating] = useState(false);
+  const { period, summary, series, topCustomers, topAssets } = useDashboard(search, customerMetric, assetMetric);
   const current = summary.data;
   const empty = current?.transactions === 0;
   const scope: FilterSearch = { ...search, from: period.from, to: period.to, q: undefined };
 
-  function setView(changes: Partial<Pick<DashboardSearch, "granularity">>) {
-    navigate({ to: ".", search: (prev) => ({ ...prev, ...changes }), replace: true });
-  }
+  const setGranularity = useCallback(
+    (granularity: Granularity) => {
+      navigate({ to: ".", search: (prev) => ({ ...prev, granularity }), replace: true, resetScroll: false });
+    },
+    [navigate],
+  );
 
   return (
     <>
-      <PageHeader title="Dashboard" action={<FilterSheet />} />
+      <PageHeader
+        title="Dashboard"
+        action={
+          <div className="flex items-center gap-2">
+            <FilterSheet />
+            <NewTransactionButton compact onClick={() => setCreating(true)} />
+          </div>
+        }
+      />
       <div className="flex flex-col gap-4 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
+          <Select value={search.granularity ?? "day"} onValueChange={(next) => setGranularity(next as Granularity)}>
+            <SelectTrigger aria-label="Granularity" className="w-28">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" align="start">
+              <SelectItem value="day">Day</SelectItem>
+              <SelectItem value="week">Week</SelectItem>
+              <SelectItem value="month">Month</SelectItem>
+            </SelectContent>
+          </Select>
           <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />
           <FilterBar />
         </div>
@@ -75,11 +95,7 @@ export function DashboardPage() {
           </Reveal>
         </div>
         <Reveal delay={0.2}>
-          <PurchasesSalesChart
-            series={series.data}
-            empty={empty}
-            onGranularityChange={(granularity: Granularity) => setView({ granularity })}
-          />
+          <PurchasesSalesChart series={series.data} empty={empty} />
         </Reveal>
         <div className="grid gap-4 lg:grid-cols-2">
           <ProfitChart series={series.data} empty={empty} />
@@ -94,8 +110,8 @@ export function DashboardPage() {
           />
           <TopAssets assets={topAssets.data} metric={assetMetric} scope={scope} onMetricChange={setAssetMetric} />
         </div>
-        <InventoryTable items={inventory.data} />
       </div>
+      <TransactionDialog mode="create" open={creating} onOpenChange={setCreating} />
     </>
   );
 }

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountDialog } from "@/components/account/account-dialog";
+import { Toaster } from "@/components/ui/sonner";
 import { authClient } from "@/shared/auth/client";
 import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
 
@@ -20,11 +21,19 @@ const toPhoto = vi.mocked(fileToProfilePhoto);
 
 const user = { name: "Jonathan Viebrantz", email: "jonathan@mail.com", image: null as string | null };
 
-function renderDialog(overrides: Partial<typeof user> = {}) {
-  render(<AccountDialog open onOpenChange={vi.fn()} user={{ ...user, ...overrides }} />);
+function renderDialog(overrides: Partial<typeof user> = {}, onOpenChange = vi.fn()) {
+  render(
+    <>
+      <AccountDialog open onOpenChange={onOpenChange} user={{ ...user, ...overrides }} />
+      <Toaster />
+    </>,
+  );
+
+  return onOpenChange;
 }
 
 async function fillPasswords(current: string, next: string, confirm: string) {
+  await userEvent.click(screen.getByRole("tab", { name: "Security" }));
   await userEvent.type(screen.getByLabelText("Current password"), current);
   await userEvent.type(screen.getByLabelText("New password"), next);
   await userEvent.type(screen.getByLabelText("Confirm new password"), confirm);
@@ -38,6 +47,18 @@ describe("AccountDialog", () => {
     toPhoto.mockReset();
   });
 
+  it("keeps Save changes disabled until something changes", async () => {
+    renderDialog();
+
+    const save = screen.getByRole("button", { name: "Save changes" });
+
+    expect(save).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText("First name"), "x");
+
+    expect(save).toBeEnabled();
+  });
+
   it("saves the joined name", async () => {
     updateUser.mockResolvedValue({ data: {}, error: null } as never);
     renderDialog();
@@ -46,12 +67,12 @@ describe("AccountDialog", () => {
     await userEvent.type(screen.getByLabelText("First name"), "Ana");
     await userEvent.clear(screen.getByLabelText("Last name"));
     await userEvent.type(screen.getByLabelText("Last name"), "Souza");
-    await userEvent.click(screen.getByRole("button", { name: "Save name" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(updateUser).toHaveBeenCalledWith({ name: "Ana Souza" }));
   });
 
-  it("saves a chosen photo", async () => {
+  it("saves a chosen photo and a new name in one call", async () => {
     toPhoto.mockResolvedValue("data:image/jpeg;base64,abc");
     updateUser.mockResolvedValue({ data: {}, error: null } as never);
     renderDialog();
@@ -59,18 +80,64 @@ describe("AccountDialog", () => {
     const file = new File(["fake"], "photo.png", { type: "image/png" });
 
     await userEvent.upload(screen.getByLabelText("Profile photo"), file);
-    await userEvent.click(await screen.findByRole("button", { name: "Save photo" }));
+    await userEvent.clear(screen.getByLabelText("First name"));
+    await userEvent.type(screen.getByLabelText("First name"), "Ana");
+    await userEvent.click(await screen.findByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
+
+    expect(updateUser).toHaveBeenCalledWith({ name: "Ana Viebrantz", image: "data:image/jpeg;base64,abc" });
+  });
+
+  it("saves only the photo when the name is untouched", async () => {
+    toPhoto.mockResolvedValue("data:image/jpeg;base64,abc");
+    updateUser.mockResolvedValue({ data: {}, error: null } as never);
+    renderDialog();
+
+    await userEvent.upload(
+      screen.getByLabelText("Profile photo"),
+      new File(["fake"], "photo.png", { type: "image/png" }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(updateUser).toHaveBeenCalledWith({ image: "data:image/jpeg;base64,abc" }));
   });
 
-  it("removes the photo", async () => {
+  it("removes the photo on save", async () => {
     updateUser.mockResolvedValue({ data: {}, error: null } as never);
     renderDialog({ image: "data:image/jpeg;base64,abc" });
 
     await userEvent.click(screen.getByRole("button", { name: "Remove photo" }));
 
+    expect(updateUser).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Remove photo" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
     await waitFor(() => expect(updateUser).toHaveBeenCalledWith({ image: "" }));
+  });
+
+  it("shows the API error and keeps the changes", async () => {
+    updateUser.mockResolvedValue({ data: null, error: { message: "Could not save" } } as never);
+    renderDialog();
+
+    await userEvent.type(screen.getByLabelText("First name"), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Profile not saved: Could not save")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  });
+
+  it("switches to Security and keeps one primary action per tab", async () => {
+    renderDialog();
+
+    expect(screen.getByRole("tab", { name: "Profile" })).toHaveAttribute("aria-selected", "true");
+
+    await userEvent.click(screen.getByRole("tab", { name: "Security" }));
+
+    expect(screen.getByRole("tab", { name: "Security" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Current password")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Change password" })).toBeVisible();
   });
 
   it("changes the password and revokes the other sessions", async () => {
@@ -89,12 +156,42 @@ describe("AccountDialog", () => {
   });
 
   it("shows the error for a wrong current password", async () => {
-    changePassword.mockResolvedValue({ data: null, error: { message: "Invalid password" } } as never);
+    changePassword.mockResolvedValue({
+      data: null,
+      error: { code: "INVALID_PASSWORD", message: "Invalid password" },
+    } as never);
     renderDialog();
 
     await fillPasswords("wrong-password-1", "new-horse-battery-1", "new-horse-battery-1");
 
-    expect(await screen.findByText("Invalid password")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Current password")).toHaveAccessibleDescription(
+      "The current password is wrong",
+    );
+    expect(screen.getByLabelText("Current password")).toHaveFocus();
+  });
+
+  it("toasts any other password failure", async () => {
+    changePassword.mockResolvedValue({ data: null, error: { message: "Too many requests" } } as never);
+    renderDialog();
+
+    await fillPasswords("correct-horse-battery", "new-horse-battery-1", "new-horse-battery-1");
+
+    expect(await screen.findByText("Password not changed: Too many requests")).toBeInTheDocument();
+  });
+
+  it("closes at once when clean and asks before discarding typed changes", async () => {
+    const onOpenChange = renderDialog();
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Cancel" })[0] as HTMLElement);
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+
+    onOpenChange.mockClear();
+    await userEvent.type(screen.getByLabelText("First name"), "x");
+    await userEvent.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog", { name: "Discard changes?" })).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it("does not submit when the confirmation differs", async () => {

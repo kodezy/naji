@@ -24,6 +24,9 @@ export const filterSearchSchema = z.object({
   q: text,
   page: positive,
   pageSize: positive,
+  sort: text,
+  expanded: text,
+  order: z.enum(["asc", "desc"]).optional().catch(undefined),
 });
 
 export type FilterSearch = z.infer<typeof filterSearchSchema>;
