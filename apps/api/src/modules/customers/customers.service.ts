@@ -46,7 +46,7 @@ export class CustomersService {
   async remove(userId: string, id: string) {
     await this.find(userId, id);
 
-    if ((await this.prisma.transaction.count({ where: { customerId: id } })) > 0) {
+    if ((await this.prisma.transaction.count({ where: { userId, customerId: id } })) > 0) {
       throw inUse("The customer has transactions");
     }
 

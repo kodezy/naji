@@ -1,15 +1,16 @@
 import { randomUUID } from "node:crypto";
 
 import type { Prisma } from "@naji/database";
-import type {
-  Balance,
-  BalanceQuery,
-  CreateTransactionInput,
-  Suggestion,
-  TransactionDto,
-  TransactionListQuery,
-  TransactionPage,
-  UpdateTransactionInput,
+import {
+  type Balance,
+  type BalanceQuery,
+  type CreateTransactionInput,
+  insufficientBalanceDetailsSchema,
+  type Suggestion,
+  type TransactionDto,
+  type TransactionListQuery,
+  type TransactionPage,
+  type UpdateTransactionInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -336,12 +337,17 @@ export class TransactionsService {
         select: { occurredOn: true },
       });
 
-      throw new AppError(409, "INSUFFICIENT_BALANCE", "The change would leave a sale without enough balance", {
-        transactionId: error.transactionId,
-        occurredOn: toIsoDate(sale.occurredOn),
-        available: toSafeInteger(error.available),
-        requested: toSafeInteger(error.requested),
-      });
+      throw new AppError(
+        409,
+        "INSUFFICIENT_BALANCE",
+        "The change would leave a sale without enough balance",
+        insufficientBalanceDetailsSchema.parse({
+          transactionId: error.transactionId,
+          occurredOn: toIsoDate(sale.occurredOn),
+          available: toSafeInteger(error.available),
+          requested: toSafeInteger(error.requested),
+        }),
+      );
     }
   }
 

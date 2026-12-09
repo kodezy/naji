@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createTransactionSchema, updateTransactionSchema } from "./transactions.js";
+import { createTransactionSchema, insufficientBalanceDetailsSchema, updateTransactionSchema } from "./transactions.js";
 
 const base = {
   gameId: "g",
@@ -48,6 +48,35 @@ describe("createTransactionSchema", () => {
 
   it("refuses a non-positive total", () => {
     expect(createTransactionSchema.safeParse({ ...base, assetId: "x", total: "0.00" }).success).toBe(false);
+  });
+});
+
+describe("insufficientBalanceDetailsSchema", () => {
+  it("accepts the API error details", () => {
+    expect(
+      insufficientBalanceDetailsSchema.parse({
+        transactionId: "t9",
+        occurredOn: "2026-11-05",
+        available: 2,
+        requested: 4,
+      }),
+    ).toEqual({
+      transactionId: "t9",
+      occurredOn: "2026-11-05",
+      available: 2,
+      requested: 4,
+    });
+  });
+
+  it("refuses a date that is not YYYY-MM-DD", () => {
+    expect(
+      insufficientBalanceDetailsSchema.safeParse({
+        transactionId: "t9",
+        occurredOn: "5 Nov 2026",
+        available: 2,
+        requested: 4,
+      }).success,
+    ).toBe(false);
   });
 });
 

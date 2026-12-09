@@ -28,13 +28,15 @@ Implemented:
 - `seed/`: the `pnpm db:seed` entry, a second process that boots a standalone Nest context and writes the demo account only through the real services (so stock and average cost stay correct). Refuses to run in production and skips users that already have data.
 - `shared/http`: `AppError`, `HttpErrorFilter` (maps errors to `apiErrorSchema`), `ZodValidationPipe`.
 - `shared/prisma`: `PrismaService`.
+- `shared/money`: Decimal precision and quantity conversion for the ledger and mappers.
+- `shared/date`: calendar dates as `YYYY-MM-DD`.
 - Build uses SWC through the Nest CLI. Unit tests are colocated (`*.test.ts`); integration helpers live in `apps/api/test/support` (database, global setup, HTTP).
 
 `src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), `customers` (with per-customer summaries), `transactions` (list, suggestion, create, update, delete, stock balance, `ledger`, and `idempotency`), and `dashboard` (summary, series, top customers, top assets, and inventory; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
 
 ## Web (`apps/web`)
 
-Routes in `routes/` only declare the path and search schema and render a component from `pages/`; components live in `components/<area>/`, data hooks in `hooks/`, and cross-cutting helpers in `shared/` (`api`, `auth`, `filters`, `format`).
+Routes in `routes/` only declare the path and search schema and render a component from `pages/`; components live in `components/<area>/` (including `values`, `charts`, `effects`, `account`, `layout`, `filters`, `ui`); data hooks in `hooks/`; and cross-cutting helpers in `shared/` (`api`, `auth`, `filters`, `format`, `forms`, `id`).
 
 - Server state lives in TanStack Query; every request goes through `apiFetch`, and responses are parsed with the schemas from `packages/schemas`.
 - Filters, period, search text, page, and the dashboard `granularity` live in the URL search params, validated by the Zod schemas in `shared/filters/search.ts`. Ranking metrics on top customers and top assets are local view state. A reload or a shared link restores the URL view, and filters of other screens link to it (a dashboard ranking opens Transactions with the same period and filters).
@@ -44,7 +46,7 @@ Routes in `routes/` only declare the path and search schema and render a compone
 
 - `catalog` writes games, accounts, worlds, categories, assets.
 - `customers` writes customers.
-- `transactions` is the only writer of `Transaction`, `Stock`, and `IdempotencyKey`.
+- `transactions` is the only writer of `Transaction`, `Stock`, and `IdempotencyKey`. Creating a purchase may also insert a new asset or customer in the same ledger transaction so stock stays consistent.
 - `dashboard` and the customer summary only read.
 
 Every domain table carries `userId` and every query filters by it; another user's resource answers 404.

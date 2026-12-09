@@ -111,6 +111,13 @@ export const balanceSchema = z.object({
   averageCost: z.string().nullable(),
 });
 
+export const insufficientBalanceDetailsSchema = z.object({
+  transactionId: z.string(),
+  occurredOn: isoDateSchema,
+  available: z.number().int(),
+  requested: z.number().int(),
+});
+
 export type TransactionType = z.infer<typeof transactionTypeSchema>;
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
@@ -120,3 +127,4 @@ export type TransactionPage = z.infer<typeof transactionPageSchema>;
 export type Suggestion = z.infer<typeof suggestionSchema>;
 export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
 export type Balance = z.infer<typeof balanceSchema>;
+export type InsufficientBalanceDetails = z.infer<typeof insufficientBalanceDetailsSchema>;
