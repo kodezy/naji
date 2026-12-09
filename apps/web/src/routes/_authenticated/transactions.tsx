@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { CustomersPage } from "@/pages/customers";
+import { TransactionsPage } from "@/pages/transactions";
 import { filterSearchSchema } from "@/shared/filters/search";
 
-export const Route = createFileRoute("/_app/customers")({
+export const Route = createFileRoute("/_authenticated/transactions")({
   validateSearch: filterSearchSchema,
-  component: CustomersPage,
+  component: TransactionsPage,
 });

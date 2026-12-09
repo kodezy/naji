@@ -42,10 +42,14 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex h-8 items-center gap-2 px-1.5">
+        <Link
+          to="/dashboard"
+          aria-label="Naji"
+          className="flex h-8 items-center gap-2 rounded-md px-1.5 outline-hidden ring-sidebar-ring focus-visible:ring-2"
+        >
           <img src="/logo.png" alt="" className="size-7 shrink-0" />
           <span className="truncate text-base font-semibold group-data-[collapsible=icon]:hidden">Naji</span>
-        </div>
+        </Link>
       </SidebarHeader>
 
       <SidebarContent>

@@ -8,7 +8,11 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { authClient } from "@/shared/auth/client";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
+  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode; [key: string]: unknown }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
   useNavigate: () => vi.fn(),
 }));
 
@@ -48,5 +52,17 @@ describe("AppSidebar", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Account" }));
 
     expect(await screen.findByRole("dialog", { name: "Account" })).toBeInTheDocument();
+  });
+
+  it("links the brand to the dashboard", () => {
+    vi.mocked(authClient.useSession).mockReturnValue({
+      data: {
+        user: { name: "Jonathan Viebrantz", email: "jonathan@mail.com", image: null },
+      },
+    } as never);
+
+    renderSidebar();
+
+    expect(screen.getByRole("link", { name: "Naji" })).toHaveAttribute("href", "/dashboard");
   });
 });
