@@ -1,4 +1,5 @@
 import type { Series } from "@naji/schemas";
+import { memo, useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ChartCard } from "@/components/charts/chart-card";
@@ -18,9 +19,9 @@ const config = { profit: { label: "Realized profit", color: "var(--chart-profit)
 
 type ProfitChartProps = { series: Series | undefined; empty: boolean };
 
-export function ProfitChart({ series, empty }: ProfitChartProps) {
+export const ProfitChart = memo(function ProfitChart({ series, empty }: ProfitChartProps) {
   const granularity = series?.granularity ?? "day";
-  const points = toPoints(series?.buckets ?? []);
+  const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
 
   return (
     <ChartCard title="Realized profit" state={!series ? "loading" : empty ? "empty" : "ready"}>
@@ -58,4 +59,4 @@ export function ProfitChart({ series, empty }: ProfitChartProps) {
       </ChartContainer>
     </ChartCard>
   );
-}
+});

@@ -1,26 +1,24 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Customer } from "@naji/schemas";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Controller } from "react-hook-form";
 import { z } from "zod";
 
-import { describeCatalogError } from "@/components/catalog/catalog-error";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { describeCatalogError, isDuplicateName } from "@/components/catalog/catalog-error";
+import { PhoneField, toPhoneInputValue } from "@/components/customers/phone-field";
+import { Field, FieldControl } from "@/components/ui/field";
+import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 
 const formSchema = z.object({
   name: z.string().trim().min(1, "Enter a name").max(100, "Use at most 100 characters"),
-  phone: z.string().trim().max(30, "Use at most 30 characters"),
+  phone: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\+[1-9]\d{1,14}$/.test(value), "Enter a valid phone number"),
 });
 
 type CustomerValues = z.infer<typeof formSchema>;
@@ -32,81 +30,97 @@ type CustomerFormProps = {
 };
 
 export function CustomerForm({ customer, open, onOpenChange }: CustomerFormProps) {
+  const [dirty, setDirty] = useState(false);
+
+  function close(next: boolean) {
+    setDirty(false);
+    onOpenChange(next);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <CustomerFields customer={customer} onDone={() => onOpenChange(false)} onCancel={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      dirty={dirty}
+      title={customer ? "Edit customer" : "New customer"}
+      description="A customer is optional on a transaction. Only the name is required."
+      onOpenChange={close}
+    >
+      <CustomerFields customer={customer} onDirtyChange={setDirty} onDone={() => close(false)} />
+    </FormDialog>
   );
 }
 
-type CustomerFieldsProps = { customer?: Customer; onDone: () => void; onCancel: () => void };
+type CustomerFieldsProps = { customer?: Customer; onDirtyChange: (dirty: boolean) => void; onDone: () => void };
 
-function CustomerFields({ customer, onDone, onCancel }: CustomerFieldsProps) {
+function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps) {
   const create = useCreateCatalogItem("customers");
   const update = useUpdateCatalogItem("customers");
-  const [formError, setFormError] = useState<string>();
+  const [nameError, setNameError] = useState<string>();
   const {
+    control,
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useZodForm<CustomerValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: customer?.name ?? "", phone: customer?.phone ?? "" },
+    defaultValues: { name: customer?.name ?? "", phone: toPhoneInputValue(customer?.phone) },
   });
 
+  useEffect(() => {
+    onDirtyChange(isDirty);
+
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
+
   async function submit({ name, phone }: CustomerValues) {
-    setFormError(undefined);
+    setNameError(undefined);
 
     try {
       if (customer) {
-        await update.mutateAsync({ id: customer.id, body: { name, phone: phone || null } });
+        const body: Record<string, string | null> = { name };
+
+        if (dirtyFields.phone) {
+          body.phone = phone || null;
+        }
+
+        await update.mutateAsync({ id: customer.id, body });
+        notifySuccess("Changes saved");
       } else {
         await create.mutateAsync(phone ? { name, phone } : { name });
+        notifySuccess("Customer created");
       }
 
       onDone();
     } catch (failure) {
-      setFormError(describeCatalogError(failure, "customer"));
+      if (isDuplicateName(failure)) {
+        setNameError(describeCatalogError(failure, "customer"));
+      } else {
+        notifyError(describeCatalogError(failure, "customer"));
+      }
     }
   }
 
   return (
-    <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-4">
-      <DialogHeader>
-        <DialogTitle>{customer ? "Edit customer" : "New customer"}</DialogTitle>
-        <DialogDescription>A customer is optional on a transaction. Only the name is required.</DialogDescription>
-      </DialogHeader>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="customer-name">Name</Label>
-        <Input id="customer-name" autoComplete="off" aria-invalid={!!errors.name} {...register("name")} />
-        {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="customer-phone">Phone</Label>
-        <Input
-          id="customer-phone"
-          autoComplete="off"
-          placeholder="Optional"
-          aria-invalid={!!errors.phone}
-          {...register("phone")}
-        />
-        {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
-      </div>
-      {formError && (
-        <p role="alert" className="text-sm text-destructive">
-          {formError}
-        </p>
-      )}
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {customer ? "Save changes" : "Create customer"}
-        </Button>
-      </DialogFooter>
+    <form onSubmit={handleSubmit(submit)} noValidate className="flex min-h-0 flex-1 flex-col">
+      <FormDialogBody>
+        <Field label="Name" htmlFor="customer-name" error={errors.name?.message ?? nameError}>
+          <FieldControl>
+            <Input id="customer-name" autoComplete="off" {...register("name")} />
+          </FieldControl>
+        </Field>
+        <Field label="Phone" htmlFor="customer-phone" error={errors.phone?.message}>
+          <Controller
+            control={control}
+            name="phone"
+            render={({ field }) => (
+              <FieldControl>
+                <PhoneField id="customer-phone" value={field.value} onBlur={field.onBlur} onChange={field.onChange} />
+              </FieldControl>
+            )}
+          />
+        </Field>
+      </FormDialogBody>
+      <FormDialogFooter submitting={isSubmitting} submitLabel={customer ? "Save changes" : "Create customer"} />
     </form>
   );
 }

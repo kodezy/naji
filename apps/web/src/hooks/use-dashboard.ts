@@ -1,11 +1,4 @@
-import {
-  inventoryItemSchema,
-  type RankingMetric,
-  seriesSchema,
-  topAssetSchema,
-  topCustomerSchema,
-  totalsSchema,
-} from "@naji/schemas";
+import { type RankingMetric, seriesSchema, topAssetSchema, topCustomerSchema, totalsSchema } from "@naji/schemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { z } from "zod";
 
@@ -45,7 +38,6 @@ export function useDashboard(
     series: useDashboardQuery("series", series, seriesSchema),
     topCustomers: useDashboardQuery("top-customers", customers, topCustomerSchema.array()),
     topAssets: useDashboardQuery("top-assets", assets, topAssetSchema.array()),
-    inventory: useDashboardQuery("inventory", filters, inventoryItemSchema.array()),
   };
 }
 

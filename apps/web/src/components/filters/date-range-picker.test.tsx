@@ -53,6 +53,6 @@ describe("DateRangePicker", () => {
   it("labels a custom range with its dates", () => {
     render(<DateRangePicker from="2026-03-04" to="2026-03-10" onChange={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: "Period" })).toHaveTextContent("4 Mar 2026 – 10 Mar 2026");
+    expect(screen.getByRole("button", { name: "Period" })).toHaveTextContent("04/03/2026 – 10/03/2026");
   });
 });

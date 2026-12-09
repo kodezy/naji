@@ -1,19 +1,20 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { displayName, updateProfileNameSchema } from "@naji/schemas";
-import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { ImageUp, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 
 import { PasswordForm } from "@/components/account/password-form";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field, FieldControl } from "@/components/ui/field";
+import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authClient } from "@/shared/auth/client";
 import { splitDisplayName } from "@/shared/auth/display-name";
 import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
+import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 
 type AccountUser = {
@@ -30,30 +31,66 @@ type AccountDialogProps = {
 
 type NameValues = z.infer<typeof updateProfileNameSchema>;
 
+type PhotoChange = { kind: "keep" } | { kind: "replace"; image: string } | { kind: "remove" };
+
+const STACKED_TAB = "col-start-1 row-start-1 flex min-h-0 flex-col data-[state=inactive]:invisible";
+
 export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) {
+  const [dirty, setDirty] = useState({ profile: false, security: false });
+  const setProfileDirty = useCallback((profile: boolean) => setDirty((current) => ({ ...current, profile })), []);
+  const setSecurityDirty = useCallback((security: boolean) => setDirty((current) => ({ ...current, security })), []);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Account</DialogTitle>
-          <DialogDescription>{user.email}</DialogDescription>
-        </DialogHeader>
-        <ProfilePhoto user={user} />
-        <Separator />
-        <NameForm key={user.name} user={user} />
-        <Separator />
-        <PasswordForm />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      title="Account"
+      description={user.email}
+      dirty={dirty.profile || dirty.security}
+      onOpenChange={onOpenChange}
+    >
+      <Tabs defaultValue="profile" className="flex min-h-0 flex-1 flex-col gap-0">
+        <div className="px-5 pt-4">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="profile">Profile</TabsTrigger>
+            <TabsTrigger value="security">Security</TabsTrigger>
+          </TabsList>
+        </div>
+        <div className="grid min-h-0 flex-1">
+          <TabsContent value="profile" forceMount className={STACKED_TAB}>
+            <ProfileForm key={`${user.name}|${user.image ?? ""}`} user={user} onDirtyChange={setProfileDirty} />
+          </TabsContent>
+          <TabsContent value="security" forceMount className={STACKED_TAB}>
+            <PasswordForm onDirtyChange={setSecurityDirty} />
+          </TabsContent>
+        </div>
+      </Tabs>
+    </FormDialog>
   );
 }
 
-function ProfilePhoto({ user }: { user: AccountUser }) {
+type ProfileFormProps = { user: AccountUser; onDirtyChange: (dirty: boolean) => void };
+
+function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
+  const parts = splitDisplayName(user.name);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string>();
+  const [photo, setPhoto] = useState<PhotoChange>({ kind: "keep" });
   const [photoError, setPhotoError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const shown = preview ?? user.image;
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors, isDirty, isSubmitting },
+  } = useZodForm<NameValues, unknown, NameValues>({
+    resolver: zodResolver(updateProfileNameSchema),
+    defaultValues: { firstName: parts.firstName, lastName: parts.lastName },
+  });
+  const shown = photo.kind === "replace" ? photo.image : photo.kind === "remove" ? null : user.image;
+  const changed = isDirty || photo.kind !== "keep";
+  const previewName = displayName(watch("firstName") ?? "", watch("lastName") ?? "") || user.name;
+
+  useEffect(() => {
+    onDirtyChange(changed);
+  }, [changed, onDirtyChange]);
 
   async function onFile(file: File | undefined) {
     setPhotoError(undefined);
@@ -63,162 +100,97 @@ function ProfilePhoto({ user }: { user: AccountUser }) {
     }
 
     try {
-      setPreview(await fileToProfilePhoto(file));
+      setPhoto({ kind: "replace", image: await fileToProfilePhoto(file) });
     } catch (error) {
-      setPreview(undefined);
       setPhotoError(error instanceof Error ? error.message : "Could not read the image");
     }
   }
 
-  async function savePhoto() {
-    if (!preview) {
-      return;
-    }
-
-    setBusy(true);
+  function removePhoto() {
     setPhotoError(undefined);
-
-    const { error } = await authClient.updateUser({ image: preview });
-
-    setBusy(false);
-
-    if (error) {
-      setPhotoError(error.message ?? "Could not save the photo");
-
-      return;
-    }
-
-    setPreview(undefined);
-    toast.success("Photo updated");
-  }
-
-  async function removePhoto() {
-    setBusy(true);
-    setPhotoError(undefined);
-
-    const { error } = await authClient.updateUser({ image: "" });
-
-    setBusy(false);
-
-    if (error) {
-      setPhotoError(error.message ?? "Could not remove the photo");
-
-      return;
-    }
-
-    setPreview(undefined);
+    setPhoto({ kind: "remove" });
 
     if (inputRef.current) {
       inputRef.current.value = "";
     }
-
-    toast.success("Photo removed");
   }
 
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <UserAvatar name={user.name} image={shown} className="size-12 text-sm" />
-        <div className="flex flex-wrap gap-2">
-          <input
-            ref={inputRef}
-            id="profile-photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            aria-label="Profile photo"
-            className="sr-only"
-            onChange={(event) => void onFile(event.target.files?.[0])}
-          />
-          <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
-            Choose photo
-          </Button>
-          {preview && (
-            <Button type="button" disabled={busy} onClick={() => void savePhoto()}>
-              Save photo
-            </Button>
-          )}
-          {user.image && !preview && (
-            <Button type="button" variant="outline" disabled={busy} onClick={() => void removePhoto()}>
-              Remove photo
-            </Button>
-          )}
-        </div>
-      </div>
-      {photoError && (
-        <p role="alert" className="text-sm text-destructive">
-          {photoError}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function NameForm({ user }: { user: AccountUser }) {
-  const parts = splitDisplayName(user.name);
-  const [formError, setFormError] = useState<string>();
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useZodForm<NameValues, unknown, NameValues>({
-    resolver: zodResolver(updateProfileNameSchema),
-    defaultValues: { firstName: parts.firstName, lastName: parts.lastName },
-  });
-
   async function submit({ firstName, lastName }: NameValues) {
-    setFormError(undefined);
-
-    const { error } = await authClient.updateUser({ name: displayName(firstName, lastName) });
+    const { error } = await authClient.updateUser({
+      ...(isDirty && { name: displayName(firstName, lastName) }),
+      ...(photo.kind === "replace" && { image: photo.image }),
+      ...(photo.kind === "remove" && { image: "" }),
+    });
 
     if (error) {
-      setFormError(error.message ?? "Could not save the name");
+      notifyError(`Profile not saved: ${error.message ?? "try again."}`);
 
       return;
     }
 
-    toast.success("Name updated");
+    notifySuccess("Profile updated");
   }
 
   return (
-    <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="account-first-name">First name</Label>
-          <Input
-            id="account-first-name"
-            autoComplete="given-name"
-            aria-invalid={!!errors.firstName}
-            {...register("firstName")}
-          />
-          {errors.firstName && (
-            <p role="alert" className="text-xs text-destructive">
-              Enter a name
-            </p>
-          )}
+    <form onSubmit={handleSubmit(submit)} noValidate className="flex min-h-0 flex-1 flex-col">
+      <FormDialogBody className="gap-5">
+        <div className="flex items-center gap-4">
+          <UserAvatar name={previewName} image={shown} className="size-16 border text-lg" />
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-wrap gap-2">
+              <input
+                ref={inputRef}
+                id="profile-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Profile photo"
+                aria-describedby="profile-photo-hint"
+                className="sr-only"
+                onChange={(event) => void onFile(event.target.files?.[0])}
+              />
+              <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
+                <ImageUp />
+                {shown ? "Change photo" : "Choose photo"}
+              </Button>
+              {shown && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Remove photo"
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={removePhoto}
+                >
+                  <Trash2 />
+                  Remove
+                </Button>
+              )}
+            </div>
+            {photoError ? (
+              <p role="alert" className="text-xs text-destructive">
+                {photoError}
+              </p>
+            ) : (
+              <p id="profile-photo-hint" className="text-xs text-muted-foreground">
+                JPG, PNG, or WEBP. Shown in the sidebar.
+              </p>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="account-last-name">Last name</Label>
-          <Input
-            id="account-last-name"
-            autoComplete="family-name"
-            aria-invalid={!!errors.lastName}
-            {...register("lastName")}
-          />
-          {errors.lastName && (
-            <p role="alert" className="text-xs text-destructive">
-              Enter a name
-            </p>
-          )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="First name" htmlFor="account-first-name" error={errors.firstName && "Enter a name"}>
+            <FieldControl>
+              <Input id="account-first-name" autoComplete="given-name" {...register("firstName")} />
+            </FieldControl>
+          </Field>
+          <Field label="Last name" htmlFor="account-last-name" error={errors.lastName && "Enter a name"}>
+            <FieldControl>
+              <Input id="account-last-name" autoComplete="family-name" {...register("lastName")} />
+            </FieldControl>
+          </Field>
         </div>
-      </div>
-      {formError && (
-        <p role="alert" className="text-sm text-destructive">
-          {formError}
-        </p>
-      )}
-      <Button type="submit" disabled={isSubmitting} className="self-start">
-        Save name
-      </Button>
+      </FormDialogBody>
+      <FormDialogFooter submitLabel="Save changes" submitting={isSubmitting} submitDisabled={!changed} />
     </form>
   );
 }

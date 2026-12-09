@@ -2,23 +2,34 @@ import type { CustomerSummary } from "@naji/schemas";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { BulkDeleteCustomersDialog } from "@/components/customers/bulk-delete-customers-dialog";
 import { CustomerForm } from "@/components/customers/customer-form";
-import { CustomerSheet } from "@/components/customers/customer-sheet";
+import { CUSTOMER_SORT_ORDERS, DEFAULT_CUSTOMER_SORT } from "@/components/customers/customer-sort";
 import { CustomersTable } from "@/components/customers/customers-table";
+import { DeleteCustomerDialog } from "@/components/customers/delete-customer-dialog";
 import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { SearchBox } from "@/components/filters/search-box";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { SelectionBar } from "@/components/ui/selection-bar";
 import { useCustomerSummaries } from "@/hooks/use-customers";
 import { useFilters } from "@/hooks/use-filters";
+import { useRowSelection } from "@/hooks/use-row-selection";
+import { useTableSort } from "@/hooks/use-table-sort";
 
 type Editing = { customer?: CustomerSummary } | undefined;
 
 export function CustomersPage() {
   const { search, setPeriod, reset } = useFilters();
   const customers = useCustomerSummaries(search);
-  const [openId, setOpenId] = useState<string>();
+  const { sort, toggle } = useTableSort(CUSTOMER_SORT_ORDERS, DEFAULT_CUSTOMER_SORT);
   const [editing, setEditing] = useState<Editing>();
+  const [deleting, setDeleting] = useState<CustomerSummary>();
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const selection = useRowSelection(
+    customers.data?.map(({ id }) => id) ?? [],
+    JSON.stringify({ ...search, expanded: undefined }),
+  );
   const hasFilters = search.q !== undefined || search.from !== undefined || search.to !== undefined;
 
   return (
@@ -33,36 +44,53 @@ export function CustomersPage() {
         }
       />
       <div className="flex flex-col gap-3 p-4 md:p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <DateRangePicker
-            from={search.from}
-            to={search.to}
-            clearable
-            onChange={({ from, to }) => setPeriod(from, to)}
+        {selection.selected.length > 0 ? (
+          <SelectionBar
+            count={selection.selected.length}
+            noun="customer"
+            onDelete={() => setBulkDeleting(true)}
+            onClear={selection.clear}
           />
-          <SearchBox label="Search customers" placeholder="Search by name or phone" />
-        </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchBox label="Search customers" placeholder="Search by name or phone" />
+            <DateRangePicker
+              from={search.from}
+              to={search.to}
+              clearable
+              onChange={({ from, to }) => setPeriod(from, to)}
+            />
+          </div>
+        )}
         <CustomersTable
           data={customers.data}
           loading={customers.isPending}
+          refreshing={customers.isPlaceholderData}
           failed={customers.isError}
           hasFilters={hasFilters}
-          onOpen={(customer) => setOpenId(customer.id)}
+          period={{ from: search.from, to: search.to }}
+          selection={selection}
+          sort={sort}
+          onSort={toggle}
+          onEdit={(customer) => setEditing({ customer })}
+          onDelete={setDeleting}
           onNew={() => setEditing({})}
           onClearFilters={reset}
           onRetry={() => customers.refetch()}
         />
       </div>
-      <CustomerSheet
-        customerId={openId}
-        onClose={() => setOpenId(undefined)}
-        onEdit={(customer) => setEditing({ customer })}
-      />
       <CustomerForm
         customer={editing?.customer}
         open={editing !== undefined}
         onOpenChange={(open) => !open && setEditing(undefined)}
       />
+      <BulkDeleteCustomersDialog
+        customers={(customers.data ?? []).filter(({ id }) => selection.isSelected(id))}
+        open={bulkDeleting}
+        onClose={() => setBulkDeleting(false)}
+        onDeleted={selection.clear}
+      />
+      <DeleteCustomerDialog customer={deleting} onClose={() => setDeleting(undefined)} />
     </>
   );
 }

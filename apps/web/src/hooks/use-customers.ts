@@ -1,4 +1,4 @@
-import { type CustomerSummary, customerSummarySchema } from "@naji/schemas";
+import { customerSummarySchema } from "@naji/schemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
@@ -13,13 +13,5 @@ export function useCustomerSummaries({ q, from, to }: CustomerPeriod) {
     queryKey: ["customers", "summaries", params.toString()],
     queryFn: async () => customerSummarySchema.array().parse(await apiFetch<unknown>(`/api/customers?${params}`)),
     placeholderData: keepPreviousData,
-  });
-}
-
-export function useCustomerSummary(id: string | undefined) {
-  return useQuery<CustomerSummary>({
-    queryKey: ["customers", "summary", id],
-    queryFn: async () => customerSummarySchema.parse(await apiFetch<unknown>(`/api/customers/${id}`)),
-    enabled: id !== undefined,
   });
 }

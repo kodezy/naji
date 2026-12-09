@@ -3,7 +3,9 @@ import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAccounts, useAssets, useCategories, useCustomers, useGames, useWorlds } from "@/hooks/use-catalog";
 import { useFilters } from "@/hooks/use-filters";
-import type { FilterKey } from "@/shared/filters/search";
+import { parseIds } from "@/shared/filters/ids";
+import { withGameWhenShared } from "@/shared/filters/option-label";
+import { FILTER_KEYS, type FilterKey } from "@/shared/filters/search";
 
 const LABELS: Record<FilterKey, string> = {
   gameId: "Game",
@@ -14,9 +16,10 @@ const LABELS: Record<FilterKey, string> = {
   customerId: "Customer",
 };
 
-export function FilterChips() {
-  const { search, activeKeys, setFilter } = useFilters();
+export function FilterChips({ keys = FILTER_KEYS }: { keys?: readonly FilterKey[] }) {
+  const { search, activeKeys: allActiveKeys, setFilters } = useFilters();
   const names = useNames();
+  const activeKeys = allActiveKeys.filter((key) => keys.includes(key));
 
   if (activeKeys.length === 0) {
     return null;
@@ -24,32 +27,40 @@ export function FilterChips() {
 
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label="Active filters">
-      {activeKeys.map((key) => (
-        <li key={key}>
-          <Badge variant="outline" className="h-6 gap-1 pr-1">
-            <span className="text-muted-foreground">{LABELS[key]}</span>
-            <span>{names[key].get(search[key] ?? "") ?? "Unknown"}</span>
-            <button
-              type="button"
-              aria-label={`Remove ${LABELS[key]} filter`}
-              className="rounded-sm p-0.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => setFilter(key, undefined)}
-            >
-              <X className="size-3" />
-            </button>
-          </Badge>
-        </li>
-      ))}
+      {activeKeys.flatMap((key) =>
+        parseIds(search[key]).map((id) => {
+          const name = names[key].get(id) ?? "Unknown";
+
+          return (
+            <li key={`${key}:${id}`}>
+              <Badge variant="outline" className="h-6 gap-1 pr-1">
+                <span className="text-muted-foreground">{LABELS[key]}</span>
+                <span>{name}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${LABELS[key]} ${name}`}
+                  className="rounded-sm p-0.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => setFilters({ [key]: parseIds(search[key]).filter((other) => other !== id) })}
+                >
+                  <X className="size-3" />
+                </button>
+              </Badge>
+            </li>
+          );
+        }),
+      )}
     </ul>
   );
 }
 
 function useNames(): Record<FilterKey, Map<string, string>> {
-  const lookup = (rows: { id: string; name: string }[] | undefined) =>
-    new Map((rows ?? []).map(({ id, name }) => [id, name]));
+  const games = useGames().data ?? [];
+  const gameNames = new Map(games.map((game) => [game.id, game.name]));
+  const lookup = (rows: { id: string; name: string; gameId?: string }[] | undefined) =>
+    new Map(withGameWhenShared(rows ?? [], gameNames).map(({ id, name }) => [id, name]));
 
   return {
-    gameId: lookup(useGames().data),
+    gameId: lookup(games),
     accountId: lookup(useAccounts().data),
     worldId: lookup(useWorlds().data),
     categoryId: lookup(useCategories().data),

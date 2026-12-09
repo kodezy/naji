@@ -7,16 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useFilters } from "@/hooks/use-filters";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { FILTER_KEYS, type FilterKey } from "@/shared/filters/search";
 
-export function FilterBar() {
-  const { activeCount, hasPeriod, clear } = useFilters();
+export function FilterBar({ keys = FILTER_KEYS }: { keys?: readonly FilterKey[] }) {
+  const { activeKeys, hasPeriod, clear } = useFilters();
+  const activeCount = activeKeys.filter((key) => keys.includes(key)).length;
   const isMobile = useIsMobile();
   const canClear = activeCount > 0 || hasPeriod;
 
   if (isMobile) {
     return (
       <div className="basis-full empty:hidden">
-        <FilterChips />
+        <FilterChips keys={keys} />
       </div>
     );
   }
@@ -33,14 +35,14 @@ export function FilterBar() {
         </PopoverTrigger>
         <PopoverContent align="start" className="flex w-[26rem] flex-col gap-3">
           <div className="grid grid-cols-2 gap-2">
-            <FilterControls />
+            <FilterControls keys={keys} />
           </div>
           <Button variant="outline" size="sm" className="self-end" disabled={!canClear} onClick={clear}>
             Clear filters
           </Button>
         </PopoverContent>
       </Popover>
-      <FilterChips />
+      <FilterChips keys={keys} />
       {canClear && (
         <Button variant="ghost" size="sm" onClick={clear}>
           Clear filters

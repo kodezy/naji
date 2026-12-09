@@ -1,4 +1,5 @@
 import type { Series } from "@naji/schemas";
+import { memo, useMemo } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ChartCard } from "@/components/charts/chart-card";
@@ -20,9 +21,12 @@ const config = {
 
 type CumulativeProfitChartProps = { series: Series | undefined; empty: boolean };
 
-export function CumulativeProfitChart({ series, empty }: CumulativeProfitChartProps) {
+export const CumulativeProfitChart = memo(function CumulativeProfitChart({
+  series,
+  empty,
+}: CumulativeProfitChartProps) {
   const granularity = series?.granularity ?? "day";
-  const points = toPoints(series?.buckets ?? []);
+  const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
 
   return (
     <ChartCard title="Cumulative profit" state={!series ? "loading" : empty ? "empty" : "ready"}>
@@ -65,4 +69,4 @@ export function CumulativeProfitChart({ series, empty }: CumulativeProfitChartPr
       </ChartContainer>
     </ChartCard>
   );
-}
+});

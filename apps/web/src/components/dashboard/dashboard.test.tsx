@@ -34,10 +34,12 @@ const responses: Record<string, unknown> = {
   },
   "/api/dashboard/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00", transactions: 2 }],
   "/api/dashboard/top-assets": [{ assetId: "x1", name: "Sword", category: "Item", value: "60.00" }],
-  "/api/dashboard/inventory": [
-    { assetId: "x1", name: "Sword", category: "Item", quantity: 2, cost: "240.00", averageCost: "120.00" },
-  ],
 };
+
+async function chooseGranularity(name: string) {
+  await userEvent.click(await screen.findByRole("combobox", { name: "Granularity" }));
+  await userEvent.click(await screen.findByRole("option", { name }));
+}
 
 function renderDashboard(url: string) {
   const root = createRootRoute();
@@ -80,7 +82,17 @@ function callsTo(path: string): URLSearchParams[] {
 describe("DashboardPage", () => {
   beforeEach(() => {
     fetcher.mockReset();
-    fetcher.mockImplementation(async (path) => responses[path.split("?")[0] ?? ""] ?? []);
+    fetcher.mockImplementation(async (path) => {
+      const [base, query] = path.split("?");
+
+      if (base === "/api/dashboard/series") {
+        const granularity = new URLSearchParams(query).get("granularity") ?? "week";
+
+        return { ...(responses[base] as object), granularity };
+      }
+
+      return responses[base ?? ""] ?? [];
+    });
   });
 
   it("reads granularity from the URL and sends it to the API", async () => {
@@ -97,6 +109,16 @@ describe("DashboardPage", () => {
     });
     expect(callsTo("/api/dashboard/top-customers")[0]?.get("metric")).toBe("profit");
     expect(callsTo("/api/dashboard/top-assets")[0]?.get("metric")).toBe("profit");
+  });
+
+  it("puts the granularity dropdown before the period picker", async () => {
+    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+
+    const granularity = await screen.findByRole("combobox", { name: "Granularity" });
+    const period = screen.getByRole("button", { name: "Period" });
+
+    expect(granularity).toHaveTextContent("Day");
+    expect(granularity.compareDocumentPosition(period) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("defaults the period to this month and the metric to profit", async () => {
@@ -124,12 +146,47 @@ describe("DashboardPage", () => {
     expect(router.state.location.search.from).not.toBe("2026-11-01");
   });
 
+  it("keeps the granularity dropdown on the URL value while series refetch", async () => {
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    fetcher.mockImplementation(async (path) => {
+      const [base, query] = path.split("?");
+
+      if (base === "/api/dashboard/series") {
+        const granularity = new URLSearchParams(query).get("granularity") ?? "week";
+
+        if (granularity === "month") {
+          await hold;
+        }
+
+        return { ...(responses[base] as object), granularity };
+      }
+
+      return responses[base ?? ""] ?? [];
+    });
+
+    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+
+    await waitFor(() => expect(callsTo("/api/dashboard/series")).toHaveLength(1));
+
+    const chart = (await screen.findByText("Purchases vs Sales")).closest("[data-slot=card]") as HTMLElement;
+
+    await chooseGranularity("Month");
+
+    expect(within(chart).queryByRole("combobox", { name: "Granularity" })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Granularity" })).toHaveTextContent("Month");
+    release();
+  });
+
   it("updates the URL when granularity changes and refetches top customers when the metric changes", async () => {
     const router = renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
 
     await waitFor(() => expect(callsTo("/api/dashboard/top-customers")).toHaveLength(1));
 
-    await userEvent.click(await screen.findByRole("radio", { name: "Month" }));
+    await chooseGranularity("Month");
     await waitFor(() => expect(router.state.location.search.granularity).toBe("month"));
 
     const customers = (await screen.findByText("Top customers")).closest("[data-slot=card]") as HTMLElement;
@@ -149,16 +206,20 @@ describe("DashboardPage", () => {
     expect(router.state.location.search).not.toHaveProperty("metric");
   });
 
-  it("requests the inventory without a period", async () => {
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30&gameId=g1");
+  it("opens the New transaction form from the header", async () => {
+    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
 
-    await waitFor(() => expect(callsTo("/api/dashboard/inventory")).toHaveLength(1));
+    await userEvent.click(await screen.findByRole("button", { name: "New transaction" }));
 
-    const params = callsTo("/api/dashboard/inventory")[0];
+    expect(await screen.findByRole("dialog", { name: "New transaction" })).toBeInTheDocument();
+  });
 
-    expect(params?.has("from")).toBe(false);
-    expect(params?.has("to")).toBe(false);
-    expect(params?.get("gameId")).toBe("g1");
+  it("leaves inventory to its own page", async () => {
+    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+
+    expect(await screen.findByText("Top assets")).toBeInTheDocument();
+    expect(screen.queryByText("Inventory")).not.toBeInTheDocument();
+    expect(callsTo("/api/inventory")).toHaveLength(0);
   });
 
   it("links a top customer to the transactions with the period and filters", async () => {

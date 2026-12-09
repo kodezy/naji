@@ -1,0 +1,49 @@
+.PhoneInput {
+  --PhoneInput-color--focus: var(--ring);
+  --PhoneInputCountryFlag-borderColor: var(--input);
+  --PhoneInputCountryFlag-borderColor--focus: var(--ring);
+  --PhoneInputCountrySelectArrow-color: var(--muted-foreground);
+  --PhoneInputCountrySelectArrow-color--focus: var(--ring);
+  height: 2.5rem;
+  gap: 0.25rem;
+  border: 1px solid var(--input);
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  padding-inline: 0.5rem;
+}
+
+.PhoneInput:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.PhoneInput[data-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+.PhoneInputCountry {
+  margin-right: 0;
+}
+
+.PhoneInputInput {
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  outline: none;
+  font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+  .PhoneInput {
+    height: 2rem;
+  }
+
+  .PhoneInputInput {
+    font-size: 0.875rem;
+  }
+}
+
+.PhoneInputCountrySelect:focus {
+  outline: none;
+}

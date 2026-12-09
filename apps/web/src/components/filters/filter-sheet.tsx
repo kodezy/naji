@@ -14,9 +14,11 @@ import {
 } from "@/components/ui/sheet";
 import { useFilters } from "@/hooks/use-filters";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { FILTER_KEYS, type FilterKey } from "@/shared/filters/search";
 
-export function FilterSheet() {
-  const { activeCount, hasPeriod, clear } = useFilters();
+export function FilterSheet({ keys = FILTER_KEYS }: { keys?: readonly FilterKey[] }) {
+  const { activeKeys, hasPeriod, clear } = useFilters();
+  const activeCount = activeKeys.filter((key) => keys.includes(key)).length;
   const isMobile = useIsMobile();
 
   if (!isMobile) {
@@ -36,10 +38,10 @@ export function FilterSheet() {
       <SheetContent className="w-full sm:w-full">
         <SheetHeader>
           <SheetTitle>Filters</SheetTitle>
-          <SheetDescription>Narrow the list by game, account, world, category, asset, or customer.</SheetDescription>
+          <SheetDescription>Narrow the list. Account, world, and asset follow the game.</SheetDescription>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-          <FilterControls />
+          <FilterControls keys={keys} />
         </div>
         <SheetFooter className="border-t">
           <Button variant="outline" disabled={activeCount === 0 && !hasPeriod} onClick={clear}>
