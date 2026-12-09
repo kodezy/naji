@@ -7,11 +7,17 @@ const validEnv = {
   BETTER_AUTH_SECRET: "a".repeat(32),
   BETTER_AUTH_URL: "http://localhost:5173",
   TRUSTED_ORIGINS: "http://localhost:5173",
+  S3_BUCKET: "naji",
+  S3_REGION: "us-east-1",
+  S3_ACCESS_KEY_ID: "naji",
+  S3_SECRET_ACCESS_KEY: "naji-minio-dev-secret",
 };
 
 describe("loadConfig", () => {
   it("lists every missing required key", () => {
-    expect(() => loadConfig({})).toThrow(/DATABASE_URL.*BETTER_AUTH_SECRET.*BETTER_AUTH_URL.*TRUSTED_ORIGINS/s);
+    expect(() => loadConfig({})).toThrow(
+      /DATABASE_URL.*BETTER_AUTH_SECRET.*BETTER_AUTH_URL.*TRUSTED_ORIGINS.*S3_BUCKET.*S3_REGION.*S3_ACCESS_KEY_ID.*S3_SECRET_ACCESS_KEY/s,
+    );
   });
 
   it("rejects a secret shorter than 32 characters", () => {
@@ -35,5 +41,30 @@ describe("loadConfig", () => {
 
   it.each(["abc", "0", "65536", "3000.5"])("rejects invalid API_PORT %s", (port) => {
     expect(() => loadConfig({ ...validEnv, API_PORT: port })).toThrow(/API_PORT/);
+  });
+
+  it("defaults forcePathStyle to false when no endpoint is set", () => {
+    expect(loadConfig(validEnv).s3).toMatchObject({
+      bucket: "naji",
+      region: "us-east-1",
+      accessKeyId: "naji",
+      secretAccessKey: "naji-minio-dev-secret",
+      forcePathStyle: false,
+    });
+    expect(loadConfig(validEnv).s3.endpoint).toBeUndefined();
+  });
+
+  it("defaults forcePathStyle to true when an endpoint is set", () => {
+    expect(loadConfig({ ...validEnv, S3_ENDPOINT: "http://127.0.0.1:9000" }).s3).toMatchObject({
+      endpoint: "http://127.0.0.1:9000",
+      forcePathStyle: true,
+    });
+  });
+
+  it("honors S3_FORCE_PATH_STYLE over the endpoint default", () => {
+    expect(
+      loadConfig({ ...validEnv, S3_ENDPOINT: "http://127.0.0.1:9000", S3_FORCE_PATH_STYLE: "false" }).s3.forcePathStyle,
+    ).toBe(false);
+    expect(loadConfig({ ...validEnv, S3_FORCE_PATH_STYLE: "true" }).s3.forcePathStyle).toBe(true);
   });
 });

@@ -12,6 +12,7 @@
     "test": "node --env-file-if-exists=../../.env ./node_modules/vitest/vitest.mjs run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1186.0",
     "@naji/database": "workspace:*",
     "@naji/schemas": "workspace:*",
     "@nestjs/common": "12.6.3",
@@ -21,8 +22,10 @@
     "argon2": "0.45.2",
     "better-auth": "1.7.29",
     "express": "5.3.0",
+    "multer": "2.5.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -32,6 +35,7 @@
     "@swc/cli": "0.8.2",
     "@swc/core": "1.16.22",
     "@types/express": "5.0.6",
+    "@types/multer": "2.3.0",
     "@types/node": "26.6.11",
     "@types/supertest": "7.2.1",
     "supertest": "7.3.2",

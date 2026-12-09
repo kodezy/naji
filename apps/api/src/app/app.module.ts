@@ -7,12 +7,21 @@ import { CustomersModule } from "../modules/customers/customers.module.js";
 import { DashboardModule } from "../modules/dashboard/dashboard.module.js";
 import { TransactionsModule } from "../modules/transactions/transactions.module.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
+import { ObjectStorageModule } from "../shared/object-storage/object-storage.module.js";
 import { PrismaModule } from "../shared/prisma/prisma.module.js";
 import type { AppConfig } from "./config.js";
 import { ConfigModule } from "./config.module.js";
 
 @Module({
-  imports: [PrismaModule, AuthModule, CatalogModule, CustomersModule, DashboardModule, TransactionsModule],
+  imports: [
+    PrismaModule,
+    ObjectStorageModule,
+    AuthModule,
+    CatalogModule,
+    CustomersModule,
+    DashboardModule,
+    TransactionsModule,
+  ],
   providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],
 })
 export class AppModule {

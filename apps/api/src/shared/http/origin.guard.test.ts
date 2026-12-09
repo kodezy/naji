@@ -10,6 +10,10 @@ const config = loadConfig({
   BETTER_AUTH_SECRET: "a".repeat(32),
   BETTER_AUTH_URL: "http://localhost:5173",
   TRUSTED_ORIGINS: "http://localhost:5173",
+  S3_BUCKET: "naji",
+  S3_REGION: "us-east-1",
+  S3_ACCESS_KEY_ID: "naji",
+  S3_SECRET_ACCESS_KEY: "naji-minio-dev-secret",
 });
 
 const guard = new OriginGuard(config);
@@ -62,5 +66,25 @@ describe("OriginGuard", () => {
     });
 
     expect(guard.canActivate(context)).toBe(true);
+  });
+
+  it("lets a trusted origin with a multipart body and boundary pass", () => {
+    const context = contextFor("POST", {
+      origin: "http://localhost:5173",
+      "content-type": "multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW",
+    });
+
+    expect(guard.canActivate(context)).toBe(true);
+  });
+
+  it("rejects a multipart POST from an untrusted origin", () => {
+    expect(
+      rejection(
+        contextFor("POST", {
+          origin: "http://evil.example",
+          "content-type": "multipart/form-data; boundary=----WebKitFormBoundary",
+        }),
+      ),
+    ).toMatchObject({ status: 403, code: "INVALID_ORIGIN" });
   });
 });
