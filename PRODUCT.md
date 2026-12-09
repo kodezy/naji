@@ -41,13 +41,14 @@ Trades happen in the games and in chats with customers; Naji only records them a
 
 ## MVP scope
 
-| Feature              | Description                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| **Sign Up / Log In** | Create a login, access your own data, and end the session.                            |
-| **Transactions**     | Register, view, search, filter, edit, and delete purchases and sales.                 |
-| **Dashboard**        | Follow financial indicators, activity by period, and current stock.                   |
-| **Categories**       | Register categories. Games, accounts, worlds, and each game's currency live on Games. |
-| **Customers**        | Register the people you trade with and see a summary per customer.                    |
+| Feature              | Description                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Sign Up / Log In** | Create a login, access your own data, and end the session.                                               |
+| **Transactions**     | Register, view, search, filter, edit, and delete purchases and sales.                                    |
+| **Dashboard**        | Follow financial indicators and activity by period.                                                      |
+| **Inventory**        | See the current stock of each asset, and where it sits, with its average cost.                           |
+| **Categories**       | Each game has its own categories, each with an icon. Accounts, worlds, and assets live on that game too. |
+| **Customers**        | Register the people you trade with and see a summary per customer.                                       |
 
 The interface is in English. All financial values are in BRL. Naji records trades already made; it does not buy or sell inside the games.
 
@@ -59,18 +60,17 @@ Money is shown as `R$ 1.234,56`: Brazilian format, 2 decimal places, rounded hal
 
 ## Concepts
 
-| Concept       | Definition                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `User`        | A person who signs in and owns their data.                                                                    |
-| `Game`        | An MMORPG registered by the user.                                                                             |
-| `Account`     | An MMORPG account linked to a game. Organizes entries and identifies the balance available per account.       |
-| `World`       | The game world a non-currency asset belongs to in a transaction.                                              |
-| `Category`    | A classification of assets, such as `Item` or `Character`. New users get `Item`, `Character`, and `Currency`. |
-| `Asset`       | A traded asset: an item, a character, or a currency.                                                          |
-| `Currency`    | The `Asset` marked as the game's currency on Games. Its quantity is tracked per `Account`, with no `World`.   |
-| `Customer`    | Optional counterpart of a transaction: a person you buy from or sell to.                                      |
-| `Transaction` | The record of a purchase (`Buy`) or sale (`Sell`) already made.                                               |
-| `Inventory`   | Quantity and acquisition cost of the assets that remain in stock.                                             |
+| Concept       | Definition                                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `User`        | A person who signs in and owns their data.                                                                            |
+| `Game`        | An MMORPG registered by the user.                                                                                     |
+| `Account`     | An MMORPG account linked to a game. Organizes entries and identifies the balance available per account.               |
+| `World`       | The game world an asset may belong to in a transaction. Omitted world is a separate stock pile.                       |
+| `Category`    | A classification of a game's assets, such as `Item`, `Character`, or `Currency`. A new game starts with those three.  |
+| `Asset`       | A traded asset in a game: an item, a character, or a currency. A currency is an asset in the `Currency` category.     |
+| `Customer`    | Optional counterpart of a transaction: a person you buy from or sell to.                                              |
+| `Transaction` | The record of a purchase (`Buy`) or sale (`Sell`) already made. A transaction may include up to three private photos. |
+| `Inventory`   | Quantity and acquisition cost of the assets that remain in stock.                                                     |
 
 ## Functional requirements
 
@@ -83,29 +83,31 @@ Money is shown as `R$ 1.234,56`: Brazilian format, 2 decimal places, rounded hal
 
 ### Transactions
 
-- List the history of purchases and sales with search, filters, and pagination.
+- List the history of purchases and sales with search, filters, and pagination. Each row shows the date, type, game, asset, account, and world.
 - Create, edit, and delete transactions.
-- When opening a new entry, suggest the `Game` and `Account` of the user's last successfully registered entry. If the selected asset requires a `World`, also suggest that entry's world when it belongs to the selected game.
-- Suggested fields stay editable; incompatible selections are cleared when the user changes game or asset.
+- When opening a new entry, suggest the `Game` of the user's last successfully registered entry. `Account`, `World`, and `Asset` start empty (No account / No world, no asset).
+- Suggested and defaulted fields stay editable; incompatible selections are cleared when the user changes game or asset.
+- Clicking a transaction row opens a read-only detail of that purchase or sale, including its photos. Edit stays on the pencil (and on Edit in the dialog). Recent transactions on a customer open the same detail.
 - Offer autocomplete to pick registered assets.
 - Allow registering a new asset by name and category during its first purchase.
-- Show the available stock balance when registering a `Sell`.
+- Show the available stock for the selected Account and World when registering a `Sell`. If that pile is empty and the asset has stock in exactly one other pile, fill that location. Other piles with stock are listed next to the selected balance.
 - Show updated results after a successful create, edit, or delete.
 
-Transaction fields:
+Transaction fields, in form order:
 
-| Field         | Requirement                                                                                                                |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `Game`        | Required. Determines the options for `Account`, `World`, and `Currency`.                                                   |
-| `Account`     | Required on every operation. Must belong to the selected game.                                                             |
-| `Asset`       | The traded asset. After its first registration, it is picked from existing assets.                                         |
-| `World`       | Required for any asset other than `Currency`. For `Currency`, it is neither shown nor filled.                              |
-| `Type`        | `Buy` or `Sell`.                                                                                                           |
-| `Quantity`    | Positive integer. Default 1.                                                                                               |
-| `Total`       | Total paid on a purchase or received on a sale, in BRL. Must be positive. The unit value is `Total` divided by `Quantity`. |
-| `Date`        | The date the trade took place.                                                                                             |
-| `Customer`    | Optional. Can be created inline in the form.                                                                               |
-| `Description` | Optional text.                                                                                                             |
+| Field      | Requirement                                                                                                                                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Type`     | `Buy` or `Sell`.                                                                                                                                                                                                  |
+| `Game`     | Required. Determines the options for `Account`, `World`, `Category`, and `Asset`.                                                                                                                                 |
+| `Date`     | The date and time the trade took place, to the minute.                                                                                                                                                            |
+| `Asset`    | The traded asset. After its first registration, it is picked from existing assets.                                                                                                                                |
+| `Quantity` | Positive integer. New entries start at `1`. Clearing it is invalid on Save.                                                                                                                                       |
+| `Total`    | Total paid on a purchase or received on a sale, in BRL. Must be positive. The unit value is `Total` divided by `Quantity`. Money inputs mask as `R$ 1.234,56` while typing; the stored value is a decimal string. |
+| `Customer` | Optional. Can be created inline in the form.                                                                                                                                                                      |
+| `Account`  | Optional, including on `Sell`. When set, must belong to the selected game. Omitted account is a separate stock pile, not a sale from any named account.                                                           |
+| `World`    | Optional for every asset, including currencies. Omitted world is a separate stock pile.                                                                                                                           |
+| `Note`     | Optional text.                                                                                                                                                                                                    |
+| `Photos`   | Optional, 0–3 private images. Stored as JPEG and served only to the owner.                                                                                                                                        |
 
 ### Dashboard
 
@@ -118,28 +120,34 @@ For the selected period and filters:
 | `Profit`       | Sum of the realized profits and losses on sales. |
 | `Transactions` | Number of purchases and sales registered.        |
 
-The dashboard shows a chart of operations by period, top customers, top assets by realized profit or sales volume (sale totals), and an `Inventory` section with available quantity, average unit cost, and total stock cost of the selected assets.
+The dashboard shows a chart of operations by period, top customers, and top assets by realized profit or sales volume (sale totals).
 
-`Inventory` is the current balance, regardless of the period chosen for the indicators and the chart. When the dashboard consolidates the same asset across accounts or worlds, the average unit cost is the sum of stock costs divided by the sum of quantities. Each sale uses the average cost of its source stock.
+### Inventory
+
+The `Inventory` page lists each asset with a quantity other than zero, including a negative quantity when sales exceed purchases, with its average unit cost (when the quantity is positive) and total stock cost. Expanding an asset shows the stock per account and world. The page filters by `Game`, `Account`, `World`, `Category`, and `Asset`, and searches by asset name.
+
+`Inventory` is the current balance, with no period. When it consolidates the same asset across accounts or worlds, the average unit cost is the sum of stock costs divided by the sum of quantities. Each sale uses the average cost of its source stock.
 
 ### Categories
 
-- Register categories. Games, accounts, worlds, and each game's currency are managed on Games.
+- Each game owns its categories. Creating a game also creates `Item`, `Character`, and `Currency`, and further categories are added on that game. Pick an icon for each from a curated Lucide set. The icon marks the category's assets wherever they are listed.
+- Accounts, worlds, categories, and assets are managed on the game. A user cannot have two games whose names differ only by letter case. A category name is unique within its game.
 
 ### Customers
 
-- Register customers with a name and an optional phone.
-- The customer list shows, per customer: total bought from them, total sold to them, number of transactions, realized profit on sales to them, and the date of the last transaction, optionally for a period.
+- Register customers with a name and an optional phone in E.164, entered with a country calling-code selector (Brazil by default).
+- The customer list shows, per customer: total bought from them, total sold to them, number of transactions, realized profit on sales to them, and the date and time of the last transaction, optionally for a period.
 - A customer detail shows the same summary over all time and their recent transactions.
 - A customer is optional on a transaction. Transactions without a customer are left out of customer rankings.
 
 ### Filters
 
-`Transactions` and `Dashboard` filter by `Game`, `Account`, `World`, `Category`, and `Asset`.
+`Transactions` and `Dashboard` filter by `Game`, `Account`, `World`, `Category`, `Asset`, and `Customer`; `Inventory` filters by the same, without `Customer` and without a period.
 
-- A specific `World` includes the operations of that world.
-- The `All worlds` view also includes `Currency` operations.
-- On the dashboard, the period limits the indicators and the chart, not the current `Inventory` balance.
+- A specific `Account` or `World` includes only operations with that id, not transactions with no account or world.
+- The `All worlds` view also includes transactions with no world.
+- On the dashboard, the period limits the indicators and the chart. `Inventory` has no period.
+- Account, World, Category, and Asset are always available. Once games are selected they list only those games' options, and removing a game drops the selected values that belonged to it.
 
 ## Business rules
 
@@ -147,20 +155,19 @@ The dashboard shows a chart of operations by period, top customers, top assets b
 
 - Each user owns their registries, transactions, and stock.
 - Registries selected in a transaction must belong to the user and respect the links to the selected game.
-- Each game has its own `Currency`.
-- Every transaction requires an `Account`, including `Currency` transactions.
-- Transactions of assets other than `Currency` require a `World`; `Currency` transactions do not allow one.
+- Each game has its own categories. An asset's category belongs to the same game.
+- `Account` is optional on every transaction, including `Sell`. A sale without an account draws only from the no-account pile of that asset.
+- `World` is optional for every asset. A currency is not a special stock: it can have a world, and omitting it is the no-world pile.
 
 ### Stock identity
 
 Stock starts at zero and is built only from registered transactions.
 
-| Asset type                  | Stock identity                                  |
-| --------------------------- | ----------------------------------------------- |
-| Asset other than `Currency` | `User` + `Game` + `Account` + `Asset` + `World` |
-| `Currency`                  | `User` + `Game` + `Account` + `Asset`           |
+| Asset       | Stock identity                                                      |
+| ----------- | ------------------------------------------------------------------- |
+| Every asset | `User` + `Game` + `Account` (or none) + `Asset` + `World` (or none) |
 
-The balance in one account or world cannot support a sale from another stock. Negative stock is not allowed.
+Null `Account` or `World` is a distinct identity, not a wildcard. `Inventory` includes those piles, including a negative quantity. The balance in one account, world, or null pile cannot support a sale from another stock. A sale may exceed the quantity on hand, and that pile's quantity may go negative.
 
 ### Weighted average cost
 
@@ -176,22 +183,21 @@ Stock is valued at weighted average acquisition cost. For a stock with positive 
 
 **Sell**
 
-- Requires enough balance in the selected stock.
-- Deducts the quantity sold and its acquisition cost, calculated at the average cost in force right before the sale. Selling the whole stock zeroes the cost exactly.
+- Does not require stock. The selected pile's quantity may go negative. A sale never draws from another pile.
+- Deducts the quantity sold. Units that were on hand take the average cost in force right before the sale. Units beyond that quantity have no acquisition cost. Selling every valued unit, or selling from an empty or negative pile, leaves the stock cost at zero.
 - Computes the realized result:
 
-`Cost of sale = Quantity sold x Average unit cost in force`
+`Cost of sale = Acquisition cost of the units that were on hand`
 
 `Realized Profit = Sale total - Cost of sale`
 
-The value of a sale does not change the acquisition cost of the remaining units.
+The value of a sale does not change the acquisition cost of the remaining units. A purchase made while the quantity is negative keeps cost only for the units that remain after it; filling the short does not change the earlier sale. A purchase dated before the sale does, because history is replayed in order.
 
 ### History and retroactive changes
 
-- Transactions are ordered chronologically by the date they took place; ties are broken by registration order.
+- Transactions are ordered chronologically by the minute they took place; ties are broken by registration order.
 - A retroactive insert, edit, or delete recalculates the later operations of the affected stocks, including balances, average costs, and realized results.
-- If a change would make a later sale invalid for lack of balance, the change is refused and the affected sale is identified.
-- A refused change preserves the previous history and stock.
+- Deleting a purchase that a later sale drew from keeps the sale and reprices it from the stock that remains before it.
 
 ## Security and consistency
 
@@ -200,26 +206,28 @@ The value of a sale does not change the acquisition cost of the remaining units.
 - Sessions expire. Signing out invalidates the ended session so it cannot be reused.
 - Data changes are protected against unauthorized and forged requests.
 - A create, edit, or delete updates history, stock, and results consistently, with no partial changes.
-- Concurrent operations on the same stock cannot produce a negative balance or sales above the available quantity.
+- Concurrent operations on the same stock apply in one write, so two sales cannot each observe a stale balance.
 - Resubmitting the same purchase or sale request with the same data returns the original result and changes stock and history once. If the submission key is reused with different data, the request is refused.
 - Monetary values and acquisition costs keep enough precision to avoid distortions in balances and realized profit.
 
 ## Acceptance criteria
 
-| Scenario                                                                                                                                | Expected result                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create a login with first name, last name, email, and password.                                                                         | The user gets immediate access to their own data. The sidebar shows their initials from that name.                                                                                             |
-| Open a new entry after registering a purchase, then pick another asset that requires a `World`.                                         | The form suggests the game, account, and world of the last purchase. All can be changed. Switching to a game incompatible with the suggested account and world clears them.                    |
-| Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                          | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, the dashboard shows R$ 360,00 in purchases, R$ 180,00 in sales, and 3 transactions. |
-| Buy 3.000 units of `Currency` for R$ 100,00.                                                                                            | The account stock rises by 3.000 units, the entry keeps the total of R$ 100,00, and the form offers no `World`.                                                                                |
-| Register an item without `World`, or a `Currency` with `World`.                                                                         | The entry is refused and stock is unchanged.                                                                                                                                                   |
-| Sell from an account without enough balance, although another account holds the same asset.                                             | The sale is refused.                                                                                                                                                                           |
-| Delete a purchase that supports a later sale.                                                                                           | The change is refused, the affected sale is identified, and the previous history and stock are preserved.                                                                                      |
-| Resubmit a purchase after losing the response.                                                                                          | The original result is returned, a single purchase is registered, and the quantity is added to stock once.                                                                                     |
-| Resubmit a sale after losing the response, even with balance for another sale.                                                          | The original result is returned, a single sale is registered, the quantity is deducted once, and the realized result counts once.                                                              |
-| Consolidate on the dashboard the same asset from two accounts, one with 2 units at R$ 100,00 each and another with 1 unit at R$ 160,00. | Consolidated stock is 3 units, total cost R$ 360,00, average unit cost R$ 120,00. A sale from the second account uses the unit cost of R$ 160,00.                                              |
-| Access another user's transaction or use an ended session.                                                                              | Access is refused.                                                                                                                                                                             |
-| Select a period that excludes an earlier purchase still in stock.                                                                       | Indicators and chart respect the period; `Inventory` still shows the current balance.                                                                                                          |
+| Scenario                                                                                                                              | Expected result                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Create a login with first name, last name, email, and password.                                                                       | The user gets immediate access to their own data. The sidebar shows their initials from that name.                                                                                               |
+| Open a new entry after registering a purchase.                                                                                        | The form suggests the game of the last purchase. Account, world, and asset start empty and can be filled. Switching game clears account, world, and asset.                                       |
+| Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                        | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, the dashboard shows R$ 360,00 in purchases, R$ 180,00 in sales, and 3 transactions.   |
+| Buy 3.000 units of an asset in the `Currency` category for R$ 100,00, with or without a `World`.                                      | The chosen stock pile rises by 3.000 units and the entry keeps the total of R$ 100,00.                                                                                                           |
+| Register an item without `World`.                                                                                                     | The entry is accepted. Stock uses the no-world pile for that asset (and account, if any).                                                                                                        |
+| Sell an asset that has no purchase.                                                                                                   | The sale is saved. The pile's quantity is negative by the quantity sold, its cost is zero, and realized profit equals the sale total. A purchase dated before that sale recalculates the profit. |
+| Sell without an account while a named account holds the same asset.                                                                   | The sale draws only from the no-account pile. If that pile has no stock, its quantity goes negative and the named account is unchanged.                                                          |
+| Sell from an account without enough balance, although another account holds the same asset.                                           | The sale is recorded on the selected account. Quantity there can go negative. The other account is unchanged.                                                                                    |
+| Delete a purchase that supports a later sale.                                                                                         | The purchase is deleted. The sale stays, and its cost of sale is recalculated from the stock that remains before it.                                                                             |
+| Resubmit a purchase after losing the response.                                                                                        | The original result is returned, a single purchase is registered, and the quantity is added to stock once.                                                                                       |
+| Resubmit a sale after losing the response, even with balance for another sale.                                                        | The original result is returned, a single sale is registered, the quantity is deducted once, and the realized result counts once.                                                                |
+| Consolidate on `Inventory` the same asset from two accounts, one with 2 units at R$ 100,00 each and another with 1 unit at R$ 160,00. | Consolidated stock is 3 units, total cost R$ 360,00, average unit cost R$ 120,00. A sale from the second account uses the unit cost of R$ 160,00.                                                |
+| Access another user's transaction or use an ended session.                                                                            | Access is refused.                                                                                                                                                                               |
+| Select a period that excludes an earlier purchase still in stock.                                                                     | Indicators and chart respect the period; `Inventory` shows the current balance.                                                                                                                  |
 
 ## Resolved open points
 
@@ -230,8 +238,7 @@ The original PRD left three behaviors open. These are the decisions.
 - Renaming is always allowed.
 - Deleting is rejected when transactions, stocks, or child records are linked.
 - The game of an account, world, or asset cannot change.
-- Changing an asset's category is allowed and does not affect inventory.
-- Setting or changing a game's currency is allowed only if neither the current nor the new asset has transactions; the new asset must belong to the same game.
+- Changing an asset's category is allowed when the category belongs to the same game, and does not affect inventory.
 - Deleting a customer with transactions is rejected; editing name and phone is free.
 
 **Precision and rounding**
