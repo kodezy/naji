@@ -1,19 +1,33 @@
 import { transactionSchema, type UpdateTransactionInput } from "@naji/schemas";
 import { useMutation } from "@tanstack/react-query";
 
+import { syncTransactionMedia } from "@/hooks/transaction-media";
 import { useInvalidateLedger } from "@/hooks/use-transactions";
 import { apiFetch } from "@/shared/api/client";
 
-type UpdateVariables = { id: string; input: UpdateTransactionInput };
+type UpdateVariables = { id: string; input: UpdateTransactionInput; add?: File[]; remove?: string[] };
 
 export function useUpdateTransaction() {
   const invalidate = useInvalidateLedger();
 
   return useMutation({
-    mutationFn: async ({ id, input }: UpdateVariables) =>
-      transactionSchema.parse(
+    mutationFn: async ({ id, input, add = [], remove = [] }: UpdateVariables) => {
+      const transaction = transactionSchema.parse(
         await apiFetch<unknown>(`/api/transactions/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
-      ),
+      );
+      const synced = await syncTransactionMedia({
+        transactionId: id,
+        media: transaction.media,
+        add,
+        remove,
+      });
+
+      return {
+        transaction: { ...transaction, media: synced.media },
+        failedUploads: synced.failedUploads,
+        failedDeletes: synced.failedDeletes,
+      };
+    },
     onSuccess: invalidate,
   });
 }

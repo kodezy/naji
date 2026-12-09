@@ -8,8 +8,8 @@ export function TransactionsToolbar() {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <SearchBox label="Search transactions" placeholder="Search asset, customer, note" />
       <DateRangePicker from={search.from} to={search.to} clearable onChange={({ from, to }) => setPeriod(from, to)} />
-      <SearchBox label="Search transactions" placeholder="Search asset, customer, or note" />
       <FilterBar />
     </div>
   );

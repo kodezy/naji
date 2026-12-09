@@ -19,13 +19,17 @@ type CreatableComboboxProps = {
   emptyOption?: string;
   disabled?: boolean;
   invalid?: boolean;
+  className?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   triggerRef?: Ref<HTMLButtonElement>;
   onSelect: (id: string) => void;
   onCreate: (name: string) => void;
 };
 
 export function CreatableCombobox(props: CreatableComboboxProps) {
-  const { id, label, placeholder, value, pendingName, options, allowCreate, emptyOption, disabled, invalid } = props;
+  const { id, label, placeholder, value, pendingName, options, allowCreate, emptyOption, disabled } = props;
+  const invalid = Boolean(props.invalid || props["aria-invalid"]);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const typed = search.trim();
@@ -55,9 +59,10 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
           role="combobox"
           aria-label={label}
           aria-expanded={open}
-          aria-invalid={invalid || undefined}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? props["aria-describedby"] : undefined}
           disabled={disabled}
-          className="w-full justify-between font-normal"
+          className={cn("w-full justify-between font-normal", props.className)}
         >
           <span className={cn("truncate", !shown && "text-muted-foreground")}>{shown || placeholder}</span>
           <ChevronsUpDown className="text-muted-foreground" />

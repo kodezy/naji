@@ -8,7 +8,7 @@ import {
 } from "@naji/schemas";
 import { z } from "zod";
 
-import { parseMoneyInput } from "@/shared/format/money";
+import { formatMoney, parseMoneyInput } from "@/shared/format/money";
 
 const GROUPED_QUANTITY = /^\d{1,3}(\.\d{3})+$/;
 const PLAIN_QUANTITY = /^\d+$/;
@@ -43,12 +43,12 @@ export function parseQuantityInput(text: string): number | null {
   return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
-export function buildFormSchema({ needsWorld }: { needsWorld: boolean }) {
+export function buildFormSchema() {
   return z
     .object({
       type: transactionTypeSchema,
       gameId: z.string().min(1, "Choose a game"),
-      accountId: z.string().min(1, "Choose an account"),
+      accountId: z.string(),
       worldId: z.string(),
       assetId: z.string(),
       newAssetName: z.string().trim(),
@@ -72,10 +72,6 @@ export function buildFormSchema({ needsWorld }: { needsWorld: boolean }) {
       if (values.newAssetName && !values.newAssetCategoryId) {
         context.addIssue({ code: "custom", path: ["newAssetCategoryId"], message: "Choose a category" });
       }
-
-      if (needsWorld && !values.worldId) {
-        context.addIssue({ code: "custom", path: ["worldId"], message: "Choose a world" });
-      }
     });
 }
 
@@ -83,14 +79,14 @@ export function createDefaults(suggestion: Suggestion | undefined, today: string
   return {
     type: "BUY",
     gameId: suggestion?.gameId ?? "",
-    accountId: suggestion?.accountId ?? "",
-    worldId: suggestion?.worldId ?? "",
+    accountId: "",
+    worldId: "",
     assetId: "",
     newAssetName: "",
     newAssetCategoryId: "",
     customerId: "",
     newCustomerName: "",
-    quantity: "",
+    quantity: "1",
     total: "",
     occurredOn: today,
     description: "",
@@ -101,7 +97,7 @@ export function editDefaults(transaction: TransactionDto): TransactionFormValues
   return {
     type: transaction.type,
     gameId: transaction.gameId,
-    accountId: transaction.accountId,
+    accountId: transaction.accountId ?? "",
     worldId: transaction.worldId ?? "",
     assetId: transaction.assetId,
     newAssetName: "",
@@ -109,13 +105,13 @@ export function editDefaults(transaction: TransactionDto): TransactionFormValues
     customerId: transaction.customerId ?? "",
     newCustomerName: "",
     quantity: String(transaction.quantity),
-    total: transaction.total.replace(".", ","),
+    total: formatMoney(transaction.total),
     occurredOn: transaction.occurredOn,
     description: transaction.description ?? "",
   };
 }
 
-export function toCreateInput(values: TransactionFormValues, isCurrency: boolean): CreateTransactionInput {
+export function toCreateInput(values: TransactionFormValues): CreateTransactionInput {
   const asset = values.assetId
     ? { assetId: values.assetId }
     : { newAsset: { name: values.newAssetName, categoryId: values.newAssetCategoryId } };
@@ -125,23 +121,23 @@ export function toCreateInput(values: TransactionFormValues, isCurrency: boolean
       ? { newCustomer: { name: values.newCustomerName } }
       : {};
 
-  return { ...sharedFields(values, isCurrency), ...asset, ...customer };
+  return { ...sharedFields(values), ...asset, ...customer };
 }
 
-export function toUpdateInput(values: TransactionFormValues, isCurrency: boolean): UpdateTransactionInput {
+export function toUpdateInput(values: TransactionFormValues): UpdateTransactionInput {
   return {
-    ...sharedFields(values, isCurrency),
+    ...sharedFields(values),
     assetId: values.assetId,
     customerId: values.customerId || undefined,
   };
 }
 
-function sharedFields(values: TransactionFormValues, isCurrency: boolean): Shared {
+function sharedFields(values: TransactionFormValues): Shared {
   return {
     type: values.type,
     gameId: values.gameId,
-    accountId: values.accountId,
-    worldId: isCurrency || !values.worldId ? undefined : values.worldId,
+    accountId: values.accountId || undefined,
+    worldId: values.worldId || undefined,
     quantity: parseQuantityInput(values.quantity) ?? 0,
     total: parseMoneyInput(values.total) ?? "0",
     occurredOn: values.occurredOn,

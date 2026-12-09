@@ -1,0 +1,131 @@
+import type { TransactionDto } from "@naji/schemas";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useCreateTransaction } from "@/hooks/use-create-transaction";
+import { apiFetch } from "@/shared/api/client";
+
+vi.mock("@/shared/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/api/client")>()),
+  apiFetch: vi.fn(),
+}));
+
+const fetcher = vi.mocked(apiFetch);
+
+const created: TransactionDto = {
+  id: "t1",
+  type: "BUY",
+  gameId: "g1",
+  accountId: "a1",
+  assetId: "x1",
+  worldId: "w1",
+  customerId: null,
+  quantity: 1,
+  total: "10.00",
+  unitPrice: "10.00",
+  occurredOn: "2026-12-09T00:00",
+  description: null,
+  costOfSale: null,
+  profit: null,
+  createdAt: "2026-12-09T10:00:00.000Z",
+  asset: { id: "x1", name: "Magic Sword" },
+  account: { id: "a1", name: "Main" },
+  world: { id: "w1", name: "Antica" },
+  customer: null,
+  media: [],
+};
+
+const input = {
+  type: "BUY" as const,
+  gameId: "g1",
+  assetId: "x1",
+  quantity: 1,
+  total: "10.00",
+  occurredOn: "2026-12-09T00:00",
+};
+
+function wrapper({ children }: { children: ReactNode }) {
+  return createElement(QueryClientProvider, {
+    client: new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }),
+    children,
+  });
+}
+
+describe("useCreateTransaction", () => {
+  beforeEach(() => {
+    fetcher.mockReset();
+  });
+
+  it("POSTs each new file as FormData after JSON create without forcing JSON content type", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (path === "/api/transactions" && init?.method === "POST") {
+        return created;
+      }
+
+      if (path === "/api/transactions/t1/media" && init?.body instanceof FormData) {
+        return { id: "m1", url: "/api/transactions/t1/media/m1" };
+      }
+
+      throw new Error(`unexpected ${init?.method} ${path}`);
+    });
+
+    const { result } = renderHook(() => useCreateTransaction(), { wrapper });
+    const file = new File(["img"], "shot.jpg", { type: "image/jpeg" });
+    const saved = await result.current.mutateAsync({ input, key: "k1", add: [file] });
+
+    expect(saved.transaction.media).toEqual([{ id: "m1", url: "/api/transactions/t1/media/m1" }]);
+    expect(saved.failedUploads).toEqual([]);
+    expect(saved.failedDeletes).toEqual([]);
+
+    const jsonCall = fetcher.mock.calls.find(([, init]) => typeof init?.body === "string");
+    const mediaCall = fetcher.mock.calls.find(([, init]) => init?.body instanceof FormData);
+
+    if (!jsonCall || !mediaCall) {
+      throw new Error("expected JSON create then media POST");
+    }
+
+    expect(jsonCall[0]).toBe("/api/transactions");
+    expect(mediaCall[0]).toBe("/api/transactions/t1/media");
+    expect(mediaCall[1]?.body).toBeInstanceOf(FormData);
+
+    const body = mediaCall[1]?.body;
+
+    expect(body).toBeInstanceOf(FormData);
+    expect(body instanceof FormData ? body.get("file") : undefined).toBe(file);
+    expect(new Headers(mediaCall[1]?.headers).get("Content-Type")).not.toBe("application/json");
+    expect(fetcher.mock.calls.indexOf(jsonCall)).toBeLessThan(fetcher.mock.calls.indexOf(mediaCall));
+  });
+
+  it("does not POST files when an idempotent replay already has 3 photos", async () => {
+    const filled = {
+      ...created,
+      media: [
+        { id: "m1", url: "/api/transactions/t1/media/m1" },
+        { id: "m2", url: "/api/transactions/t1/media/m2" },
+        { id: "m3", url: "/api/transactions/t1/media/m3" },
+      ],
+    };
+
+    fetcher.mockImplementation(async (path, init) => {
+      if (path === "/api/transactions" && init?.method === "POST") {
+        return filled;
+      }
+
+      throw new Error(`unexpected ${init?.method} ${path}`);
+    });
+
+    const { result } = renderHook(() => useCreateTransaction(), { wrapper });
+    const saved = await result.current.mutateAsync({
+      input,
+      key: "k1",
+      add: [new File(["img"], "extra.jpg", { type: "image/jpeg" })],
+    });
+
+    expect(saved.transaction.media).toHaveLength(3);
+    expect(saved.failedUploads).toEqual([]);
+    expect(saved.failedDeletes).toEqual([]);
+    expect(fetcher.mock.calls.some(([, init]) => init?.body instanceof FormData)).toBe(false);
+  });
+});

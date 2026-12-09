@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Receipt, SearchX, TriangleAlert } from "lucide-react";
 
+import { EmptyFrame } from "@/components/layout/empty-frame";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { Button } from "@/components/ui/button";
 
@@ -17,7 +18,7 @@ type TransactionsEmptyProps = {
 export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onNew }: TransactionsEmptyProps) {
   if (kind === "error") {
     return (
-      <Frame
+      <EmptyFrame
         icon={<TriangleAlert />}
         title="Could not load transactions"
         description="Check your connection and try again."
@@ -32,7 +33,7 @@ export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onN
 
   if (kind === "filtered") {
     return (
-      <Frame
+      <EmptyFrame
         icon={<SearchX />}
         title="No transactions match these filters"
         description="Try a different period or clear the filters."
@@ -46,7 +47,7 @@ export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onN
   }
 
   return (
-    <Frame
+    <EmptyFrame
       icon={<Receipt />}
       title="No transactions yet"
       description={
@@ -59,27 +60,12 @@ export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onN
           <NewTransactionButton onClick={onNew} />
         ) : (
           <Button asChild>
-            <Link to="/games">Create your first game</Link>
+            <Link to="/games" search={{ new: 1 }}>
+              Create your first game
+            </Link>
           </Button>
         )
       }
     />
-  );
-}
-
-type FrameProps = { icon: React.ReactNode; title: string; description: string; action: React.ReactNode };
-
-function Frame({ icon, title, description, action }: FrameProps) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-4 py-8 text-center whitespace-normal">
-      <div className="flex size-12 items-center justify-center rounded-xl border bg-muted/40 text-muted-foreground [&_svg]:size-5">
-        {icon}
-      </div>
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
-      </div>
-      {action}
-    </div>
   );
 }
