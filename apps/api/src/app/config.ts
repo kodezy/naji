@@ -1,3 +1,14 @@
+export type RateLimitConfig = {
+  nestEnabled: boolean;
+  authEnabled: boolean;
+  ttlMs: number;
+  limit: number;
+  authWindowSec: number;
+  authMax: number;
+  authSensitiveWindowSec: number;
+  authSensitiveMax: number;
+};
+
 export type AppConfig = {
   nodeEnv: string;
   host: string;
@@ -6,6 +17,7 @@ export type AppConfig = {
   authSecret: string;
   authUrl: string;
   trustedOrigins: string[];
+  rateLimit: RateLimitConfig;
   s3: {
     bucket: string;
     region: string;
@@ -19,6 +31,12 @@ export type AppConfig = {
 export const APP_CONFIG = Symbol("APP_CONFIG");
 
 const MIN_SECRET_LENGTH = 32;
+const DEFAULT_RATE_LIMIT_TTL_MS = 60_000;
+const DEFAULT_RATE_LIMIT_LIMIT = 300;
+const DEFAULT_AUTH_RATE_LIMIT_WINDOW_SEC = 60;
+const DEFAULT_AUTH_RATE_LIMIT_MAX = 60;
+const DEFAULT_AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
+const DEFAULT_AUTH_SENSITIVE_MAX = 5;
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const problems: string[] = [];
@@ -28,6 +46,25 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const authUrl = requireValue(env, "BETTER_AUTH_URL", problems);
   const trustedOrigins = requireValue(env, "TRUSTED_ORIGINS", problems);
   const port = parsePort(env.API_PORT, problems);
+  const ttlMs = parseOptionalPositiveInt(
+    env.RATE_LIMIT_TTL_MS,
+    DEFAULT_RATE_LIMIT_TTL_MS,
+    "RATE_LIMIT_TTL_MS",
+    problems,
+  );
+  const limit = parseOptionalPositiveInt(env.RATE_LIMIT_LIMIT, DEFAULT_RATE_LIMIT_LIMIT, "RATE_LIMIT_LIMIT", problems);
+  const authWindowSec = parseOptionalPositiveInt(
+    env.AUTH_RATE_LIMIT_WINDOW_SEC,
+    DEFAULT_AUTH_RATE_LIMIT_WINDOW_SEC,
+    "AUTH_RATE_LIMIT_WINDOW_SEC",
+    problems,
+  );
+  const authMax = parseOptionalPositiveInt(
+    env.AUTH_RATE_LIMIT_MAX,
+    DEFAULT_AUTH_RATE_LIMIT_MAX,
+    "AUTH_RATE_LIMIT_MAX",
+    problems,
+  );
   const bucket = requireValue(env, "S3_BUCKET", problems);
   const region = requireValue(env, "S3_REGION", problems);
   const accessKeyId = requireValue(env, "S3_ACCESS_KEY_ID", problems);
@@ -51,6 +88,16 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     authSecret: authSecret as string,
     authUrl: authUrl as string,
     trustedOrigins: (trustedOrigins as string).split(",").map((origin) => origin.trim()),
+    rateLimit: {
+      nestEnabled: true,
+      authEnabled: true,
+      ttlMs,
+      limit,
+      authWindowSec,
+      authMax,
+      authSensitiveWindowSec: DEFAULT_AUTH_SENSITIVE_WINDOW_SEC,
+      authSensitiveMax: DEFAULT_AUTH_SENSITIVE_MAX,
+    },
     s3: {
       bucket: bucket as string,
       region: region as string,
@@ -84,6 +131,20 @@ function parsePort(raw: string | undefined, problems: string[]): number {
   }
 
   return port;
+}
+
+function parseOptionalPositiveInt(raw: string | undefined, fallback: number, key: string, problems: string[]): number {
+  if (!raw) {
+    return fallback;
+  }
+
+  const value = Number(raw);
+
+  if (!Number.isInteger(value) || value < 1) {
+    problems.push(`${key} (must be a positive integer)`);
+  }
+
+  return value;
 }
 
 function parseForcePathStyle(raw: string | undefined, hasEndpoint: boolean, problems: string[]): boolean {
