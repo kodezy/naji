@@ -21,7 +21,7 @@
 ## Features
 
 - Purchases and sales per game, account, and world, with the stock and weighted-average cost recalculated on every change.
-- Retroactive edits and deletes update later balances and profits, and a change that would leave negative stock is refused.
+- Retroactive edits and deletes update later balances and profits. A sale can be recorded before its purchase; the pile's quantity may go negative, and a purchase dated before the sale recalculates the profit.
 - A dashboard with indicators, purchases vs sales, realized and cumulative profit, top customers, top assets, and the current inventory.
 - Filters and period kept in the URL, so a reload or a shared link restores the same view.
 - Customers with their own summaries, and a catalog of games, accounts, worlds, categories, and assets.
@@ -44,7 +44,7 @@ Requires Node.js 26, pnpm, and Docker.
 
 3. Set `BETTER_AUTH_SECRET` in `.env` to a random string of 32 or more characters.
 
-4. Start Postgres, which holds the dev and test databases:
+4. Start Postgres (dev and test databases) and MinIO (S3 API on port 9000):
 
    ```bash
    docker compose up -d
@@ -90,11 +90,11 @@ pnpm test
 pnpm build
 ```
 
-The API integration tests use the `naji_test` database from the same Postgres container. Run `pnpm format` to format the code.
+The API integration tests use the `naji_test` database from the same Postgres container and the `naji-test` MinIO bucket. Run `pnpm format` to format the code.
 
 ## Deploy
 
-`compose.prod.yaml` runs Postgres, the migrations, the API, and Caddy, which serves the SPA, terminates TLS, and proxies `/api`.
+`compose.prod.yaml` runs Postgres, the migrations, the API, and Caddy, which serves the SPA, terminates TLS, and proxies `/api`. Object storage is AWS S3 or R2 via host `S3_*`; there is no MinIO in production.
 
 ```bash
 POSTGRES_PASSWORD=<password> BETTER_AUTH_SECRET=<secret> DOMAIN=<domain> docker compose -f compose.prod.yaml up -d --build
