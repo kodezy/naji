@@ -1,8 +1,6 @@
 import type { Prisma } from "@naji/database";
 import type {
   DashboardQuery,
-  InventoryItem,
-  InventoryQuery,
   Series,
   SeriesQuery,
   TopAsset,
@@ -13,10 +11,11 @@ import type {
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
+import { anyOf } from "../../shared/prisma/any-of.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { bucketStart, bucketsFor } from "./buckets.js";
-import { toInventory, toSeries, toTopAssets, toTopCustomers, toTotals } from "./dashboard.mapper.js";
+import { toSeries, toTopAssets, toTopCustomers, toTotals } from "./dashboard.mapper.js";
 
 @Injectable()
 export class DashboardService {
@@ -64,7 +63,7 @@ export class DashboardService {
   async topCustomers(userId: string, query: TopCustomersQuery): Promise<TopCustomer[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["customerId"],
-      where: { ...this.where(userId, query), customerId: query.customerId ?? { not: null } },
+      where: { ...this.where(userId, query), customerId: anyOf(query.customerId) ?? { not: null } },
       _count: { _all: true },
       _sum: { total: true, profit: true },
     });
@@ -111,35 +110,17 @@ export class DashboardService {
     );
   }
 
-  async inventory(userId: string, query: InventoryQuery): Promise<InventoryItem[]> {
-    const { gameId, accountId, worldId, categoryId, assetId } = query;
-    const stocks = await this.prisma.stock.findMany({
-      where: {
-        userId,
-        quantity: { gt: 0 },
-        gameId,
-        accountId,
-        worldId,
-        assetId,
-        asset: categoryId ? { categoryId } : undefined,
-      },
-      include: { asset: { include: { category: true } } },
-    });
-
-    return toInventory(stocks);
-  }
-
   private where(userId: string, query: DashboardQuery): Prisma.TransactionWhereInput {
     const { gameId, accountId, worldId, categoryId, assetId, customerId, from, to } = query;
 
     return {
       userId,
-      gameId,
-      accountId,
-      worldId,
-      assetId,
-      customerId,
-      asset: categoryId ? { categoryId } : undefined,
+      gameId: anyOf(gameId),
+      accountId: anyOf(accountId),
+      worldId: anyOf(worldId),
+      assetId: anyOf(assetId),
+      customerId: anyOf(customerId),
+      asset: categoryId ? { categoryId: anyOf(categoryId) } : undefined,
       occurredOn: dateRange(from, to),
     };
   }

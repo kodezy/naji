@@ -22,7 +22,6 @@ export const seriesQuerySchema = periodSchema
   .refine(validPeriod, periodIssue);
 export const topCustomersQuerySchema = rankingQuerySchema;
 export const topAssetsQuerySchema = rankingQuerySchema;
-export const inventoryQuerySchema = filtersSchema;
 
 export const totalsSchema = z.object({
   totalPurchases: amountSchema,
@@ -55,28 +54,17 @@ export const topAssetSchema = z.object({
   value: amountSchema,
 });
 
-export const inventoryItemSchema = z.object({
-  assetId: z.string(),
-  name: z.string(),
-  category: z.string(),
-  quantity: z.number().int(),
-  cost: amountSchema,
-  averageCost: amountSchema.nullable(),
-});
-
 export type Granularity = z.infer<typeof granularitySchema>;
 export type RankingMetric = z.infer<typeof rankingMetricSchema>;
 export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
 export type SeriesQuery = z.infer<typeof seriesQuerySchema>;
 export type TopCustomersQuery = z.infer<typeof topCustomersQuerySchema>;
 export type TopAssetsQuery = z.infer<typeof topAssetsQuerySchema>;
-export type InventoryQuery = z.infer<typeof inventoryQuerySchema>;
 export type Totals = z.infer<typeof totalsSchema>;
 export type Bucket = z.infer<typeof bucketSchema>;
 export type Series = z.infer<typeof seriesSchema>;
 export type TopCustomer = z.infer<typeof topCustomerSchema>;
 export type TopAsset = z.infer<typeof topAssetSchema>;
-export type InventoryItem = z.infer<typeof inventoryItemSchema>;
 
 function validPeriod({ from, to }: { from: string; to: string }): boolean {
   const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;

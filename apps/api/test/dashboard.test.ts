@@ -1,4 +1,4 @@
-import { inventoryItemSchema, seriesSchema, topAssetSchema, topCustomerSchema, totalsSchema } from "@naji/schemas";
+import { seriesSchema, topAssetSchema, topCustomerSchema, totalsSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -28,9 +28,9 @@ describe("dashboard", () => {
     const { app } = await ready;
     const f = await createLedgerFixture(app);
 
-    await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-02" });
-    await postTransaction(f, { quantity: 1, total: "160.00", occurredOn: "2026-11-05" });
-    await postTransaction(f, { type: "SELL", quantity: 1, total: "180.00", occurredOn: "2026-11-10" });
+    await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-02T00:00" });
+    await postTransaction(f, { quantity: 1, total: "160.00", occurredOn: "2026-11-05T00:00" });
+    await postTransaction(f, { type: "SELL", quantity: 1, total: "180.00", occurredOn: "2026-11-10T00:00" });
 
     return f;
   }
@@ -67,8 +67,8 @@ describe("dashboard", () => {
       const { app } = await ready;
       const f = await createLedgerFixture(app);
 
-      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-10-20" });
-      await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-10" });
+      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-10-20T00:00" });
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-10T00:00" });
 
       const current = await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema);
 
@@ -85,15 +85,20 @@ describe("dashboard", () => {
       const f = await createLedgerFixture(app);
       const customer = (await f.agent.post("/api/customers").send({ name: "Ana" })).body.id as string;
 
-      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-02", customerId: customer });
+      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-02T00:00", customerId: customer });
       await postTransaction(f, {
         quantity: 1000,
         total: "40.00",
-        occurredOn: "2026-11-03",
+        occurredOn: "2026-11-03T00:00",
         assetId: f.goldId,
         worldId: undefined,
       });
-      await postTransaction(f, { quantity: 1, total: "90.00", occurredOn: "2026-11-04", accountId: f.otherAccountId });
+      await postTransaction(f, {
+        quantity: 1,
+        total: "90.00",
+        occurredOn: "2026-11-04T00:00",
+        accountId: f.otherAccountId,
+      });
 
       const total = async (query: string) =>
         (await get(f, `/api/dashboard/summary?${NOVEMBER}&${query}`, totalsSchema)).totalPurchases;
@@ -101,9 +106,11 @@ describe("dashboard", () => {
       expect(await total(`gameId=${f.gameId}`)).toBe("330.00");
       expect(await total(`accountId=${f.accountId}`)).toBe("240.00");
       expect(await total(`assetId=${f.swordId}`)).toBe("290.00");
-      expect(await total(`categoryId=${f.categoryId}`)).toBe("330.00");
+      expect(await total(`categoryId=${f.categoryId}`)).toBe("290.00");
       expect(await total(`customerId=${customer}`)).toBe("200.00");
       expect(await total(`worldId=${f.worldId}`)).toBe("290.00");
+      expect(await total(`accountId=${f.accountId},${f.otherAccountId}`)).toBe("330.00");
+      expect(await total(`assetId=${f.swordId},${f.goldId}`)).toBe("330.00");
     });
 
     it("requires a valid period", async () => {
@@ -186,7 +193,7 @@ describe("dashboard", () => {
     it("excludes transactions outside the period", async () => {
       const f = await prdScenario();
 
-      await postTransaction(f, { quantity: 1, total: "999.00", occurredOn: "2026-10-31" });
+      await postTransaction(f, { quantity: 1, total: "999.00", occurredOn: "2026-10-31T00:00" });
 
       const { buckets } = await get(f, `/api/dashboard/series?${NOVEMBER}`, seriesSchema);
 
@@ -201,22 +208,22 @@ describe("dashboard", () => {
       const ana = (await f.agent.post("/api/customers").send({ name: "Ana" })).body.id as string;
       const bruno = (await f.agent.post("/api/customers").send({ name: "Bruno" })).body.id as string;
 
-      await postTransaction(f, { quantity: 10, total: "1000.00", occurredOn: "2026-11-01", customerId: bruno });
+      await postTransaction(f, { quantity: 10, total: "1000.00", occurredOn: "2026-11-01T00:00", customerId: bruno });
       await postTransaction(f, {
         type: "SELL",
         quantity: 2,
         total: "300.00",
-        occurredOn: "2026-11-05",
+        occurredOn: "2026-11-05T00:00",
         customerId: ana,
       });
       await postTransaction(f, {
         type: "SELL",
         quantity: 1,
         total: "110.00",
-        occurredOn: "2026-11-06",
+        occurredOn: "2026-11-06T00:00",
         customerId: bruno,
       });
-      await postTransaction(f, { type: "SELL", quantity: 1, total: "500.00", occurredOn: "2026-11-07" });
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "500.00", occurredOn: "2026-11-07T00:00" });
 
       return { f, ana, bruno };
     }
@@ -253,20 +260,20 @@ describe("dashboard", () => {
       const { app } = await ready;
       const f = await createLedgerFixture(app);
 
-      await postTransaction(f, { quantity: 10, total: "1000.00", occurredOn: "2026-11-01" });
+      await postTransaction(f, { quantity: 10, total: "1000.00", occurredOn: "2026-11-01T00:00" });
       await postTransaction(f, {
         quantity: 1000,
         total: "1000.00",
-        occurredOn: "2026-11-01",
+        occurredOn: "2026-11-01T00:00",
         assetId: f.goldId,
         worldId: undefined,
       });
-      await postTransaction(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05" });
+      await postTransaction(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" });
       await postTransaction(f, {
         type: "SELL",
         quantity: 500,
         total: "510.00",
-        occurredOn: "2026-11-06",
+        occurredOn: "2026-11-06T00:00",
         assetId: f.goldId,
         worldId: undefined,
       });
@@ -280,7 +287,7 @@ describe("dashboard", () => {
 
       expect(rows).toEqual([
         { assetId: f.swordId, name: "Sword", category: "Item", value: "100.00" },
-        { assetId: f.goldId, name: "Gold", category: "Item", value: "10.00" },
+        { assetId: f.goldId, name: "Gold", category: "Currency", value: "10.00" },
       ]);
     });
 
@@ -289,75 +296,9 @@ describe("dashboard", () => {
       const rows = await get(f, `/api/dashboard/top-assets?${NOVEMBER}&metric=volume`, z.array(topAssetSchema));
 
       expect(rows).toEqual([
-        { assetId: f.goldId, name: "Gold", category: "Item", value: "510.00" },
+        { assetId: f.goldId, name: "Gold", category: "Currency", value: "510.00" },
         { assetId: f.swordId, name: "Sword", category: "Item", value: "300.00" },
       ]);
-    });
-  });
-
-  describe("inventory", () => {
-    it("consolidates the same asset across accounts", async () => {
-      const { app } = await ready;
-      const f = await createLedgerFixture(app);
-
-      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-01" });
-      await postTransaction(f, { quantity: 1, total: "160.00", occurredOn: "2026-11-02", accountId: f.otherAccountId });
-
-      const rows = await get(f, "/api/dashboard/inventory", z.array(inventoryItemSchema));
-
-      expect(rows).toEqual([
-        { assetId: f.swordId, name: "Sword", category: "Item", quantity: 3, cost: "360.00", averageCost: "120.00" },
-      ]);
-    });
-
-    it("ignores the period and omits empty stock", async () => {
-      const { app } = await ready;
-      const f = await createLedgerFixture(app);
-
-      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-01-01" });
-      await postTransaction(f, {
-        quantity: 5,
-        total: "50.00",
-        occurredOn: "2026-02-01",
-        assetId: f.goldId,
-        worldId: undefined,
-      });
-      await postTransaction(f, {
-        type: "SELL",
-        quantity: 5,
-        total: "60.00",
-        occurredOn: "2026-02-02",
-        assetId: f.goldId,
-        worldId: undefined,
-      });
-
-      const rows = await get(f, `/api/dashboard/inventory?${NOVEMBER}`, z.array(inventoryItemSchema));
-
-      expect(rows.map(({ name, quantity }) => ({ name, quantity }))).toEqual([{ name: "Sword", quantity: 2 }]);
-    });
-
-    it("filters by account and world, and a world excludes the currency", async () => {
-      const { app } = await ready;
-      const f = await createLedgerFixture(app);
-
-      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-01" });
-      await postTransaction(f, { quantity: 1, total: "160.00", occurredOn: "2026-11-02", accountId: f.otherAccountId });
-      await postTransaction(f, {
-        quantity: 500,
-        total: "50.00",
-        occurredOn: "2026-11-03",
-        assetId: f.goldId,
-        worldId: undefined,
-      });
-
-      const names = async (query: string) =>
-        (await get(f, `/api/dashboard/inventory?${query}`, z.array(inventoryItemSchema))).map(
-          ({ name, quantity }) => `${name}:${quantity}`,
-        );
-
-      expect(await names(`accountId=${f.accountId}`)).toEqual(["Gold:500", "Sword:2"]);
-      expect(await names(`accountId=${f.otherAccountId}`)).toEqual(["Sword:1"]);
-      expect(await names(`worldId=${f.worldId}`)).toEqual(["Sword:3"]);
     });
   });
 
@@ -366,14 +307,12 @@ describe("dashboard", () => {
       const { app } = await ready;
       const mine = await createLedgerFixture(app, "mine@mail.com");
 
-      await postTransaction(mine, { quantity: 2, total: "200.00", occurredOn: "2026-11-02" });
+      await postTransaction(mine, { quantity: 2, total: "200.00", occurredOn: "2026-11-02T00:00" });
 
       const other = await signUp(app, "other@mail.com");
       const summary = totalsSchema.parse((await other.get(`/api/dashboard/summary?${NOVEMBER}`)).body);
-      const inventory = (await other.get("/api/dashboard/inventory")).body;
 
       expect(summary.transactions).toBe(0);
-      expect(inventory).toEqual([]);
     });
   });
 });

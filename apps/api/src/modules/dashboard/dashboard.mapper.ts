@@ -1,13 +1,4 @@
-import type {
-  Bucket,
-  Granularity,
-  InventoryItem,
-  RankingMetric,
-  Series,
-  TopAsset,
-  TopCustomer,
-  Totals,
-} from "@naji/schemas";
+import type { Bucket, Granularity, RankingMetric, Series, TopAsset, TopCustomer, Totals } from "@naji/schemas";
 
 import { toIsoDate } from "../../shared/date/iso-date.js";
 import { type Amount, Decimal, sumAmounts } from "../../shared/money/decimal.js";
@@ -37,13 +28,6 @@ export type AssetGroup = {
   assetId: string;
   profit: Amount;
   total: Amount;
-};
-
-export type StockRow = {
-  assetId: string;
-  quantity: bigint;
-  cost: Amount;
-  asset: { name: string; category: { name: string } };
 };
 
 const ZERO = new Decimal(0);
@@ -136,34 +120,6 @@ export function toTopAssets(
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
     .slice(0, limit)
     .map(({ amount, ...row }) => ({ ...row, value: money(amount) }));
-}
-
-export function toInventory(stocks: StockRow[]): InventoryItem[] {
-  const byAsset = new Map<string, { name: string; category: string; quantity: bigint; cost: Decimal }>();
-
-  for (const stock of stocks) {
-    const entry = byAsset.get(stock.assetId) ?? {
-      name: stock.asset.name,
-      category: stock.asset.category.name,
-      quantity: 0n,
-      cost: ZERO,
-    };
-
-    entry.quantity += stock.quantity;
-    entry.cost = entry.cost.plus(stock.cost?.toString() ?? 0);
-    byAsset.set(stock.assetId, entry);
-  }
-
-  return [...byAsset.entries()]
-    .map(([assetId, { name, category, quantity, cost }]) => ({
-      assetId,
-      name,
-      category,
-      quantity: Number(quantity),
-      cost: money(cost),
-      averageCost: quantity > 0n ? money(cost.dividedBy(quantity.toString())) : null,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function money(value: Decimal): string {
