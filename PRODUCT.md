@@ -205,6 +205,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 - Passwords are stored securely and never exposed.
 - Sessions expire. Signing out invalidates the ended session so it cannot be reused.
 - Data changes are protected against unauthorized and forged requests.
+- Excess requests from one IP are refused with HTTP 429.
 - A create, edit, or delete updates history, stock, and results consistently, with no partial changes.
 - Concurrent operations on the same stock apply in one write, so two sales cannot each observe a stale balance.
 - Resubmitting the same purchase or sale request with the same data returns the original result and changes stock and history once. If the submission key is reused with different data, the request is refused.

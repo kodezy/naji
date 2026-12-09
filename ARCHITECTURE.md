@@ -69,6 +69,10 @@ Why recalculate on write: retroactive edits and deletes must update later balanc
 
 BetterAuth with email and password, argon2id hashing, an httpOnly cookie session (7 days), and the Prisma adapter. Its `account` model is renamed `AuthAccount` so `Account` stays the MMORPG account. A global `SessionGuard` protects every route except BetterAuth's. Writes also require a trusted `Origin` and `application/json` or `multipart/form-data` (CSRF).
 
+## Rate limit
+
+Two in-memory layers keyed by client IP: Better Auth `rateLimit` on `/api/auth/*` (tighter caps on sign-in, sign-up, and change-password), and Nest `ThrottlerGuard` on the rest of the controllers (before Origin and Session). `createApp` sets Express `trust proxy` to 1 so `req.ip` is the address Caddy forwarded. Nest 429 bodies are `{ code: "RATE_LIMITED", message: "Too many requests" }`; Better Auth keeps its own 429 body. The shared `testApp` turns both layers off so the integration suite does not share a counter.
+
 ## Contracts
 
 All request and response shapes are Zod schemas in `packages/schemas`; the API validates with them and the web infers types from them. Money travels as decimal strings, quantities as safe integers (stored as `bigint`), period bounds as `YYYY-MM-DD`, and trade timestamps as `YYYY-MM-DDTHH:mm` (UTC, seconds zero).
