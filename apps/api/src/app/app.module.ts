@@ -5,6 +5,7 @@ import { AuthModule } from "../modules/auth/auth.module.js";
 import { CatalogModule } from "../modules/catalog/catalog.module.js";
 import { CustomersModule } from "../modules/customers/customers.module.js";
 import { DashboardModule } from "../modules/dashboard/dashboard.module.js";
+import { InventoryModule } from "../modules/inventory/inventory.module.js";
 import { TransactionsModule } from "../modules/transactions/transactions.module.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
 import { ObjectStorageModule } from "../shared/object-storage/object-storage.module.js";
@@ -20,6 +21,7 @@ import { ConfigModule } from "./config.module.js";
     CatalogModule,
     CustomersModule,
     DashboardModule,
+    InventoryModule,
     TransactionsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],

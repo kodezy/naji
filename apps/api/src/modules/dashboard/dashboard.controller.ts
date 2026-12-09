@@ -1,8 +1,6 @@
 import {
   type DashboardQuery,
   dashboardQuerySchema,
-  type InventoryQuery,
-  inventoryQuerySchema,
   type SeriesQuery,
   type SessionUser,
   seriesQuerySchema,
@@ -45,13 +43,5 @@ export class DashboardController {
     @Query(new ZodValidationPipe(topAssetsQuerySchema)) query: TopAssetsQuery,
   ) {
     return this.dashboard.topAssets(user.id, query);
-  }
-
-  @Get("inventory")
-  inventory(
-    @CurrentUser() user: SessionUser,
-    @Query(new ZodValidationPipe(inventoryQuerySchema)) query: InventoryQuery,
-  ) {
-    return this.dashboard.inventory(user.id, query);
   }
 }
