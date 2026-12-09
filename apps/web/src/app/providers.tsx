@@ -8,9 +8,10 @@ import { CursorTrail } from "@/components/effects/cursor-trail";
 import { LogoSplash } from "@/components/effects/logo-splash";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { shouldRetryQuery } from "@/shared/api/client";
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+  defaultOptions: { queries: { retry: shouldRetryQuery, refetchOnWindowFocus: false } },
 });
 
 export function Providers() {

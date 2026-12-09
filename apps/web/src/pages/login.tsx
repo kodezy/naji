@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { AuthCard } from "@/components/auth/auth-card";
 import { CredentialsForm } from "@/components/auth/credentials-form";
 import { authClient } from "@/shared/auth/client";
+import { authClientErrorMessage } from "@/shared/auth/error-message";
 
 type LoginPageProps = {
   onSignedIn: () => void;
@@ -14,7 +15,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     const { error } = await authClient.signIn.email(values);
 
     if (error) {
-      return error.message ?? "Could not sign in";
+      return authClientErrorMessage(error, "Could not sign in");
     }
 
     onSignedIn();

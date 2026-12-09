@@ -171,12 +171,12 @@ describe("AccountDialog", () => {
   });
 
   it("toasts any other password failure", async () => {
-    changePassword.mockResolvedValue({ data: null, error: { message: "Too many requests" } } as never);
+    changePassword.mockResolvedValue({ data: null, error: { message: "Could not reach the server" } } as never);
     renderDialog();
 
     await fillPasswords("correct-horse-battery", "new-horse-battery-1", "new-horse-battery-1");
 
-    expect(await screen.findByText("Password not changed: Too many requests")).toBeInTheDocument();
+    expect(await screen.findByText("Password not changed: Could not reach the server")).toBeInTheDocument();
   });
 
   it("closes at once when clean and asks before discarding typed changes", async () => {
@@ -192,6 +192,19 @@ describe("AccountDialog", () => {
 
     expect(await screen.findByRole("alertdialog", { name: "Discard changes?" })).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("shows the auth rate-limit copy when changing password hits 429", async () => {
+    changePassword.mockResolvedValue({
+      data: null,
+      error: { status: 429, message: "Too many requests. Please try again later." },
+    } as never);
+    renderDialog();
+
+    await fillPasswords("wrong-password-1", "new-horse-battery-1", "new-horse-battery-1");
+
+    expect(await screen.findByText("Too many attempts. Wait a minute and try again.")).toBeInTheDocument();
+    expect(screen.queryByText("Too many requests. Please try again later.")).not.toBeInTheDocument();
   });
 
   it("does not submit when the confirmation differs", async () => {
