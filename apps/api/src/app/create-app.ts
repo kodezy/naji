@@ -11,6 +11,7 @@ import { type AppConfig, loadConfig } from "./config.js";
 export async function createApp(config: AppConfig = loadConfig(process.env)): Promise<INestApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config), { bodyParser: false });
 
+  app.set("trust proxy", 1);
   app.setGlobalPrefix("api");
   app
     .getHttpAdapter()
