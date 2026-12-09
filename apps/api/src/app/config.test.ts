@@ -43,6 +43,34 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ ...validEnv, API_PORT: port })).toThrow(/API_PORT/);
   });
 
+  it("applies rate-limit defaults when the optional env keys are absent", () => {
+    expect(loadConfig(validEnv).rateLimit).toEqual({
+      nestEnabled: true,
+      authEnabled: true,
+      ttlMs: 60_000,
+      limit: 300,
+      authWindowSec: 60,
+      authMax: 60,
+      authSensitiveWindowSec: 900,
+      authSensitiveMax: 5,
+    });
+  });
+
+  it("reads RATE_LIMIT_LIMIT from the environment", () => {
+    expect(loadConfig({ ...validEnv, RATE_LIMIT_LIMIT: "2" }).rateLimit.limit).toBe(2);
+  });
+
+  it("reads the other optional rate-limit env keys", () => {
+    expect(
+      loadConfig({
+        ...validEnv,
+        RATE_LIMIT_TTL_MS: "1000",
+        AUTH_RATE_LIMIT_WINDOW_SEC: "30",
+        AUTH_RATE_LIMIT_MAX: "10",
+      }).rateLimit,
+    ).toMatchObject({ ttlMs: 1000, authWindowSec: 30, authMax: 10 });
+  });
+
   it("defaults forcePathStyle to false when no endpoint is set", () => {
     expect(loadConfig(validEnv).s3).toMatchObject({
       bucket: "naji",

@@ -28,6 +28,11 @@ export class HttpErrorFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
 
+      if (status === 429) {
+        response.status(429).json({ code: "RATE_LIMITED", message: "Too many requests" });
+        return;
+      }
+
       response.status(status).json({ code: HttpStatus[status] ?? "HTTP_ERROR", message: exception.message });
       return;
     }

@@ -29,3 +29,7 @@ export function invalidMedia(): AppError {
 export function mediaLimit(): AppError {
   return new AppError(422, "MEDIA_LIMIT", "A transaction can have at most 3 photos");
 }
+
+export function rateLimited(): AppError {
+  return new AppError(429, "RATE_LIMITED", "Too many requests");
+}

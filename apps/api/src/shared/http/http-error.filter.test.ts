@@ -1,7 +1,7 @@
-import { type ArgumentsHost, Logger, NotFoundException } from "@nestjs/common";
+import { type ArgumentsHost, HttpException, Logger, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 
-import { AppError } from "./app-error.js";
+import { AppError, rateLimited } from "./app-error.js";
 import { HttpErrorFilter } from "./http-error.filter.js";
 
 function run(exception: unknown) {
@@ -27,6 +27,20 @@ describe("HttpErrorFilter", () => {
 
     expect(status).toHaveBeenCalledWith(404);
     expect(json).toHaveBeenCalledWith({ code: "NOT_FOUND", message: "Cannot GET /x" });
+  });
+
+  it("maps a 429 AppError to RATE_LIMITED", () => {
+    const { status, json } = run(rateLimited());
+
+    expect(status).toHaveBeenCalledWith(429);
+    expect(json).toHaveBeenCalledWith({ code: "RATE_LIMITED", message: "Too many requests" });
+  });
+
+  it("maps a 429 HttpException to RATE_LIMITED", () => {
+    const { status, json } = run(new HttpException("x", 429));
+
+    expect(status).toHaveBeenCalledWith(429);
+    expect(json).toHaveBeenCalledWith({ code: "RATE_LIMITED", message: "Too many requests" });
   });
 
   it("hides unexpected errors behind a 500", () => {
