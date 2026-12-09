@@ -17,7 +17,7 @@ export class OriginGuard implements CanActivate {
       return true;
     }
 
-    if (!this.isTrustedOrigin(request.headers.origin) || !isJson(request.headers["content-type"])) {
+    if (!this.isTrustedOrigin(request.headers.origin) || !isAllowedContentType(request.headers["content-type"])) {
       throw new AppError(403, "INVALID_ORIGIN", "Request origin is not allowed");
     }
 
@@ -29,6 +29,8 @@ export class OriginGuard implements CanActivate {
   }
 }
 
-function isJson(contentType: string | undefined): boolean {
-  return contentType?.split(";")[0]?.trim().toLowerCase() === "application/json";
+function isAllowedContentType(contentType: string | undefined): boolean {
+  const mediaType = contentType?.split(";")[0]?.trim().toLowerCase();
+
+  return mediaType === "application/json" || mediaType === "multipart/form-data";
 }

@@ -36,3 +36,37 @@ export function newAgent(app: INestApplication): TestAgent {
 
   return agent;
 }
+
+export function attach(
+  agent: TestAgent,
+  url: string,
+  file: Buffer,
+  options: { filename?: string; contentType?: string } = {},
+) {
+  return agent
+    .post(url)
+    .unset("Content-Type")
+    .attach("file", file, {
+      filename: options.filename ?? "photo.jpg",
+      contentType: options.contentType ?? "image/jpeg",
+    });
+}
+
+export function getBytes(agent: TestAgent, url: string) {
+  return agent
+    .get(url)
+    .buffer(true)
+    .parse((response, callback) => {
+      const chunks: Buffer[] = [];
+
+      response.on("data", (chunk: Buffer) => {
+        chunks.push(chunk);
+      });
+      response.on("end", () => {
+        callback(null, Buffer.concat(chunks));
+      });
+      response.on("error", (error: Error) => {
+        callback(error, Buffer.alloc(0));
+      });
+    });
+}
