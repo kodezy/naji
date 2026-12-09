@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { createTransactionSchema, insufficientBalanceDetailsSchema, updateTransactionSchema } from "./transactions.js";
+import {
+  balanceQuerySchema,
+  balanceSchema,
+  createTransactionSchema,
+  suggestionSchema,
+  transactionListQuerySchema,
+  transactionSchema,
+  updateTransactionSchema,
+} from "./transactions.js";
 
 const base = {
   gameId: "g",
@@ -9,7 +17,7 @@ const base = {
   type: "BUY",
   quantity: 2,
   total: "200.00",
-  occurredOn: "2026-11-30",
+  occurredOn: "2026-11-30T00:00",
 } as const;
 
 describe("createTransactionSchema", () => {
@@ -49,34 +57,114 @@ describe("createTransactionSchema", () => {
   it("refuses a non-positive total", () => {
     expect(createTransactionSchema.safeParse({ ...base, assetId: "x", total: "0.00" }).success).toBe(false);
   });
+
+  it("accepts an omitted account and world", () => {
+    expect(
+      createTransactionSchema.safeParse({
+        gameId: "g",
+        type: "BUY",
+        quantity: 2,
+        total: "200.00",
+        occurredOn: "2026-11-30T00:00",
+        assetId: "x",
+      }).success,
+    ).toBe(true);
+  });
 });
 
-describe("insufficientBalanceDetailsSchema", () => {
-  it("accepts the API error details", () => {
+describe("transactionSchema", () => {
+  it("accepts a null account", () => {
     expect(
-      insufficientBalanceDetailsSchema.parse({
-        transactionId: "t9",
-        occurredOn: "2026-11-05",
-        available: 2,
-        requested: 4,
-      }),
-    ).toEqual({
-      transactionId: "t9",
-      occurredOn: "2026-11-05",
-      available: 2,
-      requested: 4,
-    });
+      transactionSchema.safeParse({
+        id: "t",
+        type: "BUY",
+        gameId: "g",
+        accountId: null,
+        assetId: "x",
+        worldId: null,
+        customerId: null,
+        quantity: 1,
+        total: "10.00",
+        unitPrice: "10.00",
+        occurredOn: "2026-11-30T00:00",
+        description: null,
+        costOfSale: null,
+        profit: null,
+        createdAt: "2026-12-01T10:00:00.000Z",
+        asset: { id: "x", name: "Sword" },
+        account: null,
+        world: null,
+        customer: null,
+        media: [],
+      }).success,
+    ).toBe(true);
   });
 
-  it("refuses a date that is not YYYY-MM-DD", () => {
+  it("requires media and caps it at three", () => {
+    const sample = {
+      id: "t",
+      type: "BUY",
+      gameId: "g",
+      accountId: null,
+      assetId: "x",
+      worldId: null,
+      customerId: null,
+      quantity: 1,
+      total: "10.00",
+      unitPrice: "10.00",
+      occurredOn: "2026-11-30T00:00",
+      description: null,
+      costOfSale: null,
+      profit: null,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      asset: { id: "x", name: "Sword" },
+      account: null,
+      world: null,
+      customer: null,
+    };
+
+    expect(transactionSchema.safeParse(sample).success).toBe(false);
     expect(
-      insufficientBalanceDetailsSchema.safeParse({
-        transactionId: "t9",
-        occurredOn: "5 Nov 2026",
-        available: 2,
-        requested: 4,
+      transactionSchema.safeParse({
+        ...sample,
+        media: [
+          { id: "1", url: "/a" },
+          { id: "2", url: "/b" },
+          { id: "3", url: "/c" },
+          { id: "4", url: "/d" },
+        ],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("suggestionSchema", () => {
+  it("accepts a null accountId", () => {
+    expect(suggestionSchema.parse({ gameId: "g", accountId: null, worldId: "w" })).toEqual({
+      gameId: "g",
+      accountId: null,
+      worldId: "w",
+    });
+  });
+});
+
+describe("balanceQuerySchema", () => {
+  it("accepts an omitted account and world", () => {
+    expect(balanceQuerySchema.parse({ assetId: "x" })).toEqual({ assetId: "x" });
+  });
+});
+
+describe("balanceSchema", () => {
+  it("requires holdings for every pile of the asset", () => {
+    expect(balanceSchema.safeParse({ quantity: 0, cost: "0.00", averageCost: null }).success).toBe(false);
+    expect(
+      balanceSchema.parse({
+        quantity: 0,
+        cost: "0.00",
+        averageCost: null,
+        holdings: [{ accountId: "a", accountName: "Main", worldId: null, worldName: null, quantity: 1 }],
+      }).holdings,
+    ).toEqual([{ accountId: "a", accountName: "Main", worldId: null, worldName: null, quantity: 1 }]);
   });
 });
 
@@ -87,5 +175,24 @@ describe("updateTransactionSchema", () => {
       false,
     );
     expect(updateTransactionSchema.safeParse({ ...base, assetId: "x" }).success).toBe(true);
+  });
+});
+
+describe("transactionListQuerySchema", () => {
+  it("defaults to the newest first order", () => {
+    expect(transactionListQuerySchema.parse({})).toMatchObject({ sort: "occurredOn", order: "desc" });
+  });
+
+  it("accepts every sortable column in both directions", () => {
+    for (const sort of ["occurredOn", "type", "asset", "customer", "quantity", "unitPrice", "total", "profit"]) {
+      for (const order of ["asc", "desc"]) {
+        expect(transactionListQuerySchema.parse({ sort, order })).toMatchObject({ sort, order });
+      }
+    }
+  });
+
+  it("rejects an unknown sort and an unknown order", () => {
+    expect(transactionListQuerySchema.safeParse({ sort: "game" }).success).toBe(false);
+    expect(transactionListQuerySchema.safeParse({ order: "up" }).success).toBe(false);
   });
 });

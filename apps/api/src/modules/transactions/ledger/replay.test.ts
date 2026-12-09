@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { Decimal } from "../../../shared/money/decimal.js";
-import { InsufficientBalanceError, type LedgerEntry, replay } from "./replay.js";
+import { type LedgerEntry, replay } from "./replay.js";
 
 const ZERO = { quantity: 0n, cost: new Decimal(0) };
 
@@ -79,16 +79,30 @@ describe("replay", () => {
     expect(final.cost.isNegative()).toBe(false);
   });
 
-  it("refuses a sale above the balance and names it", () => {
-    const attempt = () => replay(ZERO, [buy("a", 1n, "10"), sell("b", 2n, "30")]);
+  it("sells with nothing on hand and keeps a later purchase on the units that remain", () => {
+    const { entries, final } = replay(ZERO, [sell("a", 4n, "80"), buy("b", 10n, "100")]);
 
-    expect(attempt).toThrow(InsufficientBalanceError);
+    expect(entries[0]?.costOfSale?.toFixed(2)).toBe("0.00");
+    expect(entries[0]?.profit?.toFixed(2)).toBe("80.00");
+    expect(entries[0]?.balanceQuantity).toBe(-4n);
+    expect(final.quantity).toBe(6n);
+    expect(final.cost.toFixed(2)).toBe("60.00");
+  });
 
-    try {
-      attempt();
-    } catch (error) {
-      expect(error).toMatchObject({ transactionId: "b", available: 1n, requested: 2n });
-    }
+  it("charges only the units on hand when a sale runs past them", () => {
+    const { entries, final } = replay(ZERO, [buy("a", 2n, "100"), sell("b", 5n, "250")]);
+
+    expect(entries[1]?.costOfSale?.toFixed(2)).toBe("100.00");
+    expect(entries[1]?.profit?.toFixed(2)).toBe("150.00");
+    expect(final.quantity).toBe(-3n);
+    expect(final.cost.isZero()).toBe(true);
+  });
+
+  it("drops the cost when a purchase only fills a short", () => {
+    const { final } = replay(ZERO, [sell("a", 4n, "80"), buy("b", 4n, "40")]);
+
+    expect(final.quantity).toBe(0n);
+    expect(final.cost.isZero()).toBe(true);
   });
 
   it("replays from a non-zero start", () => {

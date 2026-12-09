@@ -1,14 +1,15 @@
 import type { Prisma } from "@naji/database";
 import type { TransactionDto } from "@naji/schemas";
 
-import { toIsoDate } from "../../shared/date/iso-date.js";
+import { toIsoDateTime } from "../../shared/date/iso-date.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
 
 export const TRANSACTION_INCLUDE = {
-  asset: { select: { id: true, name: true, game: { select: { currencyAssetId: true } } } },
+  asset: { select: { id: true, name: true } },
   account: { select: { id: true, name: true } },
   world: { select: { id: true, name: true } },
   customer: { select: { id: true, name: true } },
+  media: { select: { id: true }, orderBy: { position: "asc" as const } },
 } satisfies Prisma.TransactionInclude;
 
 export type TransactionWithRelations = Prisma.TransactionGetPayload<{ include: typeof TRANSACTION_INCLUDE }>;
@@ -27,14 +28,15 @@ export function toTransactionDto(row: TransactionWithRelations): TransactionDto 
     quantity,
     total: row.total.toFixed(2),
     unitPrice: row.total.dividedBy(row.quantity.toString()).toFixed(2),
-    occurredOn: toIsoDate(row.occurredOn),
+    occurredOn: toIsoDateTime(row.occurredOn),
     description: row.description,
     costOfSale: row.costOfSale?.toFixed(2) ?? null,
     profit: row.profit?.toFixed(2) ?? null,
     createdAt: row.createdAt.toISOString(),
-    asset: { id: row.asset.id, name: row.asset.name, isCurrency: row.asset.game.currencyAssetId === row.asset.id },
+    asset: { id: row.asset.id, name: row.asset.name },
     account: row.account,
     world: row.world,
     customer: row.customer,
+    media: row.media.map(({ id }) => ({ id, url: `/api/transactions/${row.id}/media/${id}` })),
   };
 }

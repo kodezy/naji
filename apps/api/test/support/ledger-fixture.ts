@@ -32,9 +32,10 @@ export async function signUp(app: INestApplication, email = "player@mail.com"): 
 
 export async function createLedgerFixture(app: INestApplication, email?: string): Promise<LedgerFixture> {
   const agent = await signUp(app, email);
-  const categories = z.array(categorySchema).parse((await agent.get("/api/categories")).body);
-  const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
   const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia" })).body);
+  const categories = z.array(categorySchema).parse((await agent.get(`/api/categories?gameId=${game.id}`)).body);
+  const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
+  const currencyCategoryId = categories.find(({ name }) => name === "Currency")?.id ?? categoryId;
   const account = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" })).body;
   const other = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Alt" })).body;
   const world = (await agent.post("/api/worlds").send({ gameId: game.id, name: "Antica" })).body;
@@ -42,10 +43,8 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
     (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Sword" })).body,
   );
   const gold = assetSchema.parse(
-    (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Gold" })).body,
+    (await agent.post("/api/assets").send({ gameId: game.id, categoryId: currencyCategoryId, name: "Gold" })).body,
   );
-
-  await agent.put(`/api/games/${game.id}/currency`).send({ assetId: gold.id });
 
   return {
     agent,
@@ -68,7 +67,7 @@ export function transactionBody(f: LedgerFixture, overrides: Record<string, unkn
     type: "BUY",
     quantity: 1,
     total: "100.00",
-    occurredOn: "2026-11-01",
+    occurredOn: "2026-11-01T00:00",
     ...overrides,
   };
 }

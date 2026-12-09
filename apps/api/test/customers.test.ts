@@ -1,10 +1,11 @@
-import { apiErrorSchema, customerSchema } from "@naji/schemas";
+import { apiErrorSchema, customerSchema, customersInUseDetailsSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { PrismaService } from "../src/shared/prisma/prisma.service.js";
 import { resetDatabase } from "./support/db.js";
 import { newAgent, type TestAgent, testApp } from "./support/http.js";
+import { createLedgerFixture, postTransaction } from "./support/ledger-fixture.js";
 
 describe("customers", () => {
   const ready = testApp();
@@ -43,10 +44,10 @@ describe("customers", () => {
 
   it("creates, searches, and lists customers", async () => {
     const agent = await signedUp();
-    const ana = await createCustomer(agent, { name: "Ana Souza", phone: "+55 11 99999-0000" });
+    const ana = await createCustomer(agent, { name: "Ana Souza", phone: "+5511999990000" });
     await createCustomer(agent, { name: "Bruno" });
 
-    expect(ana.phone).toBe("+55 11 99999-0000");
+    expect(ana.phone).toBe("+5511999990000");
 
     const all = z.array(customerSchema).parse((await agent.get("/api/customers")).body);
     const found = z.array(customerSchema).parse((await agent.get("/api/customers?q=SOUZA")).body);
@@ -57,11 +58,18 @@ describe("customers", () => {
 
   it("updates the name and clears the phone", async () => {
     const agent = await signedUp();
-    const ana = await createCustomer(agent, { name: "Ana", phone: "123" });
+    const ana = await createCustomer(agent, { name: "Ana", phone: "+5511999990000" });
     const response = await agent.patch(`/api/customers/${ana.id}`).send({ name: "Ana Maria", phone: null });
 
     expect(response.status).toBe(200);
     expect(customerSchema.parse(response.body)).toEqual({ id: ana.id, name: "Ana Maria", phone: null });
+  });
+
+  it("rejects a phone that is not E.164", async () => {
+    const agent = await signedUp();
+    const response = await agent.post("/api/customers").send({ name: "Ana", phone: "11988880001" });
+
+    expect(response.status).toBe(400);
   });
 
   it("rejects a duplicate name", async () => {
@@ -79,6 +87,57 @@ describe("customers", () => {
 
     expect((await agent.delete(`/api/customers/${ana.id}`)).status).toBe(204);
     expect((await agent.get(`/api/customers/${ana.id}`)).status).toBe(404);
+  });
+
+  describe("bulk delete", () => {
+    it("deletes several customers at once", async () => {
+      const agent = await signedUp();
+      const ana = await createCustomer(agent, { name: "Ana" });
+      const bia = await createCustomer(agent, { name: "Bia" });
+      const caio = await createCustomer(agent, { name: "Caio" });
+
+      expect((await agent.post("/api/customers/bulk-delete").send({ ids: [ana.id, bia.id] })).status).toBe(204);
+
+      const left = z.array(customerSchema).parse((await agent.get("/api/customers")).body);
+
+      expect(left.map(({ id }) => id)).toEqual([caio.id]);
+    });
+
+    it("refuses all of them when some have transactions and names those", async () => {
+      const { app } = await ready;
+      const f = await createLedgerFixture(app);
+      const ana = await createCustomer(f.agent, { name: "Ana" });
+      const bia = await createCustomer(f.agent, { name: "Bia" });
+
+      await postTransaction(f, { customerId: ana.id, quantity: 1, total: "100.00" });
+
+      const response = await f.agent.post("/api/customers/bulk-delete").send({ ids: [ana.id, bia.id] });
+      const error = apiErrorSchema.parse(response.body);
+
+      expect(response.status).toBe(409);
+      expect(error.code).toBe("IN_USE");
+      expect(customersInUseDetailsSchema.parse(error.details)).toEqual({ customerIds: [ana.id] });
+      expect(z.array(customerSchema).parse((await f.agent.get("/api/customers")).body)).toHaveLength(2);
+    });
+
+    it("returns 404 for an unknown or foreign id and deletes nothing", async () => {
+      const owner = await signedUp("owner@mail.com");
+      const intruder = await signedUp("intruder@mail.com");
+      const ana = await createCustomer(owner, { name: "Ana" });
+      const mine = await createCustomer(intruder, { name: "Mine" });
+
+      expect((await intruder.post("/api/customers/bulk-delete").send({ ids: [mine.id, ana.id] })).status).toBe(404);
+      expect(z.array(customerSchema).parse((await intruder.get("/api/customers")).body)).toHaveLength(1);
+      expect(z.array(customerSchema).parse((await owner.get("/api/customers")).body)).toHaveLength(1);
+    });
+
+    it("validates the ids", async () => {
+      const agent = await signedUp();
+
+      for (const ids of [[], ["a", "a"], Array.from({ length: 101 }, (_, index) => `id${index}`)]) {
+        expect((await agent.post("/api/customers/bulk-delete").send({ ids })).status).toBe(400);
+      }
+    });
   });
 
   it("hides another user's customer", async () => {

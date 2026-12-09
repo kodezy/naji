@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isoDateSchema, moneySchema, paginationQuerySchema } from "./common.js";
+import { filtersSchema, isoDateSchema, MAX_FILTER_IDS, moneySchema, paginationQuerySchema } from "./common.js";
 
 describe("moneySchema", () => {
   it.each(["200.00", "0.01", "160"])("accepts %s", (value) => {
@@ -33,5 +33,28 @@ describe("paginationQuerySchema", () => {
 
   it("rejects pageSize above 100", () => {
     expect(paginationQuerySchema.safeParse({ pageSize: "101" }).success).toBe(false);
+  });
+});
+
+describe("filtersSchema", () => {
+  it("turns the comma form into a list of ids and accepts a single id", () => {
+    expect(filtersSchema.parse({ gameId: "g1", accountId: "a1, a2 ,a3" })).toEqual({
+      gameId: ["g1"],
+      accountId: ["a1", "a2", "a3"],
+    });
+  });
+
+  it("leaves an absent filter undefined", () => {
+    expect(filtersSchema.parse({}).gameId).toBeUndefined();
+  });
+
+  it.each(["", ",", " , "])("rejects the empty value %j", (value) => {
+    expect(filtersSchema.safeParse({ gameId: value }).success).toBe(false);
+  });
+
+  it("rejects more ids than the limit", () => {
+    const ids = Array.from({ length: MAX_FILTER_IDS + 1 }, (_, index) => `id${index}`).join(",");
+
+    expect(filtersSchema.safeParse({ assetId: ids }).success).toBe(false);
   });
 });

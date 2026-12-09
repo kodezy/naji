@@ -21,3 +21,11 @@ export function inUse(message: string): AppError {
 export function invalidReference(message: string): AppError {
   return new AppError(422, "INVALID_REFERENCE", message);
 }
+
+export function invalidMedia(): AppError {
+  return new AppError(422, "INVALID_MEDIA", "The file is not a valid photo");
+}
+
+export function mediaLimit(): AppError {
+  return new AppError(422, "MEDIA_LIMIT", "A transaction can have at most 3 photos");
+}

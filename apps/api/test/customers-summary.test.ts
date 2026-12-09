@@ -28,22 +28,22 @@ describe("customer summaries", () => {
     const customer = (await f.agent.post("/api/customers").send({ name: "Ana" })).body.id as string;
 
     await f.agent.post("/api/customers").send({ name: "Bruno" });
-    await postTransaction(f, { quantity: 4, total: "400.00", occurredOn: "2026-10-01", customerId: customer });
+    await postTransaction(f, { quantity: 4, total: "400.00", occurredOn: "2026-10-01T00:00", customerId: customer });
     await postTransaction(f, {
       type: "SELL",
       quantity: 1,
       total: "150.00",
-      occurredOn: "2026-11-10",
+      occurredOn: "2026-11-10T00:00",
       customerId: customer,
     });
     await postTransaction(f, {
       type: "SELL",
       quantity: 1,
       total: "80.00",
-      occurredOn: "2026-11-20",
+      occurredOn: "2026-11-20T00:00",
       customerId: customer,
     });
-    await postTransaction(f, { type: "SELL", quantity: 1, total: "120.00", occurredOn: "2026-11-25" });
+    await postTransaction(f, { type: "SELL", quantity: 1, total: "120.00", occurredOn: "2026-11-25T00:00" });
 
     return { f, customer };
   }
@@ -60,7 +60,7 @@ describe("customer summaries", () => {
       totalSold: "230.00",
       transactions: 3,
       realizedProfit: "30.00",
-      lastTransactionOn: "2026-11-20",
+      lastTransactionOn: "2026-11-20T00:00",
     });
     expect(bruno).toMatchObject({
       totalBought: "0.00",
@@ -84,7 +84,7 @@ describe("customer summaries", () => {
       totalSold: "150.00",
       transactions: 1,
       realizedProfit: "50.00",
-      lastTransactionOn: "2026-11-10",
+      lastTransactionOn: "2026-11-10T00:00",
     });
   });
 

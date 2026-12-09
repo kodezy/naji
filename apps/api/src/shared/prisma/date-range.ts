@@ -1,6 +1,6 @@
 import type { Prisma } from "@naji/database";
 
-import { fromIsoDate } from "../date/iso-date.js";
+import { endOfIsoDate, fromIsoDate } from "../date/iso-date.js";
 
 export function dateRange(from?: string, to?: string): Prisma.DateTimeFilter | undefined {
   if (!from && !to) {
@@ -9,6 +9,6 @@ export function dateRange(from?: string, to?: string): Prisma.DateTimeFilter | u
 
   return {
     gte: from ? fromIsoDate(from) : undefined,
-    lte: to ? fromIsoDate(to) : undefined,
+    lte: to ? endOfIsoDate(to) : undefined,
   };
 }
