@@ -1,12 +1,34 @@
 import type { TransactionDto, TransactionPage } from "@naji/schemas";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_TRANSACTION_SORT } from "./transaction-sort";
 import { TransactionsTable } from "./transactions-table";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { apiFetch } from "@/shared/api/client";
+
+vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));
+
+const fetcher = vi.mocked(apiFetch);
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
+  Link: ({
+    to,
+    search,
+    children,
+  }: {
+    to: string;
+    search?: Record<string, string | number>;
+    children: React.ReactNode;
+  }) => {
+    const query = search
+      ? `?${new URLSearchParams(Object.entries(search).map(([key, value]) => [key, String(value)]))}`
+      : "";
+
+    return <a href={`${to}${query}`}>{children}</a>;
+  },
 }));
 
 function transaction(overrides: Partial<TransactionDto> = {}): TransactionDto {
@@ -21,15 +43,16 @@ function transaction(overrides: Partial<TransactionDto> = {}): TransactionDto {
     quantity: 3000,
     total: "180.00",
     unitPrice: "0.06",
-    occurredOn: "2026-11-30",
+    occurredOn: "2026-11-30T00:00",
     description: null,
     costOfSale: "120.00",
     profit: "60.00",
     createdAt: "2026-12-01T10:00:00.000Z",
-    asset: { id: "x", name: "Magic Sword", isCurrency: false },
+    asset: { id: "x", name: "Magic Sword" },
     account: { id: "a", name: "Main" },
     world: { id: "w", name: "Antica" },
     customer: { id: "c", name: "Ana" },
+    media: [],
     ...overrides,
   };
 }
@@ -38,9 +61,23 @@ function page(items: TransactionDto[], total = items.length): TransactionPage {
   return { items, page: 1, pageSize: 25, total };
 }
 
+const selection = {
+  selected: [],
+  allChecked: false,
+  isSelected: () => false,
+  toggle: vi.fn(),
+  toggleAll: vi.fn(),
+  clear: vi.fn(),
+} satisfies React.ComponentProps<typeof TransactionsTable>["selection"];
+
 const handlers = {
+  selection,
+  sort: DEFAULT_TRANSACTION_SORT,
+  onSort: vi.fn(),
   onRetry: vi.fn(),
   onNew: vi.fn(),
+  expandedId: undefined,
+  onToggle: vi.fn(),
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onClearFilters: vi.fn(),
@@ -50,21 +87,48 @@ const handlers = {
 
 function renderTable(props: Partial<React.ComponentProps<typeof TransactionsTable>> = {}) {
   return render(
-    <TransactionsTable
-      data={page([])}
-      loading={false}
-      refreshing={false}
-      failed={false}
-      pageSize={25}
-      hasFilters={false}
-      hasGames
-      {...handlers}
-      {...props}
-    />,
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <TooltipProvider>
+        <TransactionsTable
+          data={page([])}
+          loading={false}
+          refreshing={false}
+          failed={false}
+          pageSize={25}
+          hasFilters={false}
+          hasGames
+          {...handlers}
+          {...props}
+        />
+      </TooltipProvider>
+    </QueryClientProvider>,
   );
 }
 
 describe("TransactionsTable", () => {
+  beforeEach(() => {
+    fetcher.mockReset();
+    fetcher.mockResolvedValue([]);
+  });
+
+  it("makes the data columns sortable and marks the active one", async () => {
+    const onSort = vi.fn();
+
+    renderTable({ onSort });
+
+    expect(screen.getByRole("columnheader", { name: "Date" })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: "Total" })).toHaveAttribute("aria-sort", "none");
+    expect(screen.getByRole("columnheader", { name: "Unit price" })).toHaveAttribute("aria-sort", "none");
+
+    await userEvent.click(within(screen.getByRole("columnheader", { name: "Unit price" })).getByRole("button"));
+
+    expect(onSort).toHaveBeenCalledWith("unitPrice");
+
+    await userEvent.click(within(screen.getByRole("columnheader", { name: "Total" })).getByRole("button"));
+
+    expect(onSort).toHaveBeenCalledWith("total");
+  });
+
   it("shows the no-transactions state with a New transaction action", () => {
     renderTable();
 
@@ -75,7 +139,7 @@ describe("TransactionsTable", () => {
   it("points to creating a game when there are none", () => {
     renderTable({ hasGames: false });
 
-    expect(screen.getByRole("link", { name: "Create your first game" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Create your first game" })).toHaveAttribute("href", "/games?new=1");
     expect(screen.queryByRole("button", { name: "New transaction" })).not.toBeInTheDocument();
   });
 
@@ -83,7 +147,7 @@ describe("TransactionsTable", () => {
     renderTable({ hasFilters: true });
 
     expect(screen.getByText("No transactions match these filters")).toBeInTheDocument();
-    expect(screen.getAllByRole("columnheader")).toHaveLength(9);
+    expect(screen.getAllByRole("columnheader")).toHaveLength(14);
     expect(screen.getByText("0 of 0")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
@@ -104,7 +168,7 @@ describe("TransactionsTable", () => {
 
     expect(container.querySelectorAll("[data-slot=skeleton-row]")).toHaveLength(25);
     expect(screen.getByRole("table")).toHaveClass("table-fixed");
-    expect(container.querySelectorAll("colgroup col")).toHaveLength(9);
+    expect(container.querySelectorAll("colgroup col")).toHaveLength(14);
     expect(screen.getByText("0 of 0")).toBeInTheDocument();
   });
 
@@ -117,34 +181,52 @@ describe("TransactionsTable", () => {
     const saleCells = within(sale as HTMLElement).getAllByRole("cell");
     const buyCells = within(buy as HTMLElement).getAllByRole("cell");
 
-    for (const index of [4, 5, 6, 7]) {
+    for (const index of [9, 10, 11, 12]) {
       expect(saleCells[index]).toHaveClass("text-right");
       expect(saleCells[index]?.querySelector(".tabular")).not.toBeNull();
     }
 
-    expect(saleCells[7]?.textContent?.replaceAll(" ", " ")).toBe("+R$ 60,00");
-    expect(buyCells[7]).toHaveTextContent("—");
-    expect(saleCells[6]?.textContent?.replaceAll(" ", " ")).toBe("R$ 180,00");
-    expect(saleCells[4]).toHaveTextContent("3.000");
+    expect(saleCells[12]?.textContent?.replaceAll(" ", " ")).toBe("+R$ 60,00");
+    expect(buyCells[12]).toHaveTextContent("—");
+    expect(saleCells[11]?.textContent?.replaceAll(" ", " ")).toBe("R$ 180,00");
+    expect(saleCells[9]).toHaveTextContent("3.000");
   });
 
-  it("labels the type and shows account and world next to the asset", () => {
+  it("shows date, type, game, asset, account, and world on the row", async () => {
+    fetcher.mockImplementation(async (path: string) => (path === "/api/games" ? [{ id: "g", name: "Tibia" }] : []));
     renderTable({ data: page([transaction()]) });
 
     const row = screen.getAllByRole("row")[1] as HTMLElement;
 
     expect(within(row).getByText("Sell")).toBeInTheDocument();
+    expect(within(row).getByText("Sell").closest("[data-slot=badge]")?.querySelector("svg")).not.toBeNull();
+    expect(await within(row).findByText("Tibia")).toBeInTheDocument();
     expect(within(row).getByText("Magic Sword")).toBeInTheDocument();
-    expect(within(row).getByText("Main · Antica")).toBeInTheDocument();
-    expect(within(row).getByText("30 Nov 2026")).toBeInTheDocument();
+    expect(within(row).getByText("Main")).toBeInTheDocument();
+    expect(within(row).getByText("Antica")).toBeInTheDocument();
+    expect(within(row).getByText("30/11/2026 00:00")).toBeInTheDocument();
   });
 
-  it("omits the world for a currency transaction", () => {
+  it("shows a dash when account or world is missing", () => {
     renderTable({
-      data: page([transaction({ worldId: null, world: null, asset: { id: "x", name: "Gold", isCurrency: true } })]),
+      data: page([transaction({ worldId: null, world: null, asset: { id: "x", name: "Gold" } })]),
     });
 
-    expect(screen.getByText("Main")).toBeInTheDocument();
+    const cells = within(screen.getAllByRole("row")[1] as HTMLElement).getAllByRole("cell");
+
+    expect(cells[6]).toHaveTextContent("Main");
+    expect(cells[7]).toHaveTextContent("—");
+  });
+
+  it("shows a dash when account and world are missing", () => {
+    renderTable({
+      data: page([transaction({ accountId: null, worldId: null, account: null, world: null })]),
+    });
+
+    const cells = within(screen.getAllByRole("row")[1] as HTMLElement).getAllByRole("cell");
+
+    expect(cells[6]).toHaveTextContent("—");
+    expect(cells[7]).toHaveTextContent("—");
   });
 
   it("shows the range and paginates", async () => {
@@ -166,15 +248,117 @@ describe("TransactionsTable", () => {
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   });
 
-  it("opens the new, edit, and delete actions", async () => {
+  it("exposes an accessible photo count on rows with media", () => {
+    renderTable({
+      data: page([
+        transaction({
+          media: [
+            { id: "m1", url: "/api/transactions/t1/media/m1" },
+            { id: "m2", url: "/api/transactions/t1/media/m2" },
+            { id: "m3", url: "/api/transactions/t1/media/m3" },
+          ],
+        }),
+        transaction({ id: "t2" }),
+      ]),
+    });
+
+    expect(screen.getByRole("img", { name: "3 photos" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "0 photos" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "1 photo" })).not.toBeInTheDocument();
+  });
+
+  it("edits and deletes from the inline buttons without toggling the row", async () => {
     const item = transaction();
 
     renderTable({ data: page([item]) });
-    await userEvent.click(screen.getByRole("button", { name: "Edit transaction" }));
-    await userEvent.click(screen.getByRole("button", { name: "Delete transaction" }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit Sell Magic Sword" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete Sell Magic Sword" }));
 
     expect(handlers.onEdit).toHaveBeenCalledWith(item);
     expect(handlers.onDelete).toHaveBeenCalledWith(item);
+    expect(handlers.onToggle).not.toHaveBeenCalled();
+  });
+
+  it("selects rows and the whole page from the checkboxes without toggling the details", async () => {
+    renderTable({ data: page([transaction()]) });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Sell Magic Sword" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select all transactions on this page" }));
+
+    expect(selection.toggle).toHaveBeenCalledWith("t1");
+    expect(selection.toggleAll).toHaveBeenCalledTimes(1);
+    expect(handlers.onToggle).not.toHaveBeenCalled();
+  });
+
+  it("marks the selected rows and shows the indeterminate header", () => {
+    renderTable({
+      data: page([transaction(), transaction({ id: "t2" })]),
+      selection: { ...selection, selected: ["t1"], allChecked: "indeterminate", isSelected: (id) => id === "t1" },
+    });
+
+    expect(screen.getByRole("checkbox", { name: "Select all transactions on this page" })).toHaveAttribute(
+      "aria-checked",
+      "mixed",
+    );
+    expect(screen.getAllByRole("row")[1]).toHaveAttribute("data-state", "selected");
+    expect(screen.getAllByRole("row")[2]).not.toHaveAttribute("data-state");
+  });
+
+  it("toggles the details from the row and the chevron", async () => {
+    renderTable({ data: page([transaction()]) });
+    await userEvent.click(screen.getByText("Magic Sword"));
+
+    expect(handlers.onToggle).toHaveBeenCalledWith("t1");
+
+    handlers.onToggle.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Show details of Sell Magic Sword" }));
+
+    expect(handlers.onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("explains the profit of an expanded sale and shows its game, location, note, and photos", async () => {
+    fetcher.mockResolvedValue([{ id: "g", name: "Tibia" }]);
+    renderTable({
+      expandedId: "t1",
+      data: page([
+        transaction({
+          description: "Paid in gold",
+          media: [{ id: "m1", url: "/api/transactions/t1/media/m1" }],
+        }),
+      ]),
+    });
+
+    const details = document.getElementById("transaction-t1-details") as HTMLElement;
+    const plain = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ");
+
+    expect(screen.getByRole("button", { name: "Hide details of Sell Magic Sword" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(plain(details)).toContain("TotalR$ 180,00");
+    expect(plain(details)).toContain("Total costR$ 120,00");
+    expect(plain(details)).not.toContain("average cost");
+    expect(plain(details)).toContain("Profit+R$ 60,00");
+    expect(within(details).getByText("Paid in gold")).toBeInTheDocument();
+    expect(within(details).getByText("Main")).toBeInTheDocument();
+    expect(within(details).getByText("Antica")).toBeInTheDocument();
+    expect(await within(details).findByText("Tibia")).toBeInTheDocument();
+    expect(within(details).getByRole("button", { name: "View attachment 1" })).toBeInTheDocument();
+  });
+
+  it("shows the unit price and total paid for an expanded purchase", () => {
+    renderTable({
+      expandedId: "t1",
+      data: page([transaction({ type: "BUY", costOfSale: null, profit: null, account: null, world: null })]),
+    });
+
+    const details = document.getElementById("transaction-t1-details") as HTMLElement;
+
+    expect(within(details).getByText("Unit").nextElementSibling).toHaveTextContent("3.000");
+    expect(within(details).getByText("Unit price").nextElementSibling).not.toHaveTextContent("units");
+    expect(within(details).getByText("Total paid")).toBeInTheDocument();
+    expect(within(details).getByText("Account").nextElementSibling).toHaveTextContent("—");
+    expect(within(details).getByText("World").nextElementSibling).toHaveTextContent("—");
+    expect(within(details).queryByRole("list", { name: "Photos" })).not.toBeInTheDocument();
   });
 
   it("keeps the previous rows while refreshing", () => {

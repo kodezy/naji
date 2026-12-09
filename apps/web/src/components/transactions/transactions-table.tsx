@@ -1,34 +1,50 @@
 import type { TransactionDto, TransactionPage } from "@naji/schemas";
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 
+import { TransactionDetails } from "@/components/transactions/transaction-details";
+import { TRANSACTION_SORT_ORDERS, type TransactionSortKey } from "@/components/transactions/transaction-sort";
 import { type EmptyKind, TransactionsEmpty } from "@/components/transactions/transactions-empty";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RowActions } from "@/components/ui/row-actions";
+import { RowExpander } from "@/components/ui/row-expander";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
+import { TypeBadge } from "@/components/values/type-badge";
+import { useGames } from "@/hooks/use-catalog";
+import type { RowSelection } from "@/hooks/use-row-selection";
+import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 import { PAGE_SIZES } from "@/shared/filters/search";
-import { formatDate } from "@/shared/format/date";
+import { formatDateTime } from "@/shared/format/date";
 
 const ROW_HEIGHT_PX = 36;
 const EMPTY_ROWS = 10;
 const COLUMNS = [
-  { key: "date", label: "Date", width: "w-28", align: "left" },
+  { key: "select", label: "", width: "w-10", align: "left" },
+  { key: "toggle", label: "", width: "w-10", align: "left" },
+  { key: "occurredOn", label: "Date", width: "w-40", align: "left" },
   { key: "type", label: "Type", width: "w-24", align: "left" },
+  { key: "game", label: "Game", width: "w-36", align: "left" },
   { key: "asset", label: "Asset", width: "", align: "left" },
+  { key: "account", label: "Account", width: "w-36", align: "left" },
+  { key: "world", label: "World", width: "w-32", align: "left" },
   { key: "customer", label: "Customer", width: "w-36", align: "left" },
   { key: "quantity", label: "Quantity", width: "w-24", align: "right" },
-  { key: "unit", label: "Unit price", width: "w-28", align: "right" },
+  { key: "unitPrice", label: "Unit price", width: "w-28", align: "right" },
   { key: "total", label: "Total", width: "w-28", align: "right" },
   { key: "profit", label: "Profit", width: "w-28", align: "right" },
   { key: "actions", label: "", width: "w-20", align: "left" },
 ] as const;
 
 type TransactionsTableProps = {
+  sort: SortState<TransactionSortKey> | undefined;
+  onSort: (key: TransactionSortKey) => void;
   data: TransactionPage | undefined;
   loading: boolean;
   refreshing: boolean;
@@ -38,6 +54,9 @@ type TransactionsTableProps = {
   hasGames: boolean;
   onRetry: () => void;
   onNew: () => void;
+  selection: RowSelection;
+  expandedId: string | undefined;
+  onToggle: (id: string) => void;
   onEdit: (transaction: TransactionDto) => void;
   onDelete: (transaction: TransactionDto) => void;
   onClearFilters: () => void;
@@ -46,9 +65,11 @@ type TransactionsTableProps = {
 };
 
 export function TransactionsTable(props: TransactionsTableProps) {
-  const { data, loading, refreshing, pageSize } = props;
+  const { data, loading, refreshing, pageSize, sort } = props;
   const items = data?.items ?? [];
   const emptyKind = emptyStateKind(props);
+  const games = useGames().data ?? [];
+  const gameNames = new Map(games.map((game) => [game.id, game.name]));
 
   return (
     <div className="overflow-hidden rounded-lg border">
@@ -61,7 +82,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed min-w-[960px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed min-w-[1280px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width }) => (
             <col key={key} className={width} />
@@ -69,11 +90,30 @@ export function TransactionsTable(props: TransactionsTableProps) {
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            {COLUMNS.map(({ key, label, align }) => (
-              <TableHead key={key} className={cn(align === "right" && "text-right")}>
-                {label || <span className="sr-only">Actions</span>}
-              </TableHead>
-            ))}
+            {COLUMNS.map(({ key, label, align }) =>
+              key === "select" ? (
+                <TableHead key={key} className="pr-0">
+                  <Checkbox
+                    aria-label="Select all transactions on this page"
+                    checked={props.selection.allChecked}
+                    disabled={items.length === 0}
+                    onCheckedChange={props.selection.toggleAll}
+                  />
+                </TableHead>
+              ) : key in TRANSACTION_SORT_ORDERS ? (
+                <SortableHead
+                  key={key}
+                  label={label}
+                  align={align}
+                  order={sort?.key === key ? sort.order : undefined}
+                  onSort={() => props.onSort(key as TransactionSortKey)}
+                />
+              ) : (
+                <TableHead key={key} className={cn(align === "right" && "text-right")}>
+                  {key === "actions" ? <span className="sr-only">Actions</span> : label}
+                </TableHead>
+              ),
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -94,7 +134,17 @@ export function TransactionsTable(props: TransactionsTableProps) {
           {!loading &&
             !emptyKind &&
             items.map((item) => (
-              <TransactionRow key={item.id} item={item} onEdit={props.onEdit} onDelete={props.onDelete} />
+              <TransactionRow
+                key={item.id}
+                item={item}
+                gameName={gameNames.get(item.gameId)}
+                open={props.expandedId === item.id}
+                selected={props.selection.isSelected(item.id)}
+                onSelect={props.selection.toggle}
+                onToggle={props.onToggle}
+                onEdit={props.onEdit}
+                onDelete={props.onDelete}
+              />
             ))}
         </TableBody>
       </Table>
@@ -135,55 +185,89 @@ function SkeletonRows({ count }: { count: number }) {
 
 type TransactionRowProps = {
   item: TransactionDto;
+  gameName: string | undefined;
+  open: boolean;
+  selected: boolean;
+  onSelect: (id: string) => void;
+  onToggle: (id: string) => void;
   onEdit: (transaction: TransactionDto) => void;
   onDelete: (transaction: TransactionDto) => void;
 };
 
-function TransactionRow({ item, onEdit, onDelete }: TransactionRowProps) {
-  const isBuy = item.type === "BUY";
-  const location = [item.account.name, item.world?.name].filter(Boolean).join(" · ");
+function NameCell({ value }: { value: string | undefined }) {
+  return <TableCell className="truncate">{value ?? <span className="text-muted-foreground">—</span>}</TableCell>;
+}
+
+function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, onEdit, onDelete }: TransactionRowProps) {
+  const detailId = `transaction-${item.id}-details`;
+  const label = `${item.type === "BUY" ? "Buy" : "Sell"} ${item.asset.name}`;
 
   return (
-    <TableRow>
-      <TableCell className="tabular">{formatDate(item.occurredOn)}</TableCell>
-      <TableCell>
-        <Badge>
-          {isBuy ? <ArrowDownLeft /> : <ArrowUpRight />}
-          {isBuy ? "Buy" : "Sell"}
-        </Badge>
-      </TableCell>
-      <TableCell className="overflow-hidden">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate font-medium">{item.asset.name}</span>
-          <span className="truncate text-muted-foreground">{location}</span>
-        </div>
-      </TableCell>
-      <TableCell className="truncate">
-        {item.customer?.name ?? <span className="text-muted-foreground">—</span>}
-      </TableCell>
-      <TableCell className="text-right">
-        <Quantity value={item.quantity} />
-      </TableCell>
-      <TableCell className="text-right">
-        <Money value={item.unitPrice} />
-      </TableCell>
-      <TableCell className="text-right">
-        <Money value={item.total} />
-      </TableCell>
-      <TableCell className="text-right">
-        <SignedAmount value={item.profit} />
-      </TableCell>
-      <TableCell>
-        <div className="flex justify-end gap-0.5">
-          <Button variant="ghost" size="icon-sm" aria-label="Edit transaction" onClick={() => onEdit(item)}>
-            <Pencil />
-          </Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Delete transaction" onClick={() => onDelete(item)}>
-            <Trash2 />
-          </Button>
-        </div>
-      </TableCell>
-    </TableRow>
+    <>
+      <TableRow
+        className="cursor-pointer"
+        data-state={selected ? "selected" : undefined}
+        onClick={() => onToggle(item.id)}
+      >
+        <TableCell className="pr-0" onClick={(event) => event.stopPropagation()}>
+          <Checkbox aria-label={`Select ${label}`} checked={selected} onCheckedChange={() => onSelect(item.id)} />
+        </TableCell>
+        <TableCell className="pr-0">
+          <RowExpander
+            open={open}
+            label={`details of ${label}`}
+            controls={detailId}
+            onToggle={() => onToggle(item.id)}
+          />
+        </TableCell>
+        <TableCell className="tabular">{formatDateTime(item.occurredOn)}</TableCell>
+        <TableCell>
+          <TypeBadge type={item.type} />
+        </TableCell>
+        <NameCell value={gameName} />
+        <TableCell className="overflow-hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-medium">{item.asset.name}</span>
+            {item.media.length > 0 && (
+              <span
+                role="img"
+                aria-label={`${item.media.length} ${item.media.length === 1 ? "photo" : "photos"}`}
+                className="inline-flex shrink-0 text-muted-foreground"
+              >
+                <Paperclip aria-hidden className="size-3.5" />
+              </span>
+            )}
+          </div>
+        </TableCell>
+        <NameCell value={item.account?.name} />
+        <NameCell value={item.world?.name} />
+        <TableCell className="truncate">
+          {item.customer?.name ?? <span className="text-muted-foreground">—</span>}
+        </TableCell>
+        <TableCell className="text-right">
+          <Quantity value={item.quantity} />
+        </TableCell>
+        <TableCell className="text-right">
+          <Money value={item.unitPrice} />
+        </TableCell>
+        <TableCell className="text-right">
+          <Money value={item.total} />
+        </TableCell>
+        <TableCell className="text-right">
+          <SignedAmount value={item.profit} />
+        </TableCell>
+        <TableCell>
+          <RowActions name={label} onEdit={() => onEdit(item)} onDelete={() => onDelete(item)} />
+        </TableCell>
+      </TableRow>
+      {open && (
+        <TableRow id={detailId} className="bg-muted/20 hover:bg-muted/20">
+          <TableCell colSpan={COLUMNS.length} className="h-auto whitespace-normal p-0">
+            <TransactionDetails transaction={item} />
+          </TableCell>
+        </TableRow>
+      )}
+    </>
   );
 }
 

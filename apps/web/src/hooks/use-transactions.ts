@@ -6,7 +6,7 @@ import { searchParams } from "@/shared/api/search-params";
 import { DEFAULT_PAGE_SIZE, FILTER_KEYS, type FilterSearch } from "@/shared/filters/search";
 
 const QUERY_KEYS = [...FILTER_KEYS, "from", "to", "q"] as const;
-const LEDGER_KEYS = ["transactions", "dashboard", "stocks", "customers", "assets"] as const;
+const LEDGER_KEYS = ["transactions", "dashboard", "stocks", "customers", "assets", "inventory"] as const;
 
 export function useTransactions(search: FilterSearch, enabled = true) {
   const params = transactionParams(search);
@@ -38,6 +38,11 @@ function transactionParams(search: FilterSearch): URLSearchParams {
 
   params.set("page", String(search.page ?? 1));
   params.set("pageSize", String(search.pageSize ?? DEFAULT_PAGE_SIZE));
+
+  if (search.sort) {
+    params.set("sort", search.sort);
+    params.set("order", search.order ?? "desc");
+  }
 
   return params;
 }

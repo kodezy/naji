@@ -10,6 +10,6 @@ export function useStockBalance({ accountId, assetId, worldId }: Partial<Balance
   return useQuery({
     queryKey: ["stocks", "balance", params.toString()],
     queryFn: async () => balanceSchema.parse(await apiFetch<unknown>(`/api/stocks/balance?${params}`)),
-    enabled: Boolean(accountId && assetId),
+    enabled: Boolean(assetId),
   });
 }

@@ -1,11 +1,12 @@
 import type { TransactionDto } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TransactionForm } from "@/components/transactions/transaction-form";
-import { ApiRequestError, apiFetch } from "@/shared/api/client";
+import { Toaster } from "@/components/ui/sonner";
+import { apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/api/client")>()),
@@ -13,7 +14,21 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 }));
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
+  Link: ({
+    to,
+    search,
+    children,
+  }: {
+    to: string;
+    search?: Record<string, string | number>;
+    children: React.ReactNode;
+  }) => {
+    const query = search
+      ? `?${new URLSearchParams(Object.entries(search).map(([key, value]) => [key, String(value)]))}`
+      : "";
+
+    return <a href={`${to}${query}`}>{children}</a>;
+  },
 }));
 
 const fetcher = vi.mocked(apiFetch);
@@ -21,8 +36,8 @@ const suggestion = { gameId: "g1", accountId: "a1", worldId: "w1" };
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia", currencyAssetId: "gold" },
-    { id: "g2", name: "Ragnarok", currencyAssetId: null },
+    { id: "g1", name: "Tibia" },
+    { id: "g2", name: "Ragnarok" },
   ],
   "/api/accounts": [
     { id: "a1", gameId: "g1", name: "Main" },
@@ -32,10 +47,10 @@ const catalog: Record<string, unknown> = {
     { id: "w1", gameId: "g1", name: "Antica" },
     { id: "w2", gameId: "g2", name: "Odin" },
   ],
-  "/api/categories": [{ id: "c1", name: "Item" }],
+  "/api/categories": [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }],
   "/api/assets": [
-    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", isCurrency: false },
-    { id: "gold", gameId: "g1", categoryId: "c1", name: "Gold", isCurrency: true },
+    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword" },
+    { id: "gold", gameId: "g1", categoryId: "c1", name: "Gold" },
   ],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null }],
 };
@@ -51,15 +66,16 @@ const created: TransactionDto = {
   quantity: 2,
   total: "100.00",
   unitPrice: "50.00",
-  occurredOn: "2026-12-04",
+  occurredOn: "2026-12-04T00:00",
   description: null,
   costOfSale: null,
   profit: null,
   createdAt: "2026-12-04T10:00:00.000Z",
-  asset: { id: "x1", name: "Magic Sword", isCurrency: false },
+  asset: { id: "x1", name: "Magic Sword" },
   account: { id: "a1", name: "Main" },
   world: { id: "w1", name: "Antica" },
   customer: null,
+  media: [],
 };
 
 const onDone = vi.fn();
@@ -71,14 +87,8 @@ function postCalls() {
 function renderForm(props: Partial<React.ComponentProps<typeof TransactionForm>> = {}) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <TransactionForm
-        mode="create"
-        suggestion={suggestion}
-        onDirtyChange={vi.fn()}
-        onCancel={vi.fn()}
-        onDone={onDone}
-        {...props}
-      />
+      <TransactionForm mode="create" suggestion={suggestion} onDirtyChange={vi.fn()} onDone={onDone} {...props} />
+      <Toaster />
     </QueryClientProvider>,
   );
 }
@@ -90,9 +100,10 @@ async function pickAsset(name: string) {
 
 async function fillAndSave() {
   await pickAsset("Magic Sword");
+  await userEvent.clear(screen.getByLabelText("Quantity"));
   await userEvent.type(screen.getByLabelText("Quantity"), "2");
-  await userEvent.type(screen.getByLabelText("Total (R$)"), "100,00");
-  await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+  await userEvent.type(screen.getByLabelText("Total"), "100,00");
+  await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
 }
 
 describe("TransactionForm", () => {
@@ -105,26 +116,29 @@ describe("TransactionForm", () => {
       }
 
       if (path.startsWith("/api/stocks/balance")) {
-        return { quantity: 12, cost: "600.00", averageCost: "50.00" };
+        return { quantity: 12, cost: "600.00", averageCost: "50.00", holdings: [] };
       }
 
       return catalog[path] ?? [];
     });
   });
 
-  it("prefills game, account, and world from the suggestion", async () => {
+  it("prefills the game, not the asset, account, or world", async () => {
     renderForm();
 
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Main"));
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("Antica"));
+    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Search or create an asset");
+    expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
+    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("No world");
   });
 
   it("points to creating the first game when there are none", async () => {
     fetcher.mockImplementation(async () => []);
     renderForm({ suggestion: null });
 
-    expect(await screen.findByRole("link", { name: "Create your first game" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Create your first game" })).toHaveAttribute("href", "/games?new=1");
+    expect(screen.queryByRole("combobox", { name: "Game" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create transaction" })).not.toBeInTheDocument();
   });
 
   it("starts empty without a suggestion", async () => {
@@ -132,6 +146,170 @@ describe("TransactionForm", () => {
 
     expect(await screen.findByRole("combobox", { name: "Game" })).toHaveTextContent("Choose a game");
     expect(screen.getByRole("combobox", { name: "Account" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
+  });
+
+  it("lists labels in the logging order", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+    await pickAsset("Magic Sword");
+
+    const order = [
+      screen.getByRole("radiogroup", { name: "Type" }),
+      screen.getByRole("combobox", { name: "Game" }),
+      screen.getByLabelText("Date"),
+      screen.getByRole("combobox", { name: "Asset" }),
+      screen.getByLabelText("Quantity"),
+      screen.getByLabelText("Total"),
+      screen.getByRole("combobox", { name: "Account" }),
+      screen.getByRole("combobox", { name: "World" }),
+      screen.getByRole("combobox", { name: "Customer" }),
+      screen.getByLabelText("Note"),
+      screen.getByRole("group", { name: "Photos" }),
+    ];
+
+    for (let index = 1; index < order.length; index += 1) {
+      const previous = order[index - 1];
+      const current = order[index];
+
+      if (!previous || !current) {
+        throw new Error("missing field in order");
+      }
+
+      expect(previous.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }
+  });
+
+  it("keeps Buy and Sell as words with direction icons", async () => {
+    renderForm();
+
+    expect(screen.getByRole("radio", { name: "Buy" })).toHaveTextContent("Buy");
+    expect(screen.getByRole("radio", { name: "Sell" })).toHaveTextContent("Sell");
+    expect(screen.getByRole("radio", { name: "Buy" }).querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("radio", { name: "Sell" }).querySelector("svg")).not.toBeNull();
+  });
+
+  it("does not prefix labeled fields with icons", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    for (const name of ["Quantity", "Total", "Note"]) {
+      expect(screen.getByLabelText(name).parentElement?.querySelector("svg")).toBeNull();
+    }
+  });
+
+  it("marks empty required fields invalid after save and shows the message beside them", async () => {
+    renderForm({ suggestion: null });
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    const alerts = await screen.findAllByRole("alert");
+
+    expect(alerts.map((alert) => alert.textContent)).toEqual(
+      expect.arrayContaining(["Choose a game", "Choose an asset", "Enter an amount above zero, like 1.234,56"]),
+    );
+    expect(screen.getByRole("combobox", { name: "Game" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Total")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("masks total digits as grouped BRL while typing", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.type(screen.getByLabelText("Total"), "123456");
+
+    expect((screen.getByLabelText("Total") as HTMLInputElement).value.replaceAll("\u00a0", " ")).toBe("R$ 1.234,56");
+  });
+
+  it("does not show field errors on first paint", async () => {
+    renderForm({ suggestion: null });
+    await screen.findByRole("combobox", { name: "Game" });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Quantity")).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getByLabelText("Quantity")).toHaveValue("1");
+  });
+
+  it("does not mark an emptied quantity invalid until save", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    const quantity = screen.getByLabelText("Quantity");
+
+    await userEvent.clear(quantity);
+    await userEvent.tab();
+
+    expect(quantity).toHaveAttribute("aria-invalid", "false");
+    expect(screen.queryByText("Enter a whole number above zero")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    expect(await screen.findByText("Enter a whole number above zero")).toBeInTheDocument();
+    expect(quantity).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("does not mark an emptied total invalid until save", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    const total = screen.getByLabelText("Total");
+
+    await userEvent.click(total);
+    await userEvent.tab();
+
+    expect(total).toHaveAttribute("aria-invalid", "false");
+    expect(screen.queryByText("Enter an amount above zero, like 1.234,56")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    expect(await screen.findByText("Enter an amount above zero, like 1.234,56")).toBeInTheDocument();
+    expect(total).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("stays quiet while typing and validates only after Create", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    const total = screen.getByLabelText("Total");
+    const quantity = screen.getByLabelText("Quantity");
+
+    await userEvent.type(total, "0");
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "0");
+    await userEvent.tab();
+
+    expect(total).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    expect(await screen.findByText("Enter an amount above zero, like 1.234,56")).toBeInTheDocument();
+    expect(total).toHaveAttribute("aria-invalid", "true");
+    expect(quantity).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Enter a whole number above zero")).toHaveClass("text-xs");
+  });
+
+  it("clears an error as soon as the value becomes valid after a submit", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    const quantity = screen.getByLabelText("Quantity");
+
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "0");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    expect(await screen.findByText("Enter a whole number above zero")).toBeInTheDocument();
+
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "2");
+
+    expect(quantity).toHaveAttribute("aria-invalid", "false");
+    expect(screen.queryByText("Enter a whole number above zero")).not.toBeInTheDocument();
   });
 
   it("focuses the first empty required field on mount", async () => {
@@ -140,13 +318,14 @@ describe("TransactionForm", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveFocus());
   });
 
-  it("focuses the asset when the suggestion already filled the place", async () => {
+  it("focuses the asset when the suggestion already filled the game", async () => {
     renderForm();
 
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Asset" })).toHaveFocus());
   });
 
-  it("clears the asset and picks the only account and world when the game changes", async () => {
+  it("clears location and the asset when the game changes", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
     await pickAsset("Magic Sword");
@@ -154,28 +333,125 @@ describe("TransactionForm", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Ragnarok" }));
 
-    expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Alt");
-    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("Odin");
+    expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
+    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("No world");
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Search or create an asset");
   });
 
-  it("hides and clears the world for the currency asset", async () => {
+  it("keeps the world for an asset in the Currency category", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
     await pickAsset("Gold");
 
-    expect(screen.queryByRole("combobox", { name: "World" })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("No world");
   });
 
-  it("shows the available balance on a sell", async () => {
+  it("starts the quantity at 1 and selects it on focus", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    const quantity = screen.getByLabelText("Quantity") as HTMLInputElement;
+
+    expect(quantity).toHaveValue("1");
+
+    await userEvent.click(quantity);
+
+    expect(quantity.selectionStart).toBe(0);
+    expect(quantity.selectionEnd).toBe(1);
+  });
+
+  it("shows the date as DD/MM/YYYY and sends it as YYYY-MM-DD", async () => {
+    renderForm({ mode: "edit", transaction: created });
+    await screen.findByRole("combobox", { name: "Game" });
+
+    expect(screen.getByRole("button", { name: "Date" })).toHaveTextContent("04/12/2026");
+
+    await userEvent.click(screen.getByRole("button", { name: "Date" }));
+    await userEvent.click(await screen.findByRole("button", { name: /December 9th, 2026/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+
+    const patch = fetcher.mock.calls.find(([, init]) => init?.method === "PATCH");
+
+    expect(JSON.parse(String(patch?.[1]?.body)).occurredOn).toBe("2026-12-09T00:00");
+  });
+
+  it("does not show an available balance on a sell", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
     await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
     await pickAsset("Magic Sword");
 
-    expect(await screen.findByText(/Available:/)).toHaveTextContent("Available: 12");
+    expect(screen.queryByText(/Available/)).not.toBeInTheDocument();
+  });
+
+  it("on a sell, uses the only pile that holds the asset", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "POST") {
+        return created;
+      }
+
+      if (path.startsWith("/api/stocks/balance")) {
+        const holdings = path.includes("assetId=x1")
+          ? [{ accountId: "a1", accountName: "Main", worldId: "w1", worldName: "Antica", quantity: 1 }]
+          : [];
+
+        if (path.includes("accountId=a1") && path.includes("assetId=x1")) {
+          return { quantity: 1, cost: "1.23", averageCost: "1.23", holdings };
+        }
+
+        return { quantity: 0, cost: "0.00", averageCost: null, holdings };
+      }
+
+      return catalog[path] ?? [];
+    });
+
+    renderForm({ suggestion: null });
+    await screen.findByRole("combobox", { name: "Game" });
+    await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
+    await pickAsset("Magic Sword");
+
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Main"));
+    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("Antica");
+    expect(screen.queryByText(/Available/)).not.toBeInTheDocument();
+  });
+
+  it("on a sell, leaves location empty when the asset sits in more than one pile", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "POST") {
+        return created;
+      }
+
+      if (path.startsWith("/api/stocks/balance")) {
+        return {
+          quantity: 0,
+          cost: "0.00",
+          averageCost: null,
+          holdings: [
+            { accountId: "a1", accountName: "Main", worldId: "w1", worldName: "Antica", quantity: 1 },
+            { accountId: "a-other", accountName: "Demonic", worldId: null, worldName: null, quantity: 1 },
+          ],
+        };
+      }
+
+      return catalog[path] ?? [];
+    });
+
+    renderForm({ suggestion: null });
+    await screen.findByRole("combobox", { name: "Game" });
+    await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
+    await pickAsset("Magic Sword");
+
+    expect(await screen.findByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
+    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("No world");
+    expect(screen.queryByText(/Available/)).not.toBeInTheDocument();
   });
 
   it("offers to create an asset on a buy and asks for its category", async () => {
@@ -205,11 +481,11 @@ describe("TransactionForm", () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
 
-    expect(await screen.findByText("Choose an asset")).toBeInTheDocument();
-    expect(screen.getByText("Enter a whole number above zero")).toBeInTheDocument();
-    expect(screen.getByText("Enter an amount above zero, like 1.234,56")).toBeInTheDocument();
+    expect(await screen.findByText("Enter an amount above zero, like 1.234,56")).toBeInTheDocument();
+    expect(screen.getByText("Choose an asset")).toBeInTheDocument();
+    expect(screen.queryByText("Enter a whole number above zero")).not.toBeInTheDocument();
     expect(postCalls()).toHaveLength(0);
   });
 
@@ -226,12 +502,28 @@ describe("TransactionForm", () => {
     expect(JSON.parse(String(init?.body))).toMatchObject({
       type: "BUY",
       gameId: "g1",
-      accountId: "a1",
-      worldId: "w1",
       assetId: "x1",
       quantity: 2,
       total: "100.00",
     });
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("accountId");
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("worldId");
+  });
+
+  it("omits accountId when no account is chosen", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Account" }));
+    await userEvent.click(await screen.findByRole("option", { name: "No account" }));
+    await fillAndSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+
+    const [, init] = postCalls()[0] ?? [];
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+
+    expect(body).not.toHaveProperty("accountId");
+    expect(body.total).toBe("100.00");
   });
 
   it("reuses the same Idempotency-Key when resubmitting after a network error", async () => {
@@ -257,7 +549,7 @@ describe("TransactionForm", () => {
 
     expect(await screen.findByText("Could not reach the server. Try saving again.")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
 
     const keys = postCalls().map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
@@ -267,39 +559,12 @@ describe("TransactionForm", () => {
     expect(keys[0]).toBe(keys[1]);
   });
 
-  it("explains an insufficient balance with a link to the affected sale", async () => {
-    fetcher.mockImplementation(async (path, init) => {
-      if (init?.method === "POST") {
-        throw new ApiRequestError(409, {
-          code: "INSUFFICIENT_BALANCE",
-          message: "The change would leave a sale without enough balance",
-          details: { transactionId: "t9", occurredOn: "2026-11-05", available: 2, requested: 4 },
-        });
-      }
-
-      return catalog[path] ?? [];
-    });
-
-    renderForm();
-    await screen.findByRole("combobox", { name: "Game" });
-    await fillAndSave();
-
-    const alert = await screen.findByRole("alert");
-
-    expect(alert).toHaveTextContent("5 Nov 2026");
-    expect(alert).toHaveTextContent("Magic Sword");
-    expect(alert).toHaveTextContent("needs 4");
-    expect(alert).toHaveTextContent("only 2");
-    expect(screen.getByRole("link", { name: "View sale" })).toBeInTheDocument();
-    expect(onDone).not.toHaveBeenCalled();
-  });
-
   it("edits with a PATCH and no idempotency key", async () => {
     renderForm({ mode: "edit", transaction: created });
     await screen.findByRole("combobox", { name: "Game" });
 
     expect(screen.getByLabelText("Quantity")).toHaveValue("2");
-    expect(screen.getByLabelText("Total (R$)")).toHaveValue("100,00");
+    expect((screen.getByLabelText("Total") as HTMLInputElement).value.replaceAll("\u00a0", " ")).toBe("R$ 100,00");
 
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
@@ -309,4 +574,140 @@ describe("TransactionForm", () => {
     expect(patch?.[0]).toBe("/api/transactions/t1");
     expect(new Headers(patch?.[1]?.headers).has("Idempotency-Key")).toBe(false);
   });
+
+  it("centers the empty Photos drop zone without a tile", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    const photos = screen.getByRole("group", { name: "Photos" });
+
+    expect(photos).toHaveTextContent("Optional, up to 3. Drop images here or choose files.");
+    expect(photos.querySelector(".size-20")).toBeNull();
+
+    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("one.jpg"));
+
+    expect(screen.getByRole("button", { name: "View photo 1" }).closest(".size-20")).not.toBeNull();
+  });
+
+  it("adds and removes a photo from the picker", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("shot.jpg"));
+
+    expect(screen.getByRole("button", { name: "View photo 1" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+
+    expect(screen.queryByRole("button", { name: "View photo 1" })).not.toBeInTheDocument();
+  });
+
+  it("refuses a fourth photo from the picker", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.upload(screen.getByLabelText("Choose files"), [
+      jpegFile("one.jpg"),
+      jpegFile("two.jpg"),
+      jpegFile("three.jpg"),
+      jpegFile("four.jpg"),
+    ]);
+
+    expect(screen.getAllByRole("button", { name: /View photo/ })).toHaveLength(3);
+    expect(screen.queryByText("Choose files")).not.toBeInTheDocument();
+    expect(screen.getByText("You can attach up to 3 photos")).toBeInTheDocument();
+  });
+
+  it("rejects a non-image and keeps other photos", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("keep.jpg"));
+    dropFiles(photosRegion(), [new File(["nope"], "notes.gif", { type: "image/gif" })]);
+
+    expect(screen.getByRole("button", { name: "View photo 1" })).toBeInTheDocument();
+    expect(screen.getByText("Use a JPEG, PNG, or WebP image")).toBeInTheDocument();
+  });
+
+  it("rejects a file over 5 MB and keeps other photos", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("keep.jpg"));
+    await userEvent.upload(
+      screen.getByLabelText("Choose files"),
+      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "huge.jpg", { type: "image/jpeg" }),
+    );
+
+    expect(screen.getByRole("button", { name: "View photo 1" })).toBeInTheDocument();
+    expect(screen.getByText("Each photo must be 5 MB or smaller")).toBeInTheDocument();
+  });
+
+  it("attaches a dropped image on the Photos region", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    dropFiles(photosRegion(), [jpegFile("dropped.jpg")]);
+
+    expect(screen.getByRole("button", { name: "View photo 1" })).toBeInTheDocument();
+  });
+
+  it("refuses a fourth dropped photo with the cap message", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.upload(screen.getByLabelText("Choose files"), [
+      jpegFile("one.jpg"),
+      jpegFile("two.jpg"),
+      jpegFile("three.jpg"),
+    ]);
+    dropFiles(photosRegion(), [jpegFile("four.jpg")]);
+
+    expect(screen.getAllByRole("button", { name: /View photo/ })).toHaveLength(3);
+    expect(screen.getByText("You can attach up to 3 photos")).toBeInTheDocument();
+  });
+
+  it("fills remaining slots from a drop and refuses the extra", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("one.jpg"));
+    dropFiles(photosRegion(), [jpegFile("two.jpg"), jpegFile("three.jpg"), jpegFile("four.jpg")]);
+
+    expect(screen.getAllByRole("button", { name: /View photo/ })).toHaveLength(3);
+    expect(screen.getByText("You can attach up to 3 photos")).toBeInTheDocument();
+  });
+
+  it("does not attach a file dropped outside Photos", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    dropFiles(screen.getByLabelText("Note"), [jpegFile("outside.jpg")]);
+
+    expect(screen.queryByRole("button", { name: "View photo 1" })).not.toBeInTheDocument();
+  });
 });
+
+function jpegFile(name: string) {
+  return new File(["img"], name, { type: "image/jpeg" });
+}
+
+function photosRegion() {
+  const region = document.querySelector("[data-slot=transaction-photos]");
+
+  if (!(region instanceof HTMLElement)) {
+    throw new Error("Photos region missing");
+  }
+
+  return region;
+}
+
+function dropFiles(target: Element, files: File[]) {
+  fireEvent.drop(target, {
+    dataTransfer: {
+      files,
+      types: ["Files"],
+      items: files.map((file) => ({ kind: "file", type: file.type, getAsFile: () => file })),
+    },
+  });
+}

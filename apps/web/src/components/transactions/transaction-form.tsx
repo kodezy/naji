@@ -1,13 +1,18 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { Suggestion, TransactionDto, TransactionType } from "@naji/schemas";
+import type { StockHolding, Suggestion, TransactionDto, TransactionType } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownLeft, ArrowUpRight, Check, Loader2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
-import { toast } from "sonner";
 
 import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
-import { InsufficientBalanceAlert } from "@/components/transactions/insufficient-balance-alert";
+import {
+  type FormPhoto,
+  formPhotosFromMedia,
+  photosAreDirty,
+  revokePhotoUrls,
+  TransactionPhotos,
+} from "@/components/transactions/transaction-photos";
 import {
   buildFormSchema,
   createDefaults,
@@ -16,19 +21,21 @@ import {
   toCreateInput,
   toUpdateInput,
 } from "@/components/transactions/transaction-values";
-import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Field, FieldControl } from "@/components/ui/field";
+import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { SheetFooter } from "@/components/ui/sheet";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Quantity } from "@/components/values/quantity";
 import { useAccounts, useAssets, useCategories, useCustomers, useGames, useWorlds } from "@/hooks/use-catalog";
 import { useCreateTransaction } from "@/hooks/use-create-transaction";
 import { useStockBalance } from "@/hooks/use-stock-balance";
 import { useUpdateTransaction } from "@/hooks/use-update-transaction";
 import { ApiRequestError } from "@/shared/api/client";
-import { toIsoDate } from "@/shared/format/date";
+import { cn } from "@/shared/cn";
+import { notifyError, notifySuccess } from "@/shared/feedback/notify";
+import { toIsoDateTime } from "@/shared/format/date";
+import { maskMoneyInput } from "@/shared/format/money";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 import { randomUuid } from "@/shared/id/random-uuid";
 
@@ -37,22 +44,14 @@ type TransactionFormProps = {
   transaction?: TransactionDto;
   suggestion?: Suggestion;
   onDirtyChange: (dirty: boolean) => void;
-  onCancel: () => void;
   onDone: () => void;
 };
 
-type BalanceFailure = { details: unknown };
+const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
+const NONE = "__none__";
+const schema = buildFormSchema();
 
-const FOCUS_ORDER = ["gameId", "accountId", "worldId", "assetId", "quantity", "total"] as const;
-
-export function TransactionForm({
-  mode,
-  transaction,
-  suggestion,
-  onDirtyChange,
-  onCancel,
-  onDone,
-}: TransactionFormProps) {
+export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, onDone }: TransactionFormProps) {
   const isEdit = mode === "edit" && transaction !== undefined;
   const gamesQuery = useGames();
   const games = gamesQuery.data ?? [];
@@ -65,79 +64,91 @@ export function TransactionForm({
   const update = useUpdateTransaction();
   const idempotencyKey = useRef(randomUuid());
   const focused = useRef(false);
-  const [balanceFailure, setBalanceFailure] = useState<BalanceFailure>();
-  const [needsWorld, setNeedsWorld] = useState(true);
-  const schema = useMemo(() => buildFormSchema({ needsWorld }), [needsWorld]);
+  const pastePending = useRef(false);
+  const filledHoldingForAsset = useRef<string | undefined>(undefined);
+  const [photos, setPhotos] = useState<FormPhoto[]>(() => formPhotosFromMedia(transaction?.media ?? []));
+  const [photoError, setPhotoError] = useState<string>();
+  const photosRef = useRef(photos);
+  const baselineIds = transaction?.media.map((item) => item.id) ?? [];
   const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: isEdit ? editDefaults(transaction) : createDefaults(suggestion, toIsoDate(new Date())),
+    defaultValues: isEdit ? editDefaults(transaction) : createDefaults(suggestion, toIsoDateTime(new Date())),
   });
-  const { control, setValue, setFocus, getValues, formState } = form;
-  const { errors, isDirty, isSubmitting } = formState;
+  const { control, setValue, setFocus, getValues, reset, formState } = form;
+  const { errors, dirtyFields, isSubmitting } = formState;
+  const edited = Object.keys(dirtyFields).length > 0;
+  const photosDirty = photosAreDirty(photos, baselineIds);
   const [type, gameId, accountId, worldId, assetId, newAssetName, newCustomerName] = useWatch({
     control,
     name: ["type", "gameId", "accountId", "worldId", "assetId", "newAssetName", "newCustomerName"],
   });
-  const asset = assets.find((candidate) => candidate.id === assetId);
-  const isCurrency = asset?.isCurrency ?? false;
-  const showWorld = !isCurrency;
   const balance = useStockBalance({
-    accountId: type === "SELL" ? accountId : undefined,
-    assetId: type === "SELL" ? assetId : undefined,
-    worldId: isCurrency ? undefined : worldId,
+    accountId: type === "SELL" ? accountId || undefined : undefined,
+    assetId: type === "SELL" ? assetId || undefined : undefined,
+    worldId: type === "SELL" ? worldId || undefined : undefined,
   });
-  const canReadBalance = type === "SELL" && Boolean(accountId && assetId && (isCurrency || worldId));
 
   useEffect(() => {
-    setNeedsWorld(!isCurrency);
-  }, [isCurrency]);
+    if (isEdit || type !== "SELL") {
+      filledHoldingForAsset.current = undefined;
+
+      return;
+    }
+
+    const holding = soleHolding(balance.data?.quantity, balance.data?.holdings);
+
+    if (!holding || !assetId || filledHoldingForAsset.current === assetId) {
+      return;
+    }
+
+    filledHoldingForAsset.current = assetId;
+    setValue("accountId", holding.accountId ?? "", { shouldDirty: false });
+    setValue("worldId", holding.worldId ?? "", { shouldDirty: false });
+  }, [isEdit, type, assetId, balance.data, setValue]);
 
   useEffect(() => {
-    onDirtyChange(isDirty);
+    photosRef.current = photos;
+  }, [photos]);
+
+  useEffect(() => {
+    onDirtyChange(edited || photosDirty);
 
     return () => onDirtyChange(false);
-  }, [isDirty, onDirtyChange]);
+  }, [edited, photosDirty, onDirtyChange]);
+
+  useEffect(() => () => revokePhotoUrls(photosRef.current), []);
 
   useEffect(() => {
-    if (focused.current) {
+    if (focused.current || gamesQuery.isPending) {
       return;
     }
 
     focused.current = true;
 
-    const values = getValues();
-    const first = FOCUS_ORDER.find((name) => !values[name] && (name !== "worldId" || showWorld));
+    const values = { ...getValues(), assetId };
+    const first = FOCUS_ORDER.find((name) => !values[name]);
 
     if (first) {
       setFocus(first);
     }
-  }, [getValues, setFocus, showWorld]);
+  }, [gamesQuery.isPending, getValues, setFocus, assetId]);
 
   const gameAccounts = accounts.filter((candidate) => candidate.gameId === gameId);
   const gameWorlds = worlds.filter((candidate) => candidate.gameId === gameId);
   const gameAssets = assets.filter((candidate) => candidate.gameId === gameId);
+  const gameCategories = categories.filter((category) => category.gameId === gameId);
 
   useEffect(() => {
-    if (isEdit) {
+    if (isEdit || !gamesQuery.isSuccess) {
       return;
     }
 
     const [onlyGame] = games;
-    const [onlyAccount] = gameAccounts;
-    const [onlyWorld] = gameWorlds;
 
     if (!gameId && onlyGame && games.length === 1) {
-      setValue("gameId", onlyGame.id);
+      reset({ ...getValues(), gameId: onlyGame.id });
     }
-
-    if (gameId && !accountId && onlyAccount && gameAccounts.length === 1) {
-      setValue("accountId", onlyAccount.id);
-    }
-
-    if (gameId && showWorld && !worldId && onlyWorld && gameWorlds.length === 1) {
-      setValue("worldId", onlyWorld.id);
-    }
-  }, [isEdit, gameId, accountId, worldId, showWorld, games, gameAccounts, gameWorlds, setValue]);
+  }, [isEdit, gamesQuery.isSuccess, gameId, games, getValues, reset]);
 
   function changeGame(next: string, onChange: (value: string) => void) {
     onChange(next);
@@ -152,10 +163,6 @@ export function TransactionForm({
     setValue("assetId", id, { shouldDirty: true, shouldValidate: true });
     setValue("newAssetName", "");
     setValue("newAssetCategoryId", "");
-
-    if (assets.find((candidate) => candidate.id === id)?.isCurrency) {
-      setValue("worldId", "", { shouldDirty: true });
-    }
   }
 
   function createAsset(name: string) {
@@ -172,35 +179,78 @@ export function TransactionForm({
     }
   }
 
+  function changeTotal(value: string, inputType: string, onChange: (next: string) => void) {
+    const pasted = pastePending.current || inputType === "insertFromPaste" || inputType === "insertFromDrop";
+
+    pastePending.current = false;
+    onChange(maskMoneyInput(value, pasted ? "paste" : "type"));
+  }
+
   async function submit(values: TransactionFormValues) {
-    setBalanceFailure(undefined);
+    const add = photos.flatMap((photo) => (photo.file ? [photo.file] : []));
+    const keepIds = new Set(photos.flatMap((photo) => (photo.id && !photo.file ? [photo.id] : [])));
+    const remove = baselineIds.filter((id) => !keepIds.has(id));
 
     try {
-      if (isEdit) {
-        await update.mutateAsync({ id: transaction.id, input: toUpdateInput(values, isCurrency) });
-      } else {
-        await create.mutateAsync({ input: toCreateInput(values, isCurrency), key: idempotencyKey.current });
-      }
+      const result = isEdit
+        ? await update.mutateAsync({ id: transaction.id, input: toUpdateInput(values), add, remove })
+        : await create.mutateAsync({ input: toCreateInput(values), key: idempotencyKey.current, add });
 
-      toast.success(isEdit ? "Transaction updated" : "Transaction saved");
-      onDone();
-    } catch (error) {
-      if (error instanceof ApiRequestError && error.code === "INSUFFICIENT_BALANCE") {
-        setBalanceFailure({ details: error.details });
+      if (result.failedUploads.length > 0 || result.failedDeletes.length > 0) {
+        const failedKeys = new Map(photos.filter((photo) => photo.file).map((photo) => [photo.file, photo]));
+
+        setPhotos([
+          ...formPhotosFromMedia(result.transaction.media),
+          ...result.failedUploads.map((file) => {
+            const previous = failedKeys.get(file);
+
+            return {
+              key: previous?.key ?? randomUuid(),
+              url: previous?.url ?? URL.createObjectURL(file),
+              failed: true,
+              file,
+            };
+          }),
+        ]);
+        notifyError(
+          result.failedUploads.length > 0 && result.failedDeletes.length > 0
+            ? "Transaction saved. Some photos could not be updated."
+            : result.failedDeletes.length > 0
+              ? "Transaction saved. Some photos could not be removed."
+              : "Transaction saved. Some photos could not be uploaded.",
+        );
 
         return;
       }
 
-      const message =
-        error instanceof ApiRequestError ? error.message : "Could not reach the server. Try saving again.";
-
-      form.setError("root", { message });
+      notifySuccess(isEdit ? "Changes saved" : "Transaction created");
+      onDone();
+    } catch (error) {
+      notifyError(error instanceof ApiRequestError ? error.message : "Could not reach the server. Try saving again.");
     }
+  }
+
+  if (gamesQuery.isSuccess && games.length === 0) {
+    return (
+      <FormDialogBody>
+        <p className="text-sm text-muted-foreground">
+          You have no games yet.{" "}
+          <Link
+            to="/games"
+            search={{ new: 1 }}
+            onClick={onDone}
+            className="text-foreground underline underline-offset-4"
+          >
+            Create your first game
+          </Link>
+        </p>
+      </FormDialogBody>
+    );
   }
 
   return (
     <form onSubmit={form.handleSubmit(submit)} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+      <FormDialogBody>
         <Controller
           control={control}
           name="type"
@@ -213,34 +263,28 @@ export function TransactionForm({
               className="w-full"
               onValueChange={(next) => next && changeType(next as TransactionType, field.onChange)}
             >
-              <ToggleGroupItem value="BUY" className="flex-1">
+              <ToggleGroupItem value="BUY" className={typeToggleClass("BUY")}>
                 <ArrowDownLeft />
                 Buy
               </ToggleGroupItem>
-              <ToggleGroupItem value="SELL" className="flex-1">
+              <ToggleGroupItem value="SELL" className={typeToggleClass("SELL")}>
                 <ArrowUpRight />
                 Sell
               </ToggleGroupItem>
             </ToggleGroup>
           )}
         />
-        {gamesQuery.isSuccess && games.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            You have no games yet.{" "}
-            <Link to="/games" onClick={onDone} className="text-foreground underline underline-offset-4">
-              Create your first game
-            </Link>
-          </p>
-        )}
         <Field label="Game" htmlFor="tx-game" error={errors.gameId?.message}>
           <Controller
             control={control}
             name="gameId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={(next) => changeGame(next, field.onChange)}>
-                <SelectTrigger id="tx-game" ref={field.ref} aria-label="Game" className="w-full">
-                  <SelectValue placeholder="Choose a game" />
-                </SelectTrigger>
+                <FieldControl>
+                  <SelectTrigger id="tx-game" ref={field.ref} aria-label="Game" className="w-full">
+                    <SelectValue placeholder="Choose a game" />
+                  </SelectTrigger>
+                </FieldControl>
                 <SelectContent>
                   {games.map((game) => (
                     <SelectItem key={game.id} value={game.id}>
@@ -252,74 +296,43 @@ export function TransactionForm({
             )}
           />
         </Field>
-        <Field label="Account" htmlFor="tx-account" error={errors.accountId?.message}>
+        <Field label="Date" htmlFor="tx-date" error={errors.occurredOn?.message}>
           <Controller
             control={control}
-            name="accountId"
+            name="occurredOn"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange} disabled={!gameId}>
-                <SelectTrigger id="tx-account" ref={field.ref} aria-label="Account" className="w-full">
-                  <SelectValue placeholder="Choose an account" />
-                </SelectTrigger>
-                <SelectContent>
-                  {gameAccounts.map((account) => (
-                    <SelectItem key={account.id} value={account.id}>
-                      {account.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <DatePicker
+                id="tx-date"
+                value={field.value}
+                invalid={Boolean(errors.occurredOn)}
+                triggerRef={field.ref}
+                onChange={(next) => setValue("occurredOn", next, { shouldDirty: true, shouldValidate: true })}
+              />
             )}
           />
         </Field>
-        {showWorld && (
-          <Field label="World" htmlFor="tx-world" error={errors.worldId?.message}>
-            <Controller
-              control={control}
-              name="worldId"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange} disabled={!gameId}>
-                  <SelectTrigger id="tx-world" ref={field.ref} aria-label="World" className="w-full">
-                    <SelectValue placeholder="Choose a world" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {gameWorlds.map((world) => (
-                      <SelectItem key={world.id} value={world.id}>
-                        {world.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </Field>
-        )}
         <Field label="Asset" htmlFor="tx-asset" error={errors.assetId?.message}>
           <Controller
             control={control}
             name="assetId"
             render={({ field }) => (
-              <CreatableCombobox
-                id="tx-asset"
-                label="Asset"
-                placeholder="Search or create an asset"
-                value={field.value}
-                pendingName={newAssetName}
-                options={gameAssets}
-                allowCreate={!isEdit && type === "BUY"}
-                disabled={!gameId}
-                invalid={Boolean(errors.assetId)}
-                triggerRef={field.ref}
-                onSelect={changeAsset}
-                onCreate={createAsset}
-              />
+              <FieldControl>
+                <CreatableCombobox
+                  id="tx-asset"
+                  label="Asset"
+                  placeholder="Search or create an asset"
+                  value={field.value}
+                  pendingName={newAssetName}
+                  options={gameAssets}
+                  allowCreate={!isEdit && type === "BUY"}
+                  disabled={!gameId}
+                  triggerRef={field.ref}
+                  onSelect={changeAsset}
+                  onCreate={createAsset}
+                />
+              </FieldControl>
             )}
           />
-          {canReadBalance && (
-            <p className="text-sm text-muted-foreground">
-              Available: {balance.data ? <Quantity value={balance.data.quantity} /> : "…"}
-            </p>
-          )}
         </Field>
         {newAssetName && (
           <Field label="Category" htmlFor="tx-category" error={errors.newAssetCategoryId?.message}>
@@ -328,11 +341,13 @@ export function TransactionForm({
               name="newAssetCategoryId"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="tx-category" ref={field.ref} aria-label="Category" className="w-full">
-                    <SelectValue placeholder="Choose a category" />
-                  </SelectTrigger>
+                  <FieldControl>
+                    <SelectTrigger id="tx-category" ref={field.ref} aria-label="Category" className="w-full">
+                      <SelectValue placeholder="Choose a category" />
+                    </SelectTrigger>
+                  </FieldControl>
                   <SelectContent>
-                    {categories.map((category) => (
+                    {gameCategories.map((category) => (
                       <SelectItem key={category.id} value={category.id}>
                         {category.name}
                       </SelectItem>
@@ -345,91 +360,156 @@ export function TransactionForm({
         )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Quantity" htmlFor="tx-quantity" error={errors.quantity?.message}>
-            <Input
-              id="tx-quantity"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="1"
-              {...form.register("quantity")}
-            />
+            <FieldControl>
+              <Input
+                id="tx-quantity"
+                inputMode="numeric"
+                autoComplete="off"
+                onFocus={(event) => event.target.select()}
+                {...form.register("quantity")}
+              />
+            </FieldControl>
           </Field>
-          <Field label="Total (R$)" htmlFor="tx-total" error={errors.total?.message}>
-            <Input
-              id="tx-total"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0,00"
-              {...form.register("total")}
+          <Field label="Total" htmlFor="tx-total" error={errors.total?.message}>
+            <Controller
+              control={control}
+              name="total"
+              render={({ field }) => (
+                <FieldControl>
+                  <Input
+                    id="tx-total"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="R$ 0,00"
+                    value={field.value}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    onPaste={() => {
+                      pastePending.current = true;
+                    }}
+                    onChange={(event) =>
+                      changeTotal(
+                        event.target.value,
+                        "inputType" in event.nativeEvent ? String(event.nativeEvent.inputType) : "",
+                        field.onChange,
+                      )
+                    }
+                  />
+                </FieldControl>
+              )}
             />
           </Field>
         </div>
-        <Field label="Date" htmlFor="tx-date" error={errors.occurredOn?.message}>
-          <Input id="tx-date" type="date" {...form.register("occurredOn")} />
-        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Account" htmlFor="tx-account" error={errors.accountId?.message}>
+            <Controller
+              control={control}
+              name="accountId"
+              render={({ field }) => (
+                <Select
+                  value={field.value || NONE}
+                  onValueChange={(next) => field.onChange(next === NONE ? "" : next)}
+                  disabled={!gameId}
+                >
+                  <FieldControl>
+                    <SelectTrigger id="tx-account" ref={field.ref} aria-label="Account" className="w-full">
+                      <SelectValue placeholder="No account" />
+                    </SelectTrigger>
+                  </FieldControl>
+                  <SelectContent>
+                    <SelectItem value={NONE}>No account</SelectItem>
+                    {gameAccounts.map((account) => (
+                      <SelectItem key={account.id} value={account.id}>
+                        {account.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
+          <Field label="World" htmlFor="tx-world" error={errors.worldId?.message}>
+            <Controller
+              control={control}
+              name="worldId"
+              render={({ field }) => (
+                <Select
+                  value={field.value || NONE}
+                  onValueChange={(next) => field.onChange(next === NONE ? "" : next)}
+                  disabled={!gameId}
+                >
+                  <FieldControl>
+                    <SelectTrigger id="tx-world" ref={field.ref} aria-label="World" className="w-full">
+                      <SelectValue placeholder="No world" />
+                    </SelectTrigger>
+                  </FieldControl>
+                  <SelectContent>
+                    <SelectItem value={NONE}>No world</SelectItem>
+                    {gameWorlds.map((world) => (
+                      <SelectItem key={world.id} value={world.id}>
+                        {world.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
+        </div>
         <Field label="Customer" htmlFor="tx-customer">
           <Controller
             control={control}
             name="customerId"
             render={({ field }) => (
-              <CreatableCombobox
-                id="tx-customer"
-                label="Customer"
-                placeholder="Optional"
-                value={field.value}
-                pendingName={newCustomerName}
-                options={customers}
-                allowCreate={!isEdit}
-                emptyOption="No customer"
-                triggerRef={field.ref}
-                onSelect={(id) => {
-                  field.onChange(id);
-                  setValue("newCustomerName", "", { shouldDirty: true });
-                }}
-                onCreate={(name) => {
-                  field.onChange("");
-                  setValue("newCustomerName", name, { shouldDirty: true });
-                }}
-              />
+              <FieldControl>
+                <CreatableCombobox
+                  id="tx-customer"
+                  label="Customer"
+                  placeholder="Optional"
+                  value={field.value}
+                  pendingName={newCustomerName}
+                  options={customers}
+                  allowCreate={!isEdit}
+                  emptyOption="No customer"
+                  triggerRef={field.ref}
+                  onSelect={(id) => {
+                    field.onChange(id);
+                    setValue("newCustomerName", "", { shouldDirty: true });
+                  }}
+                  onCreate={(name) => {
+                    field.onChange("");
+                    setValue("newCustomerName", name, { shouldDirty: true });
+                  }}
+                />
+              </FieldControl>
             )}
           />
         </Field>
         <Field label="Note" htmlFor="tx-note" error={errors.description?.message}>
-          <Input id="tx-note" autoComplete="off" placeholder="Optional" {...form.register("description")} />
+          <FieldControl>
+            <Input id="tx-note" autoComplete="off" placeholder="Optional" {...form.register("description")} />
+          </FieldControl>
         </Field>
-        {balanceFailure && (
-          <InsufficientBalanceAlert
-            details={balanceFailure.details}
-            assetName={asset?.name ?? newAssetName}
-            onNavigate={onDone}
-          />
-        )}
-        {errors.root?.message && (
-          <p role="alert" className="text-sm text-destructive">
-            {errors.root.message}
-          </p>
-        )}
-      </div>
-      <SheetFooter className="sticky bottom-0 bg-card">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? <Loader2 className="animate-spin" /> : <Check />}
-          {isEdit ? "Save changes" : "Save transaction"}
-        </Button>
-      </SheetFooter>
+        <TransactionPhotos photos={photos} error={photoError} onChange={setPhotos} onError={setPhotoError} />
+      </FormDialogBody>
+      <FormDialogFooter submitting={isSubmitting} submitLabel={isEdit ? "Save changes" : "Create transaction"} />
     </form>
   );
 }
 
-type FieldProps = { label: string; htmlFor: string; error?: string; children: React.ReactNode };
+function soleHolding(quantity: number | undefined, holdings: StockHolding[] | undefined) {
+  if (quantity !== 0 || holdings?.length !== 1) {
+    return undefined;
+  }
 
-function Field({ label, htmlFor, error, children }: FieldProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
-      {error && <p className="text-sm text-destructive">{error}</p>}
-    </div>
-  );
+  return holdings[0];
+}
+
+function typeToggleClass(value: TransactionType) {
+  const selected =
+    value === "BUY"
+      ? "data-[state=on]:border-profit/30 data-[state=on]:bg-profit/15 data-[state=on]:text-profit data-[state=on]:hover:bg-profit/20 data-[state=on]:hover:text-profit"
+      : "data-[state=on]:border-loss/30 data-[state=on]:bg-loss/15 data-[state=on]:text-loss data-[state=on]:hover:bg-loss/20 data-[state=on]:hover:text-loss";
+
+  return cn("flex-1 text-muted-foreground hover:bg-accent hover:text-muted-foreground", selected);
 }
