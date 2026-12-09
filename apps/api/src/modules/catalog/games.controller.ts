@@ -2,12 +2,10 @@ import {
   type CreateGameInput,
   createGameSchema,
   type SessionUser,
-  type SetCurrencyInput,
-  setCurrencySchema,
   type UpdateGameInput,
   updateGameSchema,
 } from "@naji/schemas";
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
@@ -39,15 +37,6 @@ export class GamesController {
     @Body(new ZodValidationPipe(updateGameSchema)) body: UpdateGameInput,
   ) {
     return this.catalog.updateGame(user.id, id, body);
-  }
-
-  @Put(":id/currency")
-  setCurrency(
-    @CurrentUser() user: SessionUser,
-    @Param("id") id: string,
-    @Body(new ZodValidationPipe(setCurrencySchema)) body: SetCurrencyInput,
-  ) {
-    return this.catalog.setCurrency(user.id, id, body);
   }
 
   @Delete(":id")

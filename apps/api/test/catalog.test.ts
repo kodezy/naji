@@ -42,48 +42,80 @@ describe("catalog", () => {
     return gameSchema.parse(response.body);
   }
 
-  async function createCategoryId(agent: TestAgent): Promise<string> {
-    const response = await agent.get("/api/categories");
-    const [first] = z.array(categorySchema).parse(response.body);
-
-    if (!first) {
-      throw new Error("No categories found");
-    }
-
-    return first.id;
-  }
-
-  it("gives a new user the default categories", async () => {
-    const agent = await signedUp();
-    const response = await agent.get("/api/categories");
+  async function categoriesOf(agent: TestAgent, gameId: string) {
+    const response = await agent.get(`/api/categories?gameId=${gameId}`);
 
     expect(response.status).toBe(200);
+
+    return z.array(categorySchema).parse(response.body);
+  }
+
+  async function categoryId(agent: TestAgent, gameId: string, name = "Item"): Promise<string> {
+    const found = (await categoriesOf(agent, gameId)).find((category) => category.name === name);
+
+    if (!found) {
+      throw new Error(`No ${name} category`);
+    }
+
+    return found.id;
+  }
+
+  it("gives a new game the default categories and none to a user without a game", async () => {
+    const agent = await signedUp();
+    const before = await agent.get("/api/categories");
+    const game = await createGame(agent);
+
+    expect(before.body).toEqual([]);
     expect(
-      z
-        .array(categorySchema)
-        .parse(response.body)
-        .map(({ name }) => name)
-        .sort(),
-    ).toEqual(["Character", "Currency", "Item"]);
+      (await categoriesOf(agent, game.id)).map(({ name, icon, gameId }) => `${gameId}:${name}:${icon}`).sort(),
+    ).toEqual([`${game.id}:Character:user-round`, `${game.id}:Currency:coins`, `${game.id}:Item:package`]);
+  });
+
+  it("stores a category icon, defaulting to tag", async () => {
+    const agent = await signedUp();
+    const game = await createGame(agent);
+    const plain = categorySchema.parse(
+      (await agent.post("/api/categories").send({ gameId: game.id, name: "Mounts" })).body,
+    );
+    const potions = categorySchema.parse(
+      (await agent.post("/api/categories").send({ gameId: game.id, name: "Potions", icon: "flask-conical" })).body,
+    );
+    const renamed = await agent.patch(`/api/categories/${potions.id}`).send({ name: "Elixirs" });
+    const restyled = await agent.patch(`/api/categories/${plain.id}`).send({ icon: "paw-print" });
+
+    expect(plain).toMatchObject({ gameId: game.id, icon: "tag" });
+    expect(potions.icon).toBe("flask-conical");
+    expect(categorySchema.parse(renamed.body)).toMatchObject({ name: "Elixirs", icon: "flask-conical" });
+    expect(categorySchema.parse(restyled.body)).toMatchObject({ name: "Mounts", icon: "paw-print" });
+  });
+
+  it("rejects an icon outside the curated set", async () => {
+    const agent = await signedUp();
+    const game = await createGame(agent);
+    const created = await agent.post("/api/categories").send({ gameId: game.id, name: "Mounts", icon: "rocket" });
+    const empty = await agent.patch(`/api/categories/${await categoryId(agent, game.id)}`).send({});
+
+    expect(created.status).toBe(400);
+    expect(empty.status).toBe(400);
   });
 
   it("creates and lists games, accounts, worlds, and assets", async () => {
     const agent = await signedUp();
     const game = await createGame(agent);
     const other = await createGame(agent, "Ragnarok");
-    const categoryId = await createCategoryId(agent);
+    const itemId = await categoryId(agent, game.id);
 
     const account = await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" });
     const otherAccount = await agent.post("/api/accounts").send({ gameId: other.id, name: "Main" });
     const world = await agent.post("/api/worlds").send({ gameId: game.id, name: "Antica" });
-    const asset = await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Magic Sword" });
-    await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Plate Armor" });
+    const asset = await agent.post("/api/assets").send({ gameId: game.id, categoryId: itemId, name: "Magic Sword" });
+    await agent.post("/api/assets").send({ gameId: game.id, categoryId: itemId, name: "Plate Armor" });
 
     expect(account.status).toBe(201);
     expect(otherAccount.status).toBe(201);
     expect(world.status).toBe(201);
     expect(asset.status).toBe(201);
-    expect(assetSchema.parse(asset.body)).toMatchObject({ name: "Magic Sword", isCurrency: false });
+    expect(assetSchema.parse(asset.body)).toMatchObject({ name: "Magic Sword", categoryId: itemId });
 
     const games = await agent.get("/api/games");
     const accounts = await agent.get(`/api/accounts?gameId=${game.id}`);
@@ -112,11 +144,31 @@ describe("catalog", () => {
 
   it("rejects a duplicate game name", async () => {
     const agent = await signedUp();
+
     await createGame(agent);
     const response = await agent.post("/api/games").send({ name: "Tibia" });
 
     expect(response.status).toBe(409);
     expect(apiErrorSchema.parse(response.body).code).toBe("DUPLICATE_NAME");
+  });
+
+  it("rejects a game name that differs only by letter case", async () => {
+    const agent = await signedUp();
+
+    await createGame(agent);
+    const response = await agent.post("/api/games").send({ name: "tIBIA" });
+
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.parse(response.body).code).toBe("DUPLICATE_NAME");
+  });
+
+  it("allows renaming a game when only the letter case changes", async () => {
+    const agent = await signedUp();
+    const game = await createGame(agent);
+    const response = await agent.patch(`/api/games/${game.id}`).send({ name: "TIBIA" });
+
+    expect(response.status).toBe(200);
+    expect(gameSchema.parse(response.body).name).toBe("TIBIA");
   });
 
   it("rejects deleting a game that has accounts", async () => {
@@ -137,44 +189,38 @@ describe("catalog", () => {
     expect((await agent.get(`/api/games/${game.id}`)).status).toBe(404);
   });
 
-  it("rejects deleting a category that has assets", async () => {
+  it("keeps each game's categories separate", async () => {
     const agent = await signedUp();
-    const game = await createGame(agent);
-    const categoryId = await createCategoryId(agent);
-    await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Magic Sword" });
-    const response = await agent.delete(`/api/categories/${categoryId}`);
+    const tibia = await createGame(agent);
+    const ragnarok = await createGame(agent, "Ragnarok");
+    const tibiaItem = await categoryId(agent, tibia.id);
+    const ragnarokItem = await categoryId(agent, ragnarok.id);
 
-    expect(response.status).toBe(409);
-    expect(apiErrorSchema.parse(response.body).code).toBe("IN_USE");
+    expect(tibiaItem).not.toBe(ragnarokItem);
+    expect((await categoriesOf(agent, tibia.id)).every((category) => category.gameId === tibia.id)).toBe(true);
   });
 
-  it("sets the game currency and flags the asset", async () => {
-    const agent = await signedUp();
-    const game = await createGame(agent);
-    const categoryId = await createCategoryId(agent);
-    const asset = assetSchema.parse(
-      (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Gold" })).body,
-    );
-    const response = await agent.put(`/api/games/${game.id}/currency`).send({ assetId: asset.id });
-
-    expect(response.status).toBe(200);
-    expect(gameSchema.parse(response.body).currencyAssetId).toBe(asset.id);
-    expect(assetSchema.parse((await agent.get(`/api/assets/${asset.id}`)).body).isCurrency).toBe(true);
-    expect((await agent.delete(`/api/assets/${asset.id}`)).status).toBe(409);
-  });
-
-  it("rejects a currency asset from another game", async () => {
+  it("rejects an asset whose category belongs to another game", async () => {
     const agent = await signedUp();
     const game = await createGame(agent);
     const other = await createGame(agent, "Ragnarok");
-    const categoryId = await createCategoryId(agent);
-    const asset = assetSchema.parse(
-      (await agent.post("/api/assets").send({ gameId: other.id, categoryId, name: "Zeny" })).body,
-    );
-    const response = await agent.put(`/api/games/${game.id}/currency`).send({ assetId: asset.id });
+    const foreign = await categoryId(agent, other.id);
+    const response = await agent.post("/api/assets").send({ gameId: game.id, categoryId: foreign, name: "Silver" });
 
     expect(response.status).toBe(422);
     expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
+  });
+
+  it("rejects deleting a category that has assets", async () => {
+    const agent = await signedUp();
+    const game = await createGame(agent);
+    const itemId = await categoryId(agent, game.id);
+
+    await agent.post("/api/assets").send({ gameId: game.id, categoryId: itemId, name: "Magic Sword" });
+    const response = await agent.delete(`/api/categories/${itemId}`);
+
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.parse(response.body).code).toBe("IN_USE");
   });
 
   it("rejects an account for a game that is not the user's", async () => {
@@ -201,9 +247,9 @@ describe("catalog", () => {
   it("rejects gameId on an asset update", async () => {
     const agent = await signedUp();
     const game = await createGame(agent);
-    const categoryId = await createCategoryId(agent);
+    const itemId = await categoryId(agent, game.id);
     const asset = assetSchema.parse(
-      (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Magic Sword" })).body,
+      (await agent.post("/api/assets").send({ gameId: game.id, categoryId: itemId, name: "Magic Sword" })).body,
     );
     const response = await agent.patch(`/api/assets/${asset.id}`).send({ gameId: game.id, name: "Sword" });
 

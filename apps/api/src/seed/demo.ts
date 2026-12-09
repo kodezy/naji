@@ -6,7 +6,7 @@ import { AUTH, type Auth } from "../modules/auth/auth.js";
 import { CatalogService } from "../modules/catalog/catalog.service.js";
 import { CustomersService } from "../modules/customers/customers.service.js";
 import { TransactionsService } from "../modules/transactions/transactions.service.js";
-import { toIsoDate } from "../shared/date/iso-date.js";
+import { toIsoDateTime } from "../shared/date/iso-date.js";
 import { PrismaService } from "../shared/prisma/prisma.service.js";
 
 const DAYS = 60;
@@ -56,16 +56,12 @@ export async function seedDemo(
     return { skipped: true, transactions: 0 };
   }
 
-  const categories = await catalog.listCategories(userId);
-  const categoryId = (name: string) => categories.find((category) => category.name === name)?.id ?? "";
-
   const game = await catalog.createGame(userId, { name: "Ragnarok Online" });
+  const categories = await catalog.listCategories(userId, { gameId: game.id });
+  const categoryId = (name: string) => categories.find((category) => category.name === name)?.id ?? "";
   const world = await catalog.createWorld(userId, { gameId: game.id, name: "Valhalla" });
   const main = await catalog.createAccount(userId, { gameId: game.id, name: "Main account" });
   const trade = await catalog.createAccount(userId, { gameId: game.id, name: "Trade account" });
-  const zeny = await catalog.createAsset(userId, { gameId: game.id, categoryId: categoryId("Currency"), name: "Zeny" });
-
-  await catalog.setCurrency(userId, game.id, { assetId: zeny.id });
 
   const sellables: Priced[] = [];
 
@@ -147,6 +143,7 @@ function daysAgo(offset: number): string {
   const date = new Date();
 
   date.setUTCDate(date.getUTCDate() - offset);
+  date.setUTCHours(12, 0, 0, 0);
 
-  return toIsoDate(date);
+  return toIsoDateTime(date);
 }
