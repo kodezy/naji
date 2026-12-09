@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, parseIsoDate, periodPresets, toIsoDate } from "./date";
+import { formatDate, formatDateTime, parseIsoDate, periodPresets, toIsoDate, toIsoDateTime } from "./date";
 
 describe("date helpers", () => {
   it("round-trips a calendar day without shifting it", () => {
@@ -8,7 +8,15 @@ describe("date helpers", () => {
   });
 
   it("formats an ISO day for display", () => {
-    expect(formatDate("2026-11-30")).toBe("30 Nov 2026");
+    expect(formatDate("2026-11-30")).toBe("30/11/2026");
+  });
+
+  it("formats a minute timestamp for display", () => {
+    expect(formatDateTime("2026-11-30T14:05")).toBe("30/11/2026 14:05");
+  });
+
+  it("keeps the local clock in a timestamp", () => {
+    expect(toIsoDateTime(new Date(2026, 10, 30, 14, 5))).toBe("2026-11-30T14:05");
   });
 });
 

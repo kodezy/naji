@@ -1,6 +1,20 @@
 import { endOfMonth, format, parse, startOfMonth, startOfYear, subDays, subMonths } from "date-fns";
 
-const DISPLAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const DISPLAY = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const DISPLAY_MINUTE = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "UTC",
+});
 const ISO_FORMAT = "yyyy-MM-dd";
 
 export type PeriodPreset = {
@@ -14,12 +28,20 @@ export function toIsoDate(date: Date): string {
   return format(date, ISO_FORMAT);
 }
 
+export function toIsoDateTime(date: Date): string {
+  return `${toIsoDate(date)}T${format(date, "HH:mm")}`;
+}
+
 export function parseIsoDate(value: string): Date {
-  return parse(value, ISO_FORMAT, new Date());
+  return parse(value.slice(0, 10), ISO_FORMAT, new Date());
 }
 
 export function formatDate(value: string): string {
-  return DISPLAY.format(new Date(`${value}T00:00:00Z`));
+  return DISPLAY.format(new Date(`${value.slice(0, 10)}T00:00:00Z`));
+}
+
+export function formatDateTime(value: string): string {
+  return DISPLAY_MINUTE.format(new Date(`${value}:00.000Z`)).replace(",", "");
 }
 
 export function periodPresets(today: Date): PeriodPreset[] {

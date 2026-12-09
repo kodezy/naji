@@ -1,0 +1,53 @@
+import { Pencil, Trash2 } from "lucide-react";
+import type { Ref } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+type RowActionsProps = {
+  name: string;
+  onEdit: () => void;
+  onDelete: () => void;
+  editRef?: Ref<HTMLButtonElement>;
+};
+
+export function RowActions({ name, onEdit, onDelete, editRef }: RowActionsProps) {
+  return (
+    <div className="flex justify-end gap-0.5">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            ref={editRef}
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Edit ${name}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onEdit();
+            }}
+          >
+            <Pencil />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Edit</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Delete ${name}`}
+            className="text-muted-foreground hover:text-destructive focus-visible:text-destructive"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDelete();
+            }}
+          >
+            <Trash2 />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Delete</TooltipContent>
+      </Tooltip>
+    </div>
+  );
+}
