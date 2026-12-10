@@ -113,16 +113,16 @@ Transaction fields, in form order:
 
 For the selected period and filters:
 
-| Indicator      | Definition                                                                              |
-| -------------- | --------------------------------------------------------------------------------------- |
-| `Purchases`    | Sum of the totals of purchases.                                                         |
-| `Sales`        | Sum of the totals of sales.                                                             |
-| `Profit`       | Sum of the realized profits and losses on sales.                                        |
-| `Margin`       | Realized profit divided by sales, as a percentage. Absent when the period has no sales. |
-| `Net cash`     | Sales totals minus purchase totals. Negative when more was spent than received.         |
-| `Transactions` | Number of purchases and sales registered.                                               |
+| Indicator      | Definition                                       |
+| -------------- | ------------------------------------------------ |
+| `Purchases`    | Sum of the totals of purchases.                  |
+| `Sales`        | Sum of the totals of sales.                      |
+| `Profit`       | Sum of the realized profits and losses on sales. |
+| `Transactions` | Number of purchases and sales registered.        |
 
-The dashboard shows a chart of operations by period, realized profit by game, top customers, and top assets by realized profit or sales volume (sale totals).
+The dashboard shows operations by period, realized and cumulative profit, margin and ROI by the same buckets (day, week, or month), realized profit by game and by category, top customers, and top assets by realized profit or sales volume (sale totals). Profit by category is one row per name: the same name on several games (Item, Currency, a custom category) is one total. Opening that row filters transactions by every matching category.
+
+`Margin` is realized profit divided by sales for that bucket, as a percentage, and is absent when the bucket has no sales. `ROI` is realized profit divided by the cost of those sales (sales minus profit), as a percentage, and is absent when that cost is not positive.
 
 ### Inventory
 
