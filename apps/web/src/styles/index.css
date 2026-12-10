@@ -94,6 +94,33 @@
   }
 }
 
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 150ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation-name: naji-locale-fade-out;
+}
+
+::view-transition-new(root) {
+  animation-name: naji-locale-fade-in;
+}
+
+@keyframes naji-locale-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes naji-locale-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
