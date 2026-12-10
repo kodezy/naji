@@ -82,7 +82,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed min-w-[1280px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed", !emptyKind && "min-w-[1280px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width }) => (
             <col key={key} className={width} />

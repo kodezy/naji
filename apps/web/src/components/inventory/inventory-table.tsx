@@ -92,10 +92,11 @@ export function InventoryTable(props: InventoryTableProps) {
     state: { sorting: sort ? [{ id: sort.key, desc: sort.order === "desc" }] : [] },
   });
   const rows = table.getRowModel().rows;
+  const empty = !loading && (failed || items?.length === 0);
 
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <Table className={cn("min-w-[640px] table-fixed transition-opacity", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed transition-opacity", !empty && "min-w-[640px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width }) => (
             <col key={key} className={width} />
@@ -129,7 +130,7 @@ export function InventoryTable(props: InventoryTableProps) {
                 ))}
               </TableRow>
             ))}
-          {!loading && (failed || items?.length === 0) && (
+          {empty && (
             <TableRow className="hover:bg-transparent">
               <TableCell colSpan={COLUMNS.length} className="h-90 p-0">
                 <InventoryEmpty {...props} />
