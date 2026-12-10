@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { describeCatalogError, isDuplicateName } from "@/components/catalog/catalog-error";
 import { Field, FieldControl } from "@/components/ui/field";
@@ -6,10 +7,9 @@ import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/fo
 import { Input } from "@/components/ui/input";
 import { cn } from "@/shared/cn";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
-import { capitalize } from "@/shared/format/text";
 
 type CatalogCreateDialogProps = {
-  noun: string;
+  noun: "account" | "world" | "asset" | "category";
   open: boolean;
   createPrefix?: ReactNode;
   createExtra?: ReactNode;
@@ -25,6 +25,7 @@ export function CatalogCreateDialog({
   onOpenChange,
   onCreate,
 }: CatalogCreateDialogProps) {
+  const { t } = useTranslation("catalog");
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
@@ -54,7 +55,7 @@ export function CatalogCreateDialog({
     try {
       await onCreate(next);
       change(false);
-      notifySuccess(`${capitalize(noun)} created`);
+      notifySuccess(t(`kinds.${noun}.created`));
     } catch (failure) {
       if (isDuplicateName(failure)) {
         setError(describeCatalogError(failure));
@@ -70,14 +71,14 @@ export function CatalogCreateDialog({
     <FormDialog
       open={open}
       dirty={name.trim() !== ""}
-      title={`New ${noun}`}
-      description="Enter a name."
+      title={t(`kinds.${noun}.new`)}
+      description={t("nameDescription")}
       hideDescription
       onOpenChange={change}
     >
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <FormDialogBody>
-          <Field label="Name" htmlFor={nameId} error={error}>
+          <Field label={t("name")} htmlFor={nameId} error={error}>
             <div className="relative">
               {createPrefix && <div className="absolute top-1/2 left-1 z-10 -translate-y-1/2">{createPrefix}</div>}
               <FieldControl>
@@ -93,7 +94,11 @@ export function CatalogCreateDialog({
           </Field>
           {createExtra}
         </FormDialogBody>
-        <FormDialogFooter submitting={submitting} submitDisabled={!name.trim()} submitLabel={`Create ${noun}`} />
+        <FormDialogFooter
+          submitting={submitting}
+          submitDisabled={!name.trim()}
+          submitLabel={t(`kinds.${noun}.create`)}
+        />
       </form>
     </FormDialog>
   );

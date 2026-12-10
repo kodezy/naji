@@ -1,6 +1,7 @@
 import type { CategoryIcon as CategoryIconKey } from "@naji/schemas";
 import { Tags } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { describeCatalogError } from "@/components/catalog/catalog-error";
 import { CatalogList } from "@/components/catalog/catalog-list";
@@ -12,6 +13,7 @@ import { notifyError } from "@/shared/feedback/notify";
 type CategoriesListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
 export function CategoriesList({ gameId, creating, onCreatingChange }: CategoriesListProps) {
+  const { t } = useTranslation("catalog");
   const query = useCategories();
   const categories = (query.data ?? []).filter((category) => category.gameId === gameId);
   const create = useCreateCatalogItem("categories");
@@ -33,15 +35,11 @@ export function CategoriesList({ gameId, creating, onCreatingChange }: Categorie
       creating={creating}
       onCreatingChange={onCreatingChange}
       onRetry={() => query.refetch()}
-      empty={{
-        icon: Tags,
-        title: "No categories yet",
-        text: "Groups for this game's assets.",
-      }}
+      emptyIcon={Tags}
       createPrefix={
         <IconPicker
           value={newIcon}
-          label="Icon for the new category"
+          label={t("iconForNewCategory")}
           variant="ghost"
           className="size-8 md:size-7"
           onChange={setNewIcon}
@@ -50,12 +48,12 @@ export function CategoriesList({ gameId, creating, onCreatingChange }: Categorie
       renderPrefix={(category) => (
         <IconPicker
           value={category.icon}
-          label={`Icon for ${category.name}`}
+          label={t("iconFor", { name: category.name })}
           variant="ghost"
           onChange={(icon) =>
             update.mutate(
               { id: category.id, body: { icon } },
-              { onError: (failure) => notifyError(`Icon not changed: ${describeCatalogError(failure)}`) },
+              { onError: (failure) => notifyError(t("iconNotChanged", { reason: describeCatalogError(failure) })) },
             )
           }
         />

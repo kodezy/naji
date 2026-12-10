@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import { isoDateSchema, isoDateTimeSchema, issueCopy } from "./common.js";
+import { isoDateSchema, isoDateTimeSchema } from "./common.js";
 
 const nameSchema = z.string().trim().min(1).max(100);
 const phoneSchema = z
   .string()
   .trim()
-  .refine((value) => /^\+[1-9]\d{1,14}$/.test(value), issueCopy("Enter a valid phone number", "enterValidPhone"));
+  .regex(/^\+[1-9]\d{1,14}$/, "Enter a valid phone number");
 
 export const customerFieldsSchema = z.strictObject({ name: nameSchema, phone: phoneSchema.optional() });
 export const createCustomerSchema = customerFieldsSchema;
@@ -20,10 +20,7 @@ export const customersQuerySchema = z
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
   })
-  .refine(({ from, to }) => !from || !to || from <= to, {
-    path: ["to"],
-    ...issueCopy("to must not be before from", "toMustNotBeBeforeFrom"),
-  });
+  .refine(({ from, to }) => !from || !to || from <= to, { path: ["to"], message: "to must not be before from" });
 
 export const customerSchema = z.object({ id: z.string(), name: z.string(), phone: z.string().nullable() });
 

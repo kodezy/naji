@@ -22,11 +22,7 @@ export function WorldsTab({ gameId, creating, onCreatingChange }: WorldsTabProps
       creating={creating}
       onCreatingChange={onCreatingChange}
       onRetry={() => query.refetch()}
-      empty={{
-        icon: Globe,
-        title: "No worlds yet",
-        text: "A server or realm.",
-      }}
+      emptyIcon={Globe}
       onCreate={(name) => create.mutateAsync({ gameId, name })}
       onRename={(id, name) => update.mutateAsync({ id, body: { name } })}
       onDelete={(id) => remove.mutateAsync(id)}

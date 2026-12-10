@@ -1,6 +1,7 @@
 import { gameSchema } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { describeCatalogError, isDuplicateName } from "@/components/catalog/catalog-error";
 import { Field, FieldControl } from "@/components/ui/field";
@@ -12,6 +13,7 @@ import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 type NewGameDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
 export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
+  const { t } = useTranslation("catalog");
   const create = useCreateCatalogItem("games");
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -35,7 +37,7 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
       const game = gameSchema.parse(await create.mutateAsync({ name: name.trim() }));
 
       change(false);
-      notifySuccess("Game created");
+      notifySuccess(t("gameCreated"));
       await navigate({ to: "/games/$gameId", params: { gameId: game.id }, search: { tab: undefined } });
     } catch (failure) {
       if (isDuplicateName(failure)) {
@@ -50,20 +52,20 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
     <FormDialog
       open={open}
       dirty={Boolean(name.trim())}
-      title="New game"
-      description="Enter a name."
+      title={t("newGame")}
+      description={t("gameDescription")}
       hideDescription
       onOpenChange={change}
     >
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <FormDialogBody>
-          <Field label="Name" htmlFor="game-name" error={error}>
+          <Field label={t("name")} htmlFor="game-name" error={error}>
             <FieldControl>
               <Input id="game-name" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
             </FieldControl>
           </Field>
         </FormDialogBody>
-        <FormDialogFooter submitting={create.isPending} submitDisabled={!canSubmit} submitLabel="Create game" />
+        <FormDialogFooter submitting={create.isPending} submitDisabled={!canSubmit} submitLabel={t("createGame")} />
       </form>
     </FormDialog>
   );
