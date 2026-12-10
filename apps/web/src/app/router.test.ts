@@ -1,13 +1,69 @@
-import { describe, expect, it } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import { createMemoryHistory, createRouter } from "@tanstack/react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { router } from "@/app/router";
+import { routeTree } from "@/app/routeTree.gen";
+import { authClient } from "@/shared/auth/client";
+
+vi.mock("@/shared/auth/client", () => ({
+  authClient: { getSession: vi.fn() },
+}));
+
+const getSession = vi.mocked(authClient.getSession);
+
+const session = { user: { id: "1", name: "Jane Doe", email: "jane@mail.com", image: null } };
+
+function createTestRouter(initialPath: string) {
+  return createRouter({
+    routeTree,
+    context: { queryClient: new QueryClient() },
+    history: createMemoryHistory({ initialEntries: [initialPath] }),
+  });
+}
 
 describe("router", () => {
+  beforeEach(() => {
+    getSession.mockReset();
+  });
+
   it("does not preload routes on link intent", () => {
     expect(router.options.defaultPreload).toBeFalsy();
   });
 
   it("restores scroll when returning through history", () => {
     expect(router.options.scrollRestoration).toBe(true);
+  });
+
+  it("checks the session once while navigating between authenticated pages", async () => {
+    getSession.mockResolvedValue({ data: session, error: null } as never);
+    const testRouter = createTestRouter("/dashboard");
+
+    await testRouter.load();
+    await testRouter.navigate({ to: "/inventory" });
+    await testRouter.navigate({ to: "/transactions" });
+    await testRouter.navigate({ to: "/dashboard" });
+
+    expect(testRouter.state.location.pathname).toBe("/dashboard");
+    expect(getSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a signed-out visitor to sign in and keeps the page they asked for", async () => {
+    getSession.mockResolvedValue({ data: null, error: null } as never);
+    const testRouter = createTestRouter("/inventory");
+
+    await testRouter.load();
+
+    expect(testRouter.state.location.pathname).toBe("/login");
+    expect(testRouter.state.location.search).toEqual({ redirect: "/inventory" });
+  });
+
+  it("sends a signed-in person away from the sign-in page", async () => {
+    getSession.mockResolvedValue({ data: session, error: null } as never);
+    const testRouter = createTestRouter("/login");
+
+    await testRouter.load();
+
+    expect(testRouter.state.location.pathname).toBe("/dashboard");
   });
 });

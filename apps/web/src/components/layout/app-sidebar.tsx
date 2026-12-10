@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { LogOut, UserRound } from "lucide-react";
 import { useState } from "react";
@@ -26,9 +26,10 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { authClient } from "@/shared/auth/client";
+import { sessionQueryOptions } from "@/shared/auth/session";
 
 export function AppSidebar() {
-  const { data: session } = authClient.useSession();
+  const { data: session } = useQuery(sessionQueryOptions);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [accountOpen, setAccountOpen] = useState(false);

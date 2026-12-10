@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { authClient } from "@/shared/auth/client";
+import { SESSION_QUERY_KEY } from "@/shared/auth/session";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode; [key: string]: unknown }) => (
@@ -18,16 +18,26 @@ vi.mock("@tanstack/react-router", () => ({
 
 vi.mock("@/shared/auth/client", () => ({
   authClient: {
-    useSession: vi.fn(),
+    getSession: vi.fn(),
     signOut: vi.fn(),
     changePassword: vi.fn(),
     updateUser: vi.fn(),
   },
 }));
 
+function seededClient() {
+  const client = new QueryClient();
+
+  client.setQueryData(SESSION_QUERY_KEY, {
+    user: { name: "Jonathan Viebrantz", email: "jonathan@mail.com", image: null },
+  });
+
+  return client;
+}
+
 function renderSidebar() {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={seededClient()}>
       <SidebarProvider>
         <AppSidebar />
       </SidebarProvider>
@@ -37,12 +47,6 @@ function renderSidebar() {
 
 describe("AppSidebar", () => {
   it("shows initials and opens the account dialog", async () => {
-    vi.mocked(authClient.useSession).mockReturnValue({
-      data: {
-        user: { name: "Jonathan Viebrantz", email: "jonathan@mail.com", image: null },
-      },
-    } as never);
-
     renderSidebar();
 
     expect(screen.getByText("JV")).toBeInTheDocument();
@@ -55,24 +59,14 @@ describe("AppSidebar", () => {
   });
 
   it("links the brand to the dashboard", () => {
-    vi.mocked(authClient.useSession).mockReturnValue({
-      data: {
-        user: { name: "Jonathan Viebrantz", email: "jonathan@mail.com", image: null },
-      },
-    } as never);
-
     renderSidebar();
 
     expect(screen.getByRole("link", { name: "Naji" })).toHaveAttribute("href", "/dashboard");
   });
 
   it("lists the pages in order and divides the brand, the pages, and the account menu", () => {
-    vi.mocked(authClient.useSession).mockReturnValue({
-      data: { user: { name: "Jonathan Viebrantz", email: "jonathan@mail.com", image: null } },
-    } as never);
-
     const { container } = render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={seededClient()}>
         <SidebarProvider>
           <AppSidebar />
         </SidebarProvider>
