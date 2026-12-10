@@ -6,7 +6,7 @@ import { ChartCard } from "./chart-card";
 describe("ChartCard", () => {
   it("does not offer a table view of the plot", () => {
     render(
-      <ChartCard title="Series" state="ready">
+      <ChartCard title="Series" emptyText="Empty" state="ready">
         <div>plot</div>
       </ChartCard>,
     );
@@ -18,7 +18,7 @@ describe("ChartCard", () => {
 
   it("shows a legend only for two or more series", () => {
     const { rerender } = render(
-      <ChartCard title="One" legend={[{ label: "Only", color: "red" }]} state="ready">
+      <ChartCard title="One" emptyText="Empty" legend={[{ label: "Only", color: "red" }]} state="ready">
         <div />
       </ChartCard>,
     );
@@ -28,6 +28,7 @@ describe("ChartCard", () => {
     rerender(
       <ChartCard
         title="Two"
+        emptyText="Empty"
         legend={[
           { label: "Purchases", color: "blue" },
           { label: "Sales", color: "orange" },
@@ -55,7 +56,7 @@ describe("ChartCard", () => {
 
   it("does not render the plot while loading", () => {
     render(
-      <ChartCard title="Loading" state="loading">
+      <ChartCard title="Loading" emptyText="Empty" state="loading">
         <div>plot</div>
       </ChartCard>,
     );

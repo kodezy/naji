@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TrendingUp } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +16,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { DashboardPage } from "@/pages/dashboard";
 import { apiFetch } from "@/shared/api/client";
 import { dashboardSearchSchema } from "@/shared/filters/search";
+import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));
 
@@ -334,6 +335,18 @@ describe("DashboardPage", () => {
     renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
 
     expect((await screen.findAllByText("No activity in this period")).length).toBeGreaterThan(0);
+  });
+
+  it("switches the dashboard copy when Brasil is chosen", async () => {
+    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+
+    await screen.findByText("Purchases vs Sales");
+
+    act(() => {
+      setLocale("pt-BR");
+    });
+
+    expect(await screen.findByText("Compras vs vendas")).toBeInTheDocument();
   });
 });
 

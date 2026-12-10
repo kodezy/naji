@@ -1,5 +1,27 @@
 {
   "bucket": {
     "week": "Semana de {{date}}"
-  }
+  },
+  "granularity": "Granularidade",
+  "day": "Dia",
+  "week": "Semana",
+  "month": "Mês",
+  "purchases": "Compras",
+  "sales": "Vendas",
+  "profit": "Lucro",
+  "transactions": "Transações",
+  "purchasesVsSales": "Compras vs vendas",
+  "realizedProfit": "Lucro realizado",
+  "cumulativeProfit": "Lucro acumulado",
+  "topAssets": "Principais itens",
+  "topCustomers": "Principais clientes",
+  "noActivity": "Nenhuma atividade neste período",
+  "noSales": "Nenhuma venda neste período",
+  "noCustomers": "Nenhum cliente com atividade neste período",
+  "rankingMetric": "Métrica do ranking",
+  "volume": "Volume",
+  "margin": "Margem",
+  "roi": "ROI",
+  "profitByGame": "Lucro por jogo",
+  "profitByCategory": "Lucro por categoria"
 }

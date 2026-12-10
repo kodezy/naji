@@ -10,7 +10,7 @@ type ChartCardProps = {
   legend?: LegendItem[];
   actions?: ReactNode;
   state: "loading" | "empty" | "ready";
-  emptyText?: string;
+  emptyText: string;
   children: ReactNode;
 };
 
@@ -34,9 +34,7 @@ export function ChartCard({ title, legend, actions, state, emptyText, children }
       <CardContent className="px-4">
         {state === "loading" && <Skeleton className="h-64 w-full" />}
         {state === "empty" && (
-          <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-            {emptyText ?? "No activity in this period"}
-          </div>
+          <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">{emptyText}</div>
         )}
         {state === "ready" && children}
       </CardContent>

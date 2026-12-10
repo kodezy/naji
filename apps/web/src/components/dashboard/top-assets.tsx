@@ -1,4 +1,5 @@
 import type { RankingMetric, TopAsset } from "@naji/schemas";
+import { useTranslation } from "react-i18next";
 
 import { RankingCard } from "@/components/dashboard/ranking-card";
 import type { FilterSearch } from "@/shared/filters/search";
@@ -11,10 +12,12 @@ type TopAssetsProps = {
 };
 
 export function TopAssets({ assets, metric, scope, onMetricChange }: TopAssetsProps) {
+  const { t } = useTranslation("dashboard");
+
   return (
     <RankingCard
-      title="Top assets"
-      emptyText="No sales in this period"
+      title={t("topAssets")}
+      emptyText={t("noSales")}
       rows={assets?.map((row) => ({
         id: row.assetId,
         label: row.name,

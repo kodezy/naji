@@ -1,5 +1,6 @@
 import type { Series } from "@naji/schemas";
 import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ChartCard } from "@/components/charts/chart-card";
@@ -25,18 +26,15 @@ type PercentChartProps = {
   empty: boolean;
 };
 
-const config = {
-  margin: { label: "Margin", color: "var(--chart-cumulative)" },
-  roi: { label: "ROI", color: "var(--chart-cumulative)" },
-} satisfies ChartConfig;
-
 export const PercentChart = memo(function PercentChart({ title, dataKey, series, empty }: PercentChartProps) {
+  const { t } = useTranslation("dashboard");
   const locale = useLocale();
   const granularity = series?.granularity ?? "day";
+  const config: ChartConfig = { [dataKey]: { label: title, color: "var(--chart-cumulative)" } };
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
 
   return (
-    <ChartCard title={title} state={!series ? "loading" : empty ? "empty" : "ready"}>
+    <ChartCard title={title} emptyText={t("noActivity")} state={!series ? "loading" : empty ? "empty" : "ready"}>
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
         <LineChart data={points} margin={MOBILE_MARGIN}>
           <CartesianGrid vertical={false} />
@@ -47,13 +45,20 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
             minTickGap={24}
             tickFormatter={(value: string) => formatTick(value, granularity, locale)}
           />
-          <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={(value: number) => axisPercent(value, locale)} />
+          <YAxis
+            tickLine={false}
+            axisLine={false}
+            width={72}
+            tickFormatter={(value: number) => axisPercent(value, locale)}
+          />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip
             cursor={{ strokeWidth: 1 }}
             content={
               <ChartTooltipContent
-                labelFormatter={(_, payload) => formatBucketLabel(String(payload?.[0]?.payload?.start), granularity, locale)}
+                labelFormatter={(_, payload) =>
+                  formatBucketLabel(String(payload?.[0]?.payload?.start), granularity, locale)
+                }
                 formatter={(value) => (
                   <>
                     <span className="flex-1 text-muted-foreground">{title}</span>
