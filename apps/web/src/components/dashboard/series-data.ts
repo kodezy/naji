@@ -11,6 +11,8 @@ export type SeriesPoint = {
   sales: number;
   profit: number;
   cumulativeProfit: number;
+  margin: number | null;
+  roi: number | null;
 };
 
 export function toPoints(buckets: Bucket[], today = toIsoDate(new Date())): SeriesPoint[] {
@@ -22,6 +24,8 @@ export function toPoints(buckets: Bucket[], today = toIsoDate(new Date())): Seri
       sales: Number(bucket.sales),
       profit: Number(bucket.profit),
       cumulativeProfit: Number(bucket.cumulativeProfit),
+      margin: bucket.margin === null ? null : Number(bucket.margin),
+      roi: bucket.roi === null ? null : Number(bucket.roi),
     }));
 }
 

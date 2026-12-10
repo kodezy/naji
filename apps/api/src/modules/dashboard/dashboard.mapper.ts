@@ -1,6 +1,7 @@
 import type {
   Bucket,
   Granularity,
+  ProfitByCategory,
   ProfitByGame,
   RankingMetric,
   Series,
@@ -44,6 +45,12 @@ export type GameGroup = {
   profit: Amount;
 };
 
+export type CategoryGroup = {
+  categoryId: string;
+  name: string;
+  profit: Amount;
+};
+
 const ZERO = new Decimal(0);
 
 export function toTotals(groups: TotalsGroup[]): Totals {
@@ -55,8 +62,6 @@ export function toTotals(groups: TotalsGroup[]): Totals {
     totalPurchases: money(totalPurchases),
     totalSales: money(totalSales),
     realizedProfit: money(realizedProfit),
-    netCash: money(totalSales.minus(totalPurchases)),
-    margin: totalSales.isZero() ? null : money(realizedProfit.div(totalSales).times(100)),
     transactions: groups.reduce((count, group) => count + group.count, 0),
   };
 }
@@ -92,12 +97,16 @@ export function toSeries(
 
     cumulative = cumulative.plus(entry.profit);
 
+    const cost = entry.sales.minus(entry.profit);
+
     return {
       start,
       purchases: money(entry.purchases),
       sales: money(entry.sales),
       profit: money(entry.profit),
       cumulativeProfit: money(cumulative),
+      margin: percentOf(entry.profit, entry.sales),
+      roi: percentOf(entry.profit, cost),
     };
   });
 
@@ -151,6 +160,31 @@ export function toProfitByGame(groups: GameGroup[], names: Map<string, string>):
     }))
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
     .map(({ amount, ...row }) => ({ ...row, profit: money(amount) }));
+}
+
+export function toProfitByCategory(groups: CategoryGroup[]): ProfitByCategory[] {
+  const totals = new Map<string, { amount: Decimal; categoryIds: Set<string> }>();
+
+  for (const group of groups) {
+    const amount = new Decimal(group.profit?.toString() ?? 0);
+    const current = totals.get(group.name);
+
+    if (current) {
+      current.amount = current.amount.plus(amount);
+      current.categoryIds.add(group.categoryId);
+    } else {
+      totals.set(group.name, { amount, categoryIds: new Set([group.categoryId]) });
+    }
+  }
+
+  return [...totals.entries()]
+    .map(([name, { amount, categoryIds }]) => ({ name, amount, categoryIds: [...categoryIds].sort() }))
+    .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
+    .map(({ amount, ...row }) => ({ ...row, profit: money(amount) }));
+}
+
+function percentOf(numerator: Decimal, denominator: Decimal): string | null {
+  return denominator.lte(0) ? null : money(numerator.div(denominator).times(100));
 }
 
 function money(value: Decimal): string {

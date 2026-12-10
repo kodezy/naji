@@ -52,4 +52,12 @@ export class DashboardController {
   ) {
     return this.dashboard.profitByGame(user.id, query);
   }
+
+  @Get("profit-by-category")
+  profitByCategory(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(dashboardQuerySchema)) query: DashboardQuery,
+  ) {
+    return this.dashboard.profitByCategory(user.id, query);
+  }
 }

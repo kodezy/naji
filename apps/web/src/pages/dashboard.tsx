@@ -1,10 +1,11 @@
 import type { Granularity, RankingMetric } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
-import { Banknote, Percent as PercentIcon, Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
+import { Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
-import { ProfitByGameCard } from "@/components/dashboard/profit-by-game";
+import { PercentChart } from "@/components/dashboard/percent-chart";
+import { ProfitBreakdownCard } from "@/components/dashboard/profit-breakdown";
 import { ProfitChart } from "@/components/dashboard/profit-chart";
 import { PurchasesSalesChart } from "@/components/dashboard/purchases-sales-chart";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -19,7 +20,6 @@ import { NewTransactionButton } from "@/components/transactions/new-transaction-
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Money } from "@/components/values/money";
-import { Percent } from "@/components/values/percent";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { useFilters } from "@/hooks/use-filters";
@@ -32,7 +32,7 @@ export function DashboardPage() {
   const [customerMetric, setRankingMetric] = useState<RankingMetric>("profit");
   const [assetMetric, setAssetMetric] = useState<RankingMetric>("profit");
   const [creating, setCreating] = useState(false);
-  const { period, summary, series, topCustomers, topAssets, profitByGame } = useDashboard(
+  const { period, summary, series, topCustomers, topAssets, profitByGame, profitByCategory } = useDashboard(
     search,
     customerMetric,
     assetMetric,
@@ -74,7 +74,7 @@ export function DashboardPage() {
           <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />
           <FilterBar />
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Reveal delay={0.04}>
             <StatCard
               label="Purchases"
@@ -93,12 +93,6 @@ export function DashboardPage() {
             />
           </Reveal>
           <Reveal delay={0.16}>
-            <StatCard label="Margin" icon={PercentIcon} value={current && <Percent value={current.margin} />} />
-          </Reveal>
-          <Reveal delay={0.2}>
-            <StatCard label="Net cash" icon={Banknote} value={current && <SignedAmount value={current.netCash} />} />
-          </Reveal>
-          <Reveal delay={0.24}>
             <StatCard
               label="Transactions"
               icon={Receipt}
@@ -106,14 +100,37 @@ export function DashboardPage() {
             />
           </Reveal>
         </div>
-        <Reveal delay={0.28}>
+        <Reveal delay={0.2}>
           <PurchasesSalesChart series={series.data} empty={empty} />
         </Reveal>
         <div className="grid gap-4 lg:grid-cols-2">
           <ProfitChart series={series.data} empty={empty} />
           <CumulativeProfitChart series={series.data} empty={empty} />
         </div>
-        <ProfitByGameCard games={profitByGame.data} empty={empty} scope={scope} />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <PercentChart title="Margin" dataKey="margin" series={series.data} empty={empty} />
+          <PercentChart title="ROI" dataKey="roi" series={series.data} empty={empty} />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ProfitBreakdownCard
+            title="Profit by game"
+            rows={profitByGame.data?.map(({ gameId, name, profit }) => ({ id: gameId, name, profit }))}
+            empty={empty}
+            scope={scope}
+            filterKey="gameId"
+          />
+          <ProfitBreakdownCard
+            title="Profit by category"
+            rows={profitByCategory.data?.map(({ categoryIds, name, profit }) => ({
+              id: categoryIds.join(","),
+              name,
+              profit,
+            }))}
+            empty={empty}
+            scope={scope}
+            filterKey="categoryId"
+          />
+        </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <TopCustomers
             customers={topCustomers.data}

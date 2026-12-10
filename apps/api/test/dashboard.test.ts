@@ -2,6 +2,7 @@ import {
   assetSchema,
   categorySchema,
   gameSchema,
+  profitByCategorySchema,
   profitByGameSchema,
   seriesSchema,
   topAssetSchema,
@@ -61,8 +62,6 @@ describe("dashboard", () => {
         totalPurchases: "360.00",
         totalSales: "180.00",
         realizedProfit: "60.00",
-        netCash: "-180.00",
-        margin: "33.33",
         transactions: 3,
       });
     });
@@ -75,8 +74,6 @@ describe("dashboard", () => {
         totalPurchases: "0.00",
         totalSales: "0.00",
         realizedProfit: "0.00",
-        netCash: "0.00",
-        margin: null,
         transactions: 0,
       });
     });
@@ -94,42 +91,8 @@ describe("dashboard", () => {
         totalPurchases: "0.00",
         totalSales: "150.00",
         realizedProfit: "50.00",
-        netCash: "150.00",
-        margin: "33.33",
         transactions: 1,
       });
-    });
-
-    it("leaves margin empty when the period has only purchases", async () => {
-      const { app } = await ready;
-      const f = await createLedgerFixture(app);
-
-      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-02T00:00" });
-
-      const current = await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema);
-
-      expect(current).toEqual({
-        totalPurchases: "200.00",
-        totalSales: "0.00",
-        realizedProfit: "0.00",
-        netCash: "-200.00",
-        margin: null,
-        transactions: 1,
-      });
-    });
-
-    it("returns a negative margin when sales realize a loss", async () => {
-      const { app } = await ready;
-      const f = await createLedgerFixture(app);
-
-      await postTransaction(f, { quantity: 1, total: "100.00", occurredOn: "2026-11-02T00:00" });
-      await postTransaction(f, { type: "SELL", quantity: 1, total: "40.00", occurredOn: "2026-11-10T00:00" });
-
-      const current = await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema);
-
-      expect(current.margin).toBe("-150.00");
-      expect(current.netCash).toBe("-60.00");
-      expect(current.realizedProfit).toBe("-60.00");
     });
 
     it("filters by game, account, category, asset, customer, and world", async () => {
@@ -196,14 +159,24 @@ describe("dashboard", () => {
         sales: "0.00",
         profit: "0.00",
         cumulativeProfit: "0.00",
+        margin: null,
+        roi: null,
       });
-      expect(buckets[1]).toMatchObject({ start: "2026-11-02", purchases: "200.00", cumulativeProfit: "0.00" });
+      expect(buckets[1]).toMatchObject({
+        start: "2026-11-02",
+        purchases: "200.00",
+        cumulativeProfit: "0.00",
+        margin: null,
+        roi: null,
+      });
       expect(buckets[9]).toEqual({
         start: "2026-11-10",
         purchases: "0.00",
         sales: "180.00",
         profit: "60.00",
         cumulativeProfit: "60.00",
+        margin: "33.33",
+        roi: "50.00",
       });
       expect(buckets[29]?.cumulativeProfit).toBe("60.00");
     });
@@ -250,6 +223,24 @@ describe("dashboard", () => {
       const { buckets } = await get(f, `/api/dashboard/series?${NOVEMBER}`, seriesSchema);
 
       expect(buckets.reduce((sum, { purchases }) => sum + Number(purchases), 0)).toBe(360);
+    });
+
+    it("computes margin and roi per bucket and leaves buy-only days empty", async () => {
+      const { app } = await ready;
+      const f = await createLedgerFixture(app);
+
+      await postTransaction(f, { quantity: 1, total: "100.00", occurredOn: "2026-11-02T00:00" });
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "40.00", occurredOn: "2026-11-10T00:00" });
+
+      const { buckets } = await get(f, `/api/dashboard/series?${NOVEMBER}&granularity=day`, seriesSchema);
+
+      expect(buckets[1]).toMatchObject({ purchases: "100.00", margin: null, roi: null });
+      expect(buckets[9]).toMatchObject({
+        sales: "40.00",
+        profit: "-60.00",
+        margin: "-150.00",
+        roi: "-60.00",
+      });
     });
   });
 
@@ -422,6 +413,108 @@ describe("dashboard", () => {
     });
   });
 
+  describe("profit by category", () => {
+    async function withCategories() {
+      const { app } = await ready;
+      const f = await createLedgerFixture(app);
+      const categories = z.array(categorySchema).parse((await f.agent.get(`/api/categories?gameId=${f.gameId}`)).body);
+      const itemId = categories.find(({ name }) => name === "Item")?.id ?? "";
+      const currencyId = categories.find(({ name }) => name === "Currency")?.id ?? "";
+
+      await postTransaction(f, { quantity: 10, total: "1000.00", occurredOn: "2026-11-01T00:00" });
+      await postTransaction(f, {
+        quantity: 1000,
+        total: "1000.00",
+        occurredOn: "2026-11-01T00:00",
+        assetId: f.goldId,
+        worldId: undefined,
+      });
+      await postTransaction(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" });
+      await postTransaction(f, {
+        type: "SELL",
+        quantity: 500,
+        total: "510.00",
+        occurredOn: "2026-11-06T00:00",
+        assetId: f.goldId,
+        worldId: undefined,
+      });
+
+      return { f, itemId, currencyId };
+    }
+
+    it("ranks categories by realized profit", async () => {
+      const { f, itemId, currencyId } = await withCategories();
+      const rows = await get(f, `/api/dashboard/profit-by-category?${NOVEMBER}`, z.array(profitByCategorySchema));
+
+      expect(rows).toEqual([
+        { name: "Item", profit: "100.00", categoryIds: [itemId] },
+        { name: "Currency", profit: "10.00", categoryIds: [currencyId] },
+      ]);
+    });
+
+    it("returns an empty list when the period has no activity", async () => {
+      const { f } = await withCategories();
+      const rows = await get(
+        f,
+        "/api/dashboard/profit-by-category?from=2025-01-01&to=2025-01-31",
+        z.array(profitByCategorySchema),
+      );
+
+      expect(rows).toEqual([]);
+    });
+
+    it("honors the category filter", async () => {
+      const { f, currencyId } = await withCategories();
+      const rows = await get(
+        f,
+        `/api/dashboard/profit-by-category?${NOVEMBER}&categoryId=${currencyId}`,
+        z.array(profitByCategorySchema),
+      );
+
+      expect(rows).toEqual([{ name: "Currency", profit: "10.00", categoryIds: [currencyId] }]);
+    });
+
+    it("sums the same category name across games", async () => {
+      const { f, currencyId } = await withCategories();
+      const albion = gameSchema.parse((await f.agent.post("/api/games").send({ name: "Albion" })).body);
+      const categories = z.array(categorySchema).parse((await f.agent.get(`/api/categories?gameId=${albion.id}`)).body);
+      const albionCurrencyId = categories.find(({ name }) => name === "Currency")?.id ?? "";
+      const zeny = assetSchema.parse(
+        (await f.agent.post("/api/assets").send({ gameId: albion.id, categoryId: albionCurrencyId, name: "Zeny" }))
+          .body,
+      );
+
+      await postTransaction(f, {
+        gameId: albion.id,
+        assetId: zeny.id,
+        accountId: undefined,
+        worldId: undefined,
+        quantity: 100,
+        total: "50.00",
+        occurredOn: "2026-11-03T00:00",
+      });
+      await postTransaction(f, {
+        gameId: albion.id,
+        assetId: zeny.id,
+        accountId: undefined,
+        worldId: undefined,
+        type: "SELL",
+        quantity: 100,
+        total: "80.00",
+        occurredOn: "2026-11-10T00:00",
+      });
+
+      const rows = await get(f, `/api/dashboard/profit-by-category?${NOVEMBER}`, z.array(profitByCategorySchema));
+      const currency = rows.find((row) => row.name === "Currency");
+
+      expect(currency).toEqual({
+        name: "Currency",
+        profit: "40.00",
+        categoryIds: [albionCurrencyId, currencyId].sort(),
+      });
+    });
+  });
+
   describe("isolation", () => {
     it("never mixes another user's data", async () => {
       const { app } = await ready;
@@ -434,9 +527,13 @@ describe("dashboard", () => {
       const games = profitByGameSchema
         .array()
         .parse((await other.get(`/api/dashboard/profit-by-game?${NOVEMBER}`)).body);
+      const categories = profitByCategorySchema
+        .array()
+        .parse((await other.get(`/api/dashboard/profit-by-category?${NOVEMBER}`)).body);
 
       expect(summary.transactions).toBe(0);
       expect(games).toEqual([]);
+      expect(categories).toEqual([]);
     });
   });
 });

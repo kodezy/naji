@@ -1,4 +1,5 @@
 import {
+  profitByCategorySchema,
   profitByGameSchema,
   type RankingMetric,
   seriesSchema,
@@ -46,6 +47,7 @@ export function useDashboard(
     topCustomers: useDashboardQuery("top-customers", customers, topCustomerSchema.array()),
     topAssets: useDashboardQuery("top-assets", assets, topAssetSchema.array()),
     profitByGame: useDashboardQuery("profit-by-game", withPeriod, profitByGameSchema.array()),
+    profitByCategory: useDashboardQuery("profit-by-category", withPeriod, profitByCategorySchema.array()),
   };
 }
 
