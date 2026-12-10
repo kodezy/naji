@@ -1,9 +1,7 @@
 import { z } from "zod";
 
 import { categoryIconSchema } from "./catalog.js";
-import { filtersSchema } from "./common.js";
-
-const amountSchema = z.string();
+import { amountSchema, filtersSchema } from "./common.js";
 
 export const inventoryQuerySchema = filtersSchema.omit({ customerId: true });
 

@@ -1,18 +1,19 @@
 import { z } from "zod";
 
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+export const PROFILE_PHOTO_MAX_CHARS = 80_000;
+
+const PERSON_NAME_MAX = 50;
+
 export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
   .pipe(z.email({ pattern: z.regexes.email }));
 
-const passwordSchema = z.string().min(8).max(128);
-
-const PERSON_NAME_MAX = 50;
-
+const passwordSchema = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH);
 const personNameSchema = z.string().trim().min(1).max(PERSON_NAME_MAX);
-
-export const PROFILE_PHOTO_MAX_CHARS = 80_000;
 
 export const signUpSchema = z.object({
   email: emailSchema,

@@ -1,10 +1,9 @@
 import { z } from "zod";
 
-import { filtersSchema, isoDateSchema } from "./common.js";
+import { amountSchema, filtersSchema, isoDateSchema } from "./common.js";
 
 const DAY_MS = 86_400_000;
 const MAX_SPAN_DAYS = 3660;
-const amountSchema = z.string();
 const limitSchema = z.coerce.number().int().min(1).max(20).default(5);
 const periodIssue = { path: ["to"], message: "to must not be before from and the period must be under ten years" };
 

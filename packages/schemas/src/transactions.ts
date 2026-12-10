@@ -1,11 +1,24 @@
 import { z } from "zod";
 
-import { filtersSchema, isoDateSchema, isoDateTimeSchema, moneySchema, paginationQuerySchema } from "./common.js";
-import { customerFieldsSchema } from "./customers.js";
+import {
+  amountSchema,
+  filtersSchema,
+  idSchema,
+  isoDateSchema,
+  isoDateTimeSchema,
+  moneySchema,
+  nameSchema,
+  paginationQuerySchema,
+  searchSchema,
+  sortOrderSchema,
+} from "./common.js";
+import { createCustomerSchema } from "./customers.js";
 
-const idSchema = z.string().min(1);
+export const DESCRIPTION_MAX_LENGTH = 500;
+export const MAX_TRANSACTION_PHOTOS = 3;
+
 const quantitySchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
-const descriptionSchema = z.string().trim().max(500);
+const descriptionSchema = z.string().trim().max(DESCRIPTION_MAX_LENGTH);
 
 export const transactionTypeSchema = z.enum(["BUY", "SELL"]);
 
@@ -21,7 +34,7 @@ const transactionFields = {
 };
 
 export const newAssetSchema = z.strictObject({
-  name: z.string().trim().min(1).max(100),
+  name: nameSchema,
   categoryId: idSchema,
 });
 
@@ -31,7 +44,7 @@ export const createTransactionSchema = z
     assetId: idSchema.optional(),
     newAsset: newAssetSchema.optional(),
     customerId: idSchema.optional(),
-    newCustomer: customerFieldsSchema.optional(),
+    newCustomer: createCustomerSchema.optional(),
   })
   .superRefine((value, context) => {
     if ((value.assetId === undefined) === (value.newAsset === undefined)) {
@@ -68,18 +81,18 @@ export const transactionSchema = z.object({
   worldId: z.string().nullable(),
   customerId: z.string().nullable(),
   quantity: z.number().int(),
-  total: z.string(),
-  unitPrice: z.string(),
+  total: amountSchema,
+  unitPrice: amountSchema,
   occurredOn: isoDateTimeSchema,
   description: z.string().nullable(),
-  costOfSale: z.string().nullable(),
-  profit: z.string().nullable(),
+  costOfSale: amountSchema.nullable(),
+  profit: amountSchema.nullable(),
   createdAt: z.string(),
   asset: z.object({ id: z.string(), name: z.string() }),
   account: z.object({ id: z.string(), name: z.string() }).nullable(),
   world: z.object({ id: z.string(), name: z.string() }).nullable(),
   customer: z.object({ id: z.string(), name: z.string() }).nullable(),
-  media: z.array(transactionMediaSchema).max(3),
+  media: z.array(transactionMediaSchema).max(MAX_TRANSACTION_PHOTOS),
 });
 
 export const transactionSortSchema = z.enum([
@@ -92,13 +105,12 @@ export const transactionSortSchema = z.enum([
   "total",
   "profit",
 ]);
-export const sortOrderSchema = z.enum(["asc", "desc"]);
 
 export const transactionListQuerySchema = filtersSchema
   .extend({
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
-    q: z.string().trim().min(1).optional(),
+    q: searchSchema,
     sort: transactionSortSchema.default("occurredOn"),
     order: sortOrderSchema.default("desc"),
   })
@@ -132,8 +144,8 @@ export const stockHoldingSchema = z.object({
 
 export const balanceSchema = z.object({
   quantity: z.number().int(),
-  cost: z.string(),
-  averageCost: z.string().nullable(),
+  cost: amountSchema,
+  averageCost: amountSchema.nullable(),
   holdings: z.array(stockHoldingSchema),
 });
 
@@ -143,7 +155,6 @@ export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 export type TransactionMediaDto = z.infer<typeof transactionMediaSchema>;
 export type TransactionDto = z.infer<typeof transactionSchema>;
 export type TransactionSort = z.infer<typeof transactionSortSchema>;
-export type SortOrder = z.infer<typeof sortOrderSchema>;
 export type TransactionListQuery = z.infer<typeof transactionListQuerySchema>;
 export type TransactionPage = z.infer<typeof transactionPageSchema>;
 export type Suggestion = z.infer<typeof suggestionSchema>;

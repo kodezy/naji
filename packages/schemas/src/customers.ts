@@ -1,22 +1,20 @@
 import { z } from "zod";
 
-import { isoDateSchema, isoDateTimeSchema } from "./common.js";
+import { amountSchema, isoDateSchema, isoDateTimeSchema, nameSchema, searchSchema } from "./common.js";
 
-const nameSchema = z.string().trim().min(1).max(100);
-const phoneSchema = z
+export const phoneSchema = z
   .string()
   .trim()
   .regex(/^\+[1-9]\d{1,14}$/, "Enter a valid phone number");
 
-export const customerFieldsSchema = z.strictObject({ name: nameSchema, phone: phoneSchema.optional() });
-export const createCustomerSchema = customerFieldsSchema;
+export const createCustomerSchema = z.strictObject({ name: nameSchema, phone: phoneSchema.optional() });
 export const updateCustomerSchema = z.strictObject({
   name: nameSchema.optional(),
   phone: phoneSchema.nullable().optional(),
 });
 export const customersQuerySchema = z
   .object({
-    q: z.string().trim().min(1).optional(),
+    q: searchSchema,
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
   })
@@ -25,17 +23,17 @@ export const customersQuerySchema = z
 export const customerSchema = z.object({ id: z.string(), name: z.string(), phone: z.string().nullable() });
 
 export const customerSummarySchema = customerSchema.extend({
-  totalBought: z.string(),
-  totalSold: z.string(),
+  totalBought: amountSchema,
+  totalSold: amountSchema,
   transactions: z.number().int(),
-  realizedProfit: z.string(),
+  realizedProfit: amountSchema,
   lastTransactionOn: isoDateTimeSchema.nullable(),
 });
+
+export const customersInUseDetailsSchema = z.object({ customerIds: z.array(z.string()) });
 
 export type CreateCustomerInput = z.infer<typeof createCustomerSchema>;
 export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>;
 export type CustomersQuery = z.infer<typeof customersQuerySchema>;
 export type Customer = z.infer<typeof customerSchema>;
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
-
-export const customersInUseDetailsSchema = z.object({ customerIds: z.array(z.string()) });
