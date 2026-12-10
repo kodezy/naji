@@ -33,7 +33,7 @@ Implemented:
 - `shared/object-storage`: S3-compatible adapter (`put` / `get` / `delete`). Create-bucket-if-missing runs in development and tests, not in production, so a missing CreateBucket permission cannot take the API down. Transactions never import `@aws-sdk/client-s3`.
 - Build uses SWC through the Nest CLI. Unit tests are colocated (`*.test.ts`); integration helpers live in `apps/api/test/support` (database, global setup, HTTP).
 
-`src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), `customers` (with per-customer summaries), `transactions` (list, suggestion, create, update, delete, stock balance, media, `ledger`, and `idempotency`), `dashboard` (summary, series, top customers, top assets, and profit by game; read only), and `inventory` (stock per asset with its account and world breakdown; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
+`src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), `customers` (with per-customer summaries), `transactions` (list, suggestion, create, update, delete, stock balance, media, `ledger`, and `idempotency`), `dashboard` (summary, series, top customers, top assets, profit by game, and profit by category; read only), and `inventory` (stock per asset with its account and world breakdown; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
 
 ## Web (`apps/web`)
 
