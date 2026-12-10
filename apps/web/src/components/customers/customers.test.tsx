@@ -376,6 +376,7 @@ describe("Customers", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "New customer" }));
     await userEvent.type(screen.getByLabelText("Name"), "Carla");
+    await userEvent.selectOptions(screen.getByLabelText("Country"), "BR");
     await userEvent.type(screen.getByLabelText("Phone"), "11999990000");
     await userEvent.click(screen.getByRole("button", { name: "Create customer" }));
 

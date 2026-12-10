@@ -30,7 +30,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import type { RowSelection } from "@/hooks/use-row-selection";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
-import { formatPhone } from "@/shared/format/phone";
 import { useFormat } from "@/shared/i18n/use-format";
 
 const COLUMNS = [
@@ -93,7 +92,7 @@ type CustomersTableProps = {
 
 export function CustomersTable(props: CustomersTableProps) {
   const { data, loading, refreshing, failed, hasFilters, period, sort } = props;
-  const { dateTime } = useFormat();
+  const { dateTime, phone } = useFormat();
   const span = useIsMobile() ? COLUMNS.filter(({ wide }) => !wide).length : COLUMNS.length;
   const empty = !loading && (failed ? !data : data?.length === 0);
   const table = useTable({
@@ -217,7 +216,7 @@ export function CustomersTable(props: CustomersTableProps) {
                         <span className="truncate font-medium">{customer.name}</span>
                         {customer.phone && (
                           <span className="hidden truncate text-muted-foreground md:inline">
-                            {formatPhone(customer.phone)}
+                            {phone(customer.phone)}
                           </span>
                         )}
                       </div>

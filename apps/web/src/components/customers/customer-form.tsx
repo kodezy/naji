@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
+import { useLocale } from "@/shared/i18n/store";
 
 const formSchema = z.object({
   name: z.string().trim().min(1, "Enter a name").max(100, "Use at most 100 characters"),
@@ -54,6 +55,7 @@ export function CustomerForm({ customer, open, onOpenChange }: CustomerFormProps
 type CustomerFieldsProps = { customer?: Customer; onDirtyChange: (dirty: boolean) => void; onDone: () => void };
 
 function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps) {
+  const locale = useLocale();
   const create = useCreateCatalogItem("customers");
   const update = useUpdateCatalogItem("customers");
   const [nameError, setNameError] = useState<string>();
@@ -64,7 +66,7 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
     formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useZodForm<CustomerValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: customer?.name ?? "", phone: toPhoneInputValue(customer?.phone) },
+    defaultValues: { name: customer?.name ?? "", phone: toPhoneInputValue(customer?.phone, locale) },
   });
 
   useEffect(() => {
