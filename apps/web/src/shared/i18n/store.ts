@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 import i18n from "./i18n";
 import { isLocale, type Locale, saveLocale } from "./locale";
@@ -15,11 +16,7 @@ function emit(): void {
   }
 }
 
-export function getLocale(): Locale {
-  return current;
-}
-
-export function setLocale(locale: Locale): void {
+function applyLocale(locale: Locale): void {
   current = locale;
   void i18n.changeLanguage(locale);
 
@@ -29,6 +26,32 @@ export function setLocale(locale: Locale): void {
 
   saveLocale(locale);
   emit();
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function canViewTransition(): boolean {
+  return typeof document !== "undefined" && typeof document.startViewTransition === "function";
+}
+
+export function getLocale(): Locale {
+  return current;
+}
+
+export function setLocale(locale: Locale): void {
+  if (canViewTransition() && !prefersReducedMotion()) {
+    document.startViewTransition(() => {
+      flushSync(() => {
+        applyLocale(locale);
+      });
+    });
+
+    return;
+  }
+
+  applyLocale(locale);
 }
 
 export function subscribeLocale(listener: Listener): () => void {
