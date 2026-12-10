@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-table";
 import { Boxes, SearchX, TriangleAlert } from "lucide-react";
 import { Fragment } from "react";
+import { useTranslation } from "react-i18next";
 
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { EmptyFrame } from "@/components/layout/empty-frame";
@@ -27,11 +28,11 @@ import type { SortOrder, SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 
 const COLUMNS = [
-  { key: "toggle", label: "", width: "w-10", align: "left" },
-  { key: "asset", label: "Asset", width: "", align: "left" },
-  { key: "quantity", label: "Quantity", width: "w-28", align: "right" },
-  { key: "averageCost", label: "Average cost", width: "w-36", align: "right" },
-  { key: "cost", label: "Total cost", width: "w-36", align: "right" },
+  { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
+  { key: "asset", labelKey: "asset", width: "", align: "left" },
+  { key: "quantity", labelKey: "quantity", width: "w-28", align: "right" },
+  { key: "averageCost", labelKey: "averageCost", width: "w-36", align: "right" },
+  { key: "cost", labelKey: "cost", width: "w-36", align: "right" },
 ] as const;
 
 export type InventorySortKey = "asset" | "quantity" | "averageCost" | "cost";
@@ -82,6 +83,7 @@ type InventoryTableProps = {
 };
 
 export function InventoryTable(props: InventoryTableProps) {
+  const { t } = useTranslation("inventory");
   const { items, loading, refreshing, failed, sort } = props;
   const table = useTable({
     features,
@@ -103,13 +105,13 @@ export function InventoryTable(props: InventoryTableProps) {
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            {COLUMNS.map(({ key, label, align }) =>
+            {COLUMNS.map(({ key, labelKey, align }) =>
               key === "toggle" ? (
                 <TableHead key={key} />
               ) : (
                 <SortableHead
                   key={key}
-                  label={label}
+                  label={t(labelKey)}
                   align={align}
                   order={sort?.key === key ? sort.order : undefined}
                   onSort={() => props.onSort(key)}
@@ -149,7 +151,7 @@ export function InventoryTable(props: InventoryTableProps) {
                     <TableCell className="pr-0">
                       <RowExpander
                         open={open}
-                        label={`stock of ${item.name}`}
+                        label={t("stockOf", { name: item.name })}
                         controls={stockIds.join(" ")}
                         onToggle={() => row.toggleExpanded()}
                       />
@@ -180,7 +182,7 @@ export function InventoryTable(props: InventoryTableProps) {
                       >
                         <TableCell />
                         <TableCell className="pl-8">
-                          <span className="truncate">{stockPlace(stock)}</span>
+                          <span className="truncate">{stockPlace(stock, t("noAccount"))}</span>
                         </TableCell>
                         <TableCell className="text-right">
                           <Quantity value={stock.quantity} />
@@ -203,15 +205,18 @@ export function InventoryTable(props: InventoryTableProps) {
 }
 
 function InventoryEmpty({ failed, hasFilters, onNew, onClearFilters, onRetry }: InventoryTableProps) {
+  const { t } = useTranslation("inventory");
+  const { t: filters } = useTranslation("filters");
+
   if (failed) {
     return (
       <EmptyFrame
         icon={<TriangleAlert />}
-        title="Could not load the inventory"
-        description="Check your connection and try again."
+        title={t("loadFailed")}
+        description={t("loadFailedHint")}
         action={
           <Button variant="outline" onClick={onRetry}>
-            Try again
+            {t("tryAgain")}
           </Button>
         }
       />
@@ -222,11 +227,11 @@ function InventoryEmpty({ failed, hasFilters, onNew, onClearFilters, onRetry }: 
     return (
       <EmptyFrame
         icon={<SearchX />}
-        title="No stock matches these filters"
-        description="Try other filters or clear them."
+        title={t("noMatches")}
+        description={t("noMatchesHint")}
         action={
           <Button variant="outline" onClick={onClearFilters}>
-            Clear filters
+            {filters("clearFilters")}
           </Button>
         }
       />
@@ -236,13 +241,13 @@ function InventoryEmpty({ failed, hasFilters, onNew, onClearFilters, onRetry }: 
   return (
     <EmptyFrame
       icon={<Boxes />}
-      title="No stock yet"
-      description="Record a purchase to see what you hold."
+      title={t("empty")}
+      description={t("emptyHint")}
       action={<NewTransactionButton onClick={onNew} />}
     />
   );
 }
 
-function stockPlace(stock: InventoryStock) {
-  return [stock.account, stock.world].filter(Boolean).join(" · ") || "No account";
+function stockPlace(stock: InventoryStock, empty: string) {
+  return [stock.account, stock.world].filter(Boolean).join(" · ") || empty;
 }

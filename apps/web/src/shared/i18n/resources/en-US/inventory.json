@@ -1,1 +1,17 @@
-{}
+{
+  "search": "Search inventory",
+  "searchPlaceholder": "Search by asset",
+  "asset": "Asset",
+  "quantity": "Quantity",
+  "averageCost": "Average cost",
+  "cost": "Total cost",
+  "stockOf": "stock of {{name}}",
+  "noAccount": "No account",
+  "loadFailed": "Could not load the inventory",
+  "loadFailedHint": "Check your connection and try again.",
+  "tryAgain": "Try again",
+  "noMatches": "No stock matches these filters",
+  "noMatchesHint": "Try other filters or clear them.",
+  "empty": "No stock yet",
+  "emptyHint": "Record a purchase to see what you hold."
+}

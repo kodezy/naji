@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { FilterBar } from "@/components/filters/filter-bar";
 import { FilterSheet } from "@/components/filters/filter-sheet";
@@ -12,6 +13,8 @@ import { INVENTORY_FILTER_KEYS, useInventory } from "@/hooks/use-inventory";
 import { useTableSort } from "@/hooks/use-table-sort";
 
 export function InventoryPage() {
+  const { t } = useTranslation("inventory");
+  const { t: layout } = useTranslation("layout");
   const { search, reset } = useFilters();
   const inventory = useInventory(search);
   const { sort, toggle } = useTableSort(INVENTORY_SORT_ORDERS);
@@ -23,7 +26,7 @@ export function InventoryPage() {
   return (
     <>
       <PageHeader
-        title="Inventory"
+        title={layout("nav.inventory")}
         action={
           <div className="flex items-center gap-2">
             <FilterSheet keys={INVENTORY_FILTER_KEYS} />
@@ -33,7 +36,7 @@ export function InventoryPage() {
       />
       <div className="flex flex-col gap-3 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <SearchBox label="Search inventory" placeholder="Search by asset" />
+          <SearchBox label={t("search")} placeholder={t("searchPlaceholder")} />
           <FilterBar keys={INVENTORY_FILTER_KEYS} />
         </div>
         <InventoryTable

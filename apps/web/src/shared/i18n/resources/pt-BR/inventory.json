@@ -1,1 +1,17 @@
-{}
+{
+  "search": "Buscar estoque",
+  "searchPlaceholder": "Buscar por item",
+  "asset": "Item",
+  "quantity": "Quantidade",
+  "averageCost": "Custo médio",
+  "cost": "Custo total",
+  "stockOf": "estoque de {{name}}",
+  "noAccount": "Sem conta",
+  "loadFailed": "Não foi possível carregar o estoque",
+  "loadFailedHint": "Confira a conexão e tente de novo.",
+  "tryAgain": "Tentar de novo",
+  "noMatches": "Nenhum estoque combina com estes filtros",
+  "noMatchesHint": "Tente outros filtros ou limpe-os.",
+  "empty": "Nenhum estoque ainda",
+  "emptyHint": "Registre uma compra para ver o que você tem."
+}
