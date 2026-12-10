@@ -31,7 +31,7 @@ export function GameTitle({ game }: { game: Game }) {
       setName(undefined);
       setError(undefined);
     } catch (failure) {
-      setError(describeCatalogError(failure, "game"));
+      setError(describeCatalogError(failure));
     }
   }
 

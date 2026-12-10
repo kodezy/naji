@@ -10,6 +10,27 @@ describe("moneySchema", () => {
   it.each(["0", "0.00", "-1", "1.234", "abc", ""])("rejects %j", (value) => {
     expect(moneySchema.safeParse(value).success).toBe(false);
   });
+
+  it("keeps the English message and carries an i18n identifier on a custom issue", () => {
+    const zero = moneySchema.safeParse("0");
+    const invalid = moneySchema.safeParse("abc");
+
+    expect(zero.success).toBe(false);
+    expect(invalid.success).toBe(false);
+
+    if (zero.success || invalid.success) {
+      return;
+    }
+
+    expect(zero.error.issues[0]).toMatchObject({
+      message: "Amount must be greater than zero",
+      params: { i18n: "amountGreaterThanZero" },
+    });
+    expect(invalid.error.issues[0]).toMatchObject({
+      message: "Invalid money amount",
+      params: { i18n: "invalidMoneyAmount" },
+    });
+  });
 });
 
 describe("isoDateSchema", () => {

@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { signUpSchema } from "@naji/schemas";
 import { Loader2, User } from "lucide-react";
 import type { UseFormRegisterReturn } from "react-hook-form";
@@ -11,12 +10,14 @@ import { Label } from "@/components/ui/label";
 import { useFocusAfterFailure } from "@/hooks/use-focus-after-failure";
 import { notifyError } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
+import { zodResolver } from "@/shared/forms/zod-resolver";
 
 const formSchema = signUpSchema
   .extend({ confirmPassword: z.string() })
   .refine((values) => values.password === values.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords do not match",
+    message: "passwordsMismatch",
+    params: { i18n: "passwordsMismatch" },
   });
 
 type SignUpValues = z.infer<typeof signUpSchema>;

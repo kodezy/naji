@@ -57,9 +57,9 @@ export function CatalogCreateDialog({
       notifySuccess(`${capitalize(noun)} created`);
     } catch (failure) {
       if (isDuplicateName(failure)) {
-        setError(describeCatalogError(failure, noun));
+        setError(describeCatalogError(failure));
       } else {
-        notifyError(describeCatalogError(failure, noun));
+        notifyError(describeCatalogError(failure));
       }
     }
 

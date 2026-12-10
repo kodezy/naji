@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import type { z } from "zod";
 
@@ -7,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useFocusAfterFailure } from "@/hooks/use-focus-after-failure";
 import { notifyError } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
+import { zodResolver } from "@/shared/forms/zod-resolver";
 
 type Credentials = { email: string; password: string };
 

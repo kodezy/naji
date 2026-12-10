@@ -1,10 +1,12 @@
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useState } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { translateError } from "@/shared/i18n/error-key";
 
 type EmailFieldProps = {
   register: UseFormRegisterReturn;
@@ -59,8 +61,10 @@ export function PasswordField({
   label = "Password",
   error = "Use 8 to 128 characters",
 }: PasswordFieldProps) {
+  const { t } = useTranslation("errors");
   const [visible, setVisible] = useState(false);
   const noun = label.toLowerCase();
+  const errorText = translateError(t, error);
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -92,7 +96,7 @@ export function PasswordField({
       </div>
       {invalid && (
         <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
-          {error}
+          {errorText}
         </p>
       )}
     </div>

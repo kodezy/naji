@@ -19,7 +19,11 @@ describe("apiFetch", () => {
     const error = await apiFetch("/api/games/1").catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(ApiRequestError);
-    expect(error).toMatchObject({ status: 409, code: "IN_USE", message: "m" });
+    expect(error).toMatchObject({
+      status: 409,
+      code: "IN_USE",
+      message: "This record is in use by transactions or other records, so it was kept.",
+    });
   });
 
   it("resolves to the parsed JSON on success", async () => {
@@ -54,6 +58,14 @@ describe("apiFetch", () => {
 
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(new Headers(init.headers).has("Content-Type")).toBe(false);
+  });
+
+  it("keeps an unknown code's server message", async () => {
+    mockFetch(400, { code: "WEIRD_CODE", message: "from the server" });
+
+    const error = await apiFetch("/api/games").catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ status: 400, code: "WEIRD_CODE", message: "from the server" });
   });
 
   it("maps RATE_LIMITED to the toast copy", async () => {

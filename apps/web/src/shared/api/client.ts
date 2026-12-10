@@ -1,8 +1,8 @@
 import { type ApiError, apiErrorSchema } from "@naji/schemas";
 
-const SAFE_METHODS = new Set(["GET", "HEAD"]);
+import { apiErrorMessage } from "@/shared/i18n/api-error";
 
-export const RATE_LIMITED_MESSAGE = "Too many requests. Wait a moment and try again.";
+const SAFE_METHODS = new Set(["GET", "HEAD"]);
 
 export class ApiRequestError extends Error {
   readonly status: number;
@@ -10,7 +10,7 @@ export class ApiRequestError extends Error {
   readonly details: unknown;
 
   constructor(status: number, error: ApiError) {
-    super(error.code === "RATE_LIMITED" ? RATE_LIMITED_MESSAGE : error.message);
+    super(apiErrorMessage(error.code, error.message));
     this.name = "ApiRequestError";
     this.status = status;
     this.code = error.code;
