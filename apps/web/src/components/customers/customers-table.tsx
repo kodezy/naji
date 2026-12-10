@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-table";
 import { SearchX, TriangleAlert, Users } from "lucide-react";
 import { Fragment } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { CustomerSortKey } from "@/components/customers/customer-sort";
 import { CustomerTransactions } from "@/components/customers/customer-transactions";
@@ -33,15 +34,15 @@ import { cn } from "@/shared/cn";
 import { useFormat } from "@/shared/i18n/use-format";
 
 const COLUMNS = [
-  { key: "select", label: "", width: "w-9 md:w-10", align: "left", wide: false },
-  { key: "toggle", label: "", width: "w-9 md:w-10", align: "left", wide: false },
-  { key: "name", label: "Customer", width: "", align: "left", wide: false },
-  { key: "bought", label: "Bought", width: "w-32", align: "right", wide: true },
-  { key: "sold", label: "Sold", width: "w-32", align: "right", wide: true },
-  { key: "transactions", label: "Transactions", width: "w-32", align: "right", wide: true },
-  { key: "profit", label: "Realized profit", width: "w-24 md:w-36", align: "right", wide: false },
-  { key: "lastTransaction", label: "Last transaction", width: "w-36", align: "right", wide: true },
-  { key: "actions", label: "", width: "w-20", align: "left", wide: false },
+  { key: "select", labelKey: undefined, width: "w-9 md:w-10", align: "left", wide: false },
+  { key: "toggle", labelKey: undefined, width: "w-9 md:w-10", align: "left", wide: false },
+  { key: "name", labelKey: "customer", width: "", align: "left", wide: false },
+  { key: "bought", labelKey: "bought", width: "w-32", align: "right", wide: true },
+  { key: "sold", labelKey: "sold", width: "w-32", align: "right", wide: true },
+  { key: "transactions", labelKey: "transactions", width: "w-32", align: "right", wide: true },
+  { key: "profit", labelKey: "realizedProfit", width: "w-24 md:w-36", align: "right", wide: false },
+  { key: "lastTransaction", labelKey: "lastTransaction", width: "w-36", align: "right", wide: true },
+  { key: "actions", labelKey: "actions", width: "w-20", align: "left", wide: false },
 ] as const;
 
 const WIDE_ONLY = "hidden md:table-cell";
@@ -91,6 +92,7 @@ type CustomersTableProps = {
 };
 
 export function CustomersTable(props: CustomersTableProps) {
+  const { t } = useTranslation("customers");
   const { data, loading, refreshing, failed, hasFilters, period, sort } = props;
   const { dateTime, phone } = useFormat();
   const span = useIsMobile() ? COLUMNS.filter(({ wide }) => !wide).length : COLUMNS.length;
@@ -110,7 +112,7 @@ export function CustomersTable(props: CustomersTableProps) {
         {refreshing && (
           <div
             role="progressbar"
-            aria-label="Loading customers"
+            aria-label={t("loading")}
             className="h-full w-full animate-pulse bg-muted-foreground"
           />
         )}
@@ -123,14 +125,14 @@ export function CustomersTable(props: CustomersTableProps) {
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            {COLUMNS.map(({ key, label, align, wide }) => {
+            {COLUMNS.map(({ key, labelKey, align, wide }) => {
               const className = cn(wide && WIDE_ONLY, "whitespace-normal md:whitespace-nowrap");
 
               if (key === "select") {
                 return (
                   <TableHead key={key} className="pr-0">
                     <Checkbox
-                      aria-label="Select all customers"
+                      aria-label={t("selectAll")}
                       checked={props.selection.allChecked}
                       disabled={!data || data.length === 0}
                       onCheckedChange={props.selection.toggleAll}
@@ -142,7 +144,7 @@ export function CustomersTable(props: CustomersTableProps) {
               if (key === "toggle" || key === "actions") {
                 return (
                   <TableHead key={key} className={className}>
-                    {key === "actions" && <span className="sr-only">Actions</span>}
+                    {key === "actions" && <span className="sr-only">{t("actions")}</span>}
                   </TableHead>
                 );
               }
@@ -150,7 +152,7 @@ export function CustomersTable(props: CustomersTableProps) {
               return (
                 <SortableHead
                   key={key}
-                  label={label}
+                  label={labelKey ? t(labelKey) : ""}
                   align={align}
                   className={className}
                   order={sort?.key === key ? sort.order : undefined}
@@ -198,7 +200,7 @@ export function CustomersTable(props: CustomersTableProps) {
                   >
                     <TableCell className="pr-0" onClick={(event) => event.stopPropagation()}>
                       <Checkbox
-                        aria-label={`Select ${customer.name}`}
+                        aria-label={t("selectRow", { name: customer.name })}
                         checked={props.selection.isSelected(customer.id)}
                         onCheckedChange={() => props.selection.toggle(customer.id)}
                       />
@@ -206,7 +208,7 @@ export function CustomersTable(props: CustomersTableProps) {
                     <TableCell className="pr-0">
                       <RowExpander
                         open={open}
-                        label={`transactions of ${customer.name}`}
+                        label={t("transactionsOf", { name: customer.name })}
                         controls={detailId}
                         onToggle={() => row.toggleExpanded()}
                       />
@@ -272,15 +274,18 @@ type EmptyStateProps = {
 };
 
 function EmptyState({ kind, onNew, onClearFilters, onRetry }: EmptyStateProps) {
+  const { t } = useTranslation("customers");
+  const { t: filters } = useTranslation("filters");
+
   if (kind === "error") {
     return (
       <EmptyFrame
         icon={<TriangleAlert />}
-        title="Could not load customers"
-        description="Check your connection and try again."
+        title={t("loadFailed")}
+        description={t("loadFailedHint")}
         action={
           <Button variant="outline" onClick={onRetry}>
-            Try again
+            {t("tryAgain")}
           </Button>
         }
       />
@@ -291,11 +296,11 @@ function EmptyState({ kind, onNew, onClearFilters, onRetry }: EmptyStateProps) {
     return (
       <EmptyFrame
         icon={<SearchX />}
-        title="No customers match these filters"
-        description="Try a different period or clear the filters."
+        title={t("noMatches")}
+        description={t("noMatchesHint")}
         action={
           <Button variant="outline" onClick={onClearFilters}>
-            Clear filters
+            {filters("clearFilters")}
           </Button>
         }
       />
@@ -305,9 +310,9 @@ function EmptyState({ kind, onNew, onClearFilters, onRetry }: EmptyStateProps) {
   return (
     <EmptyFrame
       icon={<Users />}
-      title="No customers yet"
-      description="People you trade with."
-      action={<Button onClick={onNew}>New customer</Button>}
+      title={t("empty")}
+      description={t("emptyHint")}
+      action={<Button onClick={onNew}>{t("new")}</Button>}
     />
   );
 }

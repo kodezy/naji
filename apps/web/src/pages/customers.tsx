@@ -1,6 +1,7 @@
 import type { CustomerSummary } from "@naji/schemas";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { BulkDeleteCustomersDialog } from "@/components/customers/bulk-delete-customers-dialog";
 import { CustomerForm } from "@/components/customers/customer-form";
@@ -20,6 +21,8 @@ import { useTableSort } from "@/hooks/use-table-sort";
 type Editing = { customer?: CustomerSummary } | undefined;
 
 export function CustomersPage() {
+  const { t } = useTranslation("layout");
+  const { t: copy } = useTranslation("customers");
   const { search, setPeriod, reset } = useFilters();
   const customers = useCustomerSummaries(search);
   const { sort, toggle } = useTableSort(CUSTOMER_SORT_ORDERS, DEFAULT_CUSTOMER_SORT);
@@ -35,11 +38,11 @@ export function CustomersPage() {
   return (
     <>
       <PageHeader
-        title="Customers"
+        title={t("nav.customers")}
         action={
           <Button onClick={() => setEditing({})}>
             <Plus />
-            New customer
+            {copy("new")}
           </Button>
         }
       />
@@ -53,7 +56,7 @@ export function CustomersPage() {
           />
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBox label="Search customers" placeholder="Search by name or phone" />
+            <SearchBox label={copy("search")} placeholder={copy("searchPlaceholder")} />
             <DateRangePicker
               from={search.from}
               to={search.to}

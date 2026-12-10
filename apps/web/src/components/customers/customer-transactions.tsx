@@ -2,6 +2,7 @@ import type { CustomerSummary } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,6 +20,7 @@ type CustomerTransactionsProps = {
 };
 
 export function CustomerTransactions({ customer, period }: CustomerTransactionsProps) {
+  const { t } = useTranslation("customers");
   const { dateTime } = useFormat();
   const [page, setPage] = useState(1);
   const transactions = useTransactions({ customerId: customer.id, ...period, page, pageSize: PAGE_SIZE });
@@ -30,16 +32,16 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
   return (
     <div className="flex flex-col gap-3 px-3 py-3 md:pl-12">
       <dl className="grid grid-cols-2 gap-2 md:hidden">
-        <Metric label="Bought">
+        <Metric label={t("bought")}>
           <Money value={customer.totalBought} />
         </Metric>
-        <Metric label="Sold">
+        <Metric label={t("sold")}>
           <Money value={customer.totalSold} />
         </Metric>
-        <Metric label="Transactions">
+        <Metric label={t("transactions")}>
           <Quantity value={customer.transactions} />
         </Metric>
-        <Metric label="Last transaction">
+        <Metric label={t("lastTransaction")}>
           {customer.lastTransactionOn ? dateTime(customer.lastTransactionOn) : "—"}
         </Metric>
       </dl>
@@ -50,7 +52,7 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
           ))}
         </div>
       ) : !data || data.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No transactions with this customer in this period.</p>
+        <p className="text-sm text-muted-foreground">{t("noneInPeriod")}</p>
       ) : (
         <ul className="divide-y rounded-lg border">
           {data.items.map((item) => (
@@ -75,17 +77,15 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
           search={link()}
           className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
-          View all
+          {t("viewAll")}
         </Link>
         {data && data.total > PAGE_SIZE && (
           <div className="flex items-center gap-2">
-            <p className="tabular text-sm text-muted-foreground">
-              {first}–{last} of {data.total}
-            </p>
+            <p className="tabular text-sm text-muted-foreground">{t("range", { first, last, total: data.total })}</p>
             <Button
               variant="outline"
               size="icon-sm"
-              aria-label={`Previous transactions of ${customer.name}`}
+              aria-label={t("previousOf", { name: customer.name })}
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
             >
@@ -94,7 +94,7 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
             <Button
               variant="outline"
               size="icon-sm"
-              aria-label={`Next transactions of ${customer.name}`}
+              aria-label={t("nextOf", { name: customer.name })}
               disabled={data.page * PAGE_SIZE >= data.total}
               onClick={() => setPage(page + 1)}
             >
