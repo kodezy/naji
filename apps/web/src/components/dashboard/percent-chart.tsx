@@ -14,6 +14,7 @@ import {
 } from "@/components/dashboard/chart-format";
 import { toPoints } from "@/components/dashboard/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { useLocale } from "@/shared/i18n/store";
 
 type PercentKey = "margin" | "roi";
 
@@ -30,6 +31,7 @@ const config = {
 } satisfies ChartConfig;
 
 export const PercentChart = memo(function PercentChart({ title, dataKey, series, empty }: PercentChartProps) {
+  const locale = useLocale();
   const granularity = series?.granularity ?? "day";
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
 
@@ -45,7 +47,7 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
             minTickGap={24}
             tickFormatter={(value: string) => formatTick(value, granularity)}
           />
-          <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={axisPercent} />
+          <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={(value: number) => axisPercent(value, locale)} />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip
             cursor={{ strokeWidth: 1 }}
@@ -56,7 +58,7 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
                   <>
                     <span className="flex-1 text-muted-foreground">{title}</span>
                     <span className="tabular font-medium text-foreground">
-                      {tooltipPercent(value == null ? null : Number(value))}
+                      {tooltipPercent(value == null ? null : Number(value), locale)}
                     </span>
                   </>
                 )}

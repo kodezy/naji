@@ -26,7 +26,7 @@ CI runs the same checks in `.github/workflows/ci.yml`.
 - **Contracts live only in `packages/schemas`.** Money is a decimal string, quantities are safe integers, period bounds are `YYYY-MM-DD`, and trade timestamps are `YYYY-MM-DDTHH:mm`. Zod schemas are the DTOs; mappers never return Prisma rows.
 - **Isolation by `userId`:** every query filters by it, and another user's resource returns 404.
 - **Only `transactions` writes inventory** (`Transaction`, `Stock`, `IdempotencyKey`, `TransactionMedia`); the dashboard and customer summaries only read.
-- **Money is shown as `R$ 1.234,56`.**
+- **Money is shown as `R$ 1.234,56` or `$1,234.56`**, following the selected language. Stored values stay BRL decimal strings.
 - **English for the repo, two languages for the product:** code, docs, and commits are in English; the product interface has Portuguese (Brazil) and English (United States).
 - **Latest stable versions** for new dependencies.
 - **Never commit** `docs/MMORPG_TRADING_PRD.md`, `docs/superpowers/`, `.impeccable/`, `.env`, `.claude/settings.local.json`, or screenshots (git-ignored; do not force-add).

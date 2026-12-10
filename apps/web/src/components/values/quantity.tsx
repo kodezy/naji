@@ -1,5 +1,7 @@
-const NUMBER = new Intl.NumberFormat("pt-BR");
+import { useFormat } from "@/shared/i18n/use-format";
 
 export function Quantity({ value }: { value: number }) {
-  return <span className="tabular">{NUMBER.format(value)}</span>;
+  const { quantity } = useFormat();
+
+  return <span className="tabular">{quantity(value)}</span>;
 }

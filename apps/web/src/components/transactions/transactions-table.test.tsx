@@ -186,10 +186,10 @@ describe("TransactionsTable", () => {
       expect(saleCells[index]?.querySelector(".tabular")).not.toBeNull();
     }
 
-    expect(saleCells[12]?.textContent?.replaceAll(" ", " ")).toBe("+R$ 60,00");
+    expect(saleCells[12]?.textContent?.replaceAll(" ", " ")).toBe("+$60.00");
     expect(buyCells[12]).toHaveTextContent("—");
-    expect(saleCells[11]?.textContent?.replaceAll(" ", " ")).toBe("R$ 180,00");
-    expect(saleCells[9]).toHaveTextContent("3.000");
+    expect(saleCells[11]?.textContent?.replaceAll(" ", " ")).toBe("$180.00");
+    expect(saleCells[9]).toHaveTextContent("3,000");
   });
 
   it("shows date, type, game, asset, account, and world on the row", async () => {
@@ -334,10 +334,10 @@ describe("TransactionsTable", () => {
       "aria-expanded",
       "true",
     );
-    expect(plain(details)).toContain("TotalR$ 180,00");
-    expect(plain(details)).toContain("Total costR$ 120,00");
+    expect(plain(details)).toContain("Total$180.00");
+    expect(plain(details)).toContain("Total cost$120.00");
     expect(plain(details)).not.toContain("average cost");
-    expect(plain(details)).toContain("Profit+R$ 60,00");
+    expect(plain(details)).toContain("Profit+$60.00");
     expect(within(details).getByText("Paid in gold")).toBeInTheDocument();
     expect(within(details).getByText("Main")).toBeInTheDocument();
     expect(within(details).getByText("Antica")).toBeInTheDocument();
@@ -353,7 +353,7 @@ describe("TransactionsTable", () => {
 
     const details = document.getElementById("transaction-t1-details") as HTMLElement;
 
-    expect(within(details).getByText("Unit").nextElementSibling).toHaveTextContent("3.000");
+    expect(within(details).getByText("Unit").nextElementSibling).toHaveTextContent("3,000");
     expect(within(details).getByText("Unit price").nextElementSibling).not.toHaveTextContent("units");
     expect(within(details).getByText("Total paid")).toBeInTheDocument();
     expect(within(details).getByText("Account").nextElementSibling).toHaveTextContent("—");

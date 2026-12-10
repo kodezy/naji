@@ -10,6 +10,11 @@ describe("formatPercent", () => {
     ["0.00", { text: "0,00%", tone: "neutral" }],
     ["-0.00", { text: "0,00%", tone: "neutral" }],
   ])("formats %s", (value, expected) => {
-    expect(formatPercent(value)).toEqual(expected);
+    expect(formatPercent(value, "pt-BR")).toEqual(expected);
+  });
+
+  it("uses the selected locale separators", () => {
+    expect(formatPercent("33.33", "en-US")).toEqual({ text: "33.33%", tone: "profit" });
+    expect(formatPercent("-1234.5", "en-US")).toEqual({ text: "−1,234.50%", tone: "loss" });
   });
 });

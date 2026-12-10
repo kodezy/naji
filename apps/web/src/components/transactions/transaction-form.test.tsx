@@ -2,11 +2,13 @@ import type { TransactionDto } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { Toaster } from "@/components/ui/sonner";
 import { apiFetch } from "@/shared/api/client";
+import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/api/client")>()),
@@ -216,13 +218,37 @@ describe("TransactionForm", () => {
     expect(screen.getByLabelText("Total")).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("masks total digits as grouped BRL while typing", async () => {
+  it("masks total digits as grouped currency while typing", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
     await userEvent.type(screen.getByLabelText("Total"), "123456");
 
-    expect((screen.getByLabelText("Total") as HTMLInputElement).value.replaceAll("\u00a0", " ")).toBe("R$ 1.234,56");
+    expect((screen.getByLabelText("Total") as HTMLInputElement).value.replaceAll("\u00a0", " ")).toBe("$1,234.56");
+  });
+
+  it("re-renders a typed total when the locale changes and submits the same amount", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+    await pickAsset("Magic Sword");
+
+    act(() => {
+      setLocale("pt-BR");
+    });
+    await userEvent.type(screen.getByLabelText("Total"), "20000");
+
+    expect((screen.getByLabelText("Total") as HTMLInputElement).value.replaceAll("\u00a0", " ")).toBe("R$ 200,00");
+
+    act(() => {
+      setLocale("en-US");
+    });
+
+    expect((screen.getByLabelText("Total") as HTMLInputElement).value.replaceAll("\u00a0", " ")).toBe("$200.00");
+
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+    await waitFor(() => expect(postCalls()).toHaveLength(1));
+
+    expect(JSON.parse(String(postCalls()[0]?.[1]?.body))).toMatchObject({ total: "200.00" });
   });
 
   it("does not show field errors on first paint", async () => {
@@ -564,7 +590,7 @@ describe("TransactionForm", () => {
     await screen.findByRole("combobox", { name: "Game" });
 
     expect(screen.getByLabelText("Quantity")).toHaveValue("2");
-    expect((screen.getByLabelText("Total") as HTMLInputElement).value.replaceAll("\u00a0", " ")).toBe("R$ 100,00");
+    expect((screen.getByLabelText("Total") as HTMLInputElement).value.replaceAll("\u00a0", " ")).toBe("$100.00");
 
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());

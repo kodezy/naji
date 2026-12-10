@@ -17,6 +17,7 @@ import {
 import { endLabelsFit, toPoints } from "@/components/dashboard/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useLocale } from "@/shared/i18n/store";
 
 const config = {
   purchases: { label: "Purchases", color: "var(--chart-purchases)" },
@@ -26,6 +27,7 @@ const config = {
 type PurchasesSalesChartProps = { series: Series | undefined; empty: boolean };
 
 export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, empty }: PurchasesSalesChartProps) {
+  const locale = useLocale();
   const isMobile = useIsMobile();
   const granularity = series?.granularity ?? "day";
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
@@ -50,7 +52,12 @@ export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, e
             minTickGap={24}
             tickFormatter={(value: string) => formatTick(value, granularity)}
           />
-          <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={axisMoney} />
+          <YAxis
+            tickLine={false}
+            axisLine={false}
+            width={72}
+            tickFormatter={(value: number) => axisMoney(value, locale)}
+          />
           <ChartTooltip
             cursor={{ strokeWidth: 1 }}
             content={
@@ -63,7 +70,7 @@ export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, e
                       style={{ backgroundColor: `var(--color-${name})` }}
                     />
                     <span className="flex-1 text-muted-foreground">{config[name as keyof typeof config].label}</span>
-                    <span className="tabular font-medium text-foreground">{tooltipMoney(Number(value))}</span>
+                    <span className="tabular font-medium text-foreground">{tooltipMoney(Number(value), locale)}</span>
                   </>
                 )}
               />

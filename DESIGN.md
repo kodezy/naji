@@ -27,12 +27,12 @@ Selections that are not navigation (selected day in the calendar, the "on" item 
 
 Values carry their meaning without color; color only reinforces it.
 
-| Case                             | Render                     | Color              |
-| -------------------------------- | -------------------------- | ------------------ |
-| Profit                           | `+R$ 60,00`                | `profit`           |
-| Loss                             | `−R$ 20,00` (U+2212 minus) | `loss`             |
-| Zero                             | `R$ 0,00`                  | `muted-foreground` |
-| Not applicable (profit on a Buy) | `—`                        | `muted-foreground` |
+| Case                             | Render                                 | Color              |
+| -------------------------------- | -------------------------------------- | ------------------ |
+| Profit                           | `+R$ 60,00` / `+$60.00`                | `profit`           |
+| Loss                             | `−R$ 20,00` / `−$20.00` (U+2212 minus) | `loss`             |
+| Zero                             | `R$ 0,00` / `$0.00`                    | `muted-foreground` |
+| Not applicable (profit on a Buy) | `—`                                    | `muted-foreground` |
 
 - A grayscale screen reads correctly: the sign carries profit and loss, the label and icon carry Buy and Sell.
 - **Buy/Sell** uses the label (`Buy` / `Sell`) and a direction icon (`ArrowDownLeft` / `ArrowUpRight`). Soft `profit` (Buy) and `loss` (Sell) tints reinforce that pair; they are never the only signal. Lime is not used for Buy/Sell. Unselected toggle items stay muted.
@@ -131,7 +131,7 @@ Component notes:
 - **Catalog lists** (accounts, worlds, assets, categories) share one list: the create button above opens a create `FormDialog` (Name, extras; description `sr-only` “Enter a name.”) and rename happens in place. Empty-state copy stays on the empty frame, not the dialog. Edit and Delete are the same inline pencil and trash as a table (`RowActions`: "Edit {name}" starts the rename, "Delete {name}" opens a `ConfirmDialog`). Focus returns to Edit after a rename is saved or cancelled. An asset's category name sits on the row and opens a `Popover` of that game's categories. There is no "⋯" menu.
 - **Game page:** the breadcrumb title is the game name and is renamed in place there. Accounts, Worlds, Categories, and Assets are tabs, each with a Lucide prefix (`UserRound`, `Globe`, `Tags`, `Gem`) that follows the trigger color. The active tab stays the existing neutral selected surface; its icon is not lime. There is no View dashboard control on this page.
 - **Destructive confirms:** the confirm button of any dialog that loses data (delete, discard) is `destructive`; the safe choice is `outline` and takes the initial focus. The confirm button shows a spinner while pending and the dialog ignores close until it settles.
-- **Icons:** Lucide icons mark every nav item and its page title (muted), the four game-page tabs (they inherit the trigger; lime is only the sidebar's active item), each stat card label, Buy/Sell in the form toggle, auth fields (user, mail, lock, show/hide password), and Save buttons (check, spinner while submitting). Transaction fields already have labels, so they have no prefix icons: Date uses the picker trigger's calendar icon, Total shows `R$` in the mask. Icons are `muted-foreground` unless they sit in a button or a tab trigger.
+- **Icons:** Lucide icons mark every nav item and its page title (muted), the four game-page tabs (they inherit the trigger; lime is only the sidebar's active item), each stat card label, Buy/Sell in the form toggle, auth fields (user, mail, lock, show/hide password), and Save buttons (check, spinner while submitting). Transaction fields already have labels, so they have no prefix icons: Date uses the picker trigger's calendar icon, Total shows the currency symbol in the mask. Icons are `muted-foreground` unless they sit in a button or a tab trigger.
 - **Toasts:** `Toaster` (Sonner) is mounted once in `apps/web/src/app/providers.tsx`, dark theme, `popover` surface, no close button (toasts dismiss themselves and by swipe). `TooltipProvider` is mounted there too. Every action error is a red toast, never inline text: `notifyError(message)` (8s) uses `--error-bg`, `--error-text`, and `--error-border` (Sonner `richColors`; success, info, and warning keep the neutral surface) (`destructive` text and border on the `popover` surface), and the message names what did not happen and why ("Category not deleted: it is in use by assets."). Success is `notifySuccess`, neutral: "{Noun} created", "Changes saved", "{Noun} deleted", "{N} {nouns} deleted". Field errors are the exception: they stay next to the field with `aria-describedby` (a duplicate name is a field error in the form that has the field). Load failures are not toasts; they use the framed error state.
 - **Calendar:** weeks start on Monday, matching the dashboard's weekly buckets. Selected days use `foreground` on `background`, range middles use `accent`.
 
@@ -168,8 +168,8 @@ Built on the shadcn `Chart` (Recharts). Series colors come from tokens through `
   Ranking bars (`RankedBarList`) use one neutral step, `muted-foreground`. Switching Profit/Volume animates bar width with the chart-draw curve (700ms). Lime never appears as a series color.
 - **One axis.** Purchases vs Sales shares one BRL y-axis. Profit lives in its own charts (bars per interval with a zero baseline, and a cumulative line with a zero baseline). Margin and ROI each have their own percent y-axis. No dual-axis chart anywhere.
 - **Legend and labels:** two or more series always have a legend; on desktop the line ends also carry direct labels (series name, `muted-foreground`). Below 768px direct labels are dropped to avoid collisions and the legend plus tooltip carry identity.
-- **Marks:** 2px lines without dots, bars capped at 28px with 4px rounded data ends, a horizontal grid only, no axis lines, tick labels in `muted-foreground` 12px, axis money as `R$ 1.234` (no decimals), axis percent as `33,33%`.
-- **Tooltip:** crosshair on line charts, per-bar on bar charts; `popover` surface; values formatted with the money rules and an explicit sign for profit, or with Brazilian percent (`33,33%`, `−10,00%`, `—` when the bucket has no sales or no cost).
+- **Marks:** 2px lines without dots, bars capped at 28px with 4px rounded data ends, a horizontal grid only, no axis lines, tick labels in `muted-foreground` 12px, axis money as `R$ 1.234` or `$1,234` (no decimals), axis percent as `33,33%` or `33.33%`.
+- **Tooltip:** crosshair on line charts, per-bar on bar charts; `popover` surface; values formatted with the money rules and an explicit sign for profit, or as a percent in the selected language (`33,33%` or `33.33%`, `−10,00%`, `—` when the bucket has no sales or no cost).
 - **Draw:** on entrance, lines reveal along the stroke and bars grow from the zero baseline, 700ms, with the same arrival curve as `Reveal` (`cubic-bezier(0.22, 1, 0.36, 1)`). The sales line begins 100ms after purchases. A later series moves the existing marks to the new points. `isAnimationActive` stays at Recharts' `auto`, so `prefers-reduced-motion: reduce` shows the marks in place.
 
 ## Motion and reduced motion
@@ -190,11 +190,11 @@ Motion is quiet and neutral: it confirms and orients, and never carries data mea
 
 ## Money format
 
-- Money is shown as `R$ 1.234,56`: pt-BR, BRL, 2 decimals, rounded half up for display, always tabular.
-- Signed results use an explicit `+` or `−` before the currency: `+R$ 60,00`, `−R$ 20,00`; zero has no sign.
-- Quantities use pt-BR grouping without decimals: `3.000`.
+- Money is shown as `R$ 1.234,56` (pt-BR) or `$1,234.56` (en-US): 2 decimals, rounded half up for display, always tabular. The dollar sign is a display symbol over the same BRL number.
+- Signed results use an explicit `+` or `−` before the currency: `+R$ 60,00` / `+$60.00`, `−R$ 20,00` / `−$20.00`; zero has no sign.
+- Quantities use locale grouping without decimals: `3.000` / `3,000`.
 - Trade dates in tables and the transaction picker use `DD/MM/YYYY HH:mm`. Period ranges use `DD/MM/YYYY`; chart ticks use `DD/MM`.
-- Money inputs accept and show the same format. Transaction Total is labeled Total; the mask shows `R$`. Digit-as-cents while typing; the value on the wire stays a decimal string (`"1234.56"`).
+- Money inputs accept and show the active format. Transaction Total is labeled Total; the mask shows `R$` or `$`. Digit-as-cents while typing; the value on the wire stays a decimal string (`"1234.56"`). A locale switch re-renders the same parsed amount.
 - Numbers reach the screen only through the `Money`, `SignedAmount`, and `Quantity` components (`components/values`).
 
 ## Definition of done (UI acceptance criteria)

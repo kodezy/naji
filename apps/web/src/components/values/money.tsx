@@ -1,5 +1,7 @@
-import { formatMoney } from "@/shared/format/money";
+import { useFormat } from "@/shared/i18n/use-format";
 
 export function Money({ value }: { value: string }) {
-  return <span className="tabular">{formatMoney(value)}</span>;
+  const { money } = useFormat();
+
+  return <span className="tabular">{money(value)}</span>;
 }

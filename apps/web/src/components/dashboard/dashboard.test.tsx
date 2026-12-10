@@ -308,10 +308,10 @@ describe("DashboardPage", () => {
       (await screen.findByText(label, { selector: "p" })).closest("[data-slot=card]") as HTMLElement;
     const text = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ");
 
-    await waitFor(async () => expect(text(await card("Purchases"))).toContain("R$ 360,00"));
+    await waitFor(async () => expect(text(await card("Purchases"))).toContain("$360.00"));
 
-    expect(text(await card("Sales"))).toContain("R$ 180,00");
-    expect(text(await card("Profit"))).toContain("+R$ 60,00");
+    expect(text(await card("Sales"))).toContain("$180.00");
+    expect(text(await card("Profit"))).toContain("+$60.00");
     expect(text(await card("Transactions"))).toContain("3");
     expect(await screen.findByText("Margin")).toBeInTheDocument();
     expect(await screen.findByText("ROI")).toBeInTheDocument();

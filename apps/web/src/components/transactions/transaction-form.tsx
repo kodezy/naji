@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { StockHolding, Suggestion, TransactionDto, TransactionType } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
 import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
@@ -35,8 +35,9 @@ import { ApiRequestError } from "@/shared/api/client";
 import { cn } from "@/shared/cn";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { toIsoDateTime } from "@/shared/format/date";
-import { maskMoneyInput } from "@/shared/format/money";
+import { parseMoneyInput } from "@/shared/format/money";
 import { useZodForm } from "@/shared/forms/use-zod-form";
+import { useFormat } from "@/shared/i18n/use-format";
 import { randomUuid } from "@/shared/id/random-uuid";
 
 type TransactionFormProps = {
@@ -49,9 +50,11 @@ type TransactionFormProps = {
 
 const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
 const NONE = "__none__";
-const schema = buildFormSchema();
 
 export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, onDone }: TransactionFormProps) {
+  const { locale, maskMoney, money } = useFormat();
+  const previousLocale = useRef(locale);
+  const schema = useMemo(() => buildFormSchema(locale), [locale]);
   const isEdit = mode === "edit" && transaction !== undefined;
   const gamesQuery = useGames();
   const games = gamesQuery.data ?? [];
@@ -72,7 +75,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
   const baselineIds = transaction?.media.map((item) => item.id) ?? [];
   const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: isEdit ? editDefaults(transaction) : createDefaults(suggestion, toIsoDateTime(new Date())),
+    defaultValues: isEdit ? editDefaults(transaction, locale) : createDefaults(suggestion, toIsoDateTime(new Date())),
   });
   const { control, setValue, setFocus, getValues, reset, formState } = form;
   const { errors, dirtyFields, isSubmitting } = formState;
@@ -105,6 +108,20 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
     setValue("accountId", holding.accountId ?? "", { shouldDirty: false });
     setValue("worldId", holding.worldId ?? "", { shouldDirty: false });
   }, [isEdit, type, assetId, balance.data, setValue]);
+
+  useEffect(() => {
+    if (previousLocale.current === locale) {
+      return;
+    }
+
+    const parsed = parseMoneyInput(getValues("total"), previousLocale.current);
+
+    previousLocale.current = locale;
+
+    if (parsed) {
+      setValue("total", money(parsed), { shouldValidate: formState.isSubmitted });
+    }
+  }, [locale, getValues, setValue, formState.isSubmitted, money]);
 
   useEffect(() => {
     photosRef.current = photos;
@@ -183,7 +200,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
     const pasted = pastePending.current || inputType === "insertFromPaste" || inputType === "insertFromDrop";
 
     pastePending.current = false;
-    onChange(maskMoneyInput(value, pasted ? "paste" : "type"));
+    onChange(maskMoney(value, pasted ? "paste" : "type"));
   }
 
   async function submit(values: TransactionFormValues) {
@@ -193,8 +210,8 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
 
     try {
       const result = isEdit
-        ? await update.mutateAsync({ id: transaction.id, input: toUpdateInput(values), add, remove })
-        : await create.mutateAsync({ input: toCreateInput(values), key: idempotencyKey.current, add });
+        ? await update.mutateAsync({ id: transaction.id, input: toUpdateInput(values, locale), add, remove })
+        : await create.mutateAsync({ input: toCreateInput(values, locale), key: idempotencyKey.current, add });
 
       if (result.failedUploads.length > 0 || result.failedDeletes.length > 0) {
         const failedKeys = new Map(photos.filter((photo) => photo.file).map((photo) => [photo.file, photo]));
@@ -380,7 +397,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
                     id="tx-total"
                     inputMode="decimal"
                     autoComplete="off"
-                    placeholder="R$ 0,00"
+                    placeholder={money("0")}
                     value={field.value}
                     ref={field.ref}
                     onBlur={field.onBlur}

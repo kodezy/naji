@@ -14,6 +14,7 @@ import {
 } from "@/components/dashboard/chart-format";
 import { toPoints } from "@/components/dashboard/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { useLocale } from "@/shared/i18n/store";
 
 const config = {
   cumulativeProfit: { label: "Cumulative profit", color: "var(--chart-cumulative)" },
@@ -25,6 +26,7 @@ export const CumulativeProfitChart = memo(function CumulativeProfitChart({
   series,
   empty,
 }: CumulativeProfitChartProps) {
+  const locale = useLocale();
   const granularity = series?.granularity ?? "day";
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
 
@@ -40,7 +42,12 @@ export const CumulativeProfitChart = memo(function CumulativeProfitChart({
             minTickGap={24}
             tickFormatter={(value: string) => formatTick(value, granularity)}
           />
-          <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={axisMoney} />
+          <YAxis
+            tickLine={false}
+            axisLine={false}
+            width={72}
+            tickFormatter={(value: number) => axisMoney(value, locale)}
+          />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip
             cursor={{ strokeWidth: 1 }}
@@ -50,7 +57,7 @@ export const CumulativeProfitChart = memo(function CumulativeProfitChart({
                 formatter={(value) => (
                   <>
                     <span className="flex-1 text-muted-foreground">Cumulative profit</span>
-                    <span className="tabular font-medium text-foreground">{tooltipSigned(Number(value))}</span>
+                    <span className="tabular font-medium text-foreground">{tooltipSigned(Number(value), locale)}</span>
                   </>
                 )}
               />
