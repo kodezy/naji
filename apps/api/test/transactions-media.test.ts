@@ -16,7 +16,7 @@ import {
   transactionBody,
 } from "./support/ledger-fixture.js";
 
-const testBucket = process.env.TEST_S3_BUCKET;
+const testBucket = process.env.S3_BUCKET_TEST;
 
 async function photo(format: "jpeg" | "png" | "webp" = "jpeg"): Promise<Buffer> {
   const image = sharp({ create: { width: 12, height: 8, channels: 3, background: { r: 80, g: 120, b: 40 } } });
@@ -38,7 +38,7 @@ describe("transaction media HTTP", () => {
 
   beforeAll(async () => {
     if (!testBucket) {
-      throw new Error("TEST_S3_BUCKET is required for media tests");
+      throw new Error("S3_BUCKET_TEST is required for media tests");
     }
 
     const { app } = await ready;

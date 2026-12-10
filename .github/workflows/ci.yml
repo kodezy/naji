@@ -41,7 +41,7 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://naji:naji@localhost:5432/naji_test
-      TEST_DATABASE_URL: postgresql://naji:naji@localhost:5432/naji_test
+      DATABASE_URL_TEST: postgresql://naji:naji@localhost:5432/naji_test
       BETTER_AUTH_SECRET: ci-only-dummy-secret-with-at-least-32-characters
       BETTER_AUTH_URL: http://localhost:5173
       TRUSTED_ORIGINS: http://localhost:5173
@@ -49,7 +49,7 @@ jobs:
       S3_FORCE_PATH_STYLE: true
       S3_REGION: us-east-1
       S3_BUCKET: naji
-      TEST_S3_BUCKET: naji-test
+      S3_BUCKET_TEST: naji-test
       S3_ACCESS_KEY_ID: naji
       S3_SECRET_ACCESS_KEY: naji-minio-dev-secret
 

@@ -31,10 +31,10 @@ export type AppConfig = {
 export const APP_CONFIG = Symbol("APP_CONFIG");
 
 const MIN_SECRET_LENGTH = 32;
-const DEFAULT_RATE_LIMIT_TTL_MS = 60_000;
-const DEFAULT_RATE_LIMIT_LIMIT = 300;
-const DEFAULT_AUTH_RATE_LIMIT_WINDOW_SEC = 60;
-const DEFAULT_AUTH_RATE_LIMIT_MAX = 60;
+const DEFAULT_RATE_LIMIT_WINDOW_SEC = 60;
+const DEFAULT_RATE_LIMIT_MAX = 300;
+const DEFAULT_RATE_LIMIT_AUTH_WINDOW_SEC = 60;
+const DEFAULT_RATE_LIMIT_AUTH_MAX = 60;
 const DEFAULT_AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
 const DEFAULT_AUTH_SENSITIVE_MAX = 5;
 
@@ -46,23 +46,23 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const authUrl = requireValue(env, "BETTER_AUTH_URL", problems);
   const trustedOrigins = requireValue(env, "TRUSTED_ORIGINS", problems);
   const port = parsePort(env.API_PORT, problems);
-  const ttlMs = parseOptionalPositiveInt(
-    env.RATE_LIMIT_TTL_MS,
-    DEFAULT_RATE_LIMIT_TTL_MS,
-    "RATE_LIMIT_TTL_MS",
+  const windowSec = parseOptionalPositiveInt(
+    env.RATE_LIMIT_WINDOW_SEC,
+    DEFAULT_RATE_LIMIT_WINDOW_SEC,
+    "RATE_LIMIT_WINDOW_SEC",
     problems,
   );
-  const limit = parseOptionalPositiveInt(env.RATE_LIMIT_LIMIT, DEFAULT_RATE_LIMIT_LIMIT, "RATE_LIMIT_LIMIT", problems);
+  const limit = parseOptionalPositiveInt(env.RATE_LIMIT_MAX, DEFAULT_RATE_LIMIT_MAX, "RATE_LIMIT_MAX", problems);
   const authWindowSec = parseOptionalPositiveInt(
-    env.AUTH_RATE_LIMIT_WINDOW_SEC,
-    DEFAULT_AUTH_RATE_LIMIT_WINDOW_SEC,
-    "AUTH_RATE_LIMIT_WINDOW_SEC",
+    env.RATE_LIMIT_AUTH_WINDOW_SEC,
+    DEFAULT_RATE_LIMIT_AUTH_WINDOW_SEC,
+    "RATE_LIMIT_AUTH_WINDOW_SEC",
     problems,
   );
   const authMax = parseOptionalPositiveInt(
-    env.AUTH_RATE_LIMIT_MAX,
-    DEFAULT_AUTH_RATE_LIMIT_MAX,
-    "AUTH_RATE_LIMIT_MAX",
+    env.RATE_LIMIT_AUTH_MAX,
+    DEFAULT_RATE_LIMIT_AUTH_MAX,
+    "RATE_LIMIT_AUTH_MAX",
     problems,
   );
   const bucket = requireValue(env, "S3_BUCKET", problems);
@@ -91,7 +91,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     rateLimit: {
       nestEnabled: true,
       authEnabled: true,
-      ttlMs,
+      ttlMs: windowSec * 1000,
       limit,
       authWindowSec,
       authMax,
