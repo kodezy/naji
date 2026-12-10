@@ -7,14 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  applySidebarPointerMove,
+  hasPointerDragged,
+  persistSidebarWidth,
+  readStoredSidebarWidth,
+  SIDEBAR_WIDTH_ICON,
+  SIDEBAR_WIDTH_MOBILE,
+  sidebarWidthCss,
+} from "@/components/ui/sidebar-width";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/shared/cn";
 
-const SIDEBAR_WIDTH = "15rem";
-const SIDEBAR_WIDTH_MOBILE = "18rem";
-const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 
 type SidebarContextProps = {
@@ -25,6 +31,11 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
   toggleSidebar: () => void;
+  width: number;
+  setWidth: (px: number) => void;
+  isResizing: boolean;
+  setIsResizing: (value: boolean) => void;
+  wrapperRef: React.RefObject<HTMLDivElement | null>;
 };
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
@@ -53,6 +64,9 @@ function SidebarProvider({
 }) {
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
+  const [width, setWidthState] = React.useState(readStoredSidebarWidth);
+  const [isResizing, setIsResizing] = React.useState(false);
+  const wrapperRef = React.useRef<HTMLDivElement>(null);
 
   const [_open, _setOpen] = React.useState(defaultOpen);
   const open = openProp ?? _open;
@@ -67,6 +81,10 @@ function SidebarProvider({
     },
     [setOpenProp, open],
   );
+
+  const setWidth = React.useCallback((px: number) => {
+    setWidthState(persistSidebarWidth(px));
+  }, []);
 
   const toggleSidebar = React.useCallback(() => {
     return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
@@ -95,18 +113,25 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      width,
+      setWidth,
+      isResizing,
+      setIsResizing,
+      wrapperRef,
     }),
-    [state, open, setOpen, isMobile, openMobile, toggleSidebar],
+    [state, open, setOpen, isMobile, openMobile, toggleSidebar, width, setWidth, isResizing],
   );
 
   return (
     <SidebarContext.Provider value={contextValue}>
       <TooltipProvider delayDuration={0}>
         <div
+          ref={wrapperRef}
           data-slot="sidebar-wrapper"
+          data-resizing={isResizing ? "true" : undefined}
           style={
             {
-              "--sidebar-width": SIDEBAR_WIDTH,
+              "--sidebar-width": sidebarWidthCss(width),
               "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
               ...style,
             } as React.CSSProperties
@@ -184,7 +209,7 @@ function Sidebar({
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear group-data-[resizing=true]/sidebar-wrapper:duration-0",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -195,7 +220,7 @@ function Sidebar({
       <div
         data-slot="sidebar-container"
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear group-data-[resizing=true]/sidebar-wrapper:duration-0 md:flex",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
@@ -241,7 +266,41 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, isMobile, open, setOpen, width, setWidth, setIsResizing, wrapperRef } = useSidebar();
+  const drag = React.useRef<{
+    pointerId: number;
+    startX: number;
+    lastExpandedWidth: number;
+    dragging: boolean;
+  } | null>(null);
+
+  function finishPointer(event: React.PointerEvent<HTMLButtonElement>) {
+    const session = drag.current;
+
+    if (!session || event.pointerId !== session.pointerId) {
+      return;
+    }
+
+    drag.current = null;
+    document.body.style.userSelect = "";
+
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {}
+
+    if (!session.dragging) {
+      toggleSidebar();
+      return;
+    }
+
+    setIsResizing(false);
+
+    const next = applySidebarPointerMove(event.clientX, session.lastExpandedWidth);
+
+    setOpen(next.open);
+    setWidth(next.width);
+    wrapperRef.current?.style.setProperty("--sidebar-width", sidebarWidthCss(next.width));
+  }
 
   return (
     <button
@@ -249,10 +308,54 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       data-slot="sidebar-rail"
       aria-label="Toggle navigation"
       tabIndex={-1}
-      onClick={toggleSidebar}
       title="Toggle navigation"
+      onClick={isMobile ? toggleSidebar : undefined}
+      onPointerDown={(event) => {
+        if (isMobile || event.button !== 0) {
+          return;
+        }
+
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          lastExpandedWidth: width,
+          dragging: false,
+        };
+      }}
+      onPointerMove={(event) => {
+        const session = drag.current;
+
+        if (isMobile || !session || event.pointerId !== session.pointerId) {
+          return;
+        }
+
+        if (!session.dragging && !hasPointerDragged(session.startX, event.clientX)) {
+          return;
+        }
+
+        if (!session.dragging) {
+          session.dragging = true;
+          setIsResizing(true);
+          document.body.style.userSelect = "none";
+        }
+
+        const next = applySidebarPointerMove(event.clientX, session.lastExpandedWidth);
+
+        if (next.open) {
+          session.lastExpandedWidth = next.width;
+        }
+
+        wrapperRef.current?.style.setProperty("--sidebar-width", sidebarWidthCss(next.width));
+
+        if (next.open !== open) {
+          setOpen(next.open);
+        }
+      }}
+      onPointerUp={finishPointer}
+      onPointerCancel={finishPointer}
       className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex",
+        "absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 touch-none select-none transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
