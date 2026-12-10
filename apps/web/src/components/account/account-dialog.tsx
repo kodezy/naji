@@ -2,6 +2,7 @@ import { displayName, updateProfileNameSchema } from "@naji/schemas";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImageUp, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { z } from "zod";
 
 import { PasswordForm } from "@/components/account/password-form";
@@ -37,7 +38,21 @@ type PhotoChange = { kind: "keep" } | { kind: "replace"; image: string } | { kin
 
 const STACKED_TAB = "col-start-1 row-start-1 flex min-h-0 flex-col data-[state=inactive]:invisible";
 
+type PhotoErrorKey = "photoInvalidType" | "photoTooLarge" | "photoCouldNotProcess" | "photoTooComplex";
+
+const PHOTO_ERROR_KEYS = new Set<string>([
+  "photoInvalidType",
+  "photoTooLarge",
+  "photoCouldNotProcess",
+  "photoTooComplex",
+]);
+
+function isPhotoErrorKey(value: string): value is PhotoErrorKey {
+  return PHOTO_ERROR_KEYS.has(value);
+}
+
 export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) {
+  const { t } = useTranslation("account");
   const [dirty, setDirty] = useState({ profile: false, security: false });
   const setProfileDirty = useCallback((profile: boolean) => setDirty((current) => ({ ...current, profile })), []);
   const setSecurityDirty = useCallback((security: boolean) => setDirty((current) => ({ ...current, security })), []);
@@ -45,7 +60,7 @@ export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) 
   return (
     <FormDialog
       open={open}
-      title="Account"
+      title={t("title")}
       description={user.email}
       dirty={dirty.profile || dirty.security}
       onOpenChange={onOpenChange}
@@ -53,8 +68,8 @@ export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) 
       <Tabs defaultValue="profile" className="flex min-h-0 flex-1 flex-col gap-0">
         <div className="px-5 pt-4">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="profile">Profile</TabsTrigger>
-            <TabsTrigger value="security">Security</TabsTrigger>
+            <TabsTrigger value="profile">{t("profile")}</TabsTrigger>
+            <TabsTrigger value="security">{t("security")}</TabsTrigger>
           </TabsList>
         </div>
         <div className="grid min-h-0 flex-1">
@@ -73,6 +88,7 @@ export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) 
 type ProfileFormProps = { user: AccountUser; onDirtyChange: (dirty: boolean) => void };
 
 function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
+  const { t } = useTranslation("account");
   const queryClient = useQueryClient();
   const parts = splitDisplayName(user.name);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -105,7 +121,9 @@ function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
     try {
       setPhoto({ kind: "replace", image: await fileToProfilePhoto(file) });
     } catch (error) {
-      setPhotoError(error instanceof Error ? error.message : "Could not read the image");
+      const code = error instanceof Error ? error.message : undefined;
+
+      setPhotoError(code && isPhotoErrorKey(code) ? t(code) : t("couldNotReadImage"));
     }
   }
 
@@ -126,13 +144,13 @@ function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
     });
 
     if (error) {
-      notifyError(`Profile not saved: ${error.message ?? "try again."}`);
+      notifyError(t("profileNotSaved", { reason: error.message ?? t("tryAgain") }));
 
       return;
     }
 
     await queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
-    notifySuccess("Profile updated");
+    notifySuccess(t("profileUpdated"));
   }
 
   return (
@@ -147,26 +165,26 @@ function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
                 id="profile-photo"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                aria-label="Profile photo"
+                aria-label={t("profilePhoto")}
                 aria-describedby="profile-photo-hint"
                 className="sr-only"
                 onChange={(event) => void onFile(event.target.files?.[0])}
               />
               <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
                 <ImageUp />
-                {shown ? "Change photo" : "Choose photo"}
+                {shown ? t("changePhoto") : t("choosePhoto")}
               </Button>
               {shown && (
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  aria-label="Remove photo"
+                  aria-label={t("removePhoto")}
                   className="text-muted-foreground hover:text-destructive"
                   onClick={removePhoto}
                 >
                   <Trash2 />
-                  Remove
+                  {t("remove")}
                 </Button>
               )}
             </div>
@@ -176,25 +194,25 @@ function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
               </p>
             ) : (
               <p id="profile-photo-hint" className="text-xs text-muted-foreground">
-                JPG, PNG, or WEBP.
+                {t("photoHint")}
               </p>
             )}
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="First name" htmlFor="account-first-name" error={errors.firstName && "Enter a name"}>
+          <Field label={t("firstName")} htmlFor="account-first-name" error={errors.firstName && t("enterName")}>
             <FieldControl>
               <Input id="account-first-name" autoComplete="given-name" {...register("firstName")} />
             </FieldControl>
           </Field>
-          <Field label="Last name" htmlFor="account-last-name" error={errors.lastName && "Enter a name"}>
+          <Field label={t("lastName")} htmlFor="account-last-name" error={errors.lastName && t("enterName")}>
             <FieldControl>
               <Input id="account-last-name" autoComplete="family-name" {...register("lastName")} />
             </FieldControl>
           </Field>
         </div>
       </FormDialogBody>
-      <FormDialogFooter submitLabel="Save changes" submitting={isSubmitting} submitDisabled={!changed} />
+      <FormDialogFooter submitLabel={t("saveChanges")} submitting={isSubmitting} submitDisabled={!changed} />
     </form>
   );
 }

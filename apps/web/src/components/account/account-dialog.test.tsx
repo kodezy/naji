@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,7 @@ import { AccountDialog } from "@/components/account/account-dialog";
 import { Toaster } from "@/components/ui/sonner";
 import { authClient } from "@/shared/auth/client";
 import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
+import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/shared/auth/client", () => ({
   authClient: { changePassword: vi.fn(), updateUser: vi.fn() },
@@ -214,5 +215,16 @@ describe("AccountDialog", () => {
 
     expect(await screen.findByText("Passwords do not match")).toBeInTheDocument();
     expect(changePassword).not.toHaveBeenCalled();
+  });
+
+  it("switches the account copy when Brasil is chosen", async () => {
+    renderDialog();
+
+    act(() => {
+      setLocale("pt-BR");
+    });
+
+    expect(await screen.findByRole("tab", { name: "Perfil" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salvar alterações" })).toBeInTheDocument();
   });
 });
