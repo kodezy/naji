@@ -2,15 +2,15 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { LoginPage } from "@/pages/login";
-import { authClient } from "@/shared/auth/client";
 import { safeRedirect } from "@/shared/auth/redirect";
+import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
 
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({ redirect: z.string().optional().catch(undefined) }),
-  beforeLoad: async () => {
-    const { data } = await authClient.getSession();
+  beforeLoad: async ({ context }) => {
+    const session = await context.queryClient.fetchQuery(sessionQueryOptions);
 
-    if (data) {
+    if (session) {
       throw redirect({ to: "/" });
     }
   },
@@ -19,7 +19,13 @@ export const Route = createFileRoute("/login")({
 
 function LoginRoute() {
   const router = useRouter();
+  const { queryClient } = Route.useRouteContext();
   const { redirect: target } = Route.useSearch();
 
-  return <LoginPage onSignedIn={() => router.history.push(safeRedirect(target))} />;
+  function signedIn() {
+    queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
+    router.history.push(safeRedirect(target));
+  }
+
+  return <LoginPage onSignedIn={signedIn} />;
 }

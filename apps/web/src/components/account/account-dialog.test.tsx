@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,10 +24,10 @@ const user = { name: "Jonathan Viebrantz", email: "jonathan@mail.com", image: nu
 
 function renderDialog(overrides: Partial<typeof user> = {}, onOpenChange = vi.fn()) {
   render(
-    <>
+    <QueryClientProvider client={new QueryClient()}>
       <AccountDialog open onOpenChange={onOpenChange} user={{ ...user, ...overrides }} />
       <Toaster />
-    </>,
+    </QueryClientProvider>,
   );
 
   return onOpenChange;

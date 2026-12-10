@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { displayName, updateProfileNameSchema } from "@naji/schemas";
+import { useQueryClient } from "@tanstack/react-query";
 import { ImageUp, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
@@ -14,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authClient } from "@/shared/auth/client";
 import { splitDisplayName } from "@/shared/auth/display-name";
 import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
+import { SESSION_QUERY_KEY } from "@/shared/auth/session";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 
@@ -71,6 +73,7 @@ export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) 
 type ProfileFormProps = { user: AccountUser; onDirtyChange: (dirty: boolean) => void };
 
 function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
+  const queryClient = useQueryClient();
   const parts = splitDisplayName(user.name);
   const inputRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<PhotoChange>({ kind: "keep" });
@@ -128,6 +131,7 @@ function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
       return;
     }
 
+    await queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
     notifySuccess("Profile updated");
   }
 
