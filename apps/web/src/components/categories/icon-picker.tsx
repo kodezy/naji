@@ -1,5 +1,6 @@
 import { CATEGORY_ICON_KEYS, type CategoryIcon as CategoryIconKey } from "@naji/schemas";
 import { type KeyboardEvent, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { CATEGORY_ICONS, CategoryIcon } from "@/components/categories/category-icon";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ type IconPickerProps = {
 };
 
 export function IconPicker({ value, label, variant = "outline", className, onChange }: IconPickerProps) {
+  const { t } = useTranslation("catalog");
   const [open, setOpen] = useState(false);
   const options = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -61,7 +63,7 @@ export function IconPicker({ value, label, variant = "outline", className, onCha
         <fieldset aria-label={label} className="grid grid-cols-6 gap-1">
           {CATEGORY_ICON_KEYS.map((icon, index) => {
             const selected = icon === value;
-            const Icon = CATEGORY_ICONS[icon].icon;
+            const Icon = CATEGORY_ICONS[icon];
 
             return (
               <Tooltip key={icon}>
@@ -72,7 +74,7 @@ export function IconPicker({ value, label, variant = "outline", className, onCha
                     }}
                     type="button"
                     aria-pressed={selected}
-                    aria-label={CATEGORY_ICONS[icon].label}
+                    aria-label={t(`icons.${icon}`)}
                     tabIndex={selected ? 0 : -1}
                     className={cn(
                       "flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
@@ -84,7 +86,7 @@ export function IconPicker({ value, label, variant = "outline", className, onCha
                     <Icon className="size-4" />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>{CATEGORY_ICONS[icon].label}</TooltipContent>
+                <TooltipContent>{t(`icons.${icon}`)}</TooltipContent>
               </Tooltip>
             );
           })}

@@ -1,13 +1,6 @@
 import { z } from "zod";
 
-import {
-  filtersSchema,
-  isoDateSchema,
-  isoDateTimeSchema,
-  issueCopy,
-  moneySchema,
-  paginationQuerySchema,
-} from "./common.js";
+import { filtersSchema, isoDateSchema, isoDateTimeSchema, moneySchema, paginationQuerySchema } from "./common.js";
 import { customerFieldsSchema } from "./customers.js";
 
 const idSchema = z.string().min(1);
@@ -42,26 +35,18 @@ export const createTransactionSchema = z
   })
   .superRefine((value, context) => {
     if ((value.assetId === undefined) === (value.newAsset === undefined)) {
-      context.addIssue({
-        code: "custom",
-        path: ["assetId"],
-        ...issueCopy("Provide exactly one of assetId or newAsset", "provideExactlyOneAsset"),
-      });
+      context.addIssue({ code: "custom", path: ["assetId"], message: "Provide exactly one of assetId or newAsset" });
     }
 
     if (value.newAsset && value.type !== "BUY") {
-      context.addIssue({
-        code: "custom",
-        path: ["newAsset"],
-        ...issueCopy("A new asset is only allowed on a purchase", "newAssetOnlyOnPurchase"),
-      });
+      context.addIssue({ code: "custom", path: ["newAsset"], message: "A new asset is only allowed on a purchase" });
     }
 
     if (value.customerId !== undefined && value.newCustomer !== undefined) {
       context.addIssue({
         code: "custom",
         path: ["customerId"],
-        ...issueCopy("Provide at most one of customerId or newCustomer", "provideAtMostOneCustomer"),
+        message: "Provide at most one of customerId or newCustomer",
       });
     }
   });
@@ -118,10 +103,7 @@ export const transactionListQuerySchema = filtersSchema
     order: sortOrderSchema.default("desc"),
   })
   .extend(paginationQuerySchema.shape)
-  .refine(({ from, to }) => !from || !to || from <= to, {
-    path: ["to"],
-    ...issueCopy("to must not be before from", "toMustNotBeBeforeFrom"),
-  });
+  .refine(({ from, to }) => !from || !to || from <= to, { path: ["to"], message: "to must not be before from" });
 
 export const transactionPageSchema = z.object({
   items: z.array(transactionSchema),

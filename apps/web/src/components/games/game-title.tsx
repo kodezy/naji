@@ -1,11 +1,13 @@
 import type { Game } from "@naji/schemas";
 import { type FormEvent, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { describeCatalogError } from "@/components/catalog/catalog-error";
 import { Input } from "@/components/ui/input";
 import { useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
 
 export function GameTitle({ game }: { game: Game }) {
+  const { t } = useTranslation("catalog");
   const update = useUpdateCatalogItem("games");
   const [name, setName] = useState<string>();
   const [error, setError] = useState<string>();
@@ -42,7 +44,7 @@ export function GameTitle({ game }: { game: Game }) {
           <button
             type="button"
             className="max-w-full truncate rounded-sm text-lg font-semibold outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={`Rename ${game.name}`}
+            aria-label={t("renameNamed", { name: game.name })}
             onClick={() => {
               cancelled.current = false;
               setName(game.name);
@@ -64,7 +66,7 @@ export function GameTitle({ game }: { game: Game }) {
     <form onSubmit={save} className="min-w-0 flex-1">
       <Input
         autoFocus
-        aria-label="Game name"
+        aria-label={t("gameName")}
         autoComplete="off"
         className="h-8 text-lg font-semibold"
         value={name}

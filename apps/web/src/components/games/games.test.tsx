@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { GamePage } from "@/pages/game";
 import { GamesPage } from "@/pages/games";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
+import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/api/client")>()),
@@ -294,5 +295,19 @@ describe("Games", () => {
     wrap(<GamePage gameId="missing" tab="accounts" onTabChange={vi.fn()} />);
 
     expect(await screen.findByText(/Game not found/)).toBeInTheDocument();
+  });
+
+  it("switches the catalog copy when Brasil is chosen", async () => {
+    wrap(<GamesPage />);
+
+    await screen.findByRole("button", { name: "New game" });
+
+    act(() => {
+      setLocale("pt-BR");
+    });
+
+    expect(await screen.findByRole("button", { name: "Novo jogo" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Tibia/ })).toHaveTextContent("2 contas · 1 mundo · 2 itens");
+    expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 contas · 0 mundos · 1 item");
   });
 });

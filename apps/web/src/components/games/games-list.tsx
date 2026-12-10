@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { Swords, TriangleAlert } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Quantity } from "@/components/values/quantity";
 import { useAccounts, useAssets, useGames, useWorlds } from "@/hooks/use-catalog";
+import { useFormat } from "@/shared/i18n/use-format";
 
 export function GamesList({ onNew }: { onNew: () => void }) {
+  const { t } = useTranslation("catalog");
   const games = useGames();
   const accounts = useAccounts().data ?? [];
   const worlds = useWorlds().data ?? [];
@@ -28,11 +30,11 @@ export function GamesList({ onNew }: { onNew: () => void }) {
       <EmptyFrame
         dashed
         icon={<TriangleAlert />}
-        title="Could not load the games"
-        description="Check your connection and try again."
+        title={t("loadGamesFailed")}
+        description={t("loadFailedHint")}
         action={
           <Button variant="outline" onClick={() => games.refetch()}>
-            Try again
+            {t("tryAgain")}
           </Button>
         }
       />
@@ -44,9 +46,9 @@ export function GamesList({ onNew }: { onNew: () => void }) {
       <EmptyFrame
         dashed
         icon={<Swords />}
-        title="No games yet"
-        description="Create one to add accounts, worlds, and assets."
-        action={<Button onClick={onNew}>Create your first game</Button>}
+        title={t("noGames")}
+        description={t("noGamesHint")}
+        action={<Button onClick={onNew}>{t("createFirstGame")}</Button>}
       />
     );
   }
@@ -67,8 +69,8 @@ export function GamesList({ onNew }: { onNew: () => void }) {
             >
               <span className="min-w-0 flex-1 truncate font-medium">{game.name}</span>
               <span className="tabular text-sm text-muted-foreground">
-                <Count value={accountCount} noun="account" /> · <Count value={worldCount} noun="world" /> ·{" "}
-                <Count value={assetCount} noun="asset" />
+                <Count value={accountCount} countKey="accountCount" /> ·{" "}
+                <Count value={worldCount} countKey="worldCount" /> · <Count value={assetCount} countKey="assetCount" />
               </span>
             </Link>
           </li>
@@ -78,10 +80,9 @@ export function GamesList({ onNew }: { onNew: () => void }) {
   );
 }
 
-function Count({ value, noun }: { value: number; noun: string }) {
-  return (
-    <>
-      <Quantity value={value} /> {value === 1 ? noun : `${noun}s`}
-    </>
-  );
+function Count({ value, countKey }: { value: number; countKey: "accountCount" | "worldCount" | "assetCount" }) {
+  const { t } = useTranslation("catalog");
+  const { quantity } = useFormat();
+
+  return t(countKey, { count: value, quantity: quantity(value) });
 }

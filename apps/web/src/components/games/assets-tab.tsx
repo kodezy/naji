@@ -1,6 +1,7 @@
 import type { Asset, Category } from "@naji/schemas";
 import { Gem } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { CatalogList } from "@/components/catalog/catalog-list";
 import { CategoryIcon } from "@/components/categories/category-icon";
@@ -14,6 +15,7 @@ import { cn } from "@/shared/cn";
 type AssetsTabProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
 export function AssetsTab({ gameId, creating, onCreatingChange }: AssetsTabProps) {
+  const { t } = useTranslation("catalog");
   const query = useAssets();
   const assets = (query.data ?? []).filter((asset) => asset.gameId === gameId);
   const categories = (useCategories().data ?? []).filter((category) => category.gameId === gameId);
@@ -33,16 +35,12 @@ export function AssetsTab({ gameId, creating, onCreatingChange }: AssetsTabProps
       creating={creating}
       onCreatingChange={onCreatingChange}
       onRetry={() => query.refetch()}
-      empty={{
-        icon: Gem,
-        title: "No assets yet",
-        text: "Items, characters, or currency you trade.",
-      }}
+      emptyIcon={Gem}
       createExtra={
         <CategorySelect
           categories={categories}
           value={categoryId}
-          label="Category for the new asset"
+          label={t("categoryForNewAsset")}
           onChange={setChosen}
         />
       }
@@ -74,6 +72,7 @@ function AssetCategory({
   categories: Category[];
   onChange: (categoryId: string) => void;
 }) {
+  const { t } = useTranslation("catalog");
   const [open, setOpen] = useState(false);
   const current = categories.find((category) => category.id === asset.categoryId);
 
@@ -88,14 +87,14 @@ function AssetCategory({
           variant="ghost"
           size="sm"
           className="max-w-40 px-2 font-normal text-muted-foreground"
-          aria-label={`Category for ${asset.name}`}
+          aria-label={t("categoryFor", { name: asset.name })}
         >
           <span className="truncate">{current.name}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-48 p-1">
         <fieldset className="m-0 flex flex-col border-0 p-0">
-          <legend className="sr-only">Category for {asset.name}</legend>
+          <legend className="sr-only">{t("categoryFor", { name: asset.name })}</legend>
           {categories.map((category) => {
             const selected = category.id === asset.categoryId;
 

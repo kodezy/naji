@@ -1,40 +1,29 @@
 import { z } from "zod";
 
-export function issueCopy(message: string, i18n: string) {
-  return { message, params: { i18n } };
-}
-
 export const moneySchema = z
   .string()
-  .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), issueCopy("Invalid money amount", "invalidMoneyAmount"))
-  .refine((value) => Number(value) > 0, issueCopy("Amount must be greater than zero", "amountGreaterThanZero"));
+  .regex(/^\d+(\.\d{1,2})?$/, "Invalid money amount")
+  .refine((value) => Number(value) > 0, {
+    message: "Amount must be greater than zero",
+  });
 
 export const isoDateSchema = z
   .string()
-  .refine((value) => /^\d{4}-\d{2}-\d{2}$/.test(value), issueCopy("Expected YYYY-MM-DD", "expectedIsoDate"))
-  .refine(
-    (value) => {
-      const date = new Date(`${value}T00:00:00Z`);
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD")
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00Z`);
 
-      return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-    },
-    issueCopy("Invalid calendar date", "invalidCalendarDate"),
-  );
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+  }, "Invalid calendar date");
 
 export const isoDateTimeSchema = z
   .string()
-  .refine(
-    (value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value),
-    issueCopy("Expected YYYY-MM-DDTHH:mm", "expectedIsoDateTime"),
-  )
-  .refine(
-    (value) => {
-      const date = new Date(`${value}:00.000Z`);
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Expected YYYY-MM-DDTHH:mm")
+  .refine((value) => {
+    const date = new Date(`${value}:00.000Z`);
 
-      return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-    },
-    issueCopy("Invalid date and time", "invalidDateAndTime"),
-  );
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+  }, "Invalid date and time");
 
 export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -49,7 +38,7 @@ export const bulkDeleteSchema = z.strictObject({
     .array(z.string().min(1))
     .min(1)
     .max(MAX_BULK_IDS)
-    .refine((ids) => new Set(ids).size === ids.length, issueCopy("Ids must be unique", "idsMustBeUnique")),
+    .refine((ids) => new Set(ids).size === ids.length, "Ids must be unique"),
 });
 
 const filterIdsSchema = z

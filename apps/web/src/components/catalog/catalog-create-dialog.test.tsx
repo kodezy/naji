@@ -21,12 +21,12 @@ describe("CatalogCreateDialog", () => {
 });
 
 const listProps = {
-  noun: "world",
+  noun: "world" as const,
   items: [{ id: "w1", name: "Antica" }],
   loading: false,
   failed: false,
   creating: false,
-  empty: { icon: Globe, title: "No worlds yet", text: "A server or realm." },
+  emptyIcon: Globe,
   onCreatingChange: vi.fn(),
   onRetry: vi.fn(),
   onCreate: vi.fn(),

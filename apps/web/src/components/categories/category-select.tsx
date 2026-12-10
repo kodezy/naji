@@ -1,4 +1,5 @@
 import type { Category } from "@naji/schemas";
+import { useTranslation } from "react-i18next";
 
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,10 +14,12 @@ type CategorySelectProps = {
 };
 
 export function CategorySelect({ categories, value, label, className, onChange }: CategorySelectProps) {
+  const { t } = useTranslation("catalog");
+
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger aria-label={label} className={cn("w-40", className)}>
-        <SelectValue placeholder="Category" />
+        <SelectValue placeholder={t("category")} />
       </SelectTrigger>
       <SelectContent>
         {categories.map((category) => (

@@ -22,11 +22,7 @@ export function AccountsTab({ gameId, creating, onCreatingChange }: AccountsTabP
       creating={creating}
       onCreatingChange={onCreatingChange}
       onRetry={() => query.refetch()}
-      empty={{
-        icon: UserRound,
-        title: "No accounts yet",
-        text: "A character or bank that holds stock.",
-      }}
+      emptyIcon={UserRound}
       onCreate={(name) => create.mutateAsync({ gameId, name })}
       onRename={(id, name) => update.mutateAsync({ id, body: { name } })}
       onDelete={(id) => remove.mutateAsync(id)}

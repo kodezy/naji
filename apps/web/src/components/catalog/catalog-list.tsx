@@ -1,5 +1,7 @@
+import type { TFunction } from "i18next";
 import { Check, type LucideIcon, Plus, TriangleAlert, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { CatalogCreateDialog } from "@/components/catalog/catalog-create-dialog";
 import { describeCatalogError } from "@/components/catalog/catalog-error";
@@ -10,19 +12,18 @@ import { Input } from "@/components/ui/input";
 import { RowActions } from "@/components/ui/row-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
-import { capitalize } from "@/shared/format/text";
 
 type Item = { id: string; name: string };
 
-type EmptyState = { icon: LucideIcon; title: string; text: string };
+export type CatalogNoun = "account" | "world" | "asset" | "category";
 
 type CatalogListProps<T extends Item> = {
-  noun: string;
+  noun: CatalogNoun;
   items: T[];
   loading: boolean;
   failed: boolean;
   creating: boolean;
-  empty: EmptyState;
+  emptyIcon: LucideIcon;
   createPrefix?: ReactNode;
   createExtra?: ReactNode;
   renderPrefix?: (item: T) => ReactNode;
@@ -35,14 +36,16 @@ type CatalogListProps<T extends Item> = {
 };
 
 export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
-  const { noun, items, loading, failed, creating, empty, createPrefix, createExtra } = props;
+  const { t } = useTranslation("catalog");
+  const { t: common } = useTranslation("common");
+  const { noun, items, loading, failed, creating, emptyIcon: EmptyIcon, createPrefix, createExtra } = props;
   const { renderPrefix, renderMeta, onCreatingChange } = props;
   const [editing, setEditing] = useState<Item>();
   const [deleting, setDeleting] = useState<T>();
   const [deletePending, setDeletePending] = useState(false);
   const [returnFocusTo, setReturnFocusTo] = useState<string>();
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
-  const EmptyIcon = empty.icon;
+  const copy = kindCopy(t, noun);
 
   useEffect(() => {
     if (returnFocusTo && !editing) {
@@ -84,9 +87,9 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
 
     try {
       await props.onDelete(deleting.id);
-      notifySuccess(`${capitalize(noun)} deleted`);
+      notifySuccess(copy.deleted);
     } catch (failure) {
-      notifyError(`${capitalize(noun)} not deleted: ${describeCatalogError(failure)}`);
+      notifyError(t(`kinds.${noun}.notDeleted`, { reason: describeCatalogError(failure) }));
     }
 
     setDeletePending(false);
@@ -96,7 +99,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
   const addButton = (
     <Button type="button" onClick={() => onCreatingChange(true)}>
       <Plus />
-      New {noun}
+      {copy.new}
     </Button>
   );
 
@@ -112,16 +115,16 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
         <EmptyFrame
           dashed
           icon={<TriangleAlert />}
-          title={`Could not load the ${noun} list`}
-          description="Check your connection and try again."
+          title={copy.loadFailed}
+          description={t("loadFailedHint")}
           action={
             <Button variant="outline" onClick={props.onRetry}>
-              Try again
+              {t("tryAgain")}
             </Button>
           }
         />
       ) : items.length === 0 ? (
-        <EmptyFrame dashed icon={<EmptyIcon />} title={empty.title} description={empty.text} action={addButton} />
+        <EmptyFrame dashed icon={<EmptyIcon />} title={copy.empty} description={copy.emptyHint} action={addButton} />
       ) : (
         <ul className="divide-y rounded-lg border">
           {items.map((item) => (
@@ -130,16 +133,22 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
                 <form onSubmit={saveRename} className="flex flex-1 items-center gap-1 py-1">
                   <Input
                     autoFocus
-                    aria-label={`Rename ${noun}`}
+                    aria-label={copy.rename}
                     autoComplete="off"
                     value={editing.name}
                     onChange={(event) => setEditing({ id: item.id, name: event.target.value })}
                     onKeyDown={(event) => event.key === "Escape" && stopEditing()}
                   />
-                  <Button type="submit" variant="ghost" size="icon-sm" aria-label="Save name">
+                  <Button type="submit" variant="ghost" size="icon-sm" aria-label={t("saveName")}>
                     <Check />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Cancel rename" onClick={stopEditing}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("cancelRename")}
+                    onClick={stopEditing}
+                  >
                     <X />
                   </Button>
                 </form>
@@ -168,9 +177,9 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
       )}
       <ConfirmDialog
         open={deleting !== undefined}
-        title={`Delete ${deleting?.name ?? noun}?`}
-        description="If it is in use, it is kept."
-        confirmLabel="Delete"
+        title={t(`kinds.${noun}.deleteTitle`, { name: deleting?.name ?? copy.fallbackName })}
+        description={copy.deleteDescription}
+        confirmLabel={common("delete")}
         pending={deletePending}
         onConfirm={confirmDelete}
         onOpenChange={(open) => !open && setDeleting(undefined)}
@@ -185,4 +194,18 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
       />
     </div>
   );
+}
+
+function kindCopy(t: TFunction<"catalog">, noun: CatalogNoun) {
+  return {
+    new: t(`kinds.${noun}.new`),
+    created: t(`kinds.${noun}.created`),
+    deleted: t(`kinds.${noun}.deleted`),
+    fallbackName: t(`kinds.${noun}.fallbackName`),
+    deleteDescription: t(`kinds.${noun}.deleteDescription`),
+    loadFailed: t(`kinds.${noun}.loadFailed`),
+    rename: t(`kinds.${noun}.rename`),
+    empty: t(`kinds.${noun}.empty`),
+    emptyHint: t(`kinds.${noun}.emptyHint`),
+  };
 }
