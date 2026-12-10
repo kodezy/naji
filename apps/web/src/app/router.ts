@@ -1,7 +1,10 @@
 import { createRouter } from "@tanstack/react-router";
 
-import { queryClient } from "@/app/query-client";
+import { createQueryClient } from "@/app/query-client";
 import { routeTree } from "@/app/routeTree.gen";
+import { endSession } from "@/app/session-expired";
+
+export const queryClient = createQueryClient(() => void endSession(router, queryClient));
 
 export const router = createRouter({ routeTree, scrollRestoration: true, context: { queryClient } });
 

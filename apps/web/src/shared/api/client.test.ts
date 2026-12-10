@@ -68,10 +68,12 @@ describe("apiFetch", () => {
     });
   });
 
-  it("does not retry a 429 and still retries a 500 once", () => {
+  it("does not retry a 401 or a 429 and still retries a 500 once", () => {
+    const unauthenticated = new ApiRequestError(401, { code: "UNAUTHENTICATED", message: "Authentication required" });
     const limited = new ApiRequestError(429, { code: "RATE_LIMITED", message: "Too many requests" });
     const server = new ApiRequestError(500, { code: "INTERNAL_ERROR", message: "Unexpected error" });
 
+    expect(shouldRetryQuery(0, unauthenticated)).toBe(false);
     expect(shouldRetryQuery(0, limited)).toBe(false);
     expect(shouldRetryQuery(0, server)).toBe(true);
     expect(shouldRetryQuery(1, server)).toBe(false);
