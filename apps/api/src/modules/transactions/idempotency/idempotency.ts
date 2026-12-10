@@ -5,7 +5,7 @@ import { AppError } from "../../../shared/http/app-error.js";
 
 type Tx = Prisma.TransactionClient;
 
-export type KeyClaim = { replay: TransactionDto } | { replay: null };
+type KeyClaim = { replay: TransactionDto } | { replay: null };
 
 export async function claimKey(tx: Tx, userId: string, key: string, hash: string): Promise<KeyClaim> {
   const inserted = await tx.$executeRaw`

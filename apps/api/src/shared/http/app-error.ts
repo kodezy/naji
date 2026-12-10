@@ -1,3 +1,5 @@
+import { MAX_TRANSACTION_PHOTOS } from "@naji/schemas";
+
 export class AppError extends Error {
   constructor(
     readonly status: number,
@@ -14,8 +16,12 @@ export function notFound(): AppError {
   return new AppError(404, "NOT_FOUND", "Resource not found");
 }
 
-export function inUse(message: string): AppError {
-  return new AppError(409, "IN_USE", message);
+export function inUse(message: string, details?: unknown): AppError {
+  return new AppError(409, "IN_USE", message, details);
+}
+
+export function conflict(message: string): AppError {
+  return new AppError(409, "CONFLICT", message);
 }
 
 export function invalidReference(message: string): AppError {
@@ -27,7 +33,7 @@ export function invalidMedia(): AppError {
 }
 
 export function mediaLimit(): AppError {
-  return new AppError(422, "MEDIA_LIMIT", "A transaction can have at most 3 photos");
+  return new AppError(422, "MEDIA_LIMIT", `A transaction can have at most ${MAX_TRANSACTION_PHOTOS} photos`);
 }
 
 export function rateLimited(): AppError {

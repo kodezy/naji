@@ -246,10 +246,7 @@ export class CatalogService {
     await this.prisma.asset.delete({ where: { id } });
   }
 
-  private async hasLedger(
-    userId: string,
-    where: { accountId?: string; worldId?: string; assetId?: string | { in: string[] } },
-  ) {
+  private async hasLedger(userId: string, where: { accountId?: string; worldId?: string; assetId?: string }) {
     const scoped = { userId, ...where };
     const [transactions, stocks] = await Promise.all([
       this.prisma.transaction.count({ where: scoped }),

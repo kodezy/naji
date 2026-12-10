@@ -27,11 +27,11 @@ const CHARACTERS = [
 ];
 
 const CUSTOMERS = [
-  { name: "Rafael Souza", phone: "11988880001" },
-  { name: "Camila Duarte", phone: "21977770002" },
-  { name: "Lucas Prado", phone: "31966660003" },
+  { name: "Rafael Souza", phone: "+5511988880001" },
+  { name: "Camila Duarte", phone: "+5521977770002" },
+  { name: "Lucas Prado", phone: "+5531966660003" },
   { name: "Bianca Martins" },
-  { name: "Thiago Neves", phone: "41955550004" },
+  { name: "Thiago Neves", phone: "+5541955550004" },
 ];
 
 type Credentials = { email: string; password: string };

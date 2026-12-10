@@ -1,12 +1,10 @@
+import { MAX_PHOTO_BYTES, PHOTO_TYPES } from "@naji/schemas";
 import sharp from "sharp";
 
 import { invalidMedia } from "../../shared/http/app-error.js";
 
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-export const MAX_PHOTO_EDGE = 1920;
-export const MAX_TRANSACTION_PHOTOS = 3;
-
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_PHOTO_EDGE = 1920;
+const ALLOWED_TYPES = new Set<string>(PHOTO_TYPES);
 
 export async function processTransactionPhoto(file: {
   buffer: Buffer;

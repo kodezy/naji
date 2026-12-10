@@ -1,4 +1,4 @@
-export type RateLimitConfig = {
+type RateLimitConfig = {
   nestEnabled: boolean;
   authEnabled: boolean;
   ttlMs: number;

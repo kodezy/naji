@@ -3,6 +3,7 @@ import {
   bulkDeleteSchema,
   type CreateTransactionInput,
   createTransactionSchema,
+  MAX_PHOTO_BYTES,
   type SessionUser,
   type TransactionListQuery,
   transactionListQuerySchema,
@@ -31,7 +32,6 @@ import { memoryStorage } from "multer";
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
 import { IdempotencyKey } from "./idempotency/idempotency-key.decorator.js";
-import { MAX_PHOTO_BYTES } from "./process-photo.js";
 import { TransactionsService } from "./transactions.service.js";
 
 @Controller("transactions")

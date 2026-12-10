@@ -5,7 +5,7 @@ import { type Amount, sumAmounts } from "../../shared/money/decimal.js";
 
 type CustomerRow = { id: string; name: string; phone: string | null };
 
-export type SummaryGroup = {
+type SummaryGroup = {
   type: "BUY" | "SELL";
   count: number;
   total: Amount;
