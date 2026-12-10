@@ -19,14 +19,14 @@ export const LOCALE_CONFIG: Record<
   }
 > = {
   "pt-BR": {
-    label: "Brasil",
+    label: "Português (Brasil)",
     currencySymbolCode: "BRL",
     weekStartsOn: 1,
     phoneCountry: "BR",
     dateFnsLocale: ptBR,
   },
   "en-US": {
-    label: "United States",
+    label: "English (US)",
     currencySymbolCode: "USD",
     weekStartsOn: 0,
     phoneCountry: "US",

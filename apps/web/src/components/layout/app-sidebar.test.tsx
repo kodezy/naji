@@ -69,7 +69,7 @@ describe("AppSidebar", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Jonathan Viebrantz/ }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Language" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Brasil" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Português (Brasil)" }));
 
     expect(screen.getByRole("link", { name: "Painel" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Transações" })).toBeInTheDocument();
