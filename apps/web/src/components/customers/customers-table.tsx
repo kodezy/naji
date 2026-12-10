@@ -117,7 +117,7 @@ export function CustomersTable(props: CustomersTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed md:min-w-[900px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed", !empty && "md:min-w-[900px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width, wide }) => (
             <col key={key} className={cn(width, wide && "hidden md:table-column")} />
