@@ -27,8 +27,6 @@ export const totalsSchema = z.object({
   totalPurchases: amountSchema,
   totalSales: amountSchema,
   realizedProfit: amountSchema,
-  netCash: amountSchema,
-  margin: amountSchema.nullable(),
   transactions: z.number().int(),
 });
 
@@ -38,6 +36,8 @@ export const bucketSchema = z.object({
   sales: amountSchema,
   profit: amountSchema,
   cumulativeProfit: amountSchema,
+  margin: amountSchema.nullable(),
+  roi: amountSchema.nullable(),
 });
 
 export const seriesSchema = z.object({ granularity: granularitySchema, buckets: z.array(bucketSchema) });
@@ -62,6 +62,12 @@ export const profitByGameSchema = z.object({
   profit: amountSchema,
 });
 
+export const profitByCategorySchema = z.object({
+  name: z.string(),
+  profit: amountSchema,
+  categoryIds: z.array(z.string()).min(1),
+});
+
 export type Granularity = z.infer<typeof granularitySchema>;
 export type RankingMetric = z.infer<typeof rankingMetricSchema>;
 export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
@@ -74,6 +80,7 @@ export type Series = z.infer<typeof seriesSchema>;
 export type TopCustomer = z.infer<typeof topCustomerSchema>;
 export type TopAsset = z.infer<typeof topAssetSchema>;
 export type ProfitByGame = z.infer<typeof profitByGameSchema>;
+export type ProfitByCategory = z.infer<typeof profitByCategorySchema>;
 
 function validPeriod({ from, to }: { from: string; to: string }): boolean {
   const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;

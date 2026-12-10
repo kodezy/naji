@@ -25,8 +25,6 @@ const totals = {
   totalPurchases: "360.00",
   totalSales: "180.00",
   realizedProfit: "60.00",
-  netCash: "-180.00",
-  margin: "33.33",
   transactions: 3,
 };
 
@@ -35,13 +33,30 @@ const responses: Record<string, unknown> = {
   "/api/dashboard/series": {
     granularity: "week",
     buckets: [
-      { start: "2026-11-02", purchases: "360.00", sales: "0.00", profit: "0.00", cumulativeProfit: "0.00" },
-      { start: "2026-11-09", purchases: "0.00", sales: "180.00", profit: "60.00", cumulativeProfit: "60.00" },
+      {
+        start: "2026-11-02",
+        purchases: "360.00",
+        sales: "0.00",
+        profit: "0.00",
+        cumulativeProfit: "0.00",
+        margin: null,
+        roi: null,
+      },
+      {
+        start: "2026-11-09",
+        purchases: "0.00",
+        sales: "180.00",
+        profit: "60.00",
+        cumulativeProfit: "60.00",
+        margin: "33.33",
+        roi: "50.00",
+      },
     ],
   },
   "/api/dashboard/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00", transactions: 2 }],
   "/api/dashboard/top-assets": [{ assetId: "x1", name: "Sword", category: "Item", value: "60.00" }],
   "/api/dashboard/profit-by-game": [{ gameId: "g2", name: "Albion", profit: "90.00" }],
+  "/api/dashboard/profit-by-category": [{ name: "Item", profit: "90.00", categoryIds: ["c1", "c2"] }],
 };
 
 async function chooseGranularity(name: string) {
@@ -110,6 +125,7 @@ describe("DashboardPage", () => {
     await waitFor(() => expect(callsTo("/api/dashboard/top-customers")).toHaveLength(1));
     await waitFor(() => expect(callsTo("/api/dashboard/top-assets")).toHaveLength(1));
     await waitFor(() => expect(callsTo("/api/dashboard/profit-by-game")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/dashboard/profit-by-category")).toHaveLength(1));
 
     expect(Object.fromEntries(callsTo("/api/dashboard/series")[0] ?? [])).toEqual({
       from: "2026-11-01",
@@ -119,6 +135,10 @@ describe("DashboardPage", () => {
     expect(callsTo("/api/dashboard/top-customers")[0]?.get("metric")).toBe("profit");
     expect(callsTo("/api/dashboard/top-assets")[0]?.get("metric")).toBe("profit");
     expect(Object.fromEntries(callsTo("/api/dashboard/profit-by-game")[0] ?? [])).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+    expect(Object.fromEntries(callsTo("/api/dashboard/profit-by-category")[0] ?? [])).toEqual({
       from: "2026-11-01",
       to: "2026-11-30",
     });
@@ -250,6 +270,22 @@ describe("DashboardPage", () => {
     });
   });
 
+  it("links a category to the transactions with the period and filters", async () => {
+    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30&gameId=g1");
+
+    const card = (await screen.findByText("Profit by category")).closest("[data-slot=card]") as HTMLElement;
+    const link = await within(card).findByRole("link", { name: /Item/ });
+    const href = new URL(link.getAttribute("href") ?? "", "http://x");
+
+    expect(href.pathname).toBe("/transactions");
+    expect(Object.fromEntries(href.searchParams)).toEqual({
+      gameId: "g1",
+      categoryId: "c1,c2",
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+  });
+
   it("links a top customer to the transactions with the period and filters", async () => {
     renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30&gameId=g1");
 
@@ -265,7 +301,7 @@ describe("DashboardPage", () => {
     });
   });
 
-  it("shows the six indicators", async () => {
+  it("shows the four indicators", async () => {
     renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
 
     const card = async (label: string) =>
@@ -276,9 +312,10 @@ describe("DashboardPage", () => {
 
     expect(text(await card("Sales"))).toContain("R$ 180,00");
     expect(text(await card("Profit"))).toContain("+R$ 60,00");
-    expect(text(await card("Margin"))).toContain("33,33%");
-    expect(text(await card("Net cash"))).toContain("−R$ 180,00");
     expect(text(await card("Transactions"))).toContain("3");
+    expect(await screen.findByText("Margin")).toBeInTheDocument();
+    expect(await screen.findByText("ROI")).toBeInTheDocument();
+    expect(await screen.findByText("Profit by category")).toBeInTheDocument();
     expect(await screen.findByText("Top assets")).toBeInTheDocument();
   });
 
@@ -289,8 +326,6 @@ describe("DashboardPage", () => {
             totalPurchases: "0.00",
             totalSales: "0.00",
             realizedProfit: "0.00",
-            netCash: "0.00",
-            margin: null,
             transactions: 0,
           }
         : (responses[path.split("?")[0] ?? ""] ?? []),
@@ -299,7 +334,6 @@ describe("DashboardPage", () => {
     renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
 
     expect((await screen.findAllByText("No activity in this period")).length).toBeGreaterThan(0);
-    expect(await screen.findByText("—")).toBeInTheDocument();
   });
 });
 

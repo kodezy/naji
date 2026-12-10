@@ -9,6 +9,8 @@ const bucket = (start: string): Bucket => ({
   sales: "5.00",
   profit: "1.00",
   cumulativeProfit: "1.00",
+  margin: "20.00",
+  roi: "25.00",
 });
 
 const point = (purchases: number, sales: number): SeriesPoint => ({
@@ -17,6 +19,8 @@ const point = (purchases: number, sales: number): SeriesPoint => ({
   sales,
   profit: 0,
   cumulativeProfit: 0,
+  margin: null,
+  roi: null,
 });
 
 describe("toPoints", () => {

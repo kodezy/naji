@@ -9,8 +9,24 @@ import { PurchasesSalesChart } from "@/components/dashboard/purchases-sales-char
 const series: Series = {
   granularity: "day",
   buckets: [
-    { start: "2026-11-02", purchases: "100.00", sales: "0.00", profit: "-10.00", cumulativeProfit: "-10.00" },
-    { start: "2026-11-03", purchases: "0.00", sales: "80.00", profit: "40.00", cumulativeProfit: "30.00" },
+    {
+      start: "2026-11-02",
+      purchases: "100.00",
+      sales: "0.00",
+      profit: "-10.00",
+      cumulativeProfit: "-10.00",
+      margin: null,
+      roi: null,
+    },
+    {
+      start: "2026-11-03",
+      purchases: "0.00",
+      sales: "80.00",
+      profit: "40.00",
+      cumulativeProfit: "30.00",
+      margin: "50.00",
+      roi: "100.00",
+    },
   ],
 };
 

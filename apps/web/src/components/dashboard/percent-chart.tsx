@@ -1,0 +1,80 @@
+import type { Series } from "@naji/schemas";
+import { memo, useMemo } from "react";
+import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
+
+import { ChartCard } from "@/components/charts/chart-card";
+import {
+  axisPercent,
+  CHART_DRAW,
+  CHART_HEIGHT_CLASS,
+  formatBucketLabel,
+  formatTick,
+  MOBILE_MARGIN,
+  tooltipPercent,
+} from "@/components/dashboard/chart-format";
+import { toPoints } from "@/components/dashboard/series-data";
+import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+
+type PercentKey = "margin" | "roi";
+
+type PercentChartProps = {
+  title: string;
+  dataKey: PercentKey;
+  series: Series | undefined;
+  empty: boolean;
+};
+
+const config = {
+  margin: { label: "Margin", color: "var(--chart-cumulative)" },
+  roi: { label: "ROI", color: "var(--chart-cumulative)" },
+} satisfies ChartConfig;
+
+export const PercentChart = memo(function PercentChart({ title, dataKey, series, empty }: PercentChartProps) {
+  const granularity = series?.granularity ?? "day";
+  const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
+
+  return (
+    <ChartCard title={title} state={!series ? "loading" : empty ? "empty" : "ready"}>
+      <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
+        <LineChart data={points} margin={MOBILE_MARGIN}>
+          <CartesianGrid vertical={false} />
+          <XAxis
+            dataKey="start"
+            tickLine={false}
+            axisLine={false}
+            minTickGap={24}
+            tickFormatter={(value: string) => formatTick(value, granularity)}
+          />
+          <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={axisPercent} />
+          <ReferenceLine y={0} stroke="var(--border)" />
+          <ChartTooltip
+            cursor={{ strokeWidth: 1 }}
+            content={
+              <ChartTooltipContent
+                labelFormatter={(_, payload) => formatBucketLabel(String(payload?.[0]?.payload?.start), granularity)}
+                formatter={(value) => (
+                  <>
+                    <span className="flex-1 text-muted-foreground">{title}</span>
+                    <span className="tabular font-medium text-foreground">
+                      {tooltipPercent(value == null ? null : Number(value))}
+                    </span>
+                  </>
+                )}
+              />
+            }
+          />
+          <Line
+            dataKey={dataKey}
+            type="linear"
+            stroke={`var(--color-${dataKey})`}
+            strokeWidth={2}
+            dot={false}
+            connectNulls={false}
+            activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
+            {...CHART_DRAW}
+          />
+        </LineChart>
+      </ChartContainer>
+    </ChartCard>
+  );
+});

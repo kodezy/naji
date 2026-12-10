@@ -1,6 +1,7 @@
 import type { Granularity } from "@naji/schemas";
 
 import { formatAxisMoney, formatMoney, formatSigned } from "@/shared/format/money";
+import { formatPercent } from "@/shared/format/percent";
 
 export const CHART_HEIGHT_CLASS = "h-64 w-full aspect-auto";
 export const CHART_DRAW = { animationDuration: 700, animationEasing: "cubic-bezier(0.22, 1, 0.36, 1)" } as const;
@@ -34,4 +35,12 @@ export function tooltipMoney(value: number): string {
 
 export function tooltipSigned(value: number): string {
   return formatSigned(value.toFixed(2)).text;
+}
+
+export function axisPercent(value: number): string {
+  return formatPercent(value.toFixed(2)).text;
+}
+
+export function tooltipPercent(value: number | null): string {
+  return value === null || Number.isNaN(value) ? "—" : formatPercent(value.toFixed(2)).text;
 }
