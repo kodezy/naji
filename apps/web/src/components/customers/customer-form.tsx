@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { Customer } from "@naji/schemas";
 import { useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
@@ -12,14 +11,22 @@ import { Input } from "@/components/ui/input";
 import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
+import { zodResolver } from "@/shared/forms/zod-resolver";
 import { useLocale } from "@/shared/i18n/store";
 
 const formSchema = z.object({
-  name: z.string().trim().min(1, "Enter a name").max(100, "Use at most 100 characters"),
+  name: z
+    .string()
+    .trim()
+    .refine((value) => value.length >= 1, { message: "Enter a name", params: { i18n: "enterName" } })
+    .refine((value) => value.length <= 100, { message: "Use at most 100 characters", params: { i18n: "nameTooLong" } }),
   phone: z
     .string()
     .trim()
-    .refine((value) => value === "" || /^\+[1-9]\d{1,14}$/.test(value), "Enter a valid phone number"),
+    .refine((value) => value === "" || /^\+[1-9]\d{1,14}$/.test(value), {
+      message: "Enter a valid phone number",
+      params: { i18n: "enterValidPhone" },
+    }),
 });
 
 type CustomerValues = z.infer<typeof formSchema>;
@@ -96,9 +103,9 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
       onDone();
     } catch (failure) {
       if (isDuplicateName(failure)) {
-        setNameError(describeCatalogError(failure, "customer"));
+        setNameError(describeCatalogError(failure));
       } else {
-        notifyError(describeCatalogError(failure, "customer"));
+        notifyError(describeCatalogError(failure));
       }
     }
   }

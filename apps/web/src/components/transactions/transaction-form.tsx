@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { StockHolding, Suggestion, TransactionDto, TransactionType } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
@@ -37,6 +36,7 @@ import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { toIsoDateTime } from "@/shared/format/date";
 import { parseMoneyInput } from "@/shared/format/money";
 import { useZodForm } from "@/shared/forms/use-zod-form";
+import { zodResolver } from "@/shared/forms/zod-resolver";
 import { useFormat } from "@/shared/i18n/use-format";
 import { randomUuid } from "@/shared/id/random-uuid";
 

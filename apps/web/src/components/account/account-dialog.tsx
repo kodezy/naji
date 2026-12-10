@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { displayName, updateProfileNameSchema } from "@naji/schemas";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImageUp, Trash2 } from "lucide-react";
@@ -18,6 +17,7 @@ import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
 import { SESSION_QUERY_KEY } from "@/shared/auth/session";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
+import { zodResolver } from "@/shared/forms/zod-resolver";
 
 type AccountUser = {
   name: string;

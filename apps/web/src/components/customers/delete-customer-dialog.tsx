@@ -19,7 +19,7 @@ export function DeleteCustomerDialog({ customer, onClose }: DeleteCustomerDialog
       await remove.mutateAsync(customer.id);
       notifySuccess("Customer deleted");
     } catch (failure) {
-      notifyError(`Customer not deleted: ${describeCatalogError(failure, "customer")}`);
+      notifyError(`Customer not deleted: ${describeCatalogError(failure)}`);
     }
 
     onClose();

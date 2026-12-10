@@ -50,7 +50,10 @@ export function buildFormSchema(locale: Locale) {
   return z
     .object({
       type: transactionTypeSchema,
-      gameId: z.string().min(1, "Choose a game"),
+      gameId: z.string().refine((value) => value.length >= 1, {
+        message: "Choose a game",
+        params: { i18n: "chooseGame" },
+      }),
       accountId: z.string(),
       worldId: z.string(),
       assetId: z.string(),
@@ -58,24 +61,47 @@ export function buildFormSchema(locale: Locale) {
       newAssetCategoryId: z.string(),
       customerId: z.string(),
       newCustomerName: z.string().trim(),
-      quantity: z
-        .string()
-        .refine((value) => parseQuantityInput(value, locale) !== null, "Enter a whole number above zero"),
-      total: z.string().refine((value) => {
-        const parsed = parseMoneyInput(value, locale);
+      quantity: z.string().refine((value) => parseQuantityInput(value, locale) !== null, {
+        message: "Enter a whole number above zero",
+        params: { i18n: "enterWholeNumber" },
+      }),
+      total: z.string().refine(
+        (value) => {
+          const parsed = parseMoneyInput(value, locale);
 
-        return parsed !== null && Number(parsed) > 0;
-      }, "Enter an amount above zero, like 1.234,56"),
-      occurredOn: z.string().min(1, "Choose a date"),
-      description: z.string().trim().max(500, "Use at most 500 characters"),
+          return parsed !== null && Number(parsed) > 0;
+        },
+        { message: "Enter an amount above zero, like 1,234.56", params: { i18n: "enterAmountAboveZero" } },
+      ),
+      occurredOn: z.string().refine((value) => value.length >= 1, {
+        message: "Choose a date",
+        params: { i18n: "chooseDate" },
+      }),
+      description: z
+        .string()
+        .trim()
+        .refine((value) => value.length <= 500, {
+          message: "Use at most 500 characters",
+          params: { i18n: "noteTooLong" },
+        }),
     })
     .superRefine((values, context) => {
       if (!values.assetId && !values.newAssetName) {
-        context.addIssue({ code: "custom", path: ["assetId"], message: "Choose an asset" });
+        context.addIssue({
+          code: "custom",
+          path: ["assetId"],
+          message: "Choose an asset",
+          params: { i18n: "chooseAsset" },
+        });
       }
 
       if (values.newAssetName && !values.newAssetCategoryId) {
-        context.addIssue({ code: "custom", path: ["newAssetCategoryId"], message: "Choose a category" });
+        context.addIssue({
+          code: "custom",
+          path: ["newAssetCategoryId"],
+          message: "Choose a category",
+          params: { i18n: "chooseCategory" },
+        });
       }
     });
 }

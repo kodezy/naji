@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { z } from "zod";
 
 import i18n from "./i18n";
 import { isLocale, type Locale, saveLocale } from "./locale";
@@ -16,9 +17,14 @@ function emit(): void {
   }
 }
 
+function applyZodLocale(locale: Locale): void {
+  z.config(locale === "pt-BR" ? z.locales.pt() : z.locales.en());
+}
+
 function applyLocale(locale: Locale): void {
   current = locale;
   void i18n.changeLanguage(locale);
+  applyZodLocale(locale);
 
   if (typeof document !== "undefined") {
     document.documentElement.lang = locale;
@@ -65,3 +71,5 @@ export function subscribeLocale(listener: Listener): () => void {
 export function useLocale(): Locale {
   return useSyncExternalStore(subscribeLocale, getLocale, getLocale);
 }
+
+applyZodLocale(current);

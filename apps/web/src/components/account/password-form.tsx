@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { changePasswordSchema } from "@naji/schemas";
 import { useEffect } from "react";
 import { z } from "zod";
@@ -7,15 +6,17 @@ import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/shared/auth/client";
-import { AUTH_RATE_LIMITED_MESSAGE, authClientErrorMessage } from "@/shared/auth/error-message";
+import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
+import { zodResolver } from "@/shared/forms/zod-resolver";
 
 const formSchema = changePasswordSchema
   .extend({ confirmPassword: z.string() })
   .refine((values) => values.newPassword === values.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords do not match",
+    message: "passwordsMismatch",
+    params: { i18n: "passwordsMismatch" },
   });
 
 type PasswordValues = z.infer<typeof formSchema>;
@@ -42,7 +43,7 @@ export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean
     const { error } = await authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true });
 
     if (error?.code === "INVALID_PASSWORD") {
-      setError("currentPassword", { type: "server", message: "The current password is wrong" }, { shouldFocus: true });
+      setError("currentPassword", { type: "server", message: "INVALID_PASSWORD" }, { shouldFocus: true });
 
       return;
     }
@@ -50,7 +51,7 @@ export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean
     if (error) {
       const mapped = authClientErrorMessage(error, "try again.");
 
-      notifyError(mapped === AUTH_RATE_LIMITED_MESSAGE ? mapped : `Password not changed: ${mapped}`);
+      notifyError(error.status === 429 ? mapped : `Password not changed: ${mapped}`);
 
       return;
     }

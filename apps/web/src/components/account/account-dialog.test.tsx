@@ -165,9 +165,8 @@ describe("AccountDialog", () => {
 
     await fillPasswords("wrong-password-1", "new-horse-battery-1", "new-horse-battery-1");
 
-    expect(await screen.findByLabelText("Current password")).toHaveAccessibleDescription(
-      "The current password is wrong",
-    );
+    expect(await screen.findByText("The current password is wrong.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Current password")).toHaveAccessibleDescription("The current password is wrong.");
     expect(screen.getByLabelText("Current password")).toHaveFocus();
   });
 

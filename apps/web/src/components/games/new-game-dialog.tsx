@@ -39,9 +39,9 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
       await navigate({ to: "/games/$gameId", params: { gameId: game.id }, search: { tab: undefined } });
     } catch (failure) {
       if (isDuplicateName(failure)) {
-        setError(describeCatalogError(failure, "game"));
+        setError(describeCatalogError(failure));
       } else {
-        notifyError(describeCatalogError(failure, "game"));
+        notifyError(describeCatalogError(failure));
       }
     }
   }

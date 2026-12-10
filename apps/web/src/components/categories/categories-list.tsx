@@ -55,7 +55,7 @@ export function CategoriesList({ gameId, creating, onCreatingChange }: Categorie
           onChange={(icon) =>
             update.mutate(
               { id: category.id, body: { icon } },
-              { onError: (failure) => notifyError(`Icon not changed: ${describeCatalogError(failure, "category")}`) },
+              { onError: (failure) => notifyError(`Icon not changed: ${describeCatalogError(failure)}`) },
             )
           }
         />

@@ -211,7 +211,7 @@ describe("TransactionForm", () => {
     const alerts = await screen.findAllByRole("alert");
 
     expect(alerts.map((alert) => alert.textContent)).toEqual(
-      expect.arrayContaining(["Choose a game", "Choose an asset", "Enter an amount above zero, like 1.234,56"]),
+      expect.arrayContaining(["Choose a game", "Choose an asset", "Enter an amount above zero, like 1,234.56"]),
     );
     expect(screen.getByRole("combobox", { name: "Game" })).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveAttribute("aria-invalid", "true");
@@ -288,11 +288,11 @@ describe("TransactionForm", () => {
     await userEvent.tab();
 
     expect(total).toHaveAttribute("aria-invalid", "false");
-    expect(screen.queryByText("Enter an amount above zero, like 1.234,56")).not.toBeInTheDocument();
+    expect(screen.queryByText("Enter an amount above zero, like 1,234.56")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
 
-    expect(await screen.findByText("Enter an amount above zero, like 1.234,56")).toBeInTheDocument();
+    expect(await screen.findByText("Enter an amount above zero, like 1,234.56")).toBeInTheDocument();
     expect(total).toHaveAttribute("aria-invalid", "true");
   });
 
@@ -313,7 +313,7 @@ describe("TransactionForm", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
 
-    expect(await screen.findByText("Enter an amount above zero, like 1.234,56")).toBeInTheDocument();
+    expect(await screen.findByText("Enter an amount above zero, like 1,234.56")).toBeInTheDocument();
     expect(total).toHaveAttribute("aria-invalid", "true");
     expect(quantity).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("Enter a whole number above zero")).toHaveClass("text-xs");
@@ -509,7 +509,7 @@ describe("TransactionForm", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
 
-    expect(await screen.findByText("Enter an amount above zero, like 1.234,56")).toBeInTheDocument();
+    expect(await screen.findByText("Enter an amount above zero, like 1,234.56")).toBeInTheDocument();
     expect(screen.getByText("Choose an asset")).toBeInTheDocument();
     expect(screen.queryByText("Enter a whole number above zero")).not.toBeInTheDocument();
     expect(postCalls()).toHaveLength(0);

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { issueCopy } from "./common.js";
+
 const nameSchema = z.string().trim().min(1).max(100);
 
 export const CATEGORY_ICON_KEYS = [
@@ -58,7 +60,10 @@ export const createCategorySchema = z.strictObject({
 });
 export const updateCategorySchema = z
   .strictObject({ name: nameSchema.optional(), icon: categoryIconSchema.optional() })
-  .refine(({ name, icon }) => name !== undefined || icon !== undefined, { message: "Send a name or an icon" });
+  .refine(
+    ({ name, icon }) => name !== undefined || icon !== undefined,
+    issueCopy("Send a name or an icon", "sendNameOrIcon"),
+  );
 
 export const createAssetSchema = z.strictObject({
   gameId: z.string().min(1),

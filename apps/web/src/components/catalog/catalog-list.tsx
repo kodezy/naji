@@ -56,7 +56,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
       await props.onRename(id, name);
       stopEditing();
     } catch (failure) {
-      notifyError(describeCatalogError(failure, noun));
+      notifyError(describeCatalogError(failure));
     }
   }
 
@@ -86,7 +86,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
       await props.onDelete(deleting.id);
       notifySuccess(`${capitalize(noun)} deleted`);
     } catch (failure) {
-      notifyError(`${capitalize(noun)} not deleted: ${describeCatalogError(failure, noun)}`);
+      notifyError(`${capitalize(noun)} not deleted: ${describeCatalogError(failure)}`);
     }
 
     setDeletePending(false);
