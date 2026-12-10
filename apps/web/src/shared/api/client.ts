@@ -19,7 +19,7 @@ export class ApiRequestError extends Error {
 }
 
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
-  if (error instanceof ApiRequestError && error.status === 429) {
+  if (error instanceof ApiRequestError && (error.status === 401 || error.status === 429)) {
     return false;
   }
 
