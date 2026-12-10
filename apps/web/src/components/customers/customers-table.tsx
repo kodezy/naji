@@ -30,8 +30,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import type { RowSelection } from "@/hooks/use-row-selection";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
-import { formatDateTime } from "@/shared/format/date";
 import { formatPhone } from "@/shared/format/phone";
+import { useFormat } from "@/shared/i18n/use-format";
 
 const COLUMNS = [
   { key: "select", label: "", width: "w-9 md:w-10", align: "left", wide: false },
@@ -93,6 +93,7 @@ type CustomersTableProps = {
 
 export function CustomersTable(props: CustomersTableProps) {
   const { data, loading, refreshing, failed, hasFilters, period, sort } = props;
+  const { dateTime } = useFormat();
   const span = useIsMobile() ? COLUMNS.filter(({ wide }) => !wide).length : COLUMNS.length;
   const empty = !loading && (failed ? !data : data?.length === 0);
   const table = useTable({
@@ -235,7 +236,7 @@ export function CustomersTable(props: CustomersTableProps) {
                     </TableCell>
                     <TableCell className={cn("tabular text-right", WIDE_ONLY)}>
                       {customer.lastTransactionOn ? (
-                        formatDateTime(customer.lastTransactionOn)
+                        dateTime(customer.lastTransactionOn)
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}

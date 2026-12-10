@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatDate, parseIsoDate, toIsoDate } from "@/shared/format/date";
+import { parseIsoDate, toIsoDate } from "@/shared/format/date";
+import { useFormat } from "@/shared/i18n/use-format";
 
 type DatePickerProps = {
   id?: string;
@@ -16,6 +17,7 @@ type DatePickerProps = {
 };
 
 export function DatePicker({ id, value, invalid, triggerRef, onChange }: DatePickerProps) {
+  const { date } = useFormat();
   const [open, setOpen] = useState(false);
   const day = value.slice(0, 10);
   const time = value.length >= 16 ? value.slice(11, 16) : "00:00";
@@ -40,7 +42,7 @@ export function DatePicker({ id, value, invalid, triggerRef, onChange }: DatePic
             className="min-w-0 flex-1 justify-start font-normal"
           >
             <CalendarIcon />
-            <span className="tabular">{day ? formatDate(day) : "Choose a date"}</span>
+            <span className="tabular">{day ? date(day) : "Choose a date"}</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0">

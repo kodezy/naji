@@ -35,7 +35,7 @@ export const ProfitChart = memo(function ProfitChart({ series, empty }: ProfitCh
             tickLine={false}
             axisLine={false}
             minTickGap={24}
-            tickFormatter={(value: string) => formatTick(value, granularity)}
+            tickFormatter={(value: string) => formatTick(value, granularity, locale)}
           />
           <YAxis
             tickLine={false}
@@ -47,7 +47,9 @@ export const ProfitChart = memo(function ProfitChart({ series, empty }: ProfitCh
           <ChartTooltip
             content={
               <ChartTooltipContent
-                labelFormatter={(_, payload) => formatBucketLabel(String(payload?.[0]?.payload?.start), granularity)}
+                labelFormatter={(_, payload) =>
+                  formatBucketLabel(String(payload?.[0]?.payload?.start), granularity, locale)
+                }
                 formatter={(value) => (
                   <>
                     <span className="flex-1 text-muted-foreground">Realized profit</span>

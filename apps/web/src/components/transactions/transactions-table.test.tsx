@@ -204,7 +204,7 @@ describe("TransactionsTable", () => {
     expect(within(row).getByText("Magic Sword")).toBeInTheDocument();
     expect(within(row).getByText("Main")).toBeInTheDocument();
     expect(within(row).getByText("Antica")).toBeInTheDocument();
-    expect(within(row).getByText("30/11/2026 00:00")).toBeInTheDocument();
+    expect(within(row).getByText("11/30/2026 12:00 AM")).toBeInTheDocument();
   });
 
   it("shows a dash when account or world is missing", () => {

@@ -9,7 +9,7 @@ import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { TypeBadge } from "@/components/values/type-badge";
 import { useTransactions } from "@/hooks/use-transactions";
-import { formatDateTime } from "@/shared/format/date";
+import { useFormat } from "@/shared/i18n/use-format";
 
 const PAGE_SIZE = 5;
 
@@ -19,6 +19,7 @@ type CustomerTransactionsProps = {
 };
 
 export function CustomerTransactions({ customer, period }: CustomerTransactionsProps) {
+  const { dateTime } = useFormat();
   const [page, setPage] = useState(1);
   const transactions = useTransactions({ customerId: customer.id, ...period, page, pageSize: PAGE_SIZE });
   const data = transactions.data;
@@ -39,7 +40,7 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
           <Quantity value={customer.transactions} />
         </Metric>
         <Metric label="Last transaction">
-          {customer.lastTransactionOn ? formatDateTime(customer.lastTransactionOn) : "—"}
+          {customer.lastTransactionOn ? dateTime(customer.lastTransactionOn) : "—"}
         </Metric>
       </dl>
       {transactions.isPending ? (
@@ -59,7 +60,7 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
                 search={link(item.id)}
                 className="flex items-center gap-2 px-3 py-1.5 text-table hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
               >
-                <span className="tabular w-36 shrink-0 text-muted-foreground">{formatDateTime(item.occurredOn)}</span>
+                <span className="tabular w-36 shrink-0 text-muted-foreground">{dateTime(item.occurredOn)}</span>
                 <TypeBadge type={item.type} />
                 <span className="min-w-0 flex-1 truncate">{item.asset.name}</span>
                 <Money value={item.total} />

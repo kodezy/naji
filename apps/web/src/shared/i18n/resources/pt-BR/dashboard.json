@@ -1,1 +1,5 @@
-{}
+{
+  "bucket": {
+    "week": "Semana de {{date}}"
+  }
+}

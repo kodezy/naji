@@ -50,7 +50,7 @@ export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, e
             tickLine={false}
             axisLine={false}
             minTickGap={24}
-            tickFormatter={(value: string) => formatTick(value, granularity)}
+            tickFormatter={(value: string) => formatTick(value, granularity, locale)}
           />
           <YAxis
             tickLine={false}
@@ -62,7 +62,9 @@ export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, e
             cursor={{ strokeWidth: 1 }}
             content={
               <ChartTooltipContent
-                labelFormatter={(_, payload) => formatBucketLabel(String(payload?.[0]?.payload?.start), granularity)}
+                labelFormatter={(_, payload) =>
+                  formatBucketLabel(String(payload?.[0]?.payload?.start), granularity, locale)
+                }
                 formatter={(value, name) => (
                   <>
                     <span

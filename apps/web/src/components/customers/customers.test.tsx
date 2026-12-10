@@ -151,7 +151,7 @@ describe("Customers", () => {
     expect(text(cells[4])).toBe("$2,000.00");
     expect(cells[5]).toHaveTextContent("7");
     expect(text(cells[6])).toBe("+$415.25");
-    expect(cells[7]).toHaveTextContent("30/11/2026 00:00");
+    expect(cells[7]).toHaveTextContent("11/30/2026 12:00 AM");
   });
 
   it("shows a loss with a sign and a dash when there is no transaction", async () => {

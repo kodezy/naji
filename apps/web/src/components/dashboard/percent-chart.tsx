@@ -45,7 +45,7 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
             tickLine={false}
             axisLine={false}
             minTickGap={24}
-            tickFormatter={(value: string) => formatTick(value, granularity)}
+            tickFormatter={(value: string) => formatTick(value, granularity, locale)}
           />
           <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={(value: number) => axisPercent(value, locale)} />
           <ReferenceLine y={0} stroke="var(--border)" />
@@ -53,7 +53,7 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
             cursor={{ strokeWidth: 1 }}
             content={
               <ChartTooltipContent
-                labelFormatter={(_, payload) => formatBucketLabel(String(payload?.[0]?.payload?.start), granularity)}
+                labelFormatter={(_, payload) => formatBucketLabel(String(payload?.[0]?.payload?.start), granularity, locale)}
                 formatter={(value) => (
                   <>
                     <span className="flex-1 text-muted-foreground">{title}</span>
