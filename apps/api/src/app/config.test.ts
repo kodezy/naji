@@ -56,19 +56,19 @@ describe("loadConfig", () => {
     });
   });
 
-  it("reads RATE_LIMIT_LIMIT from the environment", () => {
-    expect(loadConfig({ ...validEnv, RATE_LIMIT_LIMIT: "2" }).rateLimit.limit).toBe(2);
+  it("reads RATE_LIMIT_MAX from the environment", () => {
+    expect(loadConfig({ ...validEnv, RATE_LIMIT_MAX: "2" }).rateLimit.limit).toBe(2);
   });
 
-  it("reads the other optional rate-limit env keys", () => {
+  it("reads rate-limit windows in seconds and converts the Nest window to milliseconds", () => {
     expect(
       loadConfig({
         ...validEnv,
-        RATE_LIMIT_TTL_MS: "1000",
-        AUTH_RATE_LIMIT_WINDOW_SEC: "30",
-        AUTH_RATE_LIMIT_MAX: "10",
+        RATE_LIMIT_WINDOW_SEC: "5",
+        RATE_LIMIT_AUTH_WINDOW_SEC: "30",
+        RATE_LIMIT_AUTH_MAX: "10",
       }).rateLimit,
-    ).toMatchObject({ ttlMs: 1000, authWindowSec: 30, authMax: 10 });
+    ).toMatchObject({ ttlMs: 5000, authWindowSec: 30, authMax: 10 });
   });
 
   it("defaults forcePathStyle to false when no endpoint is set", () => {

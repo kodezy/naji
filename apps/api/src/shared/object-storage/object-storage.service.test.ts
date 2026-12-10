@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { loadConfig } from "../../app/config.js";
 import { ObjectStorageService } from "./object-storage.service.js";
 
-const testBucket = process.env.TEST_S3_BUCKET;
+const testBucket = process.env.S3_BUCKET_TEST;
 
 describe("ObjectStorageService", () => {
   let storage!: ObjectStorageService;
@@ -13,7 +13,7 @@ describe("ObjectStorageService", () => {
 
   beforeAll(async () => {
     if (!testBucket) {
-      throw new Error("TEST_S3_BUCKET is required for object-storage tests");
+      throw new Error("S3_BUCKET_TEST is required for object-storage tests");
     }
 
     const config = loadConfig({
@@ -25,7 +25,7 @@ describe("ObjectStorageService", () => {
     });
 
     if (testBucket === config.s3.bucket) {
-      throw new Error("TEST_S3_BUCKET must not equal S3_BUCKET");
+      throw new Error("S3_BUCKET_TEST must not equal S3_BUCKET");
     }
 
     storage = new ObjectStorageService(config);

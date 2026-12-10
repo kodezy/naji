@@ -5,10 +5,10 @@ import { ensureTestObjectStorageEnv } from "./test-env.js";
 export default function setup(): void {
   ensureTestObjectStorageEnv();
 
-  const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+  const testDatabaseUrl = process.env.DATABASE_URL_TEST;
 
   if (!testDatabaseUrl) {
-    throw new Error("TEST_DATABASE_URL is required to run tests");
+    throw new Error("DATABASE_URL_TEST is required to run tests");
   }
 
   execSync("pnpm --filter @naji/database db:deploy", {
