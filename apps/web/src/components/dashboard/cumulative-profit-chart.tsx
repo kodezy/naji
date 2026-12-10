@@ -1,5 +1,6 @@
 import type { Series } from "@naji/schemas";
 import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ChartCard } from "@/components/charts/chart-card";
@@ -16,22 +17,26 @@ import { toPoints } from "@/components/dashboard/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { useLocale } from "@/shared/i18n/store";
 
-const config = {
-  cumulativeProfit: { label: "Cumulative profit", color: "var(--chart-cumulative)" },
-} satisfies ChartConfig;
-
 type CumulativeProfitChartProps = { series: Series | undefined; empty: boolean };
 
 export const CumulativeProfitChart = memo(function CumulativeProfitChart({
   series,
   empty,
 }: CumulativeProfitChartProps) {
+  const { t } = useTranslation("dashboard");
   const locale = useLocale();
   const granularity = series?.granularity ?? "day";
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
+  const config = {
+    cumulativeProfit: { label: t("cumulativeProfit"), color: "var(--chart-cumulative)" },
+  } satisfies ChartConfig;
 
   return (
-    <ChartCard title="Cumulative profit" state={!series ? "loading" : empty ? "empty" : "ready"}>
+    <ChartCard
+      title={t("cumulativeProfit")}
+      emptyText={t("noActivity")}
+      state={!series ? "loading" : empty ? "empty" : "ready"}
+    >
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
         <LineChart data={points} margin={MOBILE_MARGIN}>
           <CartesianGrid vertical={false} />
@@ -58,7 +63,7 @@ export const CumulativeProfitChart = memo(function CumulativeProfitChart({
                 }
                 formatter={(value) => (
                   <>
-                    <span className="flex-1 text-muted-foreground">Cumulative profit</span>
+                    <span className="flex-1 text-muted-foreground">{t("cumulativeProfit")}</span>
                     <span className="tabular font-medium text-foreground">{tooltipSigned(Number(value), locale)}</span>
                   </>
                 )}

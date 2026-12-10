@@ -1,5 +1,6 @@
 import type { Series } from "@naji/schemas";
 import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import { ChartCard } from "@/components/charts/chart-card";
@@ -19,26 +20,27 @@ import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } f
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useLocale } from "@/shared/i18n/store";
 
-const config = {
-  purchases: { label: "Purchases", color: "var(--chart-purchases)" },
-  sales: { label: "Sales", color: "var(--chart-sales)" },
-} satisfies ChartConfig;
-
 type PurchasesSalesChartProps = { series: Series | undefined; empty: boolean };
 
 export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, empty }: PurchasesSalesChartProps) {
+  const { t } = useTranslation("dashboard");
   const locale = useLocale();
   const isMobile = useIsMobile();
   const granularity = series?.granularity ?? "day";
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
   const showLabels = !isMobile && endLabelsFit(points);
+  const config = {
+    purchases: { label: t("purchases"), color: "var(--chart-purchases)" },
+    sales: { label: t("sales"), color: "var(--chart-sales)" },
+  } satisfies ChartConfig;
 
   return (
     <ChartCard
-      title="Purchases vs Sales"
+      title={t("purchasesVsSales")}
+      emptyText={t("noActivity")}
       legend={[
-        { label: "Purchases", color: config.purchases.color },
-        { label: "Sales", color: config.sales.color },
+        { label: t("purchases"), color: config.purchases.color },
+        { label: t("sales"), color: config.sales.color },
       ]}
       state={!series ? "loading" : empty ? "empty" : "ready"}
     >
@@ -88,7 +90,7 @@ export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, e
               dot={false}
               activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
               animationBegin={key === "sales" ? CHART_DRAW_STAGGER_MS : 0}
-              label={showLabels ? endLabel(key, points.length) : undefined}
+              label={showLabels ? endLabel(key, points.length, config[key].label) : undefined}
               {...CHART_DRAW}
             />
           ))}
@@ -98,11 +100,11 @@ export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, e
   );
 });
 
-function endLabel(key: keyof typeof config, count: number) {
+function endLabel(key: "purchases" | "sales", count: number, label: string) {
   return ({ x, y, index }: { x?: number | string; y?: number | string; index?: number }) =>
     index === count - 1 ? (
       <text key={key} x={Number(x) + 8} y={Number(y)} dy={4} className="fill-muted-foreground text-xs">
-        {config[key].label}
+        {label}
       </text>
     ) : (
       <g key={`${key}-${index}`} />

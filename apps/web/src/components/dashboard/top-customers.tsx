@@ -1,4 +1,5 @@
 import type { RankingMetric, TopCustomer } from "@naji/schemas";
+import { useTranslation } from "react-i18next";
 
 import { RankingCard } from "@/components/dashboard/ranking-card";
 import type { FilterSearch } from "@/shared/filters/search";
@@ -11,10 +12,12 @@ type TopCustomersProps = {
 };
 
 export function TopCustomers({ customers, metric, scope, onMetricChange }: TopCustomersProps) {
+  const { t } = useTranslation("dashboard");
+
   return (
     <RankingCard
-      title="Top customers"
-      emptyText="No customers with activity in this period"
+      title={t("topCustomers")}
+      emptyText={t("noCustomers")}
       rows={customers?.map((row) => ({
         id: row.customerId,
         label: row.name,

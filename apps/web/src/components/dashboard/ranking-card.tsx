@@ -1,4 +1,5 @@
 import type { RankingMetric } from "@naji/schemas";
+import { useTranslation } from "react-i18next";
 
 import { ChartCard } from "@/components/charts/chart-card";
 import { RankedBarList } from "@/components/charts/ranked-bar-list";
@@ -18,6 +19,8 @@ type RankingCardProps = {
 };
 
 export function RankingCard({ title, emptyText, rows, metric, onMetricChange }: RankingCardProps) {
+  const { t } = useTranslation("dashboard");
+
   return (
     <ChartCard
       title={title}
@@ -27,12 +30,12 @@ export function RankingCard({ title, emptyText, rows, metric, onMetricChange }: 
           type="single"
           variant="outline"
           size="sm"
-          aria-label="Ranking metric"
+          aria-label={t("rankingMetric")}
           value={metric}
           onValueChange={(next) => next && onMetricChange(next as RankingMetric)}
         >
-          <ToggleGroupItem value="profit">Profit</ToggleGroupItem>
-          <ToggleGroupItem value="volume">Volume</ToggleGroupItem>
+          <ToggleGroupItem value="profit">{t("profit")}</ToggleGroupItem>
+          <ToggleGroupItem value="volume">{t("volume")}</ToggleGroupItem>
         </ToggleGroup>
       }
       state={!rows ? "loading" : rows.length === 0 ? "empty" : "ready"}

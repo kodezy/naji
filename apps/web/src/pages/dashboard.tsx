@@ -2,6 +2,7 @@ import type { Granularity, RankingMetric } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
 import { PercentChart } from "@/components/dashboard/percent-chart";
@@ -26,6 +27,8 @@ import { useFilters } from "@/hooks/use-filters";
 import type { DashboardSearch, FilterSearch } from "@/shared/filters/search";
 
 export function DashboardPage() {
+  const { t } = useTranslation("dashboard");
+  const { t: layout } = useTranslation("layout");
   const { search: filterSearch, setPeriod } = useFilters();
   const search = filterSearch as DashboardSearch;
   const navigate = useNavigate();
@@ -51,7 +54,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="Dashboard"
+        title={layout("nav.dashboard")}
         action={
           <div className="flex items-center gap-2">
             <FilterSheet />
@@ -62,13 +65,13 @@ export function DashboardPage() {
       <div className="flex flex-col gap-4 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <Select value={search.granularity ?? "day"} onValueChange={(next) => setGranularity(next as Granularity)}>
-            <SelectTrigger aria-label="Granularity" className="w-28">
+            <SelectTrigger aria-label={t("granularity")} className="w-28">
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper" align="start">
-              <SelectItem value="day">Day</SelectItem>
-              <SelectItem value="week">Week</SelectItem>
-              <SelectItem value="month">Month</SelectItem>
+              <SelectItem value="day">{t("day")}</SelectItem>
+              <SelectItem value="week">{t("week")}</SelectItem>
+              <SelectItem value="month">{t("month")}</SelectItem>
             </SelectContent>
           </Select>
           <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />
@@ -77,24 +80,24 @@ export function DashboardPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Reveal delay={0.04}>
             <StatCard
-              label="Purchases"
+              label={t("purchases")}
               icon={ShoppingCart}
               value={current && <Money value={current.totalPurchases} />}
             />
           </Reveal>
           <Reveal delay={0.08}>
-            <StatCard label="Sales" icon={Tag} value={current && <Money value={current.totalSales} />} />
+            <StatCard label={t("sales")} icon={Tag} value={current && <Money value={current.totalSales} />} />
           </Reveal>
           <Reveal delay={0.12}>
             <StatCard
-              label="Profit"
+              label={t("profit")}
               icon={TrendingUp}
               value={current && <SignedAmount value={current.realizedProfit} />}
             />
           </Reveal>
           <Reveal delay={0.16}>
             <StatCard
-              label="Transactions"
+              label={t("transactions")}
               icon={Receipt}
               value={current && <span className="tabular">{current.transactions}</span>}
             />
@@ -108,19 +111,19 @@ export function DashboardPage() {
           <CumulativeProfitChart series={series.data} empty={empty} />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
-          <PercentChart title="Margin" dataKey="margin" series={series.data} empty={empty} />
-          <PercentChart title="ROI" dataKey="roi" series={series.data} empty={empty} />
+          <PercentChart title={t("margin")} dataKey="margin" series={series.data} empty={empty} />
+          <PercentChart title={t("roi")} dataKey="roi" series={series.data} empty={empty} />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <ProfitBreakdownCard
-            title="Profit by game"
+            title={t("profitByGame")}
             rows={profitByGame.data?.map(({ gameId, name, profit }) => ({ id: gameId, name, profit }))}
             empty={empty}
             scope={scope}
             filterKey="gameId"
           />
           <ProfitBreakdownCard
-            title="Profit by category"
+            title={t("profitByCategory")}
             rows={profitByCategory.data?.map(({ categoryIds, name, profit }) => ({
               id: categoryIds.join(","),
               name,
