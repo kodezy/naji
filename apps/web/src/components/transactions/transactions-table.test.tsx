@@ -1,6 +1,6 @@
 import type { TransactionDto, TransactionPage } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,7 @@ import { DEFAULT_TRANSACTION_SORT } from "./transaction-sort";
 import { TransactionsTable } from "./transactions-table";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { apiFetch } from "@/shared/api/client";
+import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));
 
@@ -366,5 +367,17 @@ describe("TransactionsTable", () => {
 
     expect(screen.getByText("Magic Sword")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
+  });
+
+  it("switches the transactions copy when Brasil is chosen", async () => {
+    renderTable({ data: page([transaction()]) });
+
+    expect(screen.getByRole("columnheader", { name: "Date" })).toBeInTheDocument();
+
+    act(() => {
+      setLocale("pt-BR");
+    });
+
+    expect(await screen.findByRole("columnheader", { name: "Data" })).toBeInTheDocument();
   });
 });

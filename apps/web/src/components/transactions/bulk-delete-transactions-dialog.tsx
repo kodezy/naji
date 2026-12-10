@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBulkDeleteTransactions } from "@/hooks/use-bulk-delete";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
@@ -5,16 +7,18 @@ import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 type BulkDeleteTransactionsDialogProps = { ids: string[]; open: boolean; onClose: () => void; onDeleted: () => void };
 
 export function BulkDeleteTransactionsDialog({ ids, open, onClose, onDeleted }: BulkDeleteTransactionsDialogProps) {
+  const { t } = useTranslation("transactions");
+  const { t: common } = useTranslation("common");
   const remove = useBulkDeleteTransactions();
-  const noun = ids.length === 1 ? "transaction" : "transactions";
+  const count = ids.length;
 
   async function confirm() {
     try {
       await remove.mutateAsync(ids);
-      notifySuccess(`${ids.length} ${noun} deleted`);
+      notifySuccess(t("bulkDeleted", { count }));
       onDeleted();
     } catch {
-      notifyError(`Nothing was deleted: could not delete the ${noun}. Try again.`);
+      notifyError(t("bulkFailed", { count }));
     }
 
     onClose();
@@ -23,9 +27,9 @@ export function BulkDeleteTransactionsDialog({ ids, open, onClose, onDeleted }: 
   return (
     <ConfirmDialog
       open={open}
-      title={`Delete ${ids.length} ${noun}?`}
-      description="Stock and profit are recalculated."
-      confirmLabel="Delete"
+      title={t("bulkTitle", { count })}
+      description={t("bulkRecalc")}
+      confirmLabel={common("delete")}
       pending={remove.isPending}
       onConfirm={confirm}
       onOpenChange={(next) => !next && onClose()}

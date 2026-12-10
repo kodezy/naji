@@ -1,5 +1,6 @@
 import type { TransactionDto, TransactionPage } from "@naji/schemas";
 import { ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { TransactionDetails } from "@/components/transactions/transaction-details";
 import { TRANSACTION_SORT_ORDERS, type TransactionSortKey } from "@/components/transactions/transaction-sort";
@@ -26,20 +27,20 @@ import { useFormat } from "@/shared/i18n/use-format";
 const ROW_HEIGHT_PX = 36;
 const EMPTY_ROWS = 10;
 const COLUMNS = [
-  { key: "select", label: "", width: "w-10", align: "left" },
-  { key: "toggle", label: "", width: "w-10", align: "left" },
-  { key: "occurredOn", label: "Date", width: "w-40", align: "left" },
-  { key: "type", label: "Type", width: "w-24", align: "left" },
-  { key: "game", label: "Game", width: "w-36", align: "left" },
-  { key: "asset", label: "Asset", width: "", align: "left" },
-  { key: "account", label: "Account", width: "w-36", align: "left" },
-  { key: "world", label: "World", width: "w-32", align: "left" },
-  { key: "customer", label: "Customer", width: "w-36", align: "left" },
-  { key: "quantity", label: "Quantity", width: "w-24", align: "right" },
-  { key: "unitPrice", label: "Unit price", width: "w-28", align: "right" },
-  { key: "total", label: "Total", width: "w-28", align: "right" },
-  { key: "profit", label: "Profit", width: "w-28", align: "right" },
-  { key: "actions", label: "", width: "w-20", align: "left" },
+  { key: "select", labelKey: undefined, width: "w-10", align: "left" },
+  { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
+  { key: "occurredOn", labelKey: "date", width: "w-40", align: "left" },
+  { key: "type", labelKey: "type", width: "w-24", align: "left" },
+  { key: "game", labelKey: "game", width: "w-36", align: "left" },
+  { key: "asset", labelKey: "asset", width: "", align: "left" },
+  { key: "account", labelKey: "account", width: "w-36", align: "left" },
+  { key: "world", labelKey: "world", width: "w-32", align: "left" },
+  { key: "customer", labelKey: "customer", width: "w-36", align: "left" },
+  { key: "quantity", labelKey: "quantity", width: "w-24", align: "right" },
+  { key: "unitPrice", labelKey: "unitPrice", width: "w-28", align: "right" },
+  { key: "total", labelKey: "total", width: "w-28", align: "right" },
+  { key: "profit", labelKey: "profit", width: "w-28", align: "right" },
+  { key: "actions", labelKey: "actions", width: "w-20", align: "left" },
 ] as const;
 
 type TransactionsTableProps = {
@@ -65,6 +66,7 @@ type TransactionsTableProps = {
 };
 
 export function TransactionsTable(props: TransactionsTableProps) {
+  const { t } = useTranslation("transactions");
   const { data, loading, refreshing, pageSize, sort } = props;
   const items = data?.items ?? [];
   const emptyKind = emptyStateKind(props);
@@ -77,7 +79,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
         {refreshing && (
           <div
             role="progressbar"
-            aria-label="Loading transactions"
+            aria-label={t("loading")}
             className="h-full w-full animate-pulse bg-muted-foreground"
           />
         )}
@@ -90,11 +92,11 @@ export function TransactionsTable(props: TransactionsTableProps) {
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            {COLUMNS.map(({ key, label, align }) =>
+            {COLUMNS.map(({ key, labelKey, align }) =>
               key === "select" ? (
                 <TableHead key={key} className="pr-0">
                   <Checkbox
-                    aria-label="Select all transactions on this page"
+                    aria-label={t("selectAll")}
                     checked={props.selection.allChecked}
                     disabled={items.length === 0}
                     onCheckedChange={props.selection.toggleAll}
@@ -103,14 +105,14 @@ export function TransactionsTable(props: TransactionsTableProps) {
               ) : key in TRANSACTION_SORT_ORDERS ? (
                 <SortableHead
                   key={key}
-                  label={label}
+                  label={labelKey ? t(labelKey) : ""}
                   align={align}
                   order={sort?.key === key ? sort.order : undefined}
                   onSort={() => props.onSort(key as TransactionSortKey)}
                 />
               ) : (
                 <TableHead key={key} className={cn(align === "right" && "text-right")}>
-                  {key === "actions" ? <span className="sr-only">Actions</span> : label}
+                  {key === "actions" ? <span className="sr-only">{t("actions")}</span> : labelKey && t(labelKey)}
                 </TableHead>
               ),
             )}
@@ -199,9 +201,10 @@ function NameCell({ value }: { value: string | undefined }) {
 }
 
 function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, onEdit, onDelete }: TransactionRowProps) {
+  const { t } = useTranslation("transactions");
   const { dateTime } = useFormat();
   const detailId = `transaction-${item.id}-details`;
-  const label = `${item.type === "BUY" ? "Buy" : "Sell"} ${item.asset.name}`;
+  const label = t(item.type === "BUY" ? "buyItem" : "sellItem", { name: item.asset.name });
 
   return (
     <>
@@ -211,12 +214,16 @@ function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, on
         onClick={() => onToggle(item.id)}
       >
         <TableCell className="pr-0" onClick={(event) => event.stopPropagation()}>
-          <Checkbox aria-label={`Select ${label}`} checked={selected} onCheckedChange={() => onSelect(item.id)} />
+          <Checkbox
+            aria-label={t("selectRow", { label })}
+            checked={selected}
+            onCheckedChange={() => onSelect(item.id)}
+          />
         </TableCell>
         <TableCell className="pr-0">
           <RowExpander
             open={open}
-            label={`details of ${label}`}
+            label={t("detailsOf", { label })}
             controls={detailId}
             onToggle={() => onToggle(item.id)}
           />
@@ -232,7 +239,7 @@ function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, on
             {item.media.length > 0 && (
               <span
                 role="img"
-                aria-label={`${item.media.length} ${item.media.length === 1 ? "photo" : "photos"}`}
+                aria-label={t("photoCount", { count: item.media.length })}
                 className="inline-flex shrink-0 text-muted-foreground"
               >
                 <Paperclip aria-hidden className="size-3.5" />
@@ -281,22 +288,25 @@ type PaginationFooterProps = {
 };
 
 function PaginationFooter({ page, pageSize, total, onPageChange, onPageSizeChange }: PaginationFooterProps) {
+  const { t } = useTranslation("transactions");
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   const hasNext = page * pageSize < total;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t px-3 py-2">
-      <p className="tabular text-sm text-muted-foreground">{total === 0 ? "0 of 0" : `${first}–${last} of ${total}`}</p>
+      <p className="tabular text-sm text-muted-foreground">
+        {total === 0 ? t("emptyRange") : t("range", { first, last, total })}
+      </p>
       <div className="flex items-center gap-2">
         <Select value={String(pageSize)} onValueChange={(value) => onPageSizeChange(Number(value))}>
-          <SelectTrigger size="sm" aria-label="Rows per page">
+          <SelectTrigger size="sm" aria-label={t("rowsPerPage")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {PAGE_SIZES.map((size) => (
               <SelectItem key={size} value={String(size)}>
-                {size} / page
+                {t("perPage", { count: size })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -304,7 +314,7 @@ function PaginationFooter({ page, pageSize, total, onPageChange, onPageSizeChang
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Previous page"
+          aria-label={t("previousPage")}
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
@@ -313,7 +323,7 @@ function PaginationFooter({ page, pageSize, total, onPageChange, onPageSizeChang
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Next page"
+          aria-label={t("nextPage")}
           disabled={!hasNext}
           onClick={() => onPageChange(page + 1)}
         >

@@ -1,5 +1,6 @@
 import type { TransactionDto } from "@naji/schemas";
 import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Money } from "@/components/values/money";
@@ -8,6 +9,7 @@ import { SignedAmount } from "@/components/values/signed-amount";
 import { useGames } from "@/hooks/use-catalog";
 
 export function TransactionDetails({ transaction }: { transaction: TransactionDto }) {
+  const { t } = useTranslation("transactions");
   const games = useGames().data ?? [];
   const [preview, setPreview] = useState<string>();
   const gameName = games.find((game) => game.id === transaction.gameId)?.name;
@@ -16,23 +18,23 @@ export function TransactionDetails({ transaction }: { transaction: TransactionDt
   return (
     <div className="flex flex-col gap-4 px-4 py-3 max-md:sticky max-md:left-0 max-md:w-[calc(100vw-2.125rem)] md:flex-row md:items-center md:gap-8 md:pr-6 md:pl-21">
       <dl className="grid w-max max-w-full grid-cols-[6.5rem_minmax(0,24rem)] items-baseline gap-x-4 gap-y-1.5 text-sm">
-        <Detail label="Game">{gameName ?? "—"}</Detail>
-        <Detail label="Account">{transaction.account?.name ?? "—"}</Detail>
-        <Detail label="World">{transaction.world?.name ?? "—"}</Detail>
+        <Detail label={t("game")}>{gameName ?? "—"}</Detail>
+        <Detail label={t("account")}>{transaction.account?.name ?? "—"}</Detail>
+        <Detail label={t("world")}>{transaction.world?.name ?? "—"}</Detail>
         {transaction.description && (
-          <Detail label="Note">
+          <Detail label={t("note")}>
             <span className="font-normal whitespace-pre-line">{transaction.description}</span>
           </Detail>
         )}
         {sale ? <SaleFacts transaction={transaction} costOfSale={sale} /> : <PurchaseFacts transaction={transaction} />}
       </dl>
       {transaction.media.length > 0 && (
-        <ul aria-label="Photos" className="flex flex-wrap justify-center gap-2 md:flex-1">
+        <ul aria-label={t("photos")} className="flex flex-wrap justify-center gap-2 md:flex-1">
           {transaction.media.map((photo, index) => (
             <li key={photo.id}>
               <button
                 type="button"
-                aria-label={`View attachment ${index + 1}`}
+                aria-label={t("viewAttachment", { n: index + 1 })}
                 className="h-24 w-48 overflow-hidden rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => setPreview(photo.url)}
               >
@@ -45,8 +47,8 @@ export function TransactionDetails({ transaction }: { transaction: TransactionDt
       <Dialog open={preview !== undefined} onOpenChange={(open) => !open && setPreview(undefined)}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Photo</DialogTitle>
-            <DialogDescription className="sr-only">Attached transaction photo</DialogDescription>
+            <DialogTitle>{t("photo")}</DialogTitle>
+            <DialogDescription className="sr-only">{t("photoPreview")}</DialogDescription>
           </DialogHeader>
           {preview && <img src={preview} alt="" className="max-h-[80vh] w-full rounded-md object-contain" />}
         </DialogContent>
@@ -56,15 +58,17 @@ export function TransactionDetails({ transaction }: { transaction: TransactionDt
 }
 
 function SaleFacts({ transaction, costOfSale }: { transaction: TransactionDto; costOfSale: string }) {
+  const { t } = useTranslation("transactions");
+
   return (
     <>
-      <Detail label="Total">
+      <Detail label={t("total")}>
         <Money value={transaction.total} />
       </Detail>
-      <Detail label="Total cost">
+      <Detail label={t("totalCost")}>
         <Money value={costOfSale} />
       </Detail>
-      <Detail label="Profit">
+      <Detail label={t("profit")}>
         <SignedAmount value={transaction.profit} />
       </Detail>
     </>
@@ -72,15 +76,17 @@ function SaleFacts({ transaction, costOfSale }: { transaction: TransactionDto; c
 }
 
 function PurchaseFacts({ transaction }: { transaction: TransactionDto }) {
+  const { t } = useTranslation("transactions");
+
   return (
     <>
-      <Detail label="Unit">
+      <Detail label={t("unit")}>
         <Quantity value={transaction.quantity} />
       </Detail>
-      <Detail label="Unit price">
+      <Detail label={t("unitPrice")}>
         <Money value={transaction.unitPrice} />
       </Detail>
-      <Detail label="Total paid">
+      <Detail label={t("totalPaid")}>
         <Money value={transaction.total} />
       </Detail>
     </>

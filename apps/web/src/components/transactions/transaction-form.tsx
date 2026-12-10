@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 
 import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
 import {
@@ -52,6 +53,7 @@ const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
 const NONE = "__none__";
 
 export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, onDone }: TransactionFormProps) {
+  const { t } = useTranslation("transactions");
   const { locale, maskMoney, money } = useFormat();
   const previousLocale = useRef(locale);
   const schema = useMemo(() => buildFormSchema(locale), [locale]);
@@ -231,19 +233,19 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
         ]);
         notifyError(
           result.failedUploads.length > 0 && result.failedDeletes.length > 0
-            ? "Transaction saved. Some photos could not be updated."
+            ? t("photosNotUpdated")
             : result.failedDeletes.length > 0
-              ? "Transaction saved. Some photos could not be removed."
-              : "Transaction saved. Some photos could not be uploaded.",
+              ? t("photosNotRemoved")
+              : t("photosNotUploaded"),
         );
 
         return;
       }
 
-      notifySuccess(isEdit ? "Changes saved" : "Transaction created");
+      notifySuccess(isEdit ? t("changesSaved") : t("created"));
       onDone();
     } catch (error) {
-      notifyError(error instanceof ApiRequestError ? error.message : "Could not reach the server. Try saving again.");
+      notifyError(error instanceof ApiRequestError ? error.message : t("saveFailed"));
     }
   }
 
@@ -251,14 +253,14 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
     return (
       <FormDialogBody>
         <p className="text-sm text-muted-foreground">
-          You have no games yet.{" "}
+          {t("noGames")}{" "}
           <Link
             to="/games"
             search={{ new: 1 }}
             onClick={onDone}
             className="text-foreground underline underline-offset-4"
           >
-            Create your first game
+            {t("createFirstGame")}
           </Link>
         </p>
       </FormDialogBody>
@@ -276,30 +278,30 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
               type="single"
               variant="outline"
               value={field.value}
-              aria-label="Type"
+              aria-label={t("type")}
               className="w-full"
               onValueChange={(next) => next && changeType(next as TransactionType, field.onChange)}
             >
               <ToggleGroupItem value="BUY" className={typeToggleClass("BUY")}>
                 <ArrowDownLeft />
-                Buy
+                {t("buy")}
               </ToggleGroupItem>
               <ToggleGroupItem value="SELL" className={typeToggleClass("SELL")}>
                 <ArrowUpRight />
-                Sell
+                {t("sell")}
               </ToggleGroupItem>
             </ToggleGroup>
           )}
         />
-        <Field label="Game" htmlFor="tx-game" error={errors.gameId?.message}>
+        <Field label={t("game")} htmlFor="tx-game" error={errors.gameId?.message}>
           <Controller
             control={control}
             name="gameId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={(next) => changeGame(next, field.onChange)}>
                 <FieldControl>
-                  <SelectTrigger id="tx-game" ref={field.ref} aria-label="Game" className="w-full">
-                    <SelectValue placeholder="Choose a game" />
+                  <SelectTrigger id="tx-game" ref={field.ref} aria-label={t("game")} className="w-full">
+                    <SelectValue placeholder={t("chooseGame")} />
                   </SelectTrigger>
                 </FieldControl>
                 <SelectContent>
@@ -313,7 +315,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
             )}
           />
         </Field>
-        <Field label="Date" htmlFor="tx-date" error={errors.occurredOn?.message}>
+        <Field label={t("date")} htmlFor="tx-date" error={errors.occurredOn?.message}>
           <Controller
             control={control}
             name="occurredOn"
@@ -328,7 +330,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
             )}
           />
         </Field>
-        <Field label="Asset" htmlFor="tx-asset" error={errors.assetId?.message}>
+        <Field label={t("asset")} htmlFor="tx-asset" error={errors.assetId?.message}>
           <Controller
             control={control}
             name="assetId"
@@ -336,8 +338,12 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
               <FieldControl>
                 <CreatableCombobox
                   id="tx-asset"
-                  label="Asset"
-                  placeholder="Search or create an asset"
+                  label={t("asset")}
+                  placeholder={t("searchOrCreateAsset")}
+                  searchPlaceholder={t("searchAsset")}
+                  createLabel={(name) => t("createNamed", { name })}
+                  newLabel={(name) => t("newNamed", { name })}
+                  emptyText={t("noResults")}
                   value={field.value}
                   pendingName={newAssetName}
                   options={gameAssets}
@@ -352,15 +358,15 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
           />
         </Field>
         {newAssetName && (
-          <Field label="Category" htmlFor="tx-category" error={errors.newAssetCategoryId?.message}>
+          <Field label={t("category")} htmlFor="tx-category" error={errors.newAssetCategoryId?.message}>
             <Controller
               control={control}
               name="newAssetCategoryId"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FieldControl>
-                    <SelectTrigger id="tx-category" ref={field.ref} aria-label="Category" className="w-full">
-                      <SelectValue placeholder="Choose a category" />
+                    <SelectTrigger id="tx-category" ref={field.ref} aria-label={t("category")} className="w-full">
+                      <SelectValue placeholder={t("chooseCategory")} />
                     </SelectTrigger>
                   </FieldControl>
                   <SelectContent>
@@ -376,7 +382,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
           </Field>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Quantity" htmlFor="tx-quantity" error={errors.quantity?.message}>
+          <Field label={t("quantity")} htmlFor="tx-quantity" error={errors.quantity?.message}>
             <FieldControl>
               <Input
                 id="tx-quantity"
@@ -387,7 +393,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
               />
             </FieldControl>
           </Field>
-          <Field label="Total" htmlFor="tx-total" error={errors.total?.message}>
+          <Field label={t("total")} htmlFor="tx-total" error={errors.total?.message}>
             <Controller
               control={control}
               name="total"
@@ -418,7 +424,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Account" htmlFor="tx-account" error={errors.accountId?.message}>
+          <Field label={t("account")} htmlFor="tx-account" error={errors.accountId?.message}>
             <Controller
               control={control}
               name="accountId"
@@ -429,12 +435,12 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
                   disabled={!gameId}
                 >
                   <FieldControl>
-                    <SelectTrigger id="tx-account" ref={field.ref} aria-label="Account" className="w-full">
-                      <SelectValue placeholder="No account" />
+                    <SelectTrigger id="tx-account" ref={field.ref} aria-label={t("account")} className="w-full">
+                      <SelectValue placeholder={t("noAccount")} />
                     </SelectTrigger>
                   </FieldControl>
                   <SelectContent>
-                    <SelectItem value={NONE}>No account</SelectItem>
+                    <SelectItem value={NONE}>{t("noAccount")}</SelectItem>
                     {gameAccounts.map((account) => (
                       <SelectItem key={account.id} value={account.id}>
                         {account.name}
@@ -445,7 +451,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
               )}
             />
           </Field>
-          <Field label="World" htmlFor="tx-world" error={errors.worldId?.message}>
+          <Field label={t("world")} htmlFor="tx-world" error={errors.worldId?.message}>
             <Controller
               control={control}
               name="worldId"
@@ -456,12 +462,12 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
                   disabled={!gameId}
                 >
                   <FieldControl>
-                    <SelectTrigger id="tx-world" ref={field.ref} aria-label="World" className="w-full">
-                      <SelectValue placeholder="No world" />
+                    <SelectTrigger id="tx-world" ref={field.ref} aria-label={t("world")} className="w-full">
+                      <SelectValue placeholder={t("noWorld")} />
                     </SelectTrigger>
                   </FieldControl>
                   <SelectContent>
-                    <SelectItem value={NONE}>No world</SelectItem>
+                    <SelectItem value={NONE}>{t("noWorld")}</SelectItem>
                     {gameWorlds.map((world) => (
                       <SelectItem key={world.id} value={world.id}>
                         {world.name}
@@ -473,7 +479,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
             />
           </Field>
         </div>
-        <Field label="Customer" htmlFor="tx-customer">
+        <Field label={t("customer")} htmlFor="tx-customer">
           <Controller
             control={control}
             name="customerId"
@@ -481,13 +487,17 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
               <FieldControl>
                 <CreatableCombobox
                   id="tx-customer"
-                  label="Customer"
-                  placeholder="Optional"
+                  label={t("customer")}
+                  placeholder={t("optional")}
+                  searchPlaceholder={t("searchCustomer")}
+                  createLabel={(name) => t("createNamed", { name })}
+                  newLabel={(name) => t("newNamed", { name })}
+                  emptyText={t("noResults")}
                   value={field.value}
                   pendingName={newCustomerName}
                   options={customers}
                   allowCreate={!isEdit}
-                  emptyOption="No customer"
+                  emptyOption={t("noCustomer")}
                   triggerRef={field.ref}
                   onSelect={(id) => {
                     field.onChange(id);
@@ -502,14 +512,14 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
             )}
           />
         </Field>
-        <Field label="Note" htmlFor="tx-note" error={errors.description?.message}>
+        <Field label={t("note")} htmlFor="tx-note" error={errors.description?.message}>
           <FieldControl>
-            <Input id="tx-note" autoComplete="off" placeholder="Optional" {...form.register("description")} />
+            <Input id="tx-note" autoComplete="off" placeholder={t("optional")} {...form.register("description")} />
           </FieldControl>
         </Field>
         <TransactionPhotos photos={photos} error={photoError} onChange={setPhotos} onError={setPhotoError} />
       </FormDialogBody>
-      <FormDialogFooter submitting={isSubmitting} submitLabel={isEdit ? "Save changes" : "Create transaction"} />
+      <FormDialogFooter submitting={isSubmitting} submitLabel={isEdit ? t("saveChanges") : t("create")} />
     </form>
   );
 }

@@ -12,6 +12,10 @@ type CreatableComboboxProps = {
   id?: string;
   label: string;
   placeholder: string;
+  searchPlaceholder: string;
+  createLabel: (name: string) => string;
+  newLabel: (name: string) => string;
+  emptyText: string;
   value: string;
   pendingName: string;
   options: Option[];
@@ -35,7 +39,7 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
   const typed = search.trim();
   const canCreate = allowCreate && typed !== "" && !options.some((o) => o.name.toLowerCase() === typed.toLowerCase());
   const selected = options.find((option) => option.id === value);
-  const shown = selected?.name ?? (pendingName ? `New: ${pendingName}` : "");
+  const shown = selected?.name ?? (pendingName ? props.newLabel(pendingName) : "");
 
   function close() {
     setOpen(false);
@@ -70,9 +74,9 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
         <Command>
-          <CommandInput placeholder={`Search ${label.toLowerCase()}`} value={search} onValueChange={setSearch} />
+          <CommandInput placeholder={props.searchPlaceholder} value={search} onValueChange={setSearch} />
           <CommandList>
-            <CommandEmpty>No results</CommandEmpty>
+            <CommandEmpty>{props.emptyText}</CommandEmpty>
             <CommandGroup>
               {emptyOption && (
                 <CommandItem
@@ -106,7 +110,7 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
                     close();
                   }}
                 >
-                  Create &lsquo;{typed}&rsquo;
+                  {props.createLabel(typed)}
                 </CommandItem>
               )}
             </CommandGroup>
