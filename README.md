@@ -74,7 +74,7 @@ pnpm db:seed
 
 ## Architecture
 
-- `apps/api`: NestJS API with auth, catalog, customers, transactions, and the dashboard.
+- `apps/api`: NestJS API with auth, catalog, customers, transactions, the dashboard, and inventory.
 - `apps/web`: React SPA with TanStack Router and Query, Tailwind, shadcn, and Recharts.
 - `packages/schemas`: Zod contracts shared by the API and the web app.
 - `packages/database`: Prisma schema, migrations, and client.
