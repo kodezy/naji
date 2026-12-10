@@ -47,9 +47,9 @@ describe("LogoSplash", () => {
     const mark = overlay.querySelector("svg");
 
     expect(overlay).toHaveAttribute("aria-hidden", "true");
-    expect(overlay.className).toContain("bg-background");
+    expect(overlay.querySelector(".bg-background")).toBeTruthy();
     expect(mark).toBeTruthy();
-    expect(mark?.classList.contains("text-primary")).toBe(true);
+    expect(screen.getByTestId("logo-splash-mark").className).toContain("text-foreground");
     expect(mark?.querySelector("g")).toBeNull();
   });
 
@@ -98,7 +98,39 @@ describe("LogoSplash", () => {
     expect(screen.queryByTestId("logo-splash")).not.toBeInTheDocument();
   });
 
-  it("blocks pointer and keyboard while visible", () => {
+  it("flies to the logo target and unmounts", () => {
+    mockMedia(() => false);
+
+    const target = document.createElement("img");
+    target.setAttribute("data-logo-target", "");
+    document.body.append(target);
+
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const size = this.hasAttribute("data-logo-target") ? 28 : 192;
+
+      return { left: 0, top: 0, width: size, height: size } as DOMRect;
+    });
+
+    render(<LogoSplash />);
+
+    expect(screen.getByTestId("logo-splash-mark").className).toContain("text-foreground");
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(screen.getByTestId("logo-splash-mark").className).toContain("text-primary");
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(screen.queryByTestId("logo-splash")).not.toBeInTheDocument();
+
+    target.remove();
+  });
+
+  it("never blocks the app underneath", () => {
     mockMedia(() => false);
 
     const root = document.createElement("div");
@@ -107,45 +139,15 @@ describe("LogoSplash", () => {
     control.textContent = "Continue";
     root.append(control);
     document.body.append(root);
+    control.focus();
 
     render(<LogoSplash />);
 
-    expect(root).toHaveAttribute("inert");
-    expect(fireEvent.keyDown(control, { key: "Tab" })).toBe(false);
-    expect(fireEvent.keyDown(control, { key: "Enter" })).toBe(false);
-
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-
+    expect(screen.getByTestId("logo-splash").className).toContain("pointer-events-none");
     expect(root).not.toHaveAttribute("inert");
+    expect(fireEvent.keyDown(control, { key: "Enter" })).toBe(true);
     expect(document.activeElement).toBe(control);
 
     root.remove();
-  });
-
-  it("restores focus to the first control in #root after the overlay unmounts", () => {
-    mockMedia(() => false);
-
-    const root = document.createElement("div");
-    root.id = "root";
-    const email = document.createElement("input");
-    email.type = "email";
-    email.autofocus = true;
-    root.append(email);
-    document.body.append(root);
-    email.focus();
-
-    render(<LogoSplash />);
-
-    expect(root).toHaveAttribute("inert");
-
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-
-    expect(screen.queryByTestId("logo-splash")).not.toBeInTheDocument();
-    expect(root).not.toHaveAttribute("inert");
-    expect(document.activeElement).toBe(email);
   });
 });

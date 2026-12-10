@@ -9,7 +9,7 @@ Naji is a tool for inventory, transactions, and profit. The interface is **dark,
 - **Hierarchy (Linear):** quiet chrome, strong content. One accent, few weights (400, 500, 600), borders and surface steps instead of shadows. The page title and the primary action are the only loud elements on a screen.
 - **Density (Retool):** compact controls and table rows, many rows visible without scrolling, filters always at hand.
 - **Patterns (VoltAgent/awesome-design-md):** used to spot patterns and to shape this file, never as a template to copy.
-- **Identity:** the dragon monogram (`docs/assets/logo.png`) is the brand mark. Derived copies live in `apps/web/public/`: `favicon-32.png` (transparent), `apple-touch-icon.png` (180px on `#09090B`), `icon-512.png` (on `#09090B`), and `logo.png` (256px, transparent, trimmed) for the sidebar header (24–28px) and the auth screens. The first-tab splash uses a still inline SVG trace of `public/logo.png`.
+- **Identity:** the dragon monogram (`docs/assets/logo.png`) is the brand mark. Derived copies live in `apps/web/public/`: `favicon-32.png` (transparent), `apple-touch-icon.png` (180px on `#09090B`), `icon-512.png` (on `#09090B`), and `logo.png` (256px, transparent, trimmed) for the sidebar header (24–28px) and the auth screens. The first-tab splash uses an inline SVG trace of `public/logo.png`, drawn on entrance.
 
 ## Accent rules
 
@@ -177,7 +177,7 @@ Motion is quiet and neutral: it confirms and orients, and never carries data mea
 
 - CSS transitions (150ms) on color, background, border, opacity, and transform for hover, focus, and pressed states. Buttons scale to 0.98 while pressed. Popovers, menus, selects, and tooltips keep shadcn's fade/zoom enter and exit.
 - **Page enter:** `PageTransition` fades and lifts each routed page in (220ms, 6px). `Reveal` staggers the dashboard stat cards and the main chart on first paint (280ms, 8px, 40ms steps). Enter only: nothing animates out, and table rows stay still. Charts draw in as described in Charts.
-- **Logo splash:** on the first load of a tab, a `bg-background` overlay centers the still dragon mark for 1000ms (hold, then fade), then unmounts. `sessionStorage` (`naji.logo-splash.seen`) holds the visit so reload and in-app navigation do not replay it. Under `prefers-reduced-motion: reduce`, the overlay fades out in 400ms.
+- **Logo splash:** on the first load of a tab, a `bg-background` overlay draws the dragon mark in `foreground` (outline traced in 500ms with the `Reveal` arrival curve, fill following). At 500ms the backdrop fades out and the mark flies (450ms, same curve) onto the real logo, the element marked `data-logo-target` (sidebar header or auth card), turning `primary` to match it, then the overlay unmounts at 1000ms. With no visible target (mobile, a still-loading route) the mark just fades. It is `pointer-events-none` and never blocks focus or keyboard, so the app underneath stays usable. `sessionStorage` (`naji.logo-splash.seen`) holds the visit so reload and in-app navigation do not replay it. Under `prefers-reduced-motion: reduce`, the mark is already drawn and the overlay fades out in 400ms.
 - **Skeletons** shimmer (`skeleton-shimmer`, neutral gradient) instead of pulsing.
 - **Card glow:** every `Card` lights its 1px border near a mouse pointer (`card-glow`, `--glow`, tracked by `CardGlow` in `providers.tsx`). Neutral, border only, so content is never covered. Off for touch, coarse pointers, and reduced motion.
 - **Auth screens** sit on a faded grid with a slow neutral glow (`auth-glow`).
