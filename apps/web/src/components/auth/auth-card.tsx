@@ -23,7 +23,7 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
       />
       <Reveal className="relative flex w-full max-w-sm flex-col gap-4">
         <div className="flex items-center justify-center gap-2">
-          <img src="/logo.png" alt="" className="size-8" />
+          <img src="/logo.png" alt="" className="size-8" data-logo-target />
           <span className="text-lg font-semibold">Naji</span>
         </div>
         <Card>
