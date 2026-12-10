@@ -1,5 +1,6 @@
 import { Check, Loader2 } from "lucide-react";
 import { type ComponentProps, createContext, type ReactNode, useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -35,6 +36,7 @@ export function FormDialog({
   onOpenAutoFocus,
   onCloseAutoFocus,
 }: FormDialogProps) {
+  const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
 
   function requestChange(next: boolean) {
@@ -76,10 +78,10 @@ export function FormDialog({
       </Dialog>
       <ConfirmDialog
         open={confirming}
-        title="Discard changes?"
-        description="What you entered will be lost."
-        confirmLabel="Discard"
-        cancelLabel="Keep editing"
+        title={t("discard.title")}
+        description={t("discard.description")}
+        confirmLabel={t("discard.confirm")}
+        cancelLabel={t("discard.keepEditing")}
         onConfirm={discard}
         onOpenChange={setConfirming}
       />

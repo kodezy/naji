@@ -1,22 +1,29 @@
 import { Trash2, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 
-type SelectionBarProps = { count: number; noun: string; onDelete: () => void; onClear: () => void };
+type SelectionBarProps = { count: number; kind: "customer" | "transaction"; onDelete: () => void; onClear: () => void };
 
-export function SelectionBar({ count, noun, onDelete, onClear }: SelectionBarProps) {
+export function SelectionBar({ count, kind, onDelete, onClear }: SelectionBarProps) {
+  const { t } = useTranslation();
+
   return (
-    <div role="toolbar" aria-label={`Selected ${noun}s`} className="flex min-h-9 flex-wrap items-center gap-2">
+    <div
+      role="toolbar"
+      aria-label={t(`selection.${kind}.toolbar`)}
+      className="flex min-h-9 flex-wrap items-center gap-2"
+    >
       <p aria-live="polite" className="tabular text-sm font-medium">
-        {count} selected
+        {t("selection.selected", { count })}
       </p>
       <Button variant="outline" onClick={onClear}>
         <X />
-        Clear selection
+        {t("selection.clear")}
       </Button>
       <Button variant="outline" className="text-destructive hover:text-destructive" onClick={onDelete}>
         <Trash2 />
-        Delete {count === 1 ? noun : `${noun}s`}
+        {t(`selection.${kind}.delete`, { count })}
       </Button>
     </div>
   );

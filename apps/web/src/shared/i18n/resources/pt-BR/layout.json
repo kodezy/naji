@@ -8,5 +8,8 @@
   },
   "account": "Conta",
   "language": "Idioma",
-  "signOut": "Sair"
+  "signOut": "Sair",
+  "navigation": "Navegação",
+  "mainNavigation": "Navegação principal.",
+  "toggleNavigation": "Alternar navegação"
 }

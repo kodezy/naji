@@ -65,7 +65,7 @@ export function TransactionsPage() {
         {selection.selected.length > 0 ? (
           <SelectionBar
             count={selection.selected.length}
-            noun="transaction"
+            kind="transaction"
             onDelete={() => setBulkDeleting(true)}
             onClear={selection.clear}
           />

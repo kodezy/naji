@@ -1,5 +1,6 @@
 import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -17,6 +18,7 @@ type DatePickerProps = {
 };
 
 export function DatePicker({ id, value, invalid, triggerRef, onChange }: DatePickerProps) {
+  const { t } = useTranslation();
   const { date } = useFormat();
   const [open, setOpen] = useState(false);
   const day = value.slice(0, 10);
@@ -62,7 +64,7 @@ export function DatePicker({ id, value, invalid, triggerRef, onChange }: DatePic
       <Input
         type="time"
         step={60}
-        aria-label="Time"
+        aria-label={t("time")}
         aria-invalid={invalid}
         value={time}
         className="w-28 shrink-0 tabular"

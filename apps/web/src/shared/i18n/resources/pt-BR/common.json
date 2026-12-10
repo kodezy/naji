@@ -4,5 +4,35 @@
   "delete": "Excluir",
   "close": "Fechar",
   "edit": "Editar",
-  "search": "Buscar"
+  "search": "Buscar",
+  "time": "Hora",
+  "discard": {
+    "title": "Descartar alterações?",
+    "description": "O que você preencheu será perdido.",
+    "confirm": "Descartar",
+    "keepEditing": "Continuar editando"
+  },
+  "rowActions": {
+    "edit": "Editar {{name}}",
+    "delete": "Excluir {{name}}"
+  },
+  "rowExpander": {
+    "show": "Mostrar {{label}}",
+    "hide": "Ocultar {{label}}"
+  },
+  "selection": {
+    "selected_one": "{{count}} selecionado",
+    "selected_other": "{{count}} selecionados",
+    "clear": "Limpar seleção",
+    "customer": {
+      "toolbar": "Clientes selecionados",
+      "delete_one": "Excluir cliente",
+      "delete_other": "Excluir clientes"
+    },
+    "transaction": {
+      "toolbar": "Transações selecionadas",
+      "delete_one": "Excluir transação",
+      "delete_other": "Excluir transações"
+    }
+  }
 }
