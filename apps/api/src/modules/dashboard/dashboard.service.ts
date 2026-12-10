@@ -1,6 +1,7 @@
 import type { Prisma } from "@naji/database";
 import type {
   DashboardQuery,
+  ProfitByGame,
   Series,
   SeriesQuery,
   TopAsset,
@@ -15,7 +16,7 @@ import { anyOf } from "../../shared/prisma/any-of.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { bucketStart, bucketsFor } from "./buckets.js";
-import { toSeries, toTopAssets, toTopCustomers, toTotals } from "./dashboard.mapper.js";
+import { toProfitByGame, toSeries, toTopAssets, toTopCustomers, toTotals } from "./dashboard.mapper.js";
 
 @Injectable()
 export class DashboardService {
@@ -107,6 +108,23 @@ export class DashboardService {
       new Map(assets.map(({ id, name, category }) => [id, { name, category: category.name }])),
       query.metric,
       query.limit,
+    );
+  }
+
+  async profitByGame(userId: string, query: DashboardQuery): Promise<ProfitByGame[]> {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["gameId"],
+      where: this.where(userId, query),
+      _sum: { profit: true },
+    });
+    const games = await this.prisma.game.findMany({
+      where: { userId, id: { in: groups.map(({ gameId }) => gameId) } },
+      select: { id: true, name: true },
+    });
+
+    return toProfitByGame(
+      groups.map((group) => ({ gameId: group.gameId, profit: group._sum.profit })),
+      new Map(games.map(({ id, name }) => [id, name])),
     );
   }
 

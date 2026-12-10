@@ -56,6 +56,12 @@ export const topAssetSchema = z.object({
   value: amountSchema,
 });
 
+export const profitByGameSchema = z.object({
+  gameId: z.string(),
+  name: z.string(),
+  profit: amountSchema,
+});
+
 export type Granularity = z.infer<typeof granularitySchema>;
 export type RankingMetric = z.infer<typeof rankingMetricSchema>;
 export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
@@ -67,6 +73,7 @@ export type Bucket = z.infer<typeof bucketSchema>;
 export type Series = z.infer<typeof seriesSchema>;
 export type TopCustomer = z.infer<typeof topCustomerSchema>;
 export type TopAsset = z.infer<typeof topAssetSchema>;
+export type ProfitByGame = z.infer<typeof profitByGameSchema>;
 
 function validPeriod({ from, to }: { from: string; to: string }): boolean {
   const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;
