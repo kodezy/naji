@@ -50,7 +50,7 @@ export function CustomersPage() {
         {selection.selected.length > 0 ? (
           <SelectionBar
             count={selection.selected.length}
-            noun="customer"
+            kind="customer"
             onDelete={() => setBulkDeleting(true)}
             onClear={selection.clear}
           />

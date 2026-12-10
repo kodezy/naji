@@ -4,5 +4,35 @@
   "delete": "Delete",
   "close": "Close",
   "edit": "Edit",
-  "search": "Search"
+  "search": "Search",
+  "time": "Time",
+  "discard": {
+    "title": "Discard changes?",
+    "description": "What you entered will be lost.",
+    "confirm": "Discard",
+    "keepEditing": "Keep editing"
+  },
+  "rowActions": {
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}"
+  },
+  "rowExpander": {
+    "show": "Show {{label}}",
+    "hide": "Hide {{label}}"
+  },
+  "selection": {
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "clear": "Clear selection",
+    "customer": {
+      "toolbar": "Selected customers",
+      "delete_one": "Delete customer",
+      "delete_other": "Delete customers"
+    },
+    "transaction": {
+      "toolbar": "Selected transactions",
+      "delete_one": "Delete transaction",
+      "delete_other": "Delete transactions"
+    }
+  }
 }

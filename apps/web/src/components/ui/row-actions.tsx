@@ -1,5 +1,6 @@
 import { Pencil, Trash2 } from "lucide-react";
 import type { Ref } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -12,6 +13,8 @@ type RowActionsProps = {
 };
 
 export function RowActions({ name, onEdit, onDelete, editRef }: RowActionsProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex justify-end gap-0.5">
       <Tooltip>
@@ -20,7 +23,7 @@ export function RowActions({ name, onEdit, onDelete, editRef }: RowActionsProps)
             ref={editRef}
             variant="ghost"
             size="icon-sm"
-            aria-label={`Edit ${name}`}
+            aria-label={t("rowActions.edit", { name })}
             onClick={(event) => {
               event.stopPropagation();
               onEdit();
@@ -29,14 +32,14 @@ export function RowActions({ name, onEdit, onDelete, editRef }: RowActionsProps)
             <Pencil />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Edit</TooltipContent>
+        <TooltipContent>{t("edit")}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Delete ${name}`}
+            aria-label={t("rowActions.delete", { name })}
             className="text-muted-foreground hover:text-destructive focus-visible:text-destructive"
             onClick={(event) => {
               event.stopPropagation();
@@ -46,7 +49,7 @@ export function RowActions({ name, onEdit, onDelete, editRef }: RowActionsProps)
             <Trash2 />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Delete</TooltipContent>
+        <TooltipContent>{t("delete")}</TooltipContent>
       </Tooltip>
     </div>
   );
