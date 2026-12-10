@@ -1,5 +1,6 @@
 import { signInSchema } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { CredentialsForm } from "@/components/auth/credentials-form";
@@ -11,11 +12,13 @@ type LoginPageProps = {
 };
 
 export function LoginPage({ onSignedIn }: LoginPageProps) {
+  const { t } = useTranslation("auth");
+
   async function signIn(values: { email: string; password: string }) {
     const { error } = await authClient.signIn.email(values);
 
     if (error) {
-      return authClientErrorMessage(error, "Could not sign in");
+      return authClientErrorMessage(error, t("couldNotSignIn"));
     }
 
     onSignedIn();
@@ -23,20 +26,20 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
 
   return (
     <AuthCard
-      title="Sign in"
-      description="Access your stock and trades."
+      title={t("signInTitle")}
+      description={t("signInDescription")}
       footer={
         <>
-          No account yet?{" "}
+          {t("noAccount")}{" "}
           <Link to="/signup" className="text-foreground underline underline-offset-4">
-            Create one
+            {t("createOne")}
           </Link>
         </>
       }
     >
       <CredentialsForm
         schema={signInSchema}
-        submitLabel="Sign in"
+        submitLabel={t("signInSubmit")}
         passwordAutoComplete="current-password"
         onSubmit={signIn}
       />
