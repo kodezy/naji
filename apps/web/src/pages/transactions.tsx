@@ -1,6 +1,7 @@
 import type { TransactionDto } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { FilterSheet } from "@/components/filters/filter-sheet";
 import { PageHeader } from "@/components/layout/page-header";
@@ -22,6 +23,7 @@ import { DEFAULT_PAGE_SIZE } from "@/shared/filters/search";
 type Panel = { open: boolean; transaction?: TransactionDto };
 
 export function TransactionsPage() {
+  const { t } = useTranslation("layout");
   const { search, hasFilters, reset, setPage, setPageSize } = useFilters();
   const transactions = useTransactions(search);
   const games = useGames();
@@ -51,7 +53,7 @@ export function TransactionsPage() {
   return (
     <>
       <PageHeader
-        title="Transactions"
+        title={t("nav.transactions")}
         action={
           <div className="flex items-center gap-2">
             <FilterSheet />

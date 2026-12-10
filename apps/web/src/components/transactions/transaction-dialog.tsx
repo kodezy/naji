@@ -1,5 +1,6 @@
 import type { TransactionDto } from "@naji/schemas";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -14,6 +15,7 @@ type TransactionDialogProps = {
 };
 
 export function TransactionDialog({ mode, transaction, open, onOpenChange }: TransactionDialogProps) {
+  const { t } = useTranslation("transactions");
   const suggestion = useSuggestion(open && mode === "create");
   const [dirty, setDirty] = useState(false);
   const opener = useRef<Element | null>(null);
@@ -35,8 +37,8 @@ export function TransactionDialog({ mode, transaction, open, onOpenChange }: Tra
       open={open}
       size="wide"
       dirty={dirty}
-      title={mode === "edit" ? "Edit transaction" : "New transaction"}
-      description={mode === "edit" ? "Change this transaction." : "Record a purchase or a sale."}
+      title={mode === "edit" ? t("edit") : t("new")}
+      description={mode === "edit" ? t("editDescription") : t("newDescription")}
       hideDescription
       onOpenChange={(next) => (next ? onOpenChange(true) : closeNow())}
       onOpenAutoFocus={(event) => event.preventDefault()}

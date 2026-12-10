@@ -1,4 +1,5 @@
 import type { TransactionDto } from "@naji/schemas";
+import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDeleteTransaction } from "@/hooks/use-delete-transaction";
@@ -11,6 +12,8 @@ type DeleteTransactionDialogProps = {
 };
 
 export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransactionDialogProps) {
+  const { t } = useTranslation("transactions");
+  const { t: common } = useTranslation("common");
   const { dateTime } = useFormat();
   const remove = useDeleteTransaction();
 
@@ -21,9 +24,9 @@ export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransact
 
     try {
       await remove.mutateAsync(transaction.id);
-      notifySuccess("Transaction deleted");
+      notifySuccess(t("deleted"));
     } catch {
-      notifyError("Could not delete the transaction. Try again.");
+      notifyError(t("deleteFailed"));
     }
 
     onClose();
@@ -32,13 +35,17 @@ export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransact
   return (
     <ConfirmDialog
       open={transaction !== undefined}
-      title="Delete this transaction?"
+      title={t("deleteTitle")}
       description={
         transaction
-          ? `${transaction.type === "BUY" ? "Purchase" : "Sale"} of ${transaction.asset.name} on ${dateTime(transaction.occurredOn)}.`
+          ? t("deleteDescription", {
+              kind: transaction.type === "BUY" ? t("purchase") : t("sale"),
+              name: transaction.asset.name,
+              when: dateTime(transaction.occurredOn),
+            })
           : ""
       }
-      confirmLabel="Delete"
+      confirmLabel={common("delete")}
       pending={remove.isPending}
       onConfirm={confirm}
       onOpenChange={(open) => !open && onClose()}

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Receipt, SearchX, TriangleAlert } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
@@ -16,15 +17,18 @@ type TransactionsEmptyProps = {
 };
 
 export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onNew }: TransactionsEmptyProps) {
+  const { t } = useTranslation("transactions");
+  const { t: filters } = useTranslation("filters");
+
   if (kind === "error") {
     return (
       <EmptyFrame
         icon={<TriangleAlert />}
-        title="Could not load transactions"
-        description="Check your connection and try again."
+        title={t("loadFailed")}
+        description={t("loadFailedHint")}
         action={
           <Button variant="outline" onClick={onRetry}>
-            Try again
+            {t("tryAgain")}
           </Button>
         }
       />
@@ -35,11 +39,11 @@ export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onN
     return (
       <EmptyFrame
         icon={<SearchX />}
-        title="No transactions match these filters"
-        description="Try a different period or clear the filters."
+        title={t("noMatches")}
+        description={t("noMatchesHint")}
         action={
           <Button variant="outline" onClick={onClearFilters}>
-            Clear filters
+            {filters("clearFilters")}
           </Button>
         }
       />
@@ -49,15 +53,15 @@ export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onN
   return (
     <EmptyFrame
       icon={<Receipt />}
-      title="No transactions yet"
-      description={hasGames ? "Record a purchase or a sale." : "Create a game first."}
+      title={t("empty")}
+      description={hasGames ? t("emptyHint") : t("emptyNoGamesHint")}
       action={
         hasGames ? (
           <NewTransactionButton onClick={onNew} />
         ) : (
           <Button asChild>
             <Link to="/games" search={{ new: 1 }}>
-              Create your first game
+              {t("createFirstGame")}
             </Link>
           </Button>
         )

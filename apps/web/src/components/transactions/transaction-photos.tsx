@@ -1,5 +1,6 @@
 import { ImagePlus, X } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,9 +14,9 @@ export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export const PHOTO_MESSAGES = {
-  cap: "You can attach up to 3 photos",
-  type: "Use a JPEG, PNG, or WebP image",
-  size: "Each photo must be 5 MB or smaller",
+  cap: "photoCap",
+  type: "photoType",
+  size: "photoSize",
 } as const;
 
 export type FormPhoto = {
@@ -34,6 +35,7 @@ type TransactionPhotosProps = {
 };
 
 export function TransactionPhotos({ photos, error, onChange, onError }: TransactionPhotosProps) {
+  const { t } = useTranslation("transactions");
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<FormPhoto>();
@@ -133,7 +135,7 @@ export function TransactionPhotos({ photos, error, onChange, onError }: Transact
         dragging && "border-foreground/30 bg-muted",
       )}
     >
-      <legend className="text-sm leading-none font-medium">Photos</legend>
+      <legend className="text-sm leading-none font-medium">{t("photos")}</legend>
       {photos.length === 0 ? (
         <label
           htmlFor="tx-photos"
@@ -141,13 +143,13 @@ export function TransactionPhotos({ photos, error, onChange, onError }: Transact
         >
           <ImagePlus aria-hidden className="size-6" />
           <span id="tx-photos-help" className="text-xs">
-            Up to 3 photos.
+            {t("photosHelp")}
           </span>
         </label>
       ) : (
         <>
           <p id="tx-photos-help" className="text-xs text-muted-foreground">
-            Up to 3 photos.
+            {t("photosHelp")}
           </p>
           <div className="flex flex-wrap gap-2">
             {photos.map((photo, index) => (
@@ -161,7 +163,7 @@ export function TransactionPhotos({ photos, error, onChange, onError }: Transact
                 <button
                   type="button"
                   className="size-full"
-                  aria-label={`View photo ${index + 1}`}
+                  aria-label={t("viewPhoto", { n: index + 1 })}
                   onClick={() => setPreview(photo)}
                 >
                   <img src={photo.url} alt="" className="size-full object-cover" />
@@ -170,7 +172,7 @@ export function TransactionPhotos({ photos, error, onChange, onError }: Transact
                   type="button"
                   variant="secondary"
                   size="icon-xs"
-                  aria-label="Remove photo"
+                  aria-label={t("removePhoto")}
                   className="absolute top-1 right-1"
                   onClick={() => removePhoto(photo.key)}
                 >
@@ -196,7 +198,7 @@ export function TransactionPhotos({ photos, error, onChange, onError }: Transact
         multiple
         disabled={!canAdd}
         className="sr-only"
-        aria-label="Choose files"
+        aria-label={t("chooseFiles")}
         aria-describedby="tx-photos-help"
         onChange={(event) => {
           applyFiles(Array.from(event.target.files ?? []));
@@ -205,14 +207,14 @@ export function TransactionPhotos({ photos, error, onChange, onError }: Transact
       />
       {error && (
         <p id="tx-photos-error" role="alert" className="text-xs text-destructive">
-          {error}
+          {t(error as "photoCap" | "photoType" | "photoSize")}
         </p>
       )}
       <Dialog open={preview !== undefined} onOpenChange={(open) => !open && setPreview(undefined)}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Photo</DialogTitle>
-            <DialogDescription className="sr-only">Attached transaction photo</DialogDescription>
+            <DialogTitle>{t("photo")}</DialogTitle>
+            <DialogDescription className="sr-only">{t("photoPreview")}</DialogDescription>
           </DialogHeader>
           {preview && <img src={preview.url} alt="" className="max-h-[70vh] w-full object-contain" />}
         </DialogContent>
