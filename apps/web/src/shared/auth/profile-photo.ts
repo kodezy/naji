@@ -7,11 +7,11 @@ const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export async function fileToProfilePhoto(file: File): Promise<string> {
   if (!ACCEPTED_TYPES.has(file.type)) {
-    throw new Error("Choose a JPEG, PNG, or WebP image");
+    throw new Error("photoInvalidType");
   }
 
   if (file.size > PROFILE_PHOTO_MAX_BYTES) {
-    throw new Error("Choose an image smaller than 5 MB");
+    throw new Error("photoTooLarge");
   }
 
   const bitmap = await createImageBitmap(file);
@@ -27,7 +27,7 @@ export async function fileToProfilePhoto(file: File): Promise<string> {
 
   if (!context) {
     bitmap.close();
-    throw new Error("Could not process the image");
+    throw new Error("photoCouldNotProcess");
   }
 
   context.drawImage(bitmap, sx, sy, side, side, 0, 0, PROFILE_PHOTO_SIZE, PROFILE_PHOTO_SIZE);
@@ -36,7 +36,7 @@ export async function fileToProfilePhoto(file: File): Promise<string> {
   const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
 
   if (dataUrl.length > PROFILE_PHOTO_MAX_CHARS) {
-    throw new Error("Choose a simpler image");
+    throw new Error("photoTooComplex");
   }
 
   return dataUrl;

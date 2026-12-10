@@ -1,5 +1,6 @@
 import { changePasswordSchema } from "@naji/schemas";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { Field, FieldControl } from "@/components/ui/field";
@@ -21,9 +22,8 @@ const formSchema = changePasswordSchema
 
 type PasswordValues = z.infer<typeof formSchema>;
 
-const LENGTH_HINT = "Use 8 to 128 characters";
-
 export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) {
+  const { t } = useTranslation("account");
   const {
     register,
     handleSubmit,
@@ -49,15 +49,15 @@ export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean
     }
 
     if (error) {
-      const mapped = authClientErrorMessage(error, "try again.");
+      const mapped = authClientErrorMessage(error, t("tryAgain"));
 
-      notifyError(error.status === 429 ? mapped : `Password not changed: ${mapped}`);
+      notifyError(error.status === 429 ? mapped : t("passwordNotChanged", { reason: mapped }));
 
       return;
     }
 
     reset();
-    notifySuccess("Password changed. Other sessions were signed out.");
+    notifySuccess(t("passwordChanged"));
   }
 
   return (
@@ -65,11 +65,13 @@ export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean
       <FormDialogBody>
         <Field
           htmlFor="current-password"
-          label="Current password"
+          label={t("currentPassword")}
           error={
             errors.currentPassword?.type === "server"
               ? errors.currentPassword.message
-              : errors.currentPassword && LENGTH_HINT
+              : errors.currentPassword
+                ? t("passwordLength")
+                : undefined
           }
         >
           <FieldControl>
@@ -81,18 +83,18 @@ export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean
             />
           </FieldControl>
         </Field>
-        <Field htmlFor="new-password" label="New password" error={errors.newPassword && LENGTH_HINT}>
+        <Field htmlFor="new-password" label={t("newPassword")} error={errors.newPassword && t("passwordLength")}>
           <FieldControl>
             <Input id="new-password" type="password" autoComplete="new-password" {...register("newPassword")} />
           </FieldControl>
         </Field>
-        <Field htmlFor="confirm-password" label="Confirm new password" error={errors.confirmPassword?.message}>
+        <Field htmlFor="confirm-password" label={t("confirmNewPassword")} error={errors.confirmPassword?.message}>
           <FieldControl>
             <Input id="confirm-password" type="password" autoComplete="new-password" {...register("confirmPassword")} />
           </FieldControl>
         </Field>
       </FormDialogBody>
-      <FormDialogFooter submitLabel="Change password" submitting={isSubmitting} submitDisabled={!isDirty} />
+      <FormDialogFooter submitLabel={t("changePassword")} submitting={isSubmitting} submitDisabled={!isDirty} />
     </form>
   );
 }

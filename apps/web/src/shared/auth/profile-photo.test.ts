@@ -10,14 +10,14 @@ describe("fileToProfilePhoto", () => {
 
   it("rejects a non-image type", async () => {
     await expect(fileToProfilePhoto(new File(["x"], "notes.txt", { type: "text/plain" }))).rejects.toThrow(
-      "Choose a JPEG, PNG, or WebP image",
+      "photoInvalidType",
     );
   });
 
   it("rejects a file over the size limit", async () => {
     const file = new File([new Uint8Array(PROFILE_PHOTO_MAX_BYTES + 1)], "photo.png", { type: "image/png" });
 
-    await expect(fileToProfilePhoto(file)).rejects.toThrow("Choose an image smaller than 5 MB");
+    await expect(fileToProfilePhoto(file)).rejects.toThrow("photoTooLarge");
   });
 
   it("center-crops to a square jpeg data url", async () => {
