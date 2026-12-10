@@ -31,6 +31,19 @@ describe("FormDialog", () => {
     expect(buttons.indexOf("Cancel")).toBeLessThan(buttons.indexOf("Create thing"));
   });
 
+  it("keeps an sr-only description on the dialog", () => {
+    render(
+      <FormDialog open title="New thing" description="Enter a name." hideDescription onOpenChange={vi.fn()}>
+        <form>
+          <FormDialogFooter submitLabel="Create thing" />
+        </form>
+      </FormDialog>,
+    );
+
+    expect(screen.getByRole("dialog", { name: "New thing" })).toHaveAccessibleDescription("Enter a name.");
+    expect(screen.getByText("Enter a name.")).toHaveClass("sr-only");
+  });
+
   it("closes a clean form without asking to discard", async () => {
     render(<Harness />);
 

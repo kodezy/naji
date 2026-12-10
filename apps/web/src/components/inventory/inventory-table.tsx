@@ -237,7 +237,7 @@ function InventoryEmpty({ failed, hasFilters, onNew, onClearFilters, onRetry }: 
     <EmptyFrame
       icon={<Boxes />}
       title="No stock yet"
-      description="Stock comes from your purchases. Record one to see what you hold and what it cost."
+      description="Record a purchase to see what you hold."
       action={<NewTransactionButton onClick={onNew} />}
     />
   );

@@ -45,7 +45,7 @@ export function GamesList({ onNew }: { onNew: () => void }) {
         dashed
         icon={<Swords />}
         title="No games yet"
-        description="Accounts, worlds, assets, and the currency belong to a game. Create one to start recording transactions."
+        description="Create one to add accounts, worlds, and assets."
         action={<Button onClick={onNew}>Create your first game</Button>}
       />
     );

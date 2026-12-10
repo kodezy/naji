@@ -25,7 +25,7 @@ export function AccountsTab({ gameId, creating, onCreatingChange }: AccountsTabP
       empty={{
         icon: UserRound,
         title: "No accounts yet",
-        text: "An account is where your stock lives, like a character or a bank.",
+        text: "A character or bank that holds stock.",
       }}
       onCreate={(name) => create.mutateAsync({ gameId, name })}
       onRename={(id, name) => update.mutateAsync({ id, body: { name } })}

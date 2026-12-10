@@ -51,7 +51,8 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
       open={open}
       dirty={Boolean(name.trim())}
       title="New game"
-      description="Item, Character, and Currency categories are added with the game. Accounts and worlds can wait."
+      description="Enter a name."
+      hideDescription
       onOpenChange={change}
     >
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">

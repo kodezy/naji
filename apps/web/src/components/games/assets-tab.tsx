@@ -36,7 +36,7 @@ export function AssetsTab({ gameId, creating, onCreatingChange }: AssetsTabProps
       empty={{
         icon: Gem,
         title: "No assets yet",
-        text: "An asset is anything you trade in this game: an item, a character, or a currency.",
+        text: "Items, characters, or currency you trade.",
       }}
       createExtra={
         <CategorySelect

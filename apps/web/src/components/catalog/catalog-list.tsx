@@ -169,7 +169,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
       <ConfirmDialog
         open={deleting !== undefined}
         title={`Delete ${deleting?.name ?? noun}?`}
-        description={`It is kept if transactions or other records still use this ${noun}.`}
+        description="If it is in use, it is kept."
         confirmLabel="Delete"
         pending={deletePending}
         onConfirm={confirmDelete}
@@ -177,7 +177,6 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
       />
       <CatalogCreateDialog
         noun={noun}
-        description={empty.text}
         open={creating}
         createPrefix={createPrefix}
         createExtra={createExtra}

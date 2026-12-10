@@ -176,7 +176,7 @@ function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
               </p>
             ) : (
               <p id="profile-photo-hint" className="text-xs text-muted-foreground">
-                JPG, PNG, or WEBP. Shown in the sidebar.
+                JPG, PNG, or WEBP.
               </p>
             )}
           </div>

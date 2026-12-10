@@ -32,7 +32,7 @@ export function BulkDeleteCustomersDialog({ customers, open, onClose, onDeleted 
     <ConfirmDialog
       open={open}
       title={`Delete ${customers.length} ${noun}?`}
-      description="A customer with transactions cannot be deleted; if any selected customer has some, nothing is deleted."
+      description="If any selected customer has transactions, nothing is deleted."
       confirmLabel="Delete"
       pending={remove.isPending}
       onConfirm={confirm}

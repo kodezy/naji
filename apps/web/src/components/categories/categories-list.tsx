@@ -36,7 +36,7 @@ export function CategoriesList({ gameId, creating, onCreatingChange }: Categorie
       empty={{
         icon: Tags,
         title: "No categories yet",
-        text: "Categories group this game's assets, like items, characters, or currencies.",
+        text: "Groups for this game's assets.",
       }}
       createPrefix={
         <IconPicker

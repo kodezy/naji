@@ -34,7 +34,7 @@ export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransact
       title="Delete this transaction?"
       description={
         transaction
-          ? `${transaction.type === "BUY" ? "Purchase" : "Sale"} of ${transaction.asset.name} on ${formatDateTime(transaction.occurredOn)}. Stock and profit are recalculated.`
+          ? `${transaction.type === "BUY" ? "Purchase" : "Sale"} of ${transaction.asset.name} on ${formatDateTime(transaction.occurredOn)}.`
           : ""
       }
       confirmLabel="Delete"

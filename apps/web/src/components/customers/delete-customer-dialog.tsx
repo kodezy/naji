@@ -29,7 +29,7 @@ export function DeleteCustomerDialog({ customer, onClose }: DeleteCustomerDialog
     <ConfirmDialog
       open={customer !== undefined}
       title={`Delete ${customer?.name ?? "this customer"}?`}
-      description="A customer with transactions cannot be deleted. Its transactions keep working without it."
+      description="Customers with transactions cannot be deleted."
       confirmLabel="Delete"
       pending={remove.isPending}
       onConfirm={confirm}

@@ -36,7 +36,8 @@ export function TransactionDialog({ mode, transaction, open, onOpenChange }: Tra
       size="wide"
       dirty={dirty}
       title={mode === "edit" ? "Edit transaction" : "New transaction"}
-      description={mode === "edit" ? "Change the details of this transaction." : "Record a purchase or a sale."}
+      description={mode === "edit" ? "Change this transaction." : "Record a purchase or a sale."}
+      hideDescription
       onOpenChange={(next) => (next ? onOpenChange(true) : closeNow())}
       onOpenAutoFocus={(event) => event.preventDefault()}
       onCloseAutoFocus={(event) => {
