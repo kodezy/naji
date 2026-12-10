@@ -1,4 +1,13 @@
-import type { Bucket, Granularity, RankingMetric, Series, TopAsset, TopCustomer, Totals } from "@naji/schemas";
+import type {
+  Bucket,
+  Granularity,
+  ProfitByGame,
+  RankingMetric,
+  Series,
+  TopAsset,
+  TopCustomer,
+  Totals,
+} from "@naji/schemas";
 
 import { toIsoDate } from "../../shared/date/iso-date.js";
 import { type Amount, Decimal, sumAmounts } from "../../shared/money/decimal.js";
@@ -28,6 +37,11 @@ export type AssetGroup = {
   assetId: string;
   profit: Amount;
   total: Amount;
+};
+
+export type GameGroup = {
+  gameId: string;
+  profit: Amount;
 };
 
 const ZERO = new Decimal(0);
@@ -126,6 +140,17 @@ export function toTopAssets(
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
     .slice(0, limit)
     .map(({ amount, ...row }) => ({ ...row, value: money(amount) }));
+}
+
+export function toProfitByGame(groups: GameGroup[], names: Map<string, string>): ProfitByGame[] {
+  return groups
+    .map((group) => ({
+      gameId: group.gameId,
+      name: names.get(group.gameId) ?? "",
+      amount: new Decimal(group.profit?.toString() ?? 0),
+    }))
+    .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
+    .map(({ amount, ...row }) => ({ ...row, profit: money(amount) }));
 }
 
 function money(value: Decimal): string {

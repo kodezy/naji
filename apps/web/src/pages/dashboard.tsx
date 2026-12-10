@@ -4,6 +4,7 @@ import { Banknote, Percent as PercentIcon, Receipt, ShoppingCart, Tag, TrendingU
 import { useCallback, useState } from "react";
 
 import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
+import { ProfitByGameCard } from "@/components/dashboard/profit-by-game";
 import { ProfitChart } from "@/components/dashboard/profit-chart";
 import { PurchasesSalesChart } from "@/components/dashboard/purchases-sales-chart";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -31,7 +32,11 @@ export function DashboardPage() {
   const [customerMetric, setRankingMetric] = useState<RankingMetric>("profit");
   const [assetMetric, setAssetMetric] = useState<RankingMetric>("profit");
   const [creating, setCreating] = useState(false);
-  const { period, summary, series, topCustomers, topAssets } = useDashboard(search, customerMetric, assetMetric);
+  const { period, summary, series, topCustomers, topAssets, profitByGame } = useDashboard(
+    search,
+    customerMetric,
+    assetMetric,
+  );
   const current = summary.data;
   const empty = current?.transactions === 0;
   const scope: FilterSearch = { ...search, from: period.from, to: period.to, q: undefined };
@@ -108,6 +113,7 @@ export function DashboardPage() {
           <ProfitChart series={series.data} empty={empty} />
           <CumulativeProfitChart series={series.data} empty={empty} />
         </div>
+        <ProfitByGameCard games={profitByGame.data} empty={empty} scope={scope} />
         <div className="grid gap-4 lg:grid-cols-2">
           <TopCustomers
             customers={topCustomers.data}

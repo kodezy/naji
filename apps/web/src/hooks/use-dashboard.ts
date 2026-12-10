@@ -1,4 +1,11 @@
-import { type RankingMetric, seriesSchema, topAssetSchema, topCustomerSchema, totalsSchema } from "@naji/schemas";
+import {
+  profitByGameSchema,
+  type RankingMetric,
+  seriesSchema,
+  topAssetSchema,
+  topCustomerSchema,
+  totalsSchema,
+} from "@naji/schemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { z } from "zod";
 
@@ -38,6 +45,7 @@ export function useDashboard(
     series: useDashboardQuery("series", series, seriesSchema),
     topCustomers: useDashboardQuery("top-customers", customers, topCustomerSchema.array()),
     topAssets: useDashboardQuery("top-assets", assets, topAssetSchema.array()),
+    profitByGame: useDashboardQuery("profit-by-game", withPeriod, profitByGameSchema.array()),
   };
 }
 

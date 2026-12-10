@@ -44,4 +44,12 @@ export class DashboardController {
   ) {
     return this.dashboard.topAssets(user.id, query);
   }
+
+  @Get("profit-by-game")
+  profitByGame(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(dashboardQuerySchema)) query: DashboardQuery,
+  ) {
+    return this.dashboard.profitByGame(user.id, query);
+  }
 }

@@ -41,6 +41,7 @@ const responses: Record<string, unknown> = {
   },
   "/api/dashboard/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00", transactions: 2 }],
   "/api/dashboard/top-assets": [{ assetId: "x1", name: "Sword", category: "Item", value: "60.00" }],
+  "/api/dashboard/profit-by-game": [{ gameId: "g2", name: "Albion", profit: "90.00" }],
 };
 
 async function chooseGranularity(name: string) {
@@ -108,6 +109,7 @@ describe("DashboardPage", () => {
     await waitFor(() => expect(callsTo("/api/dashboard/series")).toHaveLength(1));
     await waitFor(() => expect(callsTo("/api/dashboard/top-customers")).toHaveLength(1));
     await waitFor(() => expect(callsTo("/api/dashboard/top-assets")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/dashboard/profit-by-game")).toHaveLength(1));
 
     expect(Object.fromEntries(callsTo("/api/dashboard/series")[0] ?? [])).toEqual({
       from: "2026-11-01",
@@ -116,6 +118,10 @@ describe("DashboardPage", () => {
     });
     expect(callsTo("/api/dashboard/top-customers")[0]?.get("metric")).toBe("profit");
     expect(callsTo("/api/dashboard/top-assets")[0]?.get("metric")).toBe("profit");
+    expect(Object.fromEntries(callsTo("/api/dashboard/profit-by-game")[0] ?? [])).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
   });
 
   it("puts the granularity dropdown before the period picker", async () => {
@@ -227,6 +233,21 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("Top assets")).toBeInTheDocument();
     expect(screen.queryByText("Inventory")).not.toBeInTheDocument();
     expect(callsTo("/api/inventory")).toHaveLength(0);
+  });
+
+  it("links a game to the transactions with the period and filters", async () => {
+    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30&customerId=cu1");
+
+    const link = await screen.findByRole("link", { name: /Albion/ });
+    const href = new URL(link.getAttribute("href") ?? "", "http://x");
+
+    expect(href.pathname).toBe("/transactions");
+    expect(Object.fromEntries(href.searchParams)).toEqual({
+      customerId: "cu1",
+      gameId: "g2",
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
   });
 
   it("links a top customer to the transactions with the period and filters", async () => {

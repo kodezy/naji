@@ -1,4 +1,13 @@
-import { seriesSchema, topAssetSchema, topCustomerSchema, totalsSchema } from "@naji/schemas";
+import {
+  assetSchema,
+  categorySchema,
+  gameSchema,
+  profitByGameSchema,
+  seriesSchema,
+  topAssetSchema,
+  topCustomerSchema,
+  totalsSchema,
+} from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -345,6 +354,74 @@ describe("dashboard", () => {
     });
   });
 
+  describe("profit by game", () => {
+    async function withGames() {
+      const { app } = await ready;
+      const f = await createLedgerFixture(app);
+      const albion = gameSchema.parse((await f.agent.post("/api/games").send({ name: "Albion" })).body);
+      const categories = z.array(categorySchema).parse((await f.agent.get(`/api/categories?gameId=${albion.id}`)).body);
+      const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
+      const hide = assetSchema.parse(
+        (await f.agent.post("/api/assets").send({ gameId: albion.id, categoryId, name: "Hide" })).body,
+      );
+
+      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-02T00:00" });
+      await postTransaction(f, {
+        gameId: albion.id,
+        assetId: hide.id,
+        accountId: undefined,
+        worldId: undefined,
+        quantity: 1,
+        total: "10.00",
+        occurredOn: "2026-11-03T00:00",
+      });
+      await postTransaction(f, {
+        gameId: albion.id,
+        assetId: hide.id,
+        accountId: undefined,
+        worldId: undefined,
+        type: "SELL",
+        quantity: 1,
+        total: "100.00",
+        occurredOn: "2026-11-10T00:00",
+      });
+
+      return { f, albionId: albion.id };
+    }
+
+    it("ranks games by realized profit and keeps a buy-only game", async () => {
+      const { f, albionId } = await withGames();
+      const rows = await get(f, `/api/dashboard/profit-by-game?${NOVEMBER}`, z.array(profitByGameSchema));
+
+      expect(rows).toEqual([
+        { gameId: albionId, name: "Albion", profit: "90.00" },
+        { gameId: f.gameId, name: "Tibia", profit: "0.00" },
+      ]);
+    });
+
+    it("returns an empty list when the period has no activity", async () => {
+      const { f } = await withGames();
+      const rows = await get(
+        f,
+        "/api/dashboard/profit-by-game?from=2025-01-01&to=2025-01-31",
+        z.array(profitByGameSchema),
+      );
+
+      expect(rows).toEqual([]);
+    });
+
+    it("honors the game filter", async () => {
+      const { f } = await withGames();
+      const rows = await get(
+        f,
+        `/api/dashboard/profit-by-game?${NOVEMBER}&gameId=${f.gameId}`,
+        z.array(profitByGameSchema),
+      );
+
+      expect(rows).toEqual([{ gameId: f.gameId, name: "Tibia", profit: "0.00" }]);
+    });
+  });
+
   describe("isolation", () => {
     it("never mixes another user's data", async () => {
       const { app } = await ready;
@@ -354,8 +431,12 @@ describe("dashboard", () => {
 
       const other = await signUp(app, "other@mail.com");
       const summary = totalsSchema.parse((await other.get(`/api/dashboard/summary?${NOVEMBER}`)).body);
+      const games = profitByGameSchema
+        .array()
+        .parse((await other.get(`/api/dashboard/profit-by-game?${NOVEMBER}`)).body);
 
       expect(summary.transactions).toBe(0);
+      expect(games).toEqual([]);
     });
   });
 });
