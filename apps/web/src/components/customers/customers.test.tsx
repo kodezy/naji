@@ -36,7 +36,7 @@ const fetcher = vi.mocked(apiFetch);
 const ana = {
   id: "cu1",
   name: "Ana Souza",
-  phone: "+55 11 99999-0000",
+  phone: "+5511999990000",
   totalBought: "1234.50",
   totalSold: "2000.00",
   transactions: 7,

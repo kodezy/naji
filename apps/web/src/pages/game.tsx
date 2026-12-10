@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGames } from "@/hooks/use-catalog";
 
-export type GameTab = "accounts" | "worlds" | "categories" | "assets";
+type GameTab = "accounts" | "worlds" | "categories" | "assets";
 
 type GamePageProps = {
   gameId: string;

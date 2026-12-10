@@ -1,4 +1,4 @@
-import type { TransactionDto } from "@naji/schemas";
+import { DEFAULT_PAGE_SIZE, type TransactionDto } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,6 @@ import { useFilters } from "@/hooks/use-filters";
 import { useRowSelection } from "@/hooks/use-row-selection";
 import { useTableSort } from "@/hooks/use-table-sort";
 import { useTransactions } from "@/hooks/use-transactions";
-import { DEFAULT_PAGE_SIZE } from "@/shared/filters/search";
 
 type Panel = { open: boolean; transaction?: TransactionDto };
 

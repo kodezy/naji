@@ -3,11 +3,11 @@ import { Tags } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { describeCatalogError } from "@/components/catalog/catalog-error";
 import { CatalogList } from "@/components/catalog/catalog-list";
 import { IconPicker } from "@/components/categories/icon-picker";
 import { useCategories } from "@/hooks/use-catalog";
 import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { describeApiError } from "@/shared/api/describe-error";
 import { notifyError } from "@/shared/feedback/notify";
 
 type CategoriesListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
@@ -53,7 +53,7 @@ export function CategoriesList({ gameId, creating, onCreatingChange }: Categorie
           onChange={(icon) =>
             update.mutate(
               { id: category.id, body: { icon } },
-              { onError: (failure) => notifyError(t("iconNotChanged", { reason: describeCatalogError(failure) })) },
+              { onError: (failure) => notifyError(t("iconNotChanged", { reason: describeApiError(failure) })) },
             )
           }
         />

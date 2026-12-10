@@ -1,9 +1,9 @@
 import type { CustomerSummary } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
-import { describeCatalogError } from "@/components/catalog/catalog-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDeleteCatalogItem } from "@/hooks/use-catalog-mutations";
+import { describeApiError } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type DeleteCustomerDialogProps = { customer: CustomerSummary | undefined; onClose: () => void };
@@ -22,7 +22,7 @@ export function DeleteCustomerDialog({ customer, onClose }: DeleteCustomerDialog
       await remove.mutateAsync(customer.id);
       notifySuccess(t("deleted"));
     } catch (failure) {
-      notifyError(t("notDeleted", { reason: describeCatalogError(failure) }));
+      notifyError(t("notDeleted", { reason: describeApiError(failure) }));
     }
 
     onClose();

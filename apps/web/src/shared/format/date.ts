@@ -7,7 +7,7 @@ const ISO_FORMAT = "yyyy-MM-dd";
 const dateCache = new Map<Locale, Intl.DateTimeFormat>();
 const dateTimeCache = new Map<Locale, Intl.DateTimeFormat>();
 
-export type PeriodPreset = {
+type PeriodPreset = {
   id: "last7" | "last30" | "thisMonth" | "lastMonth" | "ytd";
   from: string;
   to: string;

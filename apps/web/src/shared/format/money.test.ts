@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAxisMoney, formatMoney, formatSigned, maskMoneyInput, parseMoneyInput, sumMoney } from "./money";
+import { formatAxisMoney, formatMoney, formatSigned, maskMoneyInput, parseMoneyInput } from "./money";
 
 const plain = (text: string) => text.replaceAll(" ", " ").replaceAll("\u00a0", " ");
 
@@ -98,17 +98,5 @@ describe("formatAxisMoney", () => {
     expect(plain(formatAxisMoney(1234.56, "en-US"))).toBe("$1,235");
     expect(plain(formatAxisMoney(0, "pt-BR"))).toBe("R$ 0");
     expect(plain(formatAxisMoney(0, "en-US"))).toBe("$0");
-  });
-});
-
-describe("sumMoney", () => {
-  it.each([
-    [[], "0.00"],
-    [["0.10", "0.20"], "0.30"],
-    [["7311.23", "2724.29", "0.05"], "10035.57"],
-    [["-20.00", "5.50"], "-14.50"],
-    [["1.5"], "1.50"],
-  ])("sums %j exactly", (values, expected) => {
-    expect(sumMoney(values)).toBe(expected);
   });
 });

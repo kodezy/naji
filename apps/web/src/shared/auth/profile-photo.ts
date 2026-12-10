@@ -1,16 +1,15 @@
-import { PROFILE_PHOTO_MAX_CHARS } from "@naji/schemas";
+import { MAX_PHOTO_BYTES, PHOTO_TYPES, PROFILE_PHOTO_MAX_CHARS } from "@naji/schemas";
 
 export const PROFILE_PHOTO_SIZE = 128;
-export const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
-const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ACCEPTED_TYPES = new Set<string>(PHOTO_TYPES);
 
 export async function fileToProfilePhoto(file: File): Promise<string> {
   if (!ACCEPTED_TYPES.has(file.type)) {
     throw new Error("photoInvalidType");
   }
 
-  if (file.size > PROFILE_PHOTO_MAX_BYTES) {
+  if (file.size > MAX_PHOTO_BYTES) {
     throw new Error("photoTooLarge");
   }
 

@@ -1,30 +1,32 @@
-import type { Customer } from "@naji/schemas";
+import { type Customer, NAME_MAX_LENGTH, phoneSchema } from "@naji/schemas";
 import { useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { describeCatalogError, isDuplicateName } from "@/components/catalog/catalog-error";
-import { PhoneField, toPhoneInputValue } from "@/components/customers/phone-field";
+import { PhoneField } from "@/components/customers/phone-field";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 import { zodResolver } from "@/shared/forms/zod-resolver";
-import { useLocale } from "@/shared/i18n/store";
 
 const formSchema = z.object({
   name: z
     .string()
     .trim()
     .refine((value) => value.length >= 1, { message: "Enter a name", params: { i18n: "enterName" } })
-    .refine((value) => value.length <= 100, { message: "Use at most 100 characters", params: { i18n: "nameTooLong" } }),
+    .refine((value) => value.length <= NAME_MAX_LENGTH, {
+      message: "Use at most 100 characters",
+      params: { i18n: "nameTooLong" },
+    }),
   phone: z
     .string()
     .trim()
-    .refine((value) => value === "" || /^\+[1-9]\d{1,14}$/.test(value), {
+    .refine((value) => value === "" || phoneSchema.safeParse(value).success, {
       message: "Enter a valid phone number",
       params: { i18n: "enterValidPhone" },
     }),
@@ -65,7 +67,6 @@ type CustomerFieldsProps = { customer?: Customer; onDirtyChange: (dirty: boolean
 
 function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps) {
   const { t } = useTranslation("customers");
-  const locale = useLocale();
   const create = useCreateCatalogItem("customers");
   const update = useUpdateCatalogItem("customers");
   const [nameError, setNameError] = useState<string>();
@@ -76,7 +77,7 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
     formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useZodForm<CustomerValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: customer?.name ?? "", phone: toPhoneInputValue(customer?.phone, locale) },
+    defaultValues: { name: customer?.name ?? "", phone: customer?.phone ?? "" },
   });
 
   useEffect(() => {
@@ -106,9 +107,9 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
       onDone();
     } catch (failure) {
       if (isDuplicateName(failure)) {
-        setNameError(describeCatalogError(failure));
+        setNameError(describeApiError(failure));
       } else {
-        notifyError(describeCatalogError(failure));
+        notifyError(describeApiError(failure));
       }
     }
   }

@@ -1,9 +1,9 @@
-import type { TransactionDto, TransactionPage } from "@naji/schemas";
+import type { TransactionDto, TransactionPage, TransactionSort } from "@naji/schemas";
 import { ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { TransactionDetails } from "@/components/transactions/transaction-details";
-import { TRANSACTION_SORT_ORDERS, type TransactionSortKey } from "@/components/transactions/transaction-sort";
+import { TRANSACTION_SORT_ORDERS } from "@/components/transactions/transaction-sort";
 import { type EmptyKind, TransactionsEmpty } from "@/components/transactions/transactions-empty";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -44,8 +44,8 @@ const COLUMNS = [
 ] as const;
 
 type TransactionsTableProps = {
-  sort: SortState<TransactionSortKey> | undefined;
-  onSort: (key: TransactionSortKey) => void;
+  sort: SortState<TransactionSort> | undefined;
+  onSort: (key: TransactionSort) => void;
   data: TransactionPage | undefined;
   loading: boolean;
   refreshing: boolean;
@@ -108,7 +108,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
                   label={labelKey ? t(labelKey) : ""}
                   align={align}
                   order={sort?.key === key ? sort.order : undefined}
-                  onSort={() => props.onSort(key as TransactionSortKey)}
+                  onSort={() => props.onSort(key as TransactionSort)}
                 />
               ) : (
                 <TableHead key={key} className={cn(align === "right" && "text-right")}>

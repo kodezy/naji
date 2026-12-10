@@ -99,19 +99,3 @@ function maskMoneyPaste(text: string, locale: Locale): string {
 
   return formatMoney(Number(parsed).toFixed(2), locale);
 }
-
-export function sumMoney(values: string[]): string {
-  const cents = values.reduce((total, value) => total + toCents(value), 0n);
-  const sign = cents < 0n ? "-" : "";
-  const digits = (cents < 0n ? -cents : cents).toString().padStart(3, "0");
-
-  return `${sign}${digits.slice(0, -2)}.${digits.slice(-2)}`;
-}
-
-function toCents(value: string): bigint {
-  const negative = value.startsWith("-");
-  const [whole = "0", fraction = ""] = value.replace("-", "").split(".");
-  const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0").slice(0, 2));
-
-  return negative ? -cents : cents;
-}

@@ -17,6 +17,6 @@ export function useFormat() {
     maskMoney: (text: string, source: "type" | "paste") => maskMoneyInput(text, source, locale),
     date: (value: string) => formatDate(value, locale),
     dateTime: (value: string) => formatDateTime(value, locale),
-    phone: (value: string) => formatPhone(value, locale),
+    phone: formatPhone,
   };
 }

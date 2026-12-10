@@ -1,5 +1,6 @@
 import {
   type CreateTransactionInput,
+  DESCRIPTION_MAX_LENGTH,
   type Suggestion,
   type TransactionDto,
   type TransactionType,
@@ -80,7 +81,7 @@ export function buildFormSchema(locale: Locale) {
       description: z
         .string()
         .trim()
-        .refine((value) => value.length <= 500, {
+        .refine((value) => value.length <= DESCRIPTION_MAX_LENGTH, {
           message: "Use at most 500 characters",
           params: { i18n: "noteTooLong" },
         }),

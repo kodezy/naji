@@ -2,9 +2,9 @@ import type { Game } from "@naji/schemas";
 import { type FormEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { describeCatalogError } from "@/components/catalog/catalog-error";
 import { Input } from "@/components/ui/input";
 import { useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { describeApiError } from "@/shared/api/describe-error";
 
 export function GameTitle({ game }: { game: Game }) {
   const { t } = useTranslation("catalog");
@@ -33,7 +33,7 @@ export function GameTitle({ game }: { game: Game }) {
       setName(undefined);
       setError(undefined);
     } catch (failure) {
-      setError(describeCatalogError(failure));
+      setError(describeApiError(failure));
     }
   }
 

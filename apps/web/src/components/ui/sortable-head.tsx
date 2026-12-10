@@ -1,8 +1,8 @@
+import type { SortOrder } from "@naji/schemas";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { TableHead } from "@/components/ui/table";
-import type { SortOrder } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 
 type SortableHeadProps = Omit<ComponentProps<typeof TableHead>, "onClick"> & {
