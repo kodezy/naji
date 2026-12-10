@@ -6,7 +6,7 @@ const DAY_MS = 86_400_000;
 const MAX_DAILY_DAYS = 31;
 const MAX_WEEKLY_DAYS = 26 * 7;
 
-export type Buckets = { granularity: Granularity; starts: string[] };
+type Buckets = { granularity: Granularity; starts: string[] };
 
 export function bucketsFor(from: string, to: string, granularity?: Granularity): Buckets {
   const chosen = granularity ?? automaticGranularity(from, to);

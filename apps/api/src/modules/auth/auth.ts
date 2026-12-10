@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@naji/database";
-import { userProfileSchema } from "@naji/schemas";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, userProfileSchema } from "@naji/schemas";
 import argon2 from "argon2";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -27,8 +27,8 @@ export function createAuth(prisma: PrismaClient, config: AppConfig) {
       enabled: true,
       autoSignIn: true,
       requireEmailVerification: false,
-      minPasswordLength: 8,
-      maxPasswordLength: 128,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
       password: {
         hash: (password) => argon2.hash(password, { type: argon2.argon2id }),
         verify: ({ hash, password }) => argon2.verify(hash, password),

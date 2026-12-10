@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpSta
 import type { Response } from "express";
 import { MulterError } from "multer";
 
-import { AppError, invalidMedia } from "./app-error.js";
+import { AppError, invalidMedia, rateLimited } from "./app-error.js";
 
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
@@ -12,24 +12,20 @@ export class HttpErrorFilter implements ExceptionFilter {
     const response = host.switchToHttp().getResponse<Response>();
 
     if (exception instanceof AppError) {
-      const { code, message, details } = exception;
-
-      response.status(exception.status).json(details === undefined ? { code, message } : { code, message, details });
+      send(response, exception);
       return;
     }
 
     if (isUploadTooLarge(exception)) {
-      const error = invalidMedia();
-
-      response.status(error.status).json({ code: error.code, message: error.message });
+      send(response, invalidMedia());
       return;
     }
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
 
-      if (status === 429) {
-        response.status(429).json({ code: "RATE_LIMITED", message: "Too many requests" });
+      if (status === HttpStatus.TOO_MANY_REQUESTS) {
+        send(response, rateLimited());
         return;
       }
 
@@ -40,6 +36,10 @@ export class HttpErrorFilter implements ExceptionFilter {
     this.logger.error(exception instanceof Error ? exception.stack : String(exception));
     response.status(500).json({ code: "INTERNAL_ERROR", message: "Unexpected error" });
   }
+}
+
+function send(response: Response, { status, code, message, details }: AppError): void {
+  response.status(status).json(details === undefined ? { code, message } : { code, message, details });
 }
 
 function isUploadTooLarge(exception: unknown): boolean {

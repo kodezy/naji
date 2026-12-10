@@ -13,8 +13,8 @@ import type {
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { anyOf } from "../../shared/prisma/any-of.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
+import { anyOf, filtersWhere } from "../../shared/prisma/filters.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { bucketStart, bucketsFor } from "./buckets.js";
 import {
@@ -158,17 +158,11 @@ export class DashboardService {
   }
 
   private where(userId: string, query: DashboardQuery): Prisma.TransactionWhereInput {
-    const { gameId, accountId, worldId, categoryId, assetId, customerId, from, to } = query;
-
     return {
       userId,
-      gameId: anyOf(gameId),
-      accountId: anyOf(accountId),
-      worldId: anyOf(worldId),
-      assetId: anyOf(assetId),
-      customerId: anyOf(customerId),
-      asset: categoryId ? { categoryId: anyOf(categoryId) } : undefined,
-      occurredOn: dateRange(from, to),
+      ...filtersWhere(query),
+      customerId: anyOf(query.customerId),
+      occurredOn: dateRange(query.from, query.to),
     };
   }
 }

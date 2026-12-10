@@ -1,7 +1,7 @@
 import type { InventoryItem, InventoryQuery } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { anyOf } from "../../shared/prisma/any-of.js";
+import { filtersWhere } from "../../shared/prisma/filters.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { toInventory } from "./inventory.mapper.js";
 
@@ -9,20 +9,9 @@ import { toInventory } from "./inventory.mapper.js";
 export class InventoryService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async list(
-    userId: string,
-    { gameId, accountId, worldId, categoryId, assetId }: InventoryQuery,
-  ): Promise<InventoryItem[]> {
+  async list(userId: string, query: InventoryQuery): Promise<InventoryItem[]> {
     const stocks = await this.prisma.stock.findMany({
-      where: {
-        userId,
-        quantity: { not: 0 },
-        gameId: anyOf(gameId),
-        accountId: anyOf(accountId),
-        worldId: anyOf(worldId),
-        assetId: anyOf(assetId),
-        asset: categoryId ? { categoryId: anyOf(categoryId) } : undefined,
-      },
+      where: { userId, quantity: { not: 0 }, ...filtersWhere(query) },
       include: {
         account: { select: { name: true } },
         world: { select: { name: true } },

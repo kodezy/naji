@@ -14,12 +14,19 @@ export type TestAgent = ReturnType<typeof supertest.agent>;
 export function loadTestConfig(): AppConfig {
   ensureTestObjectStorageEnv();
 
+  const { S3_BUCKET, TEST_S3_BUCKET } = process.env;
+
+  if (!TEST_S3_BUCKET || TEST_S3_BUCKET === S3_BUCKET) {
+    throw new Error("TEST_S3_BUCKET is required and must not equal S3_BUCKET");
+  }
+
   return loadConfig({
     BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-00",
     BETTER_AUTH_URL: TEST_ORIGIN,
     TRUSTED_ORIGINS: TEST_ORIGIN,
     ...process.env,
     DATABASE_URL: process.env.TEST_DATABASE_URL,
+    S3_BUCKET: TEST_S3_BUCKET,
   });
 }
 

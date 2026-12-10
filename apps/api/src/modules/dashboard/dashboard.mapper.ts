@@ -13,39 +13,39 @@ import type {
 import { toIsoDate } from "../../shared/date/iso-date.js";
 import { type Amount, Decimal, sumAmounts } from "../../shared/money/decimal.js";
 
-export type TotalsGroup = {
+type TotalsGroup = {
   type: "BUY" | "SELL";
   count: number;
   total: Amount;
   profit: Amount;
 };
 
-export type SeriesGroup = {
+type SeriesGroup = {
   occurredOn: Date;
   type: "BUY" | "SELL";
   total: Amount;
   profit: Amount;
 };
 
-export type CustomerGroup = {
+type CustomerGroup = {
   customerId: string;
   count: number;
   total: Amount;
   profit: Amount;
 };
 
-export type AssetGroup = {
+type AssetGroup = {
   assetId: string;
   profit: Amount;
   total: Amount;
 };
 
-export type GameGroup = {
+type GameGroup = {
   gameId: string;
   profit: Amount;
 };
 
-export type CategoryGroup = {
+type CategoryGroup = {
   categoryId: string;
   name: string;
   profit: Amount;

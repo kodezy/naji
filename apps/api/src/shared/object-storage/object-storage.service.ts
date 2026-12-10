@@ -26,18 +26,7 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit(): Promise<void> {
-    if (process.env.VITEST === "true") {
-      const testBucket = process.env.TEST_S3_BUCKET;
-
-      if (!testBucket || testBucket === this.config.s3.bucket) {
-        throw new Error("TEST_S3_BUCKET is required and must not equal S3_BUCKET");
-      }
-
-      await this.ensureBucket(testBucket);
-      return;
-    }
-
-    if (process.env.NODE_ENV === "production" || this.config.s3.endpoint === undefined) {
+    if (this.config.nodeEnv === "production" || this.config.s3.endpoint === undefined) {
       return;
     }
 

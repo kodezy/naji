@@ -4,7 +4,7 @@ export type Balance = { quantity: bigint; cost: Decimal };
 
 export type LedgerEntry = { id: string; type: "BUY" | "SELL"; quantity: bigint; total: Decimal };
 
-export type ReplayedEntry = LedgerEntry & {
+type ReplayedEntry = LedgerEntry & {
   costOfSale: Decimal | null;
   profit: Decimal | null;
   balanceQuantity: bigint;
