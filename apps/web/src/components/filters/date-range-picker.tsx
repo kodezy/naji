@@ -1,11 +1,13 @@
 import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
 import type { DateRange } from "react-day-picker";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatDate, parseIsoDate, periodPresets, toIsoDate } from "@/shared/format/date";
+import { parseIsoDate, periodPresets, toIsoDate } from "@/shared/format/date";
+import { useFormat } from "@/shared/i18n/use-format";
 
 type Period = { from?: string; to?: string };
 
@@ -17,6 +19,8 @@ type DateRangePickerProps = {
 };
 
 export function DateRangePicker({ from, to, clearable = false, onChange }: DateRangePickerProps) {
+  const { t } = useTranslation("filters");
+  const { date } = useFormat();
   const presets = periodPresets(new Date());
   const matched = presets.find((preset) => preset.from === from && preset.to === to);
   const isAllTime = from === undefined && to === undefined;
@@ -56,7 +60,7 @@ export function DateRangePicker({ from, to, clearable = false, onChange }: DateR
       <PopoverTrigger asChild>
         <Button variant="outline" aria-label="Period" className="justify-start font-normal">
           <CalendarIcon />
-          {label(matched?.label, from, to)}
+          {label(matched ? t(`period.${matched.id}`) : undefined, from, to, date)}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-auto max-w-[calc(100vw-1rem)] flex-col p-0 md:flex-row">
@@ -79,7 +83,7 @@ export function DateRangePicker({ from, to, clearable = false, onChange }: DateR
               className="justify-start"
               onClick={() => choose({ from: preset.from, to: preset.to })}
             >
-              {preset.label}
+              {t(`period.${preset.id}`)}
             </Button>
           ))}
           <Button
@@ -106,18 +110,23 @@ export function DateRangePicker({ from, to, clearable = false, onChange }: DateR
   );
 }
 
-function label(presetLabel: string | undefined, from?: string, to?: string): string {
+function label(
+  presetLabel: string | undefined,
+  from: string | undefined,
+  to: string | undefined,
+  date: (value: string) => string,
+): string {
   if (presetLabel) {
     return presetLabel;
   }
 
   if (from && to) {
-    return `${formatDate(from)} – ${formatDate(to)}`;
+    return `${date(from)} – ${date(to)}`;
   }
 
   if (from) {
-    return `From ${formatDate(from)}`;
+    return `From ${date(from)}`;
   }
 
-  return to ? `Until ${formatDate(to)}` : "All time";
+  return to ? `Until ${date(to)}` : "All time";
 }

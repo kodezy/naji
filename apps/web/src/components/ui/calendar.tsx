@@ -11,12 +11,14 @@ import {
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/shared/cn";
+import { LOCALE_CONFIG } from "@/shared/i18n/locale";
+import { useLocale } from "@/shared/i18n/store";
 
 function Calendar({
   className,
   classNames,
   showOutsideDays = true,
-  weekStartsOn = 1,
+  weekStartsOn,
   captionLayout = "label",
   buttonVariant = "ghost",
   formatters,
@@ -25,12 +27,15 @@ function Calendar({
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
+  const locale = useLocale();
+  const config = LOCALE_CONFIG[locale];
   const defaultClassNames = getDefaultClassNames();
 
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
-      weekStartsOn={weekStartsOn}
+      locale={config.dateFnsLocale}
+      weekStartsOn={weekStartsOn ?? config.weekStartsOn}
       className={cn(
         "group/calendar bg-popover p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
@@ -39,7 +44,7 @@ function Calendar({
       )}
       captionLayout={captionLayout}
       formatters={{
-        formatMonthDropdown: (date) => date.toLocaleString("en-US", { month: "short" }),
+        formatMonthDropdown: (date) => date.toLocaleString(locale, { month: "short" }),
         ...formatters,
       }}
       classNames={{

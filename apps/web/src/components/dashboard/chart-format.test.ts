@@ -1,6 +1,35 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import { axisPercent, tooltipPercent } from "./chart-format";
+import { axisPercent, formatBucketLabel, formatTick, tooltipPercent } from "@/components/dashboard/chart-format";
+import i18n from "@/shared/i18n/i18n";
+
+describe("chart ticks", () => {
+  beforeEach(() => {
+    void i18n.changeLanguage("en-US");
+  });
+
+  it.each([
+    ["pt-BR", "day", "09/12"],
+    ["en-US", "day", "12/09"],
+    ["pt-BR", "month", "12/26"],
+    ["en-US", "month", "12/26"],
+  ] as const)("%s %s tick", (locale, granularity, expected) => {
+    const start = granularity === "month" ? "2026-12-01" : "2026-12-09";
+
+    expect(formatTick(start, granularity, locale)).toBe(expected);
+  });
+
+  it.each([
+    ["pt-BR", "day", "09/12/2026"],
+    ["en-US", "day", "12/09/2026"],
+    ["pt-BR", "week", "Semana de 09/12/2026"],
+    ["en-US", "week", "Week of 12/09/2026"],
+  ] as const)("%s %s bucket", async (locale, granularity, expected) => {
+    await i18n.changeLanguage(locale);
+
+    expect(formatBucketLabel("2026-12-09", granularity, locale)).toBe(expected);
+  });
+});
 
 describe("percent chart format", () => {
   it("formats axis and tooltip percents, including absence", () => {

@@ -21,7 +21,7 @@ import type { RowSelection } from "@/hooks/use-row-selection";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 import { PAGE_SIZES } from "@/shared/filters/search";
-import { formatDateTime } from "@/shared/format/date";
+import { useFormat } from "@/shared/i18n/use-format";
 
 const ROW_HEIGHT_PX = 36;
 const EMPTY_ROWS = 10;
@@ -199,6 +199,7 @@ function NameCell({ value }: { value: string | undefined }) {
 }
 
 function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, onEdit, onDelete }: TransactionRowProps) {
+  const { dateTime } = useFormat();
   const detailId = `transaction-${item.id}-details`;
   const label = `${item.type === "BUY" ? "Buy" : "Sell"} ${item.asset.name}`;
 
@@ -220,7 +221,7 @@ function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, on
             onToggle={() => onToggle(item.id)}
           />
         </TableCell>
-        <TableCell className="tabular">{formatDateTime(item.occurredOn)}</TableCell>
+        <TableCell className="tabular">{dateTime(item.occurredOn)}</TableCell>
         <TableCell>
           <TypeBadge type={item.type} />
         </TableCell>

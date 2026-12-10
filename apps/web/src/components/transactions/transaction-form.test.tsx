@@ -387,11 +387,11 @@ describe("TransactionForm", () => {
     expect(quantity.selectionEnd).toBe(1);
   });
 
-  it("shows the date as DD/MM/YYYY and sends it as YYYY-MM-DD", async () => {
+  it("shows the date in the active locale and sends it as YYYY-MM-DD", async () => {
     renderForm({ mode: "edit", transaction: created });
     await screen.findByRole("combobox", { name: "Game" });
 
-    expect(screen.getByRole("button", { name: "Date" })).toHaveTextContent("04/12/2026");
+    expect(screen.getByRole("button", { name: "Date" })).toHaveTextContent("12/04/2026");
 
     await userEvent.click(screen.getByRole("button", { name: "Date" }));
     await userEvent.click(await screen.findByRole("button", { name: /December 9th, 2026/ }));

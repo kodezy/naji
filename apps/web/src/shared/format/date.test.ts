@@ -7,12 +7,23 @@ describe("date helpers", () => {
     expect(toIsoDate(parseIsoDate("2026-11-30"))).toBe("2026-11-30");
   });
 
-  it("formats an ISO day for display", () => {
-    expect(formatDate("2026-11-30")).toBe("30/11/2026");
+  it.each([
+    ["pt-BR", "2026-12-09", "09/12/2026"],
+    ["en-US", "2026-12-09", "12/09/2026"],
+    ["pt-BR", "2026-11-30", "30/11/2026"],
+    ["en-US", "2026-11-30", "11/30/2026"],
+  ] as const)("%s formats %s", (locale, value, expected) => {
+    expect(formatDate(value, locale)).toBe(expected);
   });
 
-  it("formats a minute timestamp for display", () => {
-    expect(formatDateTime("2026-11-30T14:05")).toBe("30/11/2026 14:05");
+  it.each([
+    ["pt-BR", "2026-12-09T18:24", "09/12/2026 18:24"],
+    ["en-US", "2026-12-09T18:24", "12/09/2026 6:24 PM"],
+    ["pt-BR", "2026-11-30T14:05", "30/11/2026 14:05"],
+    ["en-US", "2026-11-30T14:05", "11/30/2026 2:05 PM"],
+    ["en-US", "2026-11-30T00:00", "11/30/2026 12:00 AM"],
+  ] as const)("%s formats %s", (locale, value, expected) => {
+    expect(formatDateTime(value, locale)).toBe(expected);
   });
 
   it("keeps the local clock in a timestamp", () => {

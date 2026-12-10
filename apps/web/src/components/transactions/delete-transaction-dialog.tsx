@@ -3,7 +3,7 @@ import type { TransactionDto } from "@naji/schemas";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDeleteTransaction } from "@/hooks/use-delete-transaction";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
-import { formatDateTime } from "@/shared/format/date";
+import { useFormat } from "@/shared/i18n/use-format";
 
 type DeleteTransactionDialogProps = {
   transaction: TransactionDto | undefined;
@@ -11,6 +11,7 @@ type DeleteTransactionDialogProps = {
 };
 
 export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransactionDialogProps) {
+  const { dateTime } = useFormat();
   const remove = useDeleteTransaction();
 
   async function confirm() {
@@ -34,7 +35,7 @@ export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransact
       title="Delete this transaction?"
       description={
         transaction
-          ? `${transaction.type === "BUY" ? "Purchase" : "Sale"} of ${transaction.asset.name} on ${formatDateTime(transaction.occurredOn)}.`
+          ? `${transaction.type === "BUY" ? "Purchase" : "Sale"} of ${transaction.asset.name} on ${dateTime(transaction.occurredOn)}.`
           : ""
       }
       confirmLabel="Delete"

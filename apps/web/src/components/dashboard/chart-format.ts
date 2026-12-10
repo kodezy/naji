@@ -1,7 +1,9 @@
 import type { Granularity } from "@naji/schemas";
 
+import { formatDate } from "@/shared/format/date";
 import { formatAxisMoney, formatMoney, formatSigned } from "@/shared/format/money";
 import { formatPercent } from "@/shared/format/percent";
+import i18n from "@/shared/i18n/i18n";
 import type { Locale } from "@/shared/i18n/locale";
 
 export const CHART_HEIGHT_CLASS = "h-64 w-full aspect-auto";
@@ -10,20 +12,26 @@ export const CHART_DRAW_STAGGER_MS = 100;
 export const MOBILE_MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
 export const DESKTOP_MARGIN = { top: 8, right: 72, bottom: 0, left: 0 };
 
-export function formatTick(start: string, granularity: Granularity): string {
+export function formatTick(start: string, granularity: Granularity, locale: Locale): string {
   const [year, month, day] = start.split("-");
 
-  return granularity === "month" ? `${month}/${year?.slice(2)}` : `${day}/${month}`;
+  if (granularity === "month") {
+    return `${month}/${year?.slice(2)}`;
+  }
+
+  return locale === "en-US" ? `${month}/${day}` : `${day}/${month}`;
 }
 
-export function formatBucketLabel(start: string, granularity: Granularity): string {
-  const [year, month, day] = start.split("-");
+export function formatBucketLabel(start: string, granularity: Granularity, locale: Locale): string {
+  const [year, month] = start.split("-");
 
   if (granularity === "month") {
     return `${month}/${year}`;
   }
 
-  return granularity === "week" ? `Week of ${day}/${month}/${year}` : `${day}/${month}/${year}`;
+  const date = formatDate(start, locale);
+
+  return granularity === "week" ? i18n.t("bucket.week", { ns: "dashboard", date }) : date;
 }
 
 export function axisMoney(value: number, locale: Locale): string {
