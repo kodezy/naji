@@ -30,7 +30,7 @@ Naji speaks the vocabulary of MMORPG trading: games, accounts, worlds, items, ch
 
 ## Operating Context
 
-Trades happen in the games and in chats with customers; Naji only records them afterwards. All values are in BRL, the interface is in English, and a single user owns each ledger.
+Trades happen in the games and in chats with customers; Naji only records them afterwards. All values are in BRL, the interface is in Portuguese (Brazil) or English (United States), and a single user owns each ledger.
 
 ## Product Principles
 
@@ -50,7 +50,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 | **Categories**       | Each game has its own categories, each with an icon. Accounts, worlds, and assets live on that game too. |
 | **Customers**        | Register the people you trade with and see a summary per customer.                                       |
 
-The interface is in English. All financial values are in BRL. Naji records trades already made; it does not buy or sell inside the games.
+The interface is in Portuguese (Brazil) and English (United States). All financial values are in BRL. Naji records trades already made; it does not buy or sell inside the games.
 
 Out of scope: initial stock entry, transfers between accounts, swaps between assets, fees on operations, and email confirmation at sign-up.
 

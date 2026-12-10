@@ -1,15 +1,21 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, UserRound } from "lucide-react";
+import { Globe, LogOut, UserRound } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { AccountDialog } from "@/components/account/account-dialog";
+import { LocaleOptions } from "@/components/layout/locale-options";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -29,6 +35,7 @@ import { authClient } from "@/shared/auth/client";
 import { sessionQueryOptions } from "@/shared/auth/session";
 
 export function AppSidebar() {
+  const { t } = useTranslation("layout");
   const { data: session } = useQuery(sessionQueryOptions);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -60,16 +67,20 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-                <SidebarMenuItem key={to}>
-                  <SidebarMenuButton asChild tooltip={label}>
-                    <Link to={to} activeProps={{ "data-active": true, className: "font-medium" }}>
-                      <Icon className="[[data-active=true]_&]:text-sidebar-primary" />
-                      <span>{label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => {
+                const label = t(labelKey);
+
+                return (
+                  <SidebarMenuItem key={to}>
+                    <SidebarMenuButton asChild tooltip={label}>
+                      <Link to={to} activeProps={{ "data-active": true, className: "font-medium" }}>
+                        <Icon className="[[data-active=true]_&]:text-sidebar-primary" />
+                        <span>{label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -87,7 +98,7 @@ export function AppSidebar() {
                   <span className="truncate">{user?.name ?? user?.email}</span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="start" className="w-56">
+              <DropdownMenuContent side="top" align="start" collisionPadding={8} className="w-56">
                 <DropdownMenuItem
                   onSelect={(event) => {
                     event.preventDefault();
@@ -95,11 +106,21 @@ export function AppSidebar() {
                   }}
                 >
                   <UserRound />
-                  Account
+                  {t("account")}
                 </DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <Globe />
+                    {t("language")}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent collisionPadding={8}>
+                    <LocaleOptions />
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => void signOut()}>
                   <LogOut />
-                  Sign out
+                  {t("signOut")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

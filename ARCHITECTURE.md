@@ -37,7 +37,7 @@ Implemented:
 
 ## Web (`apps/web`)
 
-Routes in `routes/` only declare the path and search schema and render a component from `pages/`; components live in `components/<area>/` (including `values`, `charts`, `effects`, `account`, `layout`, `filters`, `ui`); data hooks in `hooks/`; and cross-cutting helpers in `shared/` (`api`, `auth`, `filters`, `format`, `forms`, `id`).
+Routes in `routes/` only declare the path and search schema and render a component from `pages/`; components live in `components/<area>/` (including `values`, `charts`, `effects`, `account`, `layout`, `filters`, `ui`); data hooks in `hooks/`; and cross-cutting helpers in `shared/` (`api`, `auth`, `filters`, `format`, `forms`, `i18n`, `id`).
 
 - Server state lives in TanStack Query; every request goes through `apiFetch`, and responses are parsed with the schemas from `packages/schemas`.
 - Filters, period, search text, page, the table `sort` and `order`, the `expanded` row of Transactions, and the dashboard `granularity` live in the URL search params, validated by the Zod schemas in `shared/filters/search.ts`. Each filter holds one or more ids as a comma-separated string (`accountId=a1,a2`); the API parses the same form in `filtersSchema` (`packages/schemas`), matches ids with OR inside a filter and AND across filters, and still accepts a single id. Ranking metrics on top customers and top assets are local view state. Changing those params does not reset page scroll. The first search-text change pushes a history entry and later keystrokes replace it so Back skips partial queries; other filters and the period push so Back restores the previous view. A reload or a shared link restores the URL view, and filters of other screens link to it (a dashboard ranking opens Transactions with the same period and filters).
@@ -87,3 +87,4 @@ All request and response shapes are Zod schemas in `packages/schemas`; the API v
 - **Inventory as its own read module** over a dashboard section: the page needs the per-account breakdown and its own filters, and the dashboard stays about periods.
 - **Category icons stored as curated keys** (`CATEGORY_ICON_KEYS` in `packages/schemas`), not free text or uploads: the API rejects unknown keys and the web maps each key to a Lucide component.
 - **A game is created with its three categories in one request** (`POST /api/games` with `name`), in a single database transaction. Item, Character, and Currency are ordinary categories of that game. A currency is an asset in the Currency category, not a field on the game.
+- **Locale lives in the browser.** `shared/i18n` is the only place that decides it (`localStorage` key `naji.locale`, else `navigator.language`). The API stays English.

@@ -1,5 +1,6 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import { NAV_ITEMS } from "@/components/layout/nav-items";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -11,9 +12,9 @@ type PageHeaderProps = {
 };
 
 export function PageHeader({ title, parent, action }: PageHeaderProps) {
-  const Icon = NAV_ITEMS.find(
-    (item) => item.label === (parent?.label ?? (typeof title === "string" ? title : undefined)),
-  )?.icon;
+  const { t } = useTranslation("layout");
+  const heading = parent?.label ?? (typeof title === "string" ? title : undefined);
+  const Icon = NAV_ITEMS.find((item) => t(item.labelKey) === heading)?.icon;
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 md:px-6">
