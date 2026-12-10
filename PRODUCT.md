@@ -37,7 +37,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 - The ledger is the truth: stock, average cost, and realized profit always follow from the recorded transactions.
 - Speak the trader's vocabulary: game, account, world, and category, never generic finance jargon.
 - Fast to record, easy to scan: logging a trade is the most frequent task and must stay short on desktop and phone.
-- Money is exact and legible: `R$ 1.234,56` everywhere, with precise values kept internally.
+- Money is exact and legible: `R$ 1.234,56` or `$1,234.56` following the language, with precise BRL values kept internally.
 
 ## MVP scope
 
@@ -56,7 +56,7 @@ Out of scope: initial stock entry, transfers between accounts, swaps between ass
 
 ## Money format
 
-Money is shown as `R$ 1.234,56`: Brazilian format, 2 decimal places, rounded half up for display. Money inputs accept and show the same format. Internally, totals keep 2 decimals and cost, cost of sale, and profit keep 10; indicator sums use the precise values and are rounded only for display.
+Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil) and `$1,234.56` in English (United States). The dollar sign is a display symbol over the same BRL number; there is no exchange rate. Money inputs accept and show the active format. Internally, totals keep 2 decimals and cost, cost of sale, and profit keep 10; indicator sums use the precise values and are rounded only for display.
 
 ## Concepts
 
@@ -95,19 +95,19 @@ Money is shown as `R$ 1.234,56`: Brazilian format, 2 decimal places, rounded hal
 
 Transaction fields, in form order:
 
-| Field      | Requirement                                                                                                                                                                                                       |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Type`     | `Buy` or `Sell`.                                                                                                                                                                                                  |
-| `Game`     | Required. Determines the options for `Account`, `World`, `Category`, and `Asset`.                                                                                                                                 |
-| `Date`     | The date and time the trade took place, to the minute.                                                                                                                                                            |
-| `Asset`    | The traded asset. After its first registration, it is picked from existing assets.                                                                                                                                |
-| `Quantity` | Positive integer. New entries start at `1`. Clearing it is invalid on Save.                                                                                                                                       |
-| `Total`    | Total paid on a purchase or received on a sale, in BRL. Must be positive. The unit value is `Total` divided by `Quantity`. Money inputs mask as `R$ 1.234,56` while typing; the stored value is a decimal string. |
-| `Customer` | Optional. Can be created inline in the form.                                                                                                                                                                      |
-| `Account`  | Optional, including on `Sell`. When set, must belong to the selected game. Omitted account is a separate stock pile, not a sale from any named account.                                                           |
-| `World`    | Optional for every asset, including currencies. Omitted world is a separate stock pile.                                                                                                                           |
-| `Note`     | Optional text.                                                                                                                                                                                                    |
-| `Photos`   | Optional, 0–3 private images. Stored as JPEG and served only to the owner.                                                                                                                                        |
+| Field      | Requirement                                                                                                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Type`     | `Buy` or `Sell`.                                                                                                                                                                                                                 |
+| `Game`     | Required. Determines the options for `Account`, `World`, `Category`, and `Asset`.                                                                                                                                                |
+| `Date`     | The date and time the trade took place, to the minute.                                                                                                                                                                           |
+| `Asset`    | The traded asset. After its first registration, it is picked from existing assets.                                                                                                                                               |
+| `Quantity` | Positive integer. New entries start at `1`. Clearing it is invalid on Save.                                                                                                                                                      |
+| `Total`    | Total paid on a purchase or received on a sale, in BRL. Must be positive. The unit value is `Total` divided by `Quantity`. Money inputs mask as `R$ 1.234,56` or `$1,234.56` while typing; the stored value is a decimal string. |
+| `Customer` | Optional. Can be created inline in the form.                                                                                                                                                                                     |
+| `Account`  | Optional, including on `Sell`. When set, must belong to the selected game. Omitted account is a separate stock pile, not a sale from any named account.                                                                          |
+| `World`    | Optional for every asset, including currencies. Omitted world is a separate stock pile.                                                                                                                                          |
+| `Note`     | Optional text.                                                                                                                                                                                                                   |
+| `Photos`   | Optional, 0–3 private images. Stored as JPEG and served only to the owner.                                                                                                                                                       |
 
 ### Dashboard
 
@@ -247,7 +247,7 @@ The original PRD left three behaviors open. These are the decisions.
 **Precision and rounding**
 
 - Totals have 2 decimals; cost, cost of sale, and profit have 10 (half-even).
-- Display uses 2 decimals, rounded half up, as `R$ 1.234,56`.
+- Display uses 2 decimals, rounded half up, as `R$ 1.234,56` or `$1,234.56` following the language.
 - Indicator sums use the 10-decimal values and are rounded only for display.
 
 **Dashboard chart**

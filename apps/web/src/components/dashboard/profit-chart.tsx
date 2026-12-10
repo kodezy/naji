@@ -14,12 +14,14 @@ import {
 } from "@/components/dashboard/chart-format";
 import { toPoints } from "@/components/dashboard/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { useLocale } from "@/shared/i18n/store";
 
 const config = { profit: { label: "Realized profit", color: "var(--chart-profit)" } } satisfies ChartConfig;
 
 type ProfitChartProps = { series: Series | undefined; empty: boolean };
 
 export const ProfitChart = memo(function ProfitChart({ series, empty }: ProfitChartProps) {
+  const locale = useLocale();
   const granularity = series?.granularity ?? "day";
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
 
@@ -35,7 +37,12 @@ export const ProfitChart = memo(function ProfitChart({ series, empty }: ProfitCh
             minTickGap={24}
             tickFormatter={(value: string) => formatTick(value, granularity)}
           />
-          <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={axisMoney} />
+          <YAxis
+            tickLine={false}
+            axisLine={false}
+            width={72}
+            tickFormatter={(value: number) => axisMoney(value, locale)}
+          />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip
             content={
@@ -44,7 +51,7 @@ export const ProfitChart = memo(function ProfitChart({ series, empty }: ProfitCh
                 formatter={(value) => (
                   <>
                     <span className="flex-1 text-muted-foreground">Realized profit</span>
-                    <span className="tabular font-medium text-foreground">{tooltipSigned(Number(value))}</span>
+                    <span className="tabular font-medium text-foreground">{tooltipSigned(Number(value), locale)}</span>
                   </>
                 )}
               />

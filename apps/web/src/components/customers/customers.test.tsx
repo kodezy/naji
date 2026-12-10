@@ -147,10 +147,10 @@ describe("Customers", () => {
     const row = await rowOf("Ana Souza");
     const cells = within(row).getAllByRole("cell");
 
-    expect(text(cells[3])).toBe("R$ 1.234,50");
-    expect(text(cells[4])).toBe("R$ 2.000,00");
+    expect(text(cells[3])).toBe("$1,234.50");
+    expect(text(cells[4])).toBe("$2,000.00");
     expect(cells[5]).toHaveTextContent("7");
-    expect(text(cells[6])).toBe("+R$ 415,25");
+    expect(text(cells[6])).toBe("+$415.25");
     expect(cells[7]).toHaveTextContent("30/11/2026 00:00");
   });
 
@@ -159,7 +159,7 @@ describe("Customers", () => {
 
     const cells = within(await rowOf("Bruno")).getAllByRole("cell");
 
-    expect(text(cells[6])).toBe("−R$ 20,00");
+    expect(text(cells[6])).toBe("−$20.00");
     expect(cells[7]).toHaveTextContent("—");
   });
 
@@ -446,7 +446,7 @@ describe("Customers", () => {
     );
     renderPage();
 
-    expect(within(await rowOf("Ana Souza")).getByText("1.234")).toBeInTheDocument();
+    expect(within(await rowOf("Ana Souza")).getByText("1,234")).toBeInTheDocument();
   });
 
   it("shows the framed error with a retry when the list fails", async () => {
