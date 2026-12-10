@@ -8,20 +8,20 @@ datasource db {
 }
 
 model User {
-  id              String           @id
-  name            String
-  email           String
-  emailVerified   Boolean          @default(false)
-  image           String?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  sessions        Session[]
-  authAccounts    AuthAccount[]
-  games           Game[]
-  accounts        Account[]
-  worlds          World[]
-  categories      Category[]
-  assets          Asset[]
+  id               String             @id
+  name             String
+  email            String
+  emailVerified    Boolean            @default(false)
+  image            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  sessions         Session[]
+  authAccounts     AuthAccount[]
+  games            Game[]
+  accounts         Account[]
+  worlds           World[]
+  categories       Category[]
+  assets           Asset[]
   customers        Customer[]
   stocks           Stock[]
   transactions     Transaction[]
@@ -81,18 +81,18 @@ model Verification {
 }
 
 model Game {
-  id         String     @id @default(uuid())
-  userId     String
-  name       String
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accounts   Account[]
-  worlds          World[]
-  categories      Category[]
-  assets          Asset[]       @relation("GameAssets")
-  stocks          Stock[]
-  transactions    Transaction[]
+  id           String        @id @default(uuid())
+  userId       String
+  name         String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accounts     Account[]
+  worlds       World[]
+  categories   Category[]
+  assets       Asset[]
+  stocks       Stock[]
+  transactions Transaction[]
 
   @@unique([userId, name])
   @@map("game")
@@ -158,7 +158,7 @@ model Asset {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  game         Game          @relation("GameAssets", fields: [gameId], references: [id], onDelete: Restrict)
+  game         Game          @relation(fields: [gameId], references: [id], onDelete: Restrict)
   category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   stocks       Stock[]
   transactions Transaction[]
@@ -211,8 +211,8 @@ model Stock {
 }
 
 model Transaction {
-  id              String           @id @default(uuid())
-  sequence        BigInt           @unique @default(autoincrement())
+  id              String             @id @default(uuid())
+  sequence        BigInt             @unique @default(autoincrement())
   userId          String
   stockId         String
   gameId          String
@@ -222,20 +222,20 @@ model Transaction {
   customerId      String?
   type            TransactionType
   quantity        BigInt
-  total           Decimal          @db.Decimal(14, 2)
+  total           Decimal            @db.Decimal(14, 2)
   occurredOn      DateTime
   description     String?
-  costOfSale      Decimal?         @db.Decimal(28, 10)
-  profit          Decimal?         @db.Decimal(28, 10)
+  costOfSale      Decimal?           @db.Decimal(28, 10)
+  profit          Decimal?           @db.Decimal(28, 10)
   balanceQuantity BigInt
-  balanceCost     Decimal          @db.Decimal(28, 10)
-  createdAt       DateTime         @default(now())
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  stock           Stock            @relation(fields: [stockId], references: [id], onDelete: Restrict)
-  game            Game             @relation(fields: [gameId], references: [id], onDelete: Restrict)
-  account         Account?         @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  asset           Asset            @relation(fields: [assetId], references: [id], onDelete: Restrict)
-  world           World?           @relation(fields: [worldId], references: [id], onDelete: Restrict)
+  balanceCost     Decimal            @db.Decimal(28, 10)
+  createdAt       DateTime           @default(now())
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stock           Stock              @relation(fields: [stockId], references: [id], onDelete: Restrict)
+  game            Game               @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  account         Account?           @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  asset           Asset              @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  world           World?             @relation(fields: [worldId], references: [id], onDelete: Restrict)
   customer        Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   media           TransactionMedia[]
   idempotencyKeys IdempotencyKey[]

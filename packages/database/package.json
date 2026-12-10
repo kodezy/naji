@@ -17,15 +17,14 @@
     "db:generate": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js generate",
     "db:migrate": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js migrate dev",
     "db:deploy": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js migrate deploy",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@prisma/client": "7.10.1"
   },
   "devDependencies": {
+    "@types/node": "26.6.11",
     "prisma": "7.10.1",
-    "typescript": "7.0.2",
-    "vitest": "5.1.2"
+    "typescript": "7.0.2"
   }
 }
