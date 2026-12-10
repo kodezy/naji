@@ -27,7 +27,7 @@ Implemented:
 - `app/`: `AppModule`, a global `ConfigModule` exposing validated env under the `APP_CONFIG` token, `create-app` (shared by `main.ts` and tests).
 - `seed/`: the `pnpm db:seed` entry, a second process that boots a standalone Nest context and writes the demo account only through the real services (so stock and average cost stay correct). Refuses to run in production and skips users that already have data.
 - `shared/http`: `AppError`, `HttpErrorFilter` (maps errors to `apiErrorSchema`), `ZodValidationPipe`, `OriginGuard`.
-- `shared/prisma`: `PrismaService`.
+- `shared/prisma`: `PrismaService` and query helpers: `filtersWhere` (the shared filters for transactions, dashboard, and inventory), `dateRange`, and `uniqueName`.
 - `shared/money`: Decimal precision and quantity conversion for the ledger and mappers.
 - `shared/date`: calendar dates as `YYYY-MM-DD`, and trade timestamps to the minute as `YYYY-MM-DDTHH:mm`.
 - `shared/object-storage`: S3-compatible adapter (`put` / `get` / `delete`). Create-bucket-if-missing runs in development and tests, not in production, so a missing CreateBucket permission cannot take the API down. Transactions never import `@aws-sdk/client-s3`.
@@ -37,7 +37,7 @@ Implemented:
 
 ## Web (`apps/web`)
 
-Routes in `routes/` only declare the path and search schema and render a component from `pages/`; components live in `components/<area>/` (including `values`, `charts`, `effects`, `account`, `layout`, `filters`, `ui`); data hooks in `hooks/`; and cross-cutting helpers in `shared/` (`api`, `auth`, `filters`, `format`, `forms`, `i18n`, `id`).
+Routes in `routes/` only declare the path and search schema and render a component from `pages/`; components live in `components/<area>/` (including `values`, `charts`, `effects`, `account`, `layout`, `filters`, `ui`); data hooks in `hooks/`; and cross-cutting helpers in `shared/` (`api`, `auth`, `feedback`, `filters`, `format`, `forms`, `i18n`, `id`).
 
 - Server state lives in TanStack Query; every request goes through `apiFetch`, and responses are parsed with the schemas from `packages/schemas`.
 - Filters, period, search text, page, the table `sort` and `order`, the `expanded` row of Transactions, and the dashboard `granularity` live in the URL search params, validated by the Zod schemas in `shared/filters/search.ts`. Each filter holds one or more ids as a comma-separated string (`accountId=a1,a2`); the API parses the same form in `filtersSchema` (`packages/schemas`), matches ids with OR inside a filter and AND across filters, and still accepts a single id. Ranking metrics on top customers and top assets are local view state. Changing those params does not reset page scroll. The first search-text change pushes a history entry and later keystrokes replace it so Back skips partial queries; other filters and the period push so Back restores the previous view. A reload or a shared link restores the URL view, and filters of other screens link to it (a dashboard ranking opens Transactions with the same period and filters).
@@ -61,7 +61,7 @@ Lives in `modules/transactions/ledger/`. A pure `replay` function computes balan
 - Order: `(occurredOn, sequence)`; `sequence` is registration order and breaks ties.
 - Writes run in one interactive `prisma.$transaction` at `READ COMMITTED`: validate, resolve affected stocks, lock them with `SELECT ... FOR UPDATE` ordered by id, apply the change, replay from the earliest affected point, save derived fields. A sale with no stock on hand is stored; that pile's quantity may be negative, and units sold beyond the quantity on hand have no acquisition cost. A purchase while the quantity is negative keeps cost only for the units that remain.
 - Precision: `total` has 2 decimals; cost, cost of sale, and profit have 10 (`ROUND_HALF_EVEN`). Display rounds to 2 decimals.
-- Ordering and bulk delete: `GET /api/transactions` sorts on the server (`sort`: `occurredOn`, `type`, `asset`, `customer`, `quantity`, `total`, `profit`; `order`: `asc` or `desc`), always with `occurredOn desc, sequence desc` as the tiebreaker and empty customers and profits last. `POST /api/transactions/bulk-delete` and `POST /api/customers/bulk-delete` take `{ ids }` (1 to 100 unique ids) and are all or nothing in one database transaction: any unknown or foreign id is 404, a transaction delete locks the affected stocks in id order and rebuilds each stock once from its earliest deleted position, and a customer delete refuses with `409 IN_USE` and `details.customerIds` when any has transactions.
+- Ordering and bulk delete: `GET /api/transactions` sorts on the server (`sort`: `occurredOn`, `type`, `asset`, `customer`, `quantity`, `unitPrice`, `total`, `profit`; `order`: `asc` or `desc`), always with `occurredOn desc, sequence desc` as the tiebreaker and empty customers and profits last. `POST /api/transactions/bulk-delete` and `POST /api/customers/bulk-delete` take `{ ids }` (1 to 100 unique ids) and are all or nothing in one database transaction: any unknown or foreign id is 404, a transaction delete locks the affected stocks in id order and rebuilds each stock once from its earliest deleted position, and a customer delete refuses with `409 IN_USE` and `details.customerIds` when any has transactions.
 - Duplicate protection: `POST /api/transactions` takes an `Idempotency-Key`; same key and body returns the stored response, a different body returns `422 IDEMPOTENCY_KEY_REUSED`.
 
 Why recalculate on write: retroactive edits and deletes must update later balances and profits atomically, and the stock lock serializes concurrent writes to one stock while other stocks run in parallel.
@@ -78,7 +78,7 @@ Two in-memory layers keyed by client IP: Better Auth `rateLimit` on `/api/auth/*
 
 ## Contracts
 
-All request and response shapes are Zod schemas in `packages/schemas`; the API validates with them and the web infers types from them. Money travels as decimal strings, quantities as safe integers (stored as `bigint`), period bounds as `YYYY-MM-DD`, and trade timestamps as `YYYY-MM-DDTHH:mm` (UTC, seconds zero).
+All request and response shapes are Zod schemas in `packages/schemas`; the API validates with them and the web infers types from them. Money travels as decimal strings, quantities as safe integers (stored as `bigint`), period bounds as `YYYY-MM-DD`, and trade timestamps as `YYYY-MM-DDTHH:mm` (UTC, seconds zero). Shared limits (name and note length, phone format, password length, page size, photo types, size, and count) are constants in `packages/schemas`; the API, Better Auth, and the web forms read them from there.
 
 ## Key decisions
 
