@@ -1,6 +1,7 @@
 import { signUpSchema } from "@naji/schemas";
 import { Loader2, User } from "lucide-react";
 import type { UseFormRegisterReturn } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { EmailField, PasswordField } from "@/components/auth/credential-fields";
@@ -11,6 +12,7 @@ import { useFocusAfterFailure } from "@/hooks/use-focus-after-failure";
 import { notifyError } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 import { zodResolver } from "@/shared/forms/zod-resolver";
+import { isErrorKey, translateError } from "@/shared/i18n/error-key";
 
 const formSchema = signUpSchema
   .extend({ confirmPassword: z.string() })
@@ -28,6 +30,7 @@ type SignUpFormProps = {
 };
 
 export function SignUpForm({ onSubmit }: SignUpFormProps) {
+  const { t } = useTranslation("auth");
   const {
     register,
     handleSubmit,
@@ -51,28 +54,34 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
       <div className="grid grid-cols-2 gap-3">
         <NameField
           id="first-name"
-          label="First name"
+          label={t("firstName")}
           autoComplete="given-name"
           autoFocus
           disabled={isSubmitting}
-          error={errors.firstName}
+          error={errors.firstName?.message}
           register={register("firstName")}
         />
         <NameField
           id="last-name"
-          label="Last name"
+          label={t("lastName")}
           autoComplete="family-name"
           disabled={isSubmitting}
-          error={errors.lastName}
+          error={errors.lastName?.message}
           register={register("lastName")}
         />
       </div>
 
-      <EmailField register={register("email")} invalid={!!errors.email} disabled={isSubmitting} />
+      <EmailField
+        register={register("email")}
+        invalid={!!errors.email}
+        error={errors.email?.message}
+        disabled={isSubmitting}
+      />
 
       <PasswordField
         register={register("password")}
         invalid={!!errors.password}
+        error={errors.password?.message}
         disabled={isSubmitting}
         autoComplete="new-password"
       />
@@ -80,16 +89,16 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
       <PasswordField
         register={register("confirmPassword")}
         invalid={!!errors.confirmPassword}
+        error={errors.confirmPassword?.message}
         disabled={isSubmitting}
         autoComplete="new-password"
         id="confirm-password"
-        label="Confirm password"
-        error={errors.confirmPassword?.message}
+        kind="confirmPassword"
       />
 
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting && <Loader2 className="animate-spin" />}
-        Create account
+        {t("signUpSubmit")}
       </Button>
     </form>
   );
@@ -101,11 +110,15 @@ type NameFieldProps = {
   autoComplete: string;
   autoFocus?: boolean;
   disabled?: boolean;
-  error?: { message?: string };
+  error?: string;
   register: UseFormRegisterReturn;
 };
 
 function NameField({ id, label, autoComplete, autoFocus, disabled, error, register }: NameFieldProps) {
+  const { t } = useTranslation("auth");
+  const { t: errorsT } = useTranslation("errors");
+  const errorText = error && isErrorKey(error) ? translateError(errorsT, error) : t("enterName");
+
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -124,7 +137,7 @@ function NameField({ id, label, autoComplete, autoFocus, disabled, error, regist
       </div>
       {error && (
         <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
-          Enter a name
+          {errorText}
         </p>
       )}
     </div>

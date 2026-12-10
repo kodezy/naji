@@ -1,5 +1,6 @@
 import { displayName, type SignUpInput } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { SignUpForm } from "@/components/auth/sign-up-form";
@@ -11,6 +12,8 @@ type SignUpPageProps = {
 };
 
 export function SignUpPage({ onSignedUp }: SignUpPageProps) {
+  const { t } = useTranslation("auth");
+
   async function signUp(values: SignUpInput) {
     const { error } = await authClient.signUp.email({
       email: values.email,
@@ -19,7 +22,7 @@ export function SignUpPage({ onSignedUp }: SignUpPageProps) {
     });
 
     if (error) {
-      return authClientErrorMessage(error, "Could not create the account");
+      return authClientErrorMessage(error, t("couldNotCreateAccount"));
     }
 
     onSignedUp();
@@ -27,13 +30,13 @@ export function SignUpPage({ onSignedUp }: SignUpPageProps) {
 
   return (
     <AuthCard
-      title="Create your account"
-      description="Start tracking stock and profit."
+      title={t("signUpTitle")}
+      description={t("signUpDescription")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("hasAccount")}{" "}
           <Link to="/login" className="text-foreground underline underline-offset-4">
-            Sign in
+            {t("signInTitle")}
           </Link>
         </>
       }

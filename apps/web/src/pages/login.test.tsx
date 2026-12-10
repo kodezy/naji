@@ -120,4 +120,19 @@ describe("LoginPage", () => {
 
     finish({ data: {}, error: null });
   });
+
+  it("switches the sign-in copy when Brasil is chosen", async () => {
+    render(
+      <>
+        <LoginPage onSignedIn={vi.fn()} />
+        <Toaster />
+      </>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Language" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Brasil" }));
+
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
+    expect(screen.getByText("Acesse seu estoque e transações.")).toBeInTheDocument();
+  });
 });

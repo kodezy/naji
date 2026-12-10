@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useState } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
@@ -6,14 +7,17 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { translateError } from "@/shared/i18n/error-key";
+import { isErrorKey, translateError } from "@/shared/i18n/error-key";
 
 type EmailFieldProps = {
   register: UseFormRegisterReturn;
   invalid: boolean;
   disabled: boolean;
+  error?: string;
   autoFocus?: boolean;
 };
+
+type PasswordKind = "password" | "confirmPassword";
 
 type PasswordFieldProps = {
   register: UseFormRegisterReturn;
@@ -21,14 +25,18 @@ type PasswordFieldProps = {
   disabled: boolean;
   autoComplete: "current-password" | "new-password";
   id?: string;
-  label?: string;
+  kind?: PasswordKind;
   error?: string;
 };
 
-export function EmailField({ register, invalid, disabled, autoFocus }: EmailFieldProps) {
+export function EmailField({ register, invalid, disabled, error, autoFocus }: EmailFieldProps) {
+  const { t } = useTranslation("auth");
+  const { t: errorsT } = useTranslation("errors");
+  const errorText = error && isErrorKey(error) ? translateError(errorsT, error) : t("enterValidEmail");
+
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor="email">Email</Label>
+      <Label htmlFor="email">{t("email")}</Label>
       <div className="relative">
         <Mail className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -45,7 +53,7 @@ export function EmailField({ register, invalid, disabled, autoFocus }: EmailFiel
       </div>
       {invalid && (
         <p id="email-error" role="alert" className="text-xs text-destructive">
-          Enter a valid email address
+          {errorText}
         </p>
       )}
     </div>
@@ -58,17 +66,18 @@ export function PasswordField({
   disabled,
   autoComplete,
   id = "password",
-  label = "Password",
-  error = "Use 8 to 128 characters",
+  kind = "password",
+  error,
 }: PasswordFieldProps) {
-  const { t } = useTranslation("errors");
+  const { t } = useTranslation("auth");
+  const { t: errorsT } = useTranslation("errors");
   const [visible, setVisible] = useState(false);
-  const noun = label.toLowerCase();
-  const errorText = translateError(t, error);
+  const errorText = error && isErrorKey(error) ? translateError(errorsT, error) : t("passwordLength");
+  const revealLabel = confirmRevealLabel(t, kind, visible);
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>{t(kind)}</Label>
       <div className="relative">
         <Lock className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -85,7 +94,7 @@ export function PasswordField({
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={visible ? `Hide ${noun}` : `Show ${noun}`}
+          aria-label={revealLabel}
           aria-pressed={visible}
           className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
           disabled={disabled}
@@ -101,4 +110,12 @@ export function PasswordField({
       )}
     </div>
   );
+}
+
+function confirmRevealLabel(t: TFunction<"auth">, kind: PasswordKind, visible: boolean) {
+  if (kind === "confirmPassword") {
+    return visible ? t("hideConfirmPassword") : t("showConfirmPassword");
+  }
+
+  return visible ? t("hidePassword") : t("showPassword");
 }

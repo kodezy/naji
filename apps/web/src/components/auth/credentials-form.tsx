@@ -38,11 +38,18 @@ export function CredentialsForm({ schema, submitLabel, passwordAutoComplete, onS
 
   return (
     <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-4">
-      <EmailField register={register("email")} invalid={!!errors.email} disabled={isSubmitting} autoFocus />
+      <EmailField
+        register={register("email")}
+        invalid={!!errors.email}
+        error={errors.email?.message}
+        disabled={isSubmitting}
+        autoFocus
+      />
 
       <PasswordField
         register={register("password")}
         invalid={!!errors.password}
+        error={errors.password?.message}
         disabled={isSubmitting}
         autoComplete={passwordAutoComplete}
       />
