@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { FilterSelect } from "@/components/filters/filter-select";
 import { useAccounts, useAssets, useCategories, useCustomers, useGames, useWorlds } from "@/hooks/use-catalog";
 import { useFilters } from "@/hooks/use-filters";
@@ -7,24 +9,51 @@ import { FILTER_KEYS, type FilterKey } from "@/shared/filters/search";
 
 type Option = { id: string; name: string; gameId?: string };
 
-type FilterSpec = { label: string; allLabel: string; options: Option[]; gameBound: boolean };
+type FilterCopy = {
+  label: "game" | "account" | "world" | "category" | "asset" | "customer";
+  all: "allGames" | "allAccounts" | "allWorlds" | "allCategories" | "allAssets" | "allCustomers";
+  search: "searchGame" | "searchAccount" | "searchWorld" | "searchCategory" | "searchAsset" | "searchCustomer";
+  clear: "clearGame" | "clearAccount" | "clearWorld" | "clearCategory" | "clearAsset" | "clearCustomer";
+};
+
+type FilterSpec = { copy: FilterCopy; options: Option[]; gameBound: boolean };
 
 const GAME_BOUND: FilterKey[] = ["accountId", "worldId", "categoryId", "assetId"];
 
 export function FilterControls({ keys = FILTER_KEYS }: { keys?: readonly FilterKey[] }) {
+  const { t } = useTranslation("filters");
   const { search, setFilters } = useFilters();
   const specs: Record<FilterKey, FilterSpec> = {
-    gameId: { label: "Game", allLabel: "All games", options: useGames().data ?? [], gameBound: false },
-    accountId: { label: "Account", allLabel: "All accounts", options: useAccounts().data ?? [], gameBound: true },
-    worldId: { label: "World", allLabel: "All worlds", options: useWorlds().data ?? [], gameBound: true },
+    gameId: {
+      copy: { label: "game", all: "allGames", search: "searchGame", clear: "clearGame" },
+      options: useGames().data ?? [],
+      gameBound: false,
+    },
+    accountId: {
+      copy: { label: "account", all: "allAccounts", search: "searchAccount", clear: "clearAccount" },
+      options: useAccounts().data ?? [],
+      gameBound: true,
+    },
+    worldId: {
+      copy: { label: "world", all: "allWorlds", search: "searchWorld", clear: "clearWorld" },
+      options: useWorlds().data ?? [],
+      gameBound: true,
+    },
     categoryId: {
-      label: "Category",
-      allLabel: "All categories",
+      copy: { label: "category", all: "allCategories", search: "searchCategory", clear: "clearCategory" },
       options: useCategories().data ?? [],
       gameBound: true,
     },
-    assetId: { label: "Asset", allLabel: "All assets", options: useAssets().data ?? [], gameBound: true },
-    customerId: { label: "Customer", allLabel: "All customers", options: useCustomers().data ?? [], gameBound: false },
+    assetId: {
+      copy: { label: "asset", all: "allAssets", search: "searchAsset", clear: "clearAsset" },
+      options: useAssets().data ?? [],
+      gameBound: true,
+    },
+    customerId: {
+      copy: { label: "customer", all: "allCustomers", search: "searchCustomer", clear: "clearCustomer" },
+      options: useCustomers().data ?? [],
+      gameBound: false,
+    },
   };
   const games = parseIds(search.gameId);
   const gameNames = new Map(specs.gameId.options.map((game) => [game.id, game.name]));
@@ -51,13 +80,16 @@ export function FilterControls({ keys = FILTER_KEYS }: { keys?: readonly FilterK
   return (
     <>
       {keys.map((key) => {
-        const { label, allLabel, options, gameBound } = specs[key];
+        const { copy, options, gameBound } = specs[key];
 
         return (
           <FilterSelect
             key={key}
-            label={label}
-            allLabel={allLabel}
+            label={t(copy.label)}
+            allLabel={t(copy.all)}
+            searchPlaceholder={t(copy.search)}
+            clearLabel={t(copy.clear)}
+            emptyText={t("noResults")}
             values={parseIds(search[key])}
             options={withGameWhenShared(
               gameBound && games.length > 0

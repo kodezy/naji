@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
 import type { DateRange } from "react-day-picker";
@@ -58,9 +59,9 @@ export function DateRangePicker({ from, to, clearable = false, onChange }: DateR
   return (
     <Popover open={open} onOpenChange={toggle}>
       <PopoverTrigger asChild>
-        <Button variant="outline" aria-label="Period" className="justify-start font-normal">
+        <Button variant="outline" aria-label={t("periodAria")} className="justify-start font-normal">
           <CalendarIcon />
-          {label(matched ? t(`period.${matched.id}`) : undefined, from, to, date)}
+          {rangeLabel(t, matched ? t(`period.${matched.id}`) : undefined, from, to, date)}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-auto max-w-[calc(100vw-1rem)] flex-col p-0 md:flex-row">
@@ -72,7 +73,7 @@ export function DateRangePicker({ from, to, clearable = false, onChange }: DateR
               className="justify-start"
               onClick={() => choose({})}
             >
-              All time
+              {t("allTime")}
             </Button>
           )}
           {presets.map((preset) => (
@@ -93,7 +94,7 @@ export function DateRangePicker({ from, to, clearable = false, onChange }: DateR
             aria-expanded={custom}
             onClick={() => setCustom(true)}
           >
-            Custom
+            {t("custom")}
           </Button>
         </div>
         {custom && (
@@ -110,7 +111,8 @@ export function DateRangePicker({ from, to, clearable = false, onChange }: DateR
   );
 }
 
-function label(
+function rangeLabel(
+  t: TFunction<"filters">,
   presetLabel: string | undefined,
   from: string | undefined,
   to: string | undefined,
@@ -125,8 +127,8 @@ function label(
   }
 
   if (from) {
-    return `From ${date(from)}`;
+    return t("fromDate", { date: date(from) });
   }
 
-  return to ? `Until ${date(to)}` : "All time";
+  return to ? t("untilDate", { date: date(to) }) : t("allTime");
 }

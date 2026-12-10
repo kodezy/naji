@@ -11,13 +11,26 @@ import { cn } from "@/shared/cn";
 type FilterSelectProps = {
   label: string;
   allLabel: string;
+  searchPlaceholder: string;
+  clearLabel: string;
+  emptyText: string;
   values: string[];
   options: { id: string; name: string }[];
   className?: string;
   onChange: (values: string[]) => void;
 };
 
-export function FilterSelect({ label, allLabel, values, options, className, onChange }: FilterSelectProps) {
+export function FilterSelect({
+  label,
+  allLabel,
+  searchPlaceholder,
+  clearLabel,
+  emptyText,
+  values,
+  options,
+  className,
+  onChange,
+}: FilterSelectProps) {
   const [open, setOpen] = useState(false);
   const selected = options.filter(({ id }) => values.includes(id));
   const summary = selected.length === 1 ? selected[0]?.name : allLabel;
@@ -46,9 +59,9 @@ export function FilterSelect({ label, allLabel, values, options, className, onCh
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-56 p-0">
         <Command>
-          <CommandInput placeholder={`Search ${label.toLowerCase()}`} />
+          <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
-            <CommandEmpty>No results</CommandEmpty>
+            <CommandEmpty>{emptyText}</CommandEmpty>
             <CommandGroup>
               {options.map(({ id, name }) => {
                 const checked = values.includes(id);
@@ -65,7 +78,7 @@ export function FilterSelect({ label, allLabel, values, options, className, onCh
           {values.length > 0 && (
             <div className="border-t p-1">
               <Button variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>
-                Clear {label.toLowerCase()}
+                {clearLabel}
               </Button>
             </div>
           )}

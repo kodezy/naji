@@ -5,13 +5,14 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { FilterBar } from "./filter-bar";
 import { FilterSheet } from "./filter-sheet";
 import { filterSearchSchema } from "@/shared/filters/search";
+import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/hooks/use-catalog", () => ({
   useGames: () => ({
@@ -182,5 +183,17 @@ describe("FilterBar", () => {
     for (const name of ["Account", "World", "Asset", "Customer"]) {
       expect(await screen.findByRole("combobox", { name })).toBeEnabled();
     }
+  });
+
+  it("switches the filter copy when Brasil is chosen", async () => {
+    renderBar("/");
+
+    await openFilters();
+
+    act(() => {
+      setLocale("pt-BR");
+    });
+
+    expect(await screen.findByRole("combobox", { name: "Jogo" })).toBeInTheDocument();
   });
 });
