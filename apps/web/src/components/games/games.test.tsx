@@ -165,6 +165,16 @@ describe("Games", () => {
     expect(await screen.findByText("Antica")).toBeInTheDocument();
   });
 
+  it("marks each catalog tab with a hidden icon and keeps the label as the name", async () => {
+    wrap(<GamePage gameId="g1" tab="accounts" onTabChange={vi.fn()} />);
+
+    for (const name of ["Accounts", "Worlds", "Categories", "Assets"]) {
+      const tab = await screen.findByRole("tab", { name });
+
+      expect(tab.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    }
+  });
+
   it("reports the selected tab", async () => {
     const onTabChange = vi.fn();
 

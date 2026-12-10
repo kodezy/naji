@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Gem, Globe, type LucideIcon, Plus, Tags, UserRound } from "lucide-react";
 import { useState } from "react";
 
 import { CategoriesList } from "@/components/categories/categories-list";
@@ -20,6 +20,13 @@ type GamePageProps = {
   tab: GameTab;
   onTabChange: (tab: GameTab) => void;
 };
+
+const TABS: { value: GameTab; label: string; icon: LucideIcon }[] = [
+  { value: "accounts", label: "Accounts", icon: UserRound },
+  { value: "worlds", label: "Worlds", icon: Globe },
+  { value: "categories", label: "Categories", icon: Tags },
+  { value: "assets", label: "Assets", icon: Gem },
+];
 
 const NOUNS: Record<GameTab, string> = {
   accounts: "account",
@@ -48,12 +55,14 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
         )}
         {game && (
           <Tabs value={tab} onValueChange={(next) => onTabChange(next as GameTab)}>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <TabsList>
-                <TabsTrigger value="accounts">Accounts</TabsTrigger>
-                <TabsTrigger value="worlds">Worlds</TabsTrigger>
-                <TabsTrigger value="categories">Categories</TabsTrigger>
-                <TabsTrigger value="assets">Assets</TabsTrigger>
+                {TABS.map(({ value, label, icon: Icon }) => (
+                  <TabsTrigger key={value} value={value}>
+                    <Icon aria-hidden />
+                    {label}
+                  </TabsTrigger>
+                ))}
               </TabsList>
               <Button onClick={() => setCreating(true)}>
                 <Plus />
