@@ -1,0 +1,12 @@
+{
+  "nav": {
+    "dashboard": "Painel",
+    "transactions": "Transações",
+    "inventory": "Estoque",
+    "customers": "Clientes",
+    "games": "Jogos"
+  },
+  "account": "Conta",
+  "language": "Idioma",
+  "signOut": "Sair"
+}

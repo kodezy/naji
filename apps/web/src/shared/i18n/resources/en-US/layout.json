@@ -1,0 +1,12 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "transactions": "Transactions",
+    "inventory": "Inventory",
+    "customers": "Customers",
+    "games": "Games"
+  },
+  "account": "Account",
+  "language": "Language",
+  "signOut": "Sign out"
+}

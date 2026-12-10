@@ -64,6 +64,19 @@ describe("AppSidebar", () => {
     expect(screen.getByRole("link", { name: "Naji" })).toHaveAttribute("href", "/dashboard");
   });
 
+  it("switches the nav labels, html lang, and saved locale when Brasil is chosen", async () => {
+    renderSidebar();
+
+    await userEvent.click(screen.getByRole("button", { name: /Jonathan Viebrantz/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Language" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Brasil" }));
+
+    expect(screen.getByRole("link", { name: "Painel" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Transações" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("pt-BR");
+    expect(localStorage.getItem("naji.locale")).toBe("pt-BR");
+  });
+
   it("lists the pages in order and divides the brand, the pages, and the account menu", () => {
     const { container } = render(
       <QueryClientProvider client={seededClient()}>

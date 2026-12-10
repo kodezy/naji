@@ -1,4 +1,17 @@
 import "@testing-library/jest-dom/vitest";
+import { afterEach, beforeEach } from "vitest";
+
+import "@/shared/i18n/i18n";
+import { setLocale } from "@/shared/i18n/store";
+
+beforeEach(() => {
+  localStorage.clear();
+  setLocale("en-US");
+});
+
+afterEach(() => {
+  localStorage.clear();
+});
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
