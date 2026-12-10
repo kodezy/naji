@@ -1,4 +1,5 @@
 import { type CustomerSummary, customersInUseDetailsSchema } from "@naji/schemas";
+import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBulkDeleteCustomers } from "@/hooks/use-bulk-delete";
@@ -13,16 +14,18 @@ type BulkDeleteCustomersDialogProps = {
 };
 
 export function BulkDeleteCustomersDialog({ customers, open, onClose, onDeleted }: BulkDeleteCustomersDialogProps) {
+  const { t } = useTranslation("customers");
+  const { t: common } = useTranslation("common");
   const remove = useBulkDeleteCustomers();
-  const noun = customers.length === 1 ? "customer" : "customers";
+  const count = customers.length;
 
   async function confirm() {
     try {
       await remove.mutateAsync(customers.map(({ id }) => id));
-      notifySuccess(`${customers.length} ${noun} deleted`);
+      notifySuccess(t("bulkDeleted", { count }));
       onDeleted();
     } catch (failure) {
-      notifyError(describeFailure(failure, customers, noun));
+      notifyError(describeFailure(failure, customers, t));
     }
 
     onClose();
@@ -31,9 +34,9 @@ export function BulkDeleteCustomersDialog({ customers, open, onClose, onDeleted 
   return (
     <ConfirmDialog
       open={open}
-      title={`Delete ${customers.length} ${noun}?`}
-      description="If any selected customer has transactions, nothing is deleted."
-      confirmLabel="Delete"
+      title={t("bulkTitle", { count })}
+      description={t("bulkDescription")}
+      confirmLabel={common("delete")}
       pending={remove.isPending}
       onConfirm={confirm}
       onOpenChange={(next) => !next && onClose()}
@@ -41,17 +44,19 @@ export function BulkDeleteCustomersDialog({ customers, open, onClose, onDeleted 
   );
 }
 
-function describeFailure(failure: unknown, customers: CustomerSummary[], noun: string): string {
+function describeFailure(
+  failure: unknown,
+  customers: CustomerSummary[],
+  t: ReturnType<typeof useTranslation<"customers">>["t"],
+): string {
   if (failure instanceof ApiRequestError && failure.code === "IN_USE") {
     const details = customersInUseDetailsSchema.safeParse(failure.details);
     const names = details.success
       ? customers.filter(({ id }) => details.data.customerIds.includes(id)).map(({ name }) => name)
       : [];
 
-    return names.length > 0
-      ? `Nothing was deleted: ${names.join(", ")} ${names.length === 1 ? "has" : "have"} transactions.`
-      : "Nothing was deleted: some customers have transactions.";
+    return names.length > 0 ? t("inUseNamed", { count: names.length, names: names.join(", ") }) : t("inUseSome");
   }
 
-  return `Nothing was deleted: could not delete the ${noun}. Try again.`;
+  return t("bulkFailed", { count: customers.length });
 }

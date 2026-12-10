@@ -1,6 +1,7 @@
 import type { Customer } from "@naji/schemas";
 import { useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { describeCatalogError, isDuplicateName } from "@/components/catalog/catalog-error";
@@ -38,6 +39,7 @@ type CustomerFormProps = {
 };
 
 export function CustomerForm({ customer, open, onOpenChange }: CustomerFormProps) {
+  const { t } = useTranslation("customers");
   const [dirty, setDirty] = useState(false);
 
   function close(next: boolean) {
@@ -49,8 +51,8 @@ export function CustomerForm({ customer, open, onOpenChange }: CustomerFormProps
     <FormDialog
       open={open}
       dirty={dirty}
-      title={customer ? "Edit customer" : "New customer"}
-      description="Name is required."
+      title={customer ? t("edit") : t("new")}
+      description={t("description")}
       hideDescription
       onOpenChange={close}
     >
@@ -62,6 +64,7 @@ export function CustomerForm({ customer, open, onOpenChange }: CustomerFormProps
 type CustomerFieldsProps = { customer?: Customer; onDirtyChange: (dirty: boolean) => void; onDone: () => void };
 
 function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps) {
+  const { t } = useTranslation("customers");
   const locale = useLocale();
   const create = useCreateCatalogItem("customers");
   const update = useUpdateCatalogItem("customers");
@@ -94,10 +97,10 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
         }
 
         await update.mutateAsync({ id: customer.id, body });
-        notifySuccess("Changes saved");
+        notifySuccess(t("changesSaved"));
       } else {
         await create.mutateAsync(phone ? { name, phone } : { name });
-        notifySuccess("Customer created");
+        notifySuccess(t("created"));
       }
 
       onDone();
@@ -113,12 +116,12 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
   return (
     <form onSubmit={handleSubmit(submit)} noValidate className="flex min-h-0 flex-1 flex-col">
       <FormDialogBody>
-        <Field label="Name" htmlFor="customer-name" error={errors.name?.message ?? nameError}>
+        <Field label={t("name")} htmlFor="customer-name" error={errors.name?.message ?? nameError}>
           <FieldControl>
             <Input id="customer-name" autoComplete="off" {...register("name")} />
           </FieldControl>
         </Field>
-        <Field label="Phone" htmlFor="customer-phone" error={errors.phone?.message}>
+        <Field label={t("phone")} htmlFor="customer-phone" error={errors.phone?.message}>
           <Controller
             control={control}
             name="phone"
@@ -130,7 +133,7 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
           />
         </Field>
       </FormDialogBody>
-      <FormDialogFooter submitting={isSubmitting} submitLabel={customer ? "Save changes" : "Create customer"} />
+      <FormDialogFooter submitting={isSubmitting} submitLabel={customer ? t("saveChanges") : t("create")} />
     </form>
   );
 }
