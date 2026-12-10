@@ -1,10 +1,8 @@
-import { type TransactionMediaDto, transactionMediaSchema } from "@naji/schemas";
+import { MAX_TRANSACTION_PHOTOS, type TransactionMediaDto, transactionMediaSchema } from "@naji/schemas";
 
 import { apiFetch } from "@/shared/api/client";
 
-const MAX_TRANSACTION_PHOTOS = 3;
-
-export type MediaSyncResult = {
+type MediaSyncResult = {
   media: TransactionMediaDto[];
   failedUploads: File[];
   failedDeletes: string[];

@@ -1,7 +1,7 @@
 import { ApiRequestError } from "@/shared/api/client";
 import i18n from "@/shared/i18n/i18n";
 
-export function describeCatalogError(error: unknown): string {
+export function describeApiError(error: unknown): string {
   if (error instanceof ApiRequestError) {
     return error.message;
   }

@@ -1,4 +1,6 @@
-import type { SortOrder, SortState } from "@/hooks/use-table-sort";
+import type { SortOrder } from "@naji/schemas";
+
+import type { SortState } from "@/hooks/use-table-sort";
 
 export type CustomerSortKey = "name" | "bought" | "sold" | "transactions" | "profit" | "lastTransaction";
 

@@ -4,8 +4,8 @@ export const SIDEBAR_WIDTH_MAX_PX = 320;
 export const SIDEBAR_WIDTH_ICON = "3rem";
 export const SIDEBAR_WIDTH_MOBILE = "18rem";
 export const SIDEBAR_WIDTH_STORAGE_KEY = "naji.sidebar-width";
-export const SIDEBAR_DRAG_CLICK_PX = 5;
-export const SIDEBAR_COLLAPSE_OVERSHOOT_PX = 48;
+const SIDEBAR_DRAG_CLICK_PX = 5;
+const SIDEBAR_COLLAPSE_OVERSHOOT_PX = 48;
 
 export function clampSidebarWidth(px: number): number {
   return Math.min(SIDEBAR_WIDTH_MAX_PX, Math.max(SIDEBAR_WIDTH_MIN_PX, Math.round(px)));

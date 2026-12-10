@@ -1,10 +1,10 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { describeCatalogError, isDuplicateName } from "@/components/catalog/catalog-error";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
+import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { cn } from "@/shared/cn";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
@@ -58,9 +58,9 @@ export function CatalogCreateDialog({
       notifySuccess(t(`kinds.${noun}.created`));
     } catch (failure) {
       if (isDuplicateName(failure)) {
-        setError(describeCatalogError(failure));
+        setError(describeApiError(failure));
       } else {
-        notifyError(describeCatalogError(failure));
+        notifyError(describeApiError(failure));
       }
     }
 

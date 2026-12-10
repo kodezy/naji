@@ -1,6 +1,6 @@
 import { ArrowLeftRight, Boxes, LayoutDashboard, type LucideIcon, Swords, Users } from "lucide-react";
 
-export type NavItem = {
+type NavItem = {
   to: "/dashboard" | "/transactions" | "/inventory" | "/customers" | "/games";
   labelKey: "nav.dashboard" | "nav.transactions" | "nav.inventory" | "nav.customers" | "nav.games";
   icon: LucideIcon;

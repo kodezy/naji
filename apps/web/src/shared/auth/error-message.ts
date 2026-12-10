@@ -1,19 +1,5 @@
+import { isErrorKey } from "@/shared/i18n/error-key";
 import i18n from "@/shared/i18n/i18n";
-
-const AUTH_CODES = [
-  "INVALID_PASSWORD",
-  "INVALID_EMAIL_OR_PASSWORD",
-  "INVALID_EMAIL",
-  "EMAIL_NOT_VERIFIED",
-  "FAILED_TO_CREATE_SESSION",
-  "USER_ALREADY_EXISTS",
-] as const;
-
-type AuthCode = (typeof AUTH_CODES)[number];
-
-function isAuthCode(code: string): code is AuthCode {
-  return (AUTH_CODES as readonly string[]).includes(code);
-}
 
 export function authClientErrorMessage(
   error: { code?: string; status?: number; message?: string },
@@ -23,7 +9,7 @@ export function authClientErrorMessage(
     return i18n.t("RATE_LIMITED_AUTH", { ns: "errors" });
   }
 
-  if (error.code && isAuthCode(error.code)) {
+  if (error.code && isErrorKey(error.code)) {
     return i18n.t(error.code, { ns: "errors", defaultValue: error.message ?? fallback });
   }
 

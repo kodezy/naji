@@ -1,7 +1,8 @@
+import { DEFAULT_PAGE_SIZE } from "@naji/schemas";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 
 import { joinIds } from "@/shared/filters/ids";
-import { DEFAULT_PAGE_SIZE, FILTER_KEYS, type FilterKey, type FilterSearch } from "@/shared/filters/search";
+import { FILTER_KEYS, type FilterKey, type FilterSearch } from "@/shared/filters/search";
 
 const CLEARED: Partial<FilterSearch> = {
   ...Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])),

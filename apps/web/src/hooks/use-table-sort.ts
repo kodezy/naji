@@ -1,6 +1,5 @@
+import type { SortOrder } from "@naji/schemas";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-
-export type SortOrder = "asc" | "desc";
 
 export type SortState<Key extends string> = { key: Key; order: SortOrder };
 

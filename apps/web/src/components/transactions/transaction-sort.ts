@@ -1,16 +1,8 @@
-import type { SortOrder, SortState } from "@/hooks/use-table-sort";
+import type { SortOrder, TransactionSort } from "@naji/schemas";
 
-export type TransactionSortKey =
-  | "occurredOn"
-  | "type"
-  | "asset"
-  | "customer"
-  | "quantity"
-  | "unitPrice"
-  | "total"
-  | "profit";
+import type { SortState } from "@/hooks/use-table-sort";
 
-export const TRANSACTION_SORT_ORDERS: Record<TransactionSortKey, SortOrder> = {
+export const TRANSACTION_SORT_ORDERS: Record<TransactionSort, SortOrder> = {
   occurredOn: "desc",
   type: "asc",
   asset: "asc",
@@ -21,4 +13,4 @@ export const TRANSACTION_SORT_ORDERS: Record<TransactionSortKey, SortOrder> = {
   profit: "desc",
 };
 
-export const DEFAULT_TRANSACTION_SORT: SortState<TransactionSortKey> = { key: "occurredOn", order: "desc" };
+export const DEFAULT_TRANSACTION_SORT: SortState<TransactionSort> = { key: "occurredOn", order: "desc" };

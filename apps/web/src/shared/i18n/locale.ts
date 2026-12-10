@@ -35,7 +35,7 @@ export const LOCALE_CONFIG: Record<
 };
 
 export function isLocale(value: string | null | undefined): value is Locale {
-  return value === "pt-BR" || value === "en-US";
+  return LOCALES.some((locale) => locale === value);
 }
 
 export function resolveLocale(languages: readonly string[], saved: string | null): Locale {

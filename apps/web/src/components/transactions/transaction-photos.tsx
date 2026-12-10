@@ -1,3 +1,4 @@
+import { MAX_PHOTO_BYTES, MAX_TRANSACTION_PHOTOS, PHOTO_TYPES } from "@naji/schemas";
 import { ImagePlus, X } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,13 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/shared/cn";
 import { randomUuid } from "@/shared/id/random-uuid";
 
-export const MAX_TRANSACTION_PHOTOS = 3;
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
+const PHOTO_ACCEPT = PHOTO_TYPES.join(",");
+const ACCEPTED_TYPES = new Set<string>(PHOTO_TYPES);
 
-const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-export const PHOTO_MESSAGES = {
+const PHOTO_MESSAGES = {
   cap: "photoCap",
   type: "photoType",
   size: "photoSize",
@@ -51,7 +49,7 @@ export function TransactionPhotos({ photos, error, onChange, onError }: Transact
         continue;
       }
 
-      if (!PHOTO_TYPES.has(file.type)) {
+      if (!ACCEPTED_TYPES.has(file.type)) {
         message = PHOTO_MESSAGES.type;
         continue;
       }

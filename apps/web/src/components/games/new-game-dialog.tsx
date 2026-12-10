@@ -3,11 +3,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { describeCatalogError, isDuplicateName } from "@/components/catalog/catalog-error";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { useCreateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type NewGameDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
@@ -41,9 +41,9 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
       await navigate({ to: "/games/$gameId", params: { gameId: game.id }, search: { tab: undefined } });
     } catch (failure) {
       if (isDuplicateName(failure)) {
-        setError(describeCatalogError(failure));
+        setError(describeApiError(failure));
       } else {
-        notifyError(describeCatalogError(failure));
+        notifyError(describeApiError(failure));
       }
     }
   }

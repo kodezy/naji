@@ -1,4 +1,4 @@
-import type { InventoryItem, InventoryStock } from "@naji/schemas";
+import type { InventoryItem, InventoryStock, SortOrder } from "@naji/schemas";
 import {
   createColumnHelper,
   createExpandedRowModel,
@@ -24,7 +24,7 @@ import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
-import type { SortOrder, SortState } from "@/hooks/use-table-sort";
+import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 
 const COLUMNS = [
@@ -35,7 +35,7 @@ const COLUMNS = [
   { key: "cost", labelKey: "cost", width: "w-36", align: "right" },
 ] as const;
 
-export type InventorySortKey = "asset" | "quantity" | "averageCost" | "cost";
+type InventorySortKey = "asset" | "quantity" | "averageCost" | "cost";
 
 export const INVENTORY_SORT_ORDERS: Record<InventorySortKey, SortOrder> = {
   asset: "asc",

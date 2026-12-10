@@ -4,18 +4,18 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { useTranslation } from "react-i18next";
 
 import { CatalogCreateDialog } from "@/components/catalog/catalog-create-dialog";
-import { describeCatalogError } from "@/components/catalog/catalog-error";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { RowActions } from "@/components/ui/row-actions";
 import { Skeleton } from "@/components/ui/skeleton";
+import { describeApiError } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type Item = { id: string; name: string };
 
-export type CatalogNoun = "account" | "world" | "asset" | "category";
+type CatalogNoun = "account" | "world" | "asset" | "category";
 
 type CatalogListProps<T extends Item> = {
   noun: CatalogNoun;
@@ -59,7 +59,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
       await props.onRename(id, name);
       stopEditing();
     } catch (failure) {
-      notifyError(describeCatalogError(failure));
+      notifyError(describeApiError(failure));
     }
   }
 
@@ -89,7 +89,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
       await props.onDelete(deleting.id);
       notifySuccess(copy.deleted);
     } catch (failure) {
-      notifyError(t(`kinds.${noun}.notDeleted`, { reason: describeCatalogError(failure) }));
+      notifyError(t(`kinds.${noun}.notDeleted`, { reason: describeApiError(failure) }));
     }
 
     setDeletePending(false);

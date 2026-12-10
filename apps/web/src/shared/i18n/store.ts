@@ -42,7 +42,7 @@ function canViewTransition(): boolean {
   return typeof document !== "undefined" && typeof document.startViewTransition === "function";
 }
 
-export function getLocale(): Locale {
+function getLocale(): Locale {
   return current;
 }
 
@@ -60,7 +60,7 @@ export function setLocale(locale: Locale): void {
   applyLocale(locale);
 }
 
-export function subscribeLocale(listener: Listener): () => void {
+function subscribeLocale(listener: Listener): () => void {
   listeners.add(listener);
 
   return () => {

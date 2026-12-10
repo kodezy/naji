@@ -1,6 +1,7 @@
+import { MAX_PHOTO_BYTES } from "@naji/schemas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fileToProfilePhoto, PROFILE_PHOTO_MAX_BYTES, PROFILE_PHOTO_SIZE } from "./profile-photo";
+import { fileToProfilePhoto, PROFILE_PHOTO_SIZE } from "./profile-photo";
 
 describe("fileToProfilePhoto", () => {
   afterEach(() => {
@@ -15,7 +16,7 @@ describe("fileToProfilePhoto", () => {
   });
 
   it("rejects a file over the size limit", async () => {
-    const file = new File([new Uint8Array(PROFILE_PHOTO_MAX_BYTES + 1)], "photo.png", { type: "image/png" });
+    const file = new File([new Uint8Array(MAX_PHOTO_BYTES + 1)], "photo.png", { type: "image/png" });
 
     await expect(fileToProfilePhoto(file)).rejects.toThrow("photoTooLarge");
   });

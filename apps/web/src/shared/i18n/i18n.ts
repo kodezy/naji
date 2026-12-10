@@ -1,7 +1,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import { isLocale, readSavedLocale, resolveLocale } from "./locale";
+import { isLocale, LOCALES, readSavedLocale, resolveLocale } from "./locale";
 import enAccount from "./resources/en-US/account.json";
 import enAuth from "./resources/en-US/auth.json";
 import enCatalog from "./resources/en-US/catalog.json";
@@ -76,7 +76,7 @@ const initialLocale = resolveLocale(
 void i18n.use(initReactI18next).init({
   lng: initialLocale,
   fallbackLng: "en-US",
-  supportedLngs: ["en-US", "pt-BR"],
+  supportedLngs: [...LOCALES],
   ns: [...NAMESPACES],
   defaultNS: "common",
   resources,

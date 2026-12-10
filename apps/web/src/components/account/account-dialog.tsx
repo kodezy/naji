@@ -1,4 +1,4 @@
-import { displayName, updateProfileNameSchema } from "@naji/schemas";
+import { displayName, PHOTO_TYPES, updateProfileNameSchema } from "@naji/schemas";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImageUp, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -164,7 +164,7 @@ function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
                 ref={inputRef}
                 id="profile-photo"
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept={PHOTO_TYPES.join(",")}
                 aria-label={t("profilePhoto")}
                 aria-describedby="profile-photo-hint"
                 className="sr-only"
