@@ -12,7 +12,7 @@
     "test": "node --env-file-if-exists=../../.env ./node_modules/vitest/vitest.mjs run"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1186.0",
+    "@aws-sdk/client-s3": "3.1186.0",
     "@naji/database": "workspace:*",
     "@naji/schemas": "workspace:*",
     "@nestjs/common": "12.6.3",
