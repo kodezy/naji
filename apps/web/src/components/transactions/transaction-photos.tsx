@@ -141,13 +141,13 @@ export function TransactionPhotos({ photos, error, onChange, onError }: Transact
         >
           <ImagePlus aria-hidden className="size-6" />
           <span id="tx-photos-help" className="text-xs">
-            Optional, up to 3. Drop images here or choose files.
+            Up to 3 photos.
           </span>
         </label>
       ) : (
         <>
           <p id="tx-photos-help" className="text-xs text-muted-foreground">
-            Optional, up to 3. Drop images here or choose files.
+            Up to 3 photos.
           </p>
           <div className="flex flex-wrap gap-2">
             {photos.map((photo, index) => (

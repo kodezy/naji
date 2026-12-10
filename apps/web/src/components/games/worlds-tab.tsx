@@ -25,7 +25,7 @@ export function WorldsTab({ gameId, creating, onCreatingChange }: WorldsTabProps
       empty={{
         icon: Globe,
         title: "No worlds yet",
-        text: "A world is a server or realm where items are traded.",
+        text: "A server or realm.",
       }}
       onCreate={(name) => create.mutateAsync({ gameId, name })}
       onRename={(id, name) => update.mutateAsync({ id, body: { name } })}

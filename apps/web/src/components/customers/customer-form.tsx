@@ -42,7 +42,8 @@ export function CustomerForm({ customer, open, onOpenChange }: CustomerFormProps
       open={open}
       dirty={dirty}
       title={customer ? "Edit customer" : "New customer"}
-      description="A customer is optional on a transaction. Only the name is required."
+      description="Name is required."
+      hideDescription
       onOpenChange={close}
     >
       <CustomerFields customer={customer} onDirtyChange={setDirty} onDone={() => close(false)} />

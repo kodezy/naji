@@ -50,11 +50,7 @@ export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onN
     <EmptyFrame
       icon={<Receipt />}
       title="No transactions yet"
-      description={
-        hasGames
-          ? "A transaction records a purchase or a sale you already made. Add one to start tracking stock and profit."
-          : "Accounts, worlds, and assets belong to a game. Create one before recording a transaction."
-      }
+      description={hasGames ? "Record a purchase or a sale." : "Create a game first."}
       action={
         hasGames ? (
           <NewTransactionButton onClick={onNew} />

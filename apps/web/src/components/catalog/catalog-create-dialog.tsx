@@ -10,7 +10,6 @@ import { capitalize } from "@/shared/format/text";
 
 type CatalogCreateDialogProps = {
   noun: string;
-  description: string;
   open: boolean;
   createPrefix?: ReactNode;
   createExtra?: ReactNode;
@@ -20,7 +19,6 @@ type CatalogCreateDialogProps = {
 
 export function CatalogCreateDialog({
   noun,
-  description,
   open,
   createPrefix,
   createExtra,
@@ -73,7 +71,8 @@ export function CatalogCreateDialog({
       open={open}
       dirty={name.trim() !== ""}
       title={`New ${noun}`}
-      description={description}
+      description="Enter a name."
+      hideDescription
       onOpenChange={change}
     >
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">

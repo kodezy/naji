@@ -581,7 +581,7 @@ describe("TransactionForm", () => {
 
     const photos = screen.getByRole("group", { name: "Photos" });
 
-    expect(photos).toHaveTextContent("Optional, up to 3. Drop images here or choose files.");
+    expect(photos).toHaveTextContent("Up to 3 photos.");
     expect(photos.querySelector(".size-20")).toBeNull();
 
     await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("one.jpg"));

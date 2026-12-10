@@ -306,7 +306,7 @@ function EmptyState({ kind, onNew, onClearFilters, onRetry }: EmptyStateProps) {
     <EmptyFrame
       icon={<Users />}
       title="No customers yet"
-      description="Customers are the people you trade with. Add one to see what you bought and sold."
+      description="People you trade with."
       action={<Button onClick={onNew}>New customer</Button>}
     />
   );

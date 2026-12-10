@@ -10,17 +10,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 describe("CatalogCreateDialog", () => {
   it("shows the create form when open", () => {
-    render(
-      <CatalogCreateDialog
-        noun="world"
-        description="A world is a server."
-        open
-        onOpenChange={vi.fn()}
-        onCreate={vi.fn()}
-      />,
-    );
+    render(<CatalogCreateDialog noun="world" open onOpenChange={vi.fn()} onCreate={vi.fn()} />);
 
-    expect(screen.getByRole("dialog", { name: "New world" })).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "New world" });
+
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription("Enter a name.");
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
   });
 });
@@ -31,7 +26,7 @@ const listProps = {
   loading: false,
   failed: false,
   creating: false,
-  empty: { icon: Globe, title: "No worlds yet", text: "A world is a server." },
+  empty: { icon: Globe, title: "No worlds yet", text: "A server or realm." },
   onCreatingChange: vi.fn(),
   onRetry: vi.fn(),
   onCreate: vi.fn(),
@@ -74,7 +69,10 @@ describe("CatalogList create", () => {
       </TooltipProvider>,
     );
 
-    expect(await screen.findByRole("dialog", { name: "New world" })).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", { name: "New world" });
+
+    expect(dialog).toHaveAccessibleDescription("Enter a name.");
+    expect(dialog).not.toHaveTextContent("A server or realm.");
   });
 
   it("shows skeleton rows while loading and never the empty state", () => {

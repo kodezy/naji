@@ -62,7 +62,6 @@ export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean
   return (
     <form onSubmit={handleSubmit(submit)} noValidate className="flex min-h-0 flex-1 flex-col">
       <FormDialogBody>
-        <p className="text-sm text-muted-foreground">Changing it signs out every other session.</p>
         <Field
           htmlFor="current-password"
           label="Current password"

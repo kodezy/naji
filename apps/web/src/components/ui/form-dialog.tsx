@@ -14,6 +14,7 @@ type FormDialogProps = {
   open: boolean;
   title: string;
   description: string;
+  hideDescription?: boolean;
   size?: "default" | "wide";
   dirty?: boolean;
   children: ReactNode;
@@ -26,6 +27,7 @@ export function FormDialog({
   open,
   title,
   description,
+  hideDescription = false,
   size = "default",
   dirty = false,
   children,
@@ -63,9 +65,9 @@ export function FormDialog({
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={onCloseAutoFocus}
         >
-          <DialogHeader className="gap-1 border-b px-5 py-4 pr-12 text-left">
+          <DialogHeader className={cn("border-b px-5 py-4 pr-12 text-left", !hideDescription && "gap-1")}>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
+            <DialogDescription className={hideDescription ? "sr-only" : undefined}>{description}</DialogDescription>
           </DialogHeader>
           <FormDialogContext.Provider value={{ requestClose: () => requestChange(false) }}>
             {children}
