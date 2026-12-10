@@ -18,6 +18,9 @@ type PasswordFieldProps = {
   invalid: boolean;
   disabled: boolean;
   autoComplete: "current-password" | "new-password";
+  id?: string;
+  label?: string;
+  error?: string;
 };
 
 export function EmailField({ register, invalid, disabled, autoFocus }: EmailFieldProps) {
@@ -47,21 +50,30 @@ export function EmailField({ register, invalid, disabled, autoFocus }: EmailFiel
   );
 }
 
-export function PasswordField({ register, invalid, disabled, autoComplete }: PasswordFieldProps) {
+export function PasswordField({
+  register,
+  invalid,
+  disabled,
+  autoComplete,
+  id = "password",
+  label = "Password",
+  error = "Use 8 to 128 characters",
+}: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
+  const noun = label.toLowerCase();
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor="password">Password</Label>
+      <Label htmlFor={id}>{label}</Label>
       <div className="relative">
         <Lock className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          id="password"
+          id={id}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           className="px-9 md:px-8"
           aria-invalid={invalid}
-          aria-describedby={invalid ? "password-error" : undefined}
+          aria-describedby={invalid ? `${id}-error` : undefined}
           {...register}
           disabled={disabled}
         />
@@ -69,7 +81,7 @@ export function PasswordField({ register, invalid, disabled, autoComplete }: Pas
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? `Hide ${noun}` : `Show ${noun}`}
           aria-pressed={visible}
           className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
           disabled={disabled}
@@ -79,8 +91,8 @@ export function PasswordField({ register, invalid, disabled, autoComplete }: Pas
         </Button>
       </div>
       {invalid && (
-        <p id="password-error" role="alert" className="text-xs text-destructive">
-          Use 8 to 128 characters
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {error}
         </p>
       )}
     </div>

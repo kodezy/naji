@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { signUpSchema } from "@naji/schemas";
 import { Loader2, User } from "lucide-react";
 import type { UseFormRegisterReturn } from "react-hook-form";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { EmailField, PasswordField } from "@/components/auth/credential-fields";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,15 @@ import { useFocusAfterFailure } from "@/hooks/use-focus-after-failure";
 import { notifyError } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 
+const formSchema = signUpSchema
+  .extend({ confirmPassword: z.string() })
+  .refine((values) => values.password === values.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match",
+  });
+
 type SignUpValues = z.infer<typeof signUpSchema>;
+type FormValues = z.infer<typeof formSchema>;
 
 type SignUpFormProps = {
   onSubmit: (values: SignUpValues) => Promise<string | undefined>;
@@ -24,11 +32,11 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
     handleSubmit,
     setFocus,
     formState: { errors, isSubmitting },
-  } = useZodForm<SignUpValues, unknown, SignUpValues>({ resolver: zodResolver(signUpSchema) });
+  } = useZodForm<FormValues, unknown, FormValues>({ resolver: zodResolver(formSchema) });
 
   const focusEmailAfterSubmit = useFocusAfterFailure(isSubmitting, () => setFocus("email"));
 
-  async function submit(values: SignUpValues) {
+  async function submit({ confirmPassword: _confirmPassword, ...values }: FormValues) {
     const failure = await onSubmit(values);
 
     if (failure) {
@@ -66,6 +74,16 @@ export function SignUpForm({ onSubmit }: SignUpFormProps) {
         invalid={!!errors.password}
         disabled={isSubmitting}
         autoComplete="new-password"
+      />
+
+      <PasswordField
+        register={register("confirmPassword")}
+        invalid={!!errors.confirmPassword}
+        disabled={isSubmitting}
+        autoComplete="new-password"
+        id="confirm-password"
+        label="Confirm password"
+        error={errors.confirmPassword?.message}
       />
 
       <Button type="submit" disabled={isSubmitting}>
