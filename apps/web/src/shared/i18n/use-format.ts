@@ -1,6 +1,7 @@
 import { useLocale } from "./store";
 import { formatDate, formatDateTime } from "@/shared/format/date";
 import { formatAxisMoney, formatMoney, formatSigned, maskMoneyInput, parseMoneyInput } from "@/shared/format/money";
+import { formatPhone } from "@/shared/format/phone";
 import { formatQuantity } from "@/shared/format/quantity";
 
 export function useFormat() {
@@ -16,5 +17,6 @@ export function useFormat() {
     maskMoney: (text: string, source: "type" | "paste") => maskMoneyInput(text, source, locale),
     date: (value: string) => formatDate(value, locale),
     dateTime: (value: string) => formatDateTime(value, locale),
+    phone: (value: string) => formatPhone(value, locale),
   };
 }
