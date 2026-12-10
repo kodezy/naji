@@ -27,6 +27,8 @@ export const totalsSchema = z.object({
   totalPurchases: amountSchema,
   totalSales: amountSchema,
   realizedProfit: amountSchema,
+  netCash: amountSchema,
+  margin: amountSchema.nullable(),
   transactions: z.number().int(),
 });
 

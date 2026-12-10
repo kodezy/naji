@@ -21,7 +21,14 @@ vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));
 
 const fetcher = vi.mocked(apiFetch);
 
-const totals = { totalPurchases: "360.00", totalSales: "180.00", realizedProfit: "60.00", transactions: 3 };
+const totals = {
+  totalPurchases: "360.00",
+  totalSales: "180.00",
+  realizedProfit: "60.00",
+  netCash: "-180.00",
+  margin: "33.33",
+  transactions: 3,
+};
 
 const responses: Record<string, unknown> = {
   "/api/dashboard/summary": totals,
@@ -237,7 +244,7 @@ describe("DashboardPage", () => {
     });
   });
 
-  it("shows the four indicators", async () => {
+  it("shows the six indicators", async () => {
     renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
 
     const card = async (label: string) =>
@@ -248,6 +255,8 @@ describe("DashboardPage", () => {
 
     expect(text(await card("Sales"))).toContain("R$ 180,00");
     expect(text(await card("Profit"))).toContain("+R$ 60,00");
+    expect(text(await card("Margin"))).toContain("33,33%");
+    expect(text(await card("Net cash"))).toContain("−R$ 180,00");
     expect(text(await card("Transactions"))).toContain("3");
     expect(await screen.findByText("Top assets")).toBeInTheDocument();
   });
@@ -255,13 +264,21 @@ describe("DashboardPage", () => {
   it("shows the empty state when the period has no transactions", async () => {
     fetcher.mockImplementation(async (path) =>
       path.startsWith("/api/dashboard/summary")
-        ? { totalPurchases: "0.00", totalSales: "0.00", realizedProfit: "0.00", transactions: 0 }
+        ? {
+            totalPurchases: "0.00",
+            totalSales: "0.00",
+            realizedProfit: "0.00",
+            netCash: "0.00",
+            margin: null,
+            transactions: 0,
+          }
         : (responses[path.split("?")[0] ?? ""] ?? []),
     );
 
     renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
 
     expect((await screen.findAllByText("No activity in this period")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("—")).toBeInTheDocument();
   });
 });
 
