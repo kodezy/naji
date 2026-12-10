@@ -52,6 +52,8 @@ describe("dashboard", () => {
         totalPurchases: "360.00",
         totalSales: "180.00",
         realizedProfit: "60.00",
+        netCash: "-180.00",
+        margin: "33.33",
         transactions: 3,
       });
     });
@@ -60,7 +62,14 @@ describe("dashboard", () => {
       const f = await prdScenario();
       const current = await get(f, "/api/dashboard/summary?from=2025-01-01&to=2025-01-31", totalsSchema);
 
-      expect(current).toEqual({ totalPurchases: "0.00", totalSales: "0.00", realizedProfit: "0.00", transactions: 0 });
+      expect(current).toEqual({
+        totalPurchases: "0.00",
+        totalSales: "0.00",
+        realizedProfit: "0.00",
+        netCash: "0.00",
+        margin: null,
+        transactions: 0,
+      });
     });
 
     it("excludes an earlier buy from the period", async () => {
@@ -76,8 +85,42 @@ describe("dashboard", () => {
         totalPurchases: "0.00",
         totalSales: "150.00",
         realizedProfit: "50.00",
+        netCash: "150.00",
+        margin: "33.33",
         transactions: 1,
       });
+    });
+
+    it("leaves margin empty when the period has only purchases", async () => {
+      const { app } = await ready;
+      const f = await createLedgerFixture(app);
+
+      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-02T00:00" });
+
+      const current = await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema);
+
+      expect(current).toEqual({
+        totalPurchases: "200.00",
+        totalSales: "0.00",
+        realizedProfit: "0.00",
+        netCash: "-200.00",
+        margin: null,
+        transactions: 1,
+      });
+    });
+
+    it("returns a negative margin when sales realize a loss", async () => {
+      const { app } = await ready;
+      const f = await createLedgerFixture(app);
+
+      await postTransaction(f, { quantity: 1, total: "100.00", occurredOn: "2026-11-02T00:00" });
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "40.00", occurredOn: "2026-11-10T00:00" });
+
+      const current = await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema);
+
+      expect(current.margin).toBe("-150.00");
+      expect(current.netCash).toBe("-60.00");
+      expect(current.realizedProfit).toBe("-60.00");
     });
 
     it("filters by game, account, category, asset, customer, and world", async () => {

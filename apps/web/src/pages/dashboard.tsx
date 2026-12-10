@@ -1,6 +1,6 @@
 import type { Granularity, RankingMetric } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
-import { Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
+import { Banknote, Percent as PercentIcon, Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
@@ -18,6 +18,7 @@ import { NewTransactionButton } from "@/components/transactions/new-transaction-
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Money } from "@/components/values/money";
+import { Percent } from "@/components/values/percent";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { useFilters } from "@/hooks/use-filters";
@@ -68,7 +69,7 @@ export function DashboardPage() {
           <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />
           <FilterBar />
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <Reveal delay={0.04}>
             <StatCard
               label="Purchases"
@@ -87,6 +88,12 @@ export function DashboardPage() {
             />
           </Reveal>
           <Reveal delay={0.16}>
+            <StatCard label="Margin" icon={PercentIcon} value={current && <Percent value={current.margin} />} />
+          </Reveal>
+          <Reveal delay={0.2}>
+            <StatCard label="Net cash" icon={Banknote} value={current && <SignedAmount value={current.netCash} />} />
+          </Reveal>
+          <Reveal delay={0.24}>
             <StatCard
               label="Transactions"
               icon={Receipt}
@@ -94,7 +101,7 @@ export function DashboardPage() {
             />
           </Reveal>
         </div>
-        <Reveal delay={0.2}>
+        <Reveal delay={0.28}>
           <PurchasesSalesChart series={series.data} empty={empty} />
         </Reveal>
         <div className="grid gap-4 lg:grid-cols-2">

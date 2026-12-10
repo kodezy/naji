@@ -33,10 +33,16 @@ export type AssetGroup = {
 const ZERO = new Decimal(0);
 
 export function toTotals(groups: TotalsGroup[]): Totals {
+  const totalPurchases = sumAmounts(groups.filter(({ type }) => type === "BUY").map(({ total }) => total));
+  const totalSales = sumAmounts(groups.filter(({ type }) => type === "SELL").map(({ total }) => total));
+  const realizedProfit = sumAmounts(groups.map(({ profit }) => profit));
+
   return {
-    totalPurchases: money(sumAmounts(groups.filter(({ type }) => type === "BUY").map(({ total }) => total))),
-    totalSales: money(sumAmounts(groups.filter(({ type }) => type === "SELL").map(({ total }) => total))),
-    realizedProfit: money(sumAmounts(groups.map(({ profit }) => profit))),
+    totalPurchases: money(totalPurchases),
+    totalSales: money(totalSales),
+    realizedProfit: money(realizedProfit),
+    netCash: money(totalSales.minus(totalPurchases)),
+    margin: totalSales.isZero() ? null : money(realizedProfit.div(totalSales).times(100)),
     transactions: groups.reduce((count, group) => count + group.count, 0),
   };
 }
