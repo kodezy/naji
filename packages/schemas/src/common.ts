@@ -1,5 +1,18 @@
 import { z } from "zod";
 
+export const NAME_MAX_LENGTH = 100;
+export const DEFAULT_PAGE_SIZE = 25;
+export const MAX_FILTER_IDS = 50;
+export const MAX_BULK_IDS = 100;
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export const idSchema = z.string().min(1);
+export const nameSchema = z.string().trim().min(1).max(NAME_MAX_LENGTH);
+export const searchSchema = z.string().trim().min(1).optional();
+export const amountSchema = z.string();
+export const sortOrderSchema = z.enum(["asc", "desc"]);
+
 export const moneySchema = z
   .string()
   .regex(/^\d+(\.\d{1,2})?$/, "Invalid money amount")
@@ -27,15 +40,12 @@ export const isoDateTimeSchema = z
 
 export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  pageSize: z.coerce.number().int().min(1).max(100).default(DEFAULT_PAGE_SIZE),
 });
-
-export const MAX_FILTER_IDS = 50;
-export const MAX_BULK_IDS = 100;
 
 export const bulkDeleteSchema = z.strictObject({
   ids: z
-    .array(z.string().min(1))
+    .array(idSchema)
     .min(1)
     .max(MAX_BULK_IDS)
     .refine((ids) => new Set(ids).size === ids.length, "Ids must be unique"),
@@ -67,6 +77,7 @@ export const apiErrorSchema = z.object({
   details: z.unknown().optional(),
 });
 
+export type SortOrder = z.infer<typeof sortOrderSchema>;
 export type BulkDeleteInput = z.infer<typeof bulkDeleteSchema>;
 export type Filters = z.infer<typeof filtersSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
