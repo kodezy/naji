@@ -7,7 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { InventoryPage } from "@/pages/inventory";
 import { apiFetch } from "@/shared/api/client";
 import { filterSearchSchema } from "@/shared/filters/search";
+import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/api/client")>()),
@@ -327,5 +328,17 @@ describe("InventoryPage", () => {
 
       expect(inventoryCalls()[0]?.has("sort")).toBe(false);
     });
+  });
+
+  it("switches the inventory copy when Brasil is chosen", async () => {
+    renderInventory();
+
+    await screen.findByRole("columnheader", { name: "Asset" });
+
+    act(() => {
+      setLocale("pt-BR");
+    });
+
+    expect(await screen.findByRole("columnheader", { name: "Item" })).toBeInTheDocument();
   });
 });
