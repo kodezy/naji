@@ -39,13 +39,13 @@ type References = {
   gameId: string;
   accountId: string | null;
   assetId: string;
-  worldId: string | null;
+  serverId: string | null;
   customerId: string | null;
 };
 
 type TransactionFields = Pick<
   CreateTransactionInput,
-  "gameId" | "accountId" | "worldId" | "type" | "quantity" | "total" | "occurredOn" | "description"
+  "gameId" | "accountId" | "serverId" | "type" | "quantity" | "total" | "occurredOn" | "description"
 > & {
   assetId?: string;
   newAsset?: CreateTransactionInput["newAsset"];
@@ -97,22 +97,22 @@ export class TransactionsService {
     return this.prisma.transaction.findFirst({
       where: { userId },
       orderBy: { sequence: "desc" },
-      select: { gameId: true, accountId: true, worldId: true },
+      select: { gameId: true, accountId: true, serverId: true },
     });
   }
 
-  async balance(userId: string, { accountId, assetId, worldId }: BalanceQuery): Promise<Balance> {
+  async balance(userId: string, { accountId, assetId, serverId }: BalanceQuery): Promise<Balance> {
     const selectedAccount = accountId ?? null;
-    const selectedWorld = worldId ?? null;
+    const selectedServer = serverId ?? null;
     const stocks = await this.prisma.stock.findMany({
       where: { userId, assetId, quantity: { not: 0n } },
       select: {
         accountId: true,
-        worldId: true,
+        serverId: true,
         quantity: true,
         cost: true,
         account: { select: { name: true } },
-        world: { select: { name: true } },
+        server: { select: { name: true } },
       },
     });
     const holdings = stocks.flatMap((row) =>
@@ -121,14 +121,14 @@ export class TransactionsService {
             {
               accountId: row.accountId,
               accountName: row.account?.name ?? null,
-              worldId: row.worldId,
-              worldName: row.world?.name ?? null,
+              serverId: row.serverId,
+              serverName: row.server?.name ?? null,
               quantity: toSafeInteger(row.quantity),
             },
           ]
         : [],
     );
-    const stock = stocks.find((row) => row.accountId === selectedAccount && row.worldId === selectedWorld);
+    const stock = stocks.find((row) => row.accountId === selectedAccount && row.serverId === selectedServer);
 
     if (!stock) {
       return { quantity: 0, cost: "0.00", averageCost: null, holdings };
@@ -431,10 +431,10 @@ export class TransactionsService {
 
     const accountId = await this.resolveAccount(tx, userId, game.id, input.accountId);
     const assetId = await this.resolveAsset(tx, userId, game.id, input);
-    const worldId = await this.resolveWorld(tx, userId, game.id, input.worldId);
+    const serverId = await this.resolveServer(tx, userId, game.id, input.serverId);
     const customerId = await this.resolveCustomer(tx, userId, input);
 
-    return { gameId: game.id, accountId, assetId, worldId, customerId };
+    return { gameId: game.id, accountId, assetId, serverId, customerId };
   }
 
   private async resolveAsset(tx: Tx, userId: string, gameId: string, input: TransactionFields) {
@@ -477,16 +477,16 @@ export class TransactionsService {
     return accountId;
   }
 
-  private async resolveWorld(tx: Tx, userId: string, gameId: string, worldId: string | undefined) {
-    if (!worldId) {
+  private async resolveServer(tx: Tx, userId: string, gameId: string, serverId: string | undefined) {
+    if (!serverId) {
       return null;
     }
 
-    if (!(await tx.world.findFirst({ where: { id: worldId, userId, gameId }, select: { id: true } }))) {
-      throw invalidReference("The world does not belong to the game");
+    if (!(await tx.server.findFirst({ where: { id: serverId, userId, gameId }, select: { id: true } }))) {
+      throw invalidReference("The server does not belong to the game");
     }
 
-    return worldId;
+    return serverId;
   }
 
   private async resolveCustomer(tx: Tx, userId: string, input: TransactionFields): Promise<string | null> {
@@ -510,15 +510,15 @@ export class TransactionsService {
   }
 
   private async ensureStock(tx: Tx, userId: string, references: References): Promise<string> {
-    const { gameId, accountId, assetId, worldId } = references;
+    const { gameId, accountId, assetId, serverId } = references;
 
     await tx.$executeRaw`
-      INSERT INTO "stock" ("id", "userId", "gameId", "accountId", "assetId", "worldId")
-      VALUES (${randomUUID()}, ${userId}, ${gameId}, ${accountId}::text, ${assetId}, ${worldId}::text)
-      ON CONFLICT ("accountId", "assetId", "worldId") DO NOTHING
+      INSERT INTO "stock" ("id", "userId", "gameId", "accountId", "assetId", "serverId")
+      VALUES (${randomUUID()}, ${userId}, ${gameId}, ${accountId}::text, ${assetId}, ${serverId}::text)
+      ON CONFLICT ("accountId", "assetId", "serverId") DO NOTHING
     `;
 
-    const stock = await tx.stock.findFirstOrThrow({ where: { accountId, assetId, worldId } });
+    const stock = await tx.stock.findFirstOrThrow({ where: { accountId, assetId, serverId } });
 
     return stock.id;
   }

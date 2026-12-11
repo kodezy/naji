@@ -1,22 +1,22 @@
 import { Globe } from "lucide-react";
 
 import { CatalogList } from "@/components/catalog/catalog-list";
-import { useWorlds } from "@/hooks/use-catalog";
+import { useServers } from "@/hooks/use-catalog";
 import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
 
-type WorldsTabProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
+type ServersTabProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
-export function WorldsTab({ gameId, creating, onCreatingChange }: WorldsTabProps) {
-  const query = useWorlds();
-  const worlds = (query.data ?? []).filter((world) => world.gameId === gameId);
-  const create = useCreateCatalogItem("worlds");
-  const update = useUpdateCatalogItem("worlds");
-  const remove = useDeleteCatalogItem("worlds");
+export function ServersTab({ gameId, creating, onCreatingChange }: ServersTabProps) {
+  const query = useServers();
+  const servers = (query.data ?? []).filter((server) => server.gameId === gameId);
+  const create = useCreateCatalogItem("servers");
+  const update = useUpdateCatalogItem("servers");
+  const remove = useDeleteCatalogItem("servers");
 
   return (
     <CatalogList
-      noun="world"
-      items={worlds}
+      noun="server"
+      items={servers}
       loading={query.isPending}
       failed={query.isError && !query.data}
       creating={creating}

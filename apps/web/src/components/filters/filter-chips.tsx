@@ -2,16 +2,15 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/components/ui/badge";
-import { useAccounts, useAssets, useCategories, useCustomers, useGames, useWorlds } from "@/hooks/use-catalog";
-import { useFilters } from "@/hooks/use-filters";
+import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { parseIds } from "@/shared/filters/ids";
 import { withGameWhenShared } from "@/shared/filters/option-label";
 import { FILTER_KEYS, type FilterKey } from "@/shared/filters/search";
 
-const LABEL_KEYS: Record<FilterKey, "game" | "account" | "world" | "category" | "asset" | "customer"> = {
+const LABEL_KEYS: Record<FilterKey, "game" | "account" | "server" | "category" | "asset" | "customer"> = {
   gameId: "game",
   accountId: "account",
-  worldId: "world",
+  serverId: "server",
   categoryId: "category",
   assetId: "asset",
   customerId: "customer",
@@ -19,8 +18,7 @@ const LABEL_KEYS: Record<FilterKey, "game" | "account" | "world" | "category" | 
 
 export function FilterChips({ keys = FILTER_KEYS }: { keys?: readonly FilterKey[] }) {
   const { t } = useTranslation("filters");
-  const { search, activeKeys: allActiveKeys, setFilters } = useFilters();
-  const names = useNames();
+  const { search, activeKeys: allActiveKeys, options, gameNames, change } = useCatalogFilters();
   const activeKeys = allActiveKeys.filter((key) => keys.includes(key));
 
   if (activeKeys.length === 0) {
@@ -29,9 +27,12 @@ export function FilterChips({ keys = FILTER_KEYS }: { keys?: readonly FilterKey[
 
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label={t("activeFilters")}>
-      {activeKeys.flatMap((key) =>
-        parseIds(search[key]).map((id) => {
-          const name = names[key].get(id) ?? t("unknown");
+      {activeKeys.flatMap((key) => {
+        const names = new Map(withGameWhenShared(options[key], gameNames).map(({ id, name }) => [id, name]));
+        const ids = parseIds(search[key]);
+
+        return ids.map((id) => {
+          const name = names.get(id) ?? t("unknown");
           const filter = t(LABEL_KEYS[key]);
 
           return (
@@ -43,31 +44,20 @@ export function FilterChips({ keys = FILTER_KEYS }: { keys?: readonly FilterKey[
                   type="button"
                   aria-label={t("removeFilter", { filter, name })}
                   className="rounded-sm p-0.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={() => setFilters({ [key]: parseIds(search[key]).filter((other) => other !== id) })}
+                  onClick={() =>
+                    change(
+                      key,
+                      ids.filter((other) => other !== id),
+                    )
+                  }
                 >
                   <X className="size-3" />
                 </button>
               </Badge>
             </li>
           );
-        }),
-      )}
+        });
+      })}
     </ul>
   );
-}
-
-function useNames(): Record<FilterKey, Map<string, string>> {
-  const games = useGames().data ?? [];
-  const gameNames = new Map(games.map((game) => [game.id, game.name]));
-  const lookup = (rows: { id: string; name: string; gameId?: string }[] | undefined) =>
-    new Map(withGameWhenShared(rows ?? [], gameNames).map(({ id, name }) => [id, name]));
-
-  return {
-    gameId: lookup(games),
-    accountId: lookup(useAccounts().data),
-    worldId: lookup(useWorlds().data),
-    categoryId: lookup(useCategories().data),
-    assetId: lookup(useAssets().data),
-    customerId: lookup(useCustomers().data),
-  };
 }

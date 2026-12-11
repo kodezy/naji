@@ -10,9 +10,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 describe("CatalogCreateDialog", () => {
   it("shows the create form when open", () => {
-    render(<CatalogCreateDialog noun="world" open onOpenChange={vi.fn()} onCreate={vi.fn()} />);
+    render(<CatalogCreateDialog noun="server" open onOpenChange={vi.fn()} onCreate={vi.fn()} />);
 
-    const dialog = screen.getByRole("dialog", { name: "New world" });
+    const dialog = screen.getByRole("dialog", { name: "New server" });
 
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAccessibleDescription("Enter a name.");
@@ -21,7 +21,7 @@ describe("CatalogCreateDialog", () => {
 });
 
 const listProps = {
-  noun: "world" as const,
+  noun: "server" as const,
   items: [{ id: "w1", name: "Antica" }],
   loading: false,
   failed: false,
@@ -40,7 +40,7 @@ describe("CatalogList create", () => {
 
     render(<CatalogList {...listProps} items={[]} onCreatingChange={onCreatingChange} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "New world" }));
+    await userEvent.click(screen.getByRole("button", { name: "New server" }));
 
     expect(onCreatingChange).toHaveBeenCalledWith(true);
   });
@@ -52,24 +52,24 @@ describe("CatalogList create", () => {
       </TooltipProvider>,
     );
 
-    expect(screen.queryByRole("button", { name: /^(Add|New) world$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Add|New) server$/ })).not.toBeInTheDocument();
   });
 
   it("opens the create dialog inside tabs", async () => {
     render(
       <TooltipProvider>
-        <Tabs value="worlds">
+        <Tabs value="servers">
           <TabsList>
-            <TabsTrigger value="worlds">Worlds</TabsTrigger>
+            <TabsTrigger value="servers">Servers</TabsTrigger>
           </TabsList>
-          <TabsContent value="worlds">
+          <TabsContent value="servers">
             <CatalogList {...listProps} creating />
           </TabsContent>
         </Tabs>
       </TooltipProvider>,
     );
 
-    const dialog = await screen.findByRole("dialog", { name: "New world" });
+    const dialog = await screen.findByRole("dialog", { name: "New server" });
 
     expect(dialog).toHaveAccessibleDescription("Enter a name.");
     expect(dialog).not.toHaveTextContent("A server or realm.");
@@ -79,7 +79,7 @@ describe("CatalogList create", () => {
     const { container } = render(<CatalogList {...listProps} items={[]} loading />);
 
     expect(container.querySelector("[data-slot='catalog-loading']")).not.toBeNull();
-    expect(screen.queryByText("No worlds yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("No servers yet")).not.toBeInTheDocument();
   });
 
   it("shows an error with Try again when the load fails", async () => {
@@ -87,7 +87,7 @@ describe("CatalogList create", () => {
 
     render(<CatalogList {...listProps} items={[]} failed onRetry={onRetry} />);
 
-    expect(screen.queryByText("No worlds yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("No servers yet")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 

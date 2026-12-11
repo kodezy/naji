@@ -34,7 +34,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const fetcher = vi.mocked(apiFetch);
-const suggestion = { gameId: "g1", accountId: "a1", worldId: "w1" };
+const suggestion = { gameId: "g1", accountId: "a1", serverId: "w1" };
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
@@ -45,7 +45,7 @@ const catalog: Record<string, unknown> = {
     { id: "a1", gameId: "g1", name: "Main" },
     { id: "a2", gameId: "g2", name: "Alt" },
   ],
-  "/api/worlds": [
+  "/api/servers": [
     { id: "w1", gameId: "g1", name: "Antica" },
     { id: "w2", gameId: "g2", name: "Odin" },
   ],
@@ -63,7 +63,7 @@ const created: TransactionDto = {
   gameId: "g1",
   accountId: "a1",
   assetId: "x1",
-  worldId: "w1",
+  serverId: "w1",
   customerId: null,
   quantity: 2,
   total: "100.00",
@@ -75,7 +75,7 @@ const created: TransactionDto = {
   createdAt: "2026-12-04T10:00:00.000Z",
   asset: { id: "x1", name: "Magic Sword" },
   account: { id: "a1", name: "Main" },
-  world: { id: "w1", name: "Antica" },
+  server: { id: "w1", name: "Antica" },
   customer: null,
   media: [],
 };
@@ -125,13 +125,13 @@ describe("TransactionForm", () => {
     });
   });
 
-  it("prefills the game, not the asset, account, or world", async () => {
+  it("prefills the game, not the asset, account, or server", async () => {
     renderForm();
 
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Search or create an asset");
     expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
-    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("No world");
+    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("No server");
   });
 
   it("points to creating the first game when there are none", async () => {
@@ -164,7 +164,7 @@ describe("TransactionForm", () => {
       screen.getByLabelText("Quantity"),
       screen.getByLabelText("Total"),
       screen.getByRole("combobox", { name: "Account" }),
-      screen.getByRole("combobox", { name: "World" }),
+      screen.getByRole("combobox", { name: "Server" }),
       screen.getByRole("combobox", { name: "Customer" }),
       screen.getByLabelText("Note"),
       screen.getByRole("group", { name: "Photos" }),
@@ -360,17 +360,17 @@ describe("TransactionForm", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Ragnarok" }));
 
     expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
-    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("No world");
+    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("No server");
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Search or create an asset");
   });
 
-  it("keeps the world for an asset in the Currency category", async () => {
+  it("keeps the server for an asset in the Currency category", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
     await pickAsset("Gold");
 
-    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("No world");
+    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("No server");
   });
 
   it("starts the quantity at 1 and selects it on focus", async () => {
@@ -422,7 +422,7 @@ describe("TransactionForm", () => {
 
       if (path.startsWith("/api/stocks/balance")) {
         const holdings = path.includes("assetId=x1")
-          ? [{ accountId: "a1", accountName: "Main", worldId: "w1", worldName: "Antica", quantity: 1 }]
+          ? [{ accountId: "a1", accountName: "Main", serverId: "w1", serverName: "Antica", quantity: 1 }]
           : [];
 
         if (path.includes("accountId=a1") && path.includes("assetId=x1")) {
@@ -443,7 +443,7 @@ describe("TransactionForm", () => {
     await pickAsset("Magic Sword");
 
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Main"));
-    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("Antica");
+    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("Antica");
     expect(screen.queryByText(/Available/)).not.toBeInTheDocument();
   });
 
@@ -459,8 +459,8 @@ describe("TransactionForm", () => {
           cost: "0.00",
           averageCost: null,
           holdings: [
-            { accountId: "a1", accountName: "Main", worldId: "w1", worldName: "Antica", quantity: 1 },
-            { accountId: "a-other", accountName: "Demonic", worldId: null, worldName: null, quantity: 1 },
+            { accountId: "a1", accountName: "Main", serverId: "w1", serverName: "Antica", quantity: 1 },
+            { accountId: "a-other", accountName: "Demonic", serverId: null, serverName: null, quantity: 1 },
           ],
         };
       }
@@ -476,7 +476,7 @@ describe("TransactionForm", () => {
     await pickAsset("Magic Sword");
 
     expect(await screen.findByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
-    expect(screen.getByRole("combobox", { name: "World" })).toHaveTextContent("No world");
+    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("No server");
     expect(screen.queryByText(/Available/)).not.toBeInTheDocument();
   });
 
@@ -533,7 +533,7 @@ describe("TransactionForm", () => {
       total: "100.00",
     });
     expect(JSON.parse(String(init?.body))).not.toHaveProperty("accountId");
-    expect(JSON.parse(String(init?.body))).not.toHaveProperty("worldId");
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("serverId");
   });
 
   it("omits accountId when no account is chosen", async () => {

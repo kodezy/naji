@@ -5,14 +5,14 @@ import { useTranslation } from "react-i18next";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAccounts, useAssets, useGames, useWorlds } from "@/hooks/use-catalog";
+import { useAccounts, useAssets, useGames, useServers } from "@/hooks/use-catalog";
 import { useFormat } from "@/shared/i18n/use-format";
 
 export function GamesList({ onNew }: { onNew: () => void }) {
   const { t } = useTranslation("catalog");
   const games = useGames();
   const accounts = useAccounts().data ?? [];
-  const worlds = useWorlds().data ?? [];
+  const servers = useServers().data ?? [];
   const assets = useAssets().data ?? [];
 
   if (games.isPending) {
@@ -57,7 +57,7 @@ export function GamesList({ onNew }: { onNew: () => void }) {
     <ul className="divide-y rounded-lg border">
       {games.data.map((game) => {
         const accountCount = accounts.filter((item) => item.gameId === game.id).length;
-        const worldCount = worlds.filter((item) => item.gameId === game.id).length;
+        const serverCount = servers.filter((server) => server.gameId === game.id).length;
         const assetCount = assets.filter((asset) => asset.gameId === game.id).length;
 
         return (
@@ -70,7 +70,8 @@ export function GamesList({ onNew }: { onNew: () => void }) {
               <span className="min-w-0 flex-1 truncate font-medium">{game.name}</span>
               <span className="tabular text-sm text-muted-foreground">
                 <Count value={accountCount} countKey="accountCount" /> ·{" "}
-                <Count value={worldCount} countKey="worldCount" /> · <Count value={assetCount} countKey="assetCount" />
+                <Count value={serverCount} countKey="serverCount" /> ·{" "}
+                <Count value={assetCount} countKey="assetCount" />
               </span>
             </Link>
           </li>
@@ -80,7 +81,7 @@ export function GamesList({ onNew }: { onNew: () => void }) {
   );
 }
 
-function Count({ value, countKey }: { value: number; countKey: "accountCount" | "worldCount" | "assetCount" }) {
+function Count({ value, countKey }: { value: number; countKey: "accountCount" | "serverCount" | "assetCount" }) {
   const { t } = useTranslation("catalog");
   const { quantity } = useFormat();
 

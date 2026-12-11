@@ -7,14 +7,14 @@ import { CategoriesList } from "@/components/categories/categories-list";
 import { AccountsTab } from "@/components/games/accounts-tab";
 import { AssetsTab } from "@/components/games/assets-tab";
 import { GameTitle } from "@/components/games/game-title";
-import { WorldsTab } from "@/components/games/worlds-tab";
+import { ServersTab } from "@/components/games/servers-tab";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGames } from "@/hooks/use-catalog";
 
-type GameTab = "accounts" | "worlds" | "categories" | "assets";
+type GameTab = "accounts" | "servers" | "categories" | "assets";
 
 type GamePageProps = {
   gameId: string;
@@ -24,14 +24,14 @@ type GamePageProps = {
 
 const TABS: { value: GameTab; icon: LucideIcon }[] = [
   { value: "accounts", icon: UserRound },
-  { value: "worlds", icon: Globe },
+  { value: "servers", icon: Globe },
   { value: "categories", icon: Tags },
   { value: "assets", icon: Gem },
 ];
 
-const NOUNS: Record<GameTab, "account" | "world" | "category" | "asset"> = {
+const NOUNS: Record<GameTab, "account" | "server" | "category" | "asset"> = {
   accounts: "account",
-  worlds: "world",
+  servers: "server",
   categories: "category",
   assets: "asset",
 };
@@ -78,8 +78,8 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
             <TabsContent value="accounts" className="pt-2">
               <AccountsTab gameId={game.id} creating={creating && tab === "accounts"} onCreatingChange={setCreating} />
             </TabsContent>
-            <TabsContent value="worlds" className="pt-2">
-              <WorldsTab gameId={game.id} creating={creating && tab === "worlds"} onCreatingChange={setCreating} />
+            <TabsContent value="servers" className="pt-2">
+              <ServersTab gameId={game.id} creating={creating && tab === "servers"} onCreatingChange={setCreating} />
             </TabsContent>
             <TabsContent value="categories" className="pt-2">
               <CategoriesList

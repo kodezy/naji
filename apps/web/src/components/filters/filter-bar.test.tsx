@@ -27,7 +27,12 @@ vi.mock("@/hooks/use-catalog", () => ({
       { id: "a2", gameId: "g2", name: "Bank" },
     ],
   }),
-  useWorlds: () => ({ data: [{ id: "w1", gameId: "g1", name: "Antica" }] }),
+  useServers: () => ({
+    data: [
+      { id: "w1", gameId: "g1", name: "Antica" },
+      { id: "w2", gameId: "g2", name: "Chaos" },
+    ],
+  }),
   useCategories: () => ({ data: [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }] }),
   useAssets: () => ({
     data: [
@@ -67,7 +72,7 @@ async function openFilters() {
 
 describe("FilterBar", () => {
   it("adds a second game to the selection and keeps the dependents of both", async () => {
-    const router = renderBar("/?gameId=g1&accountId=a1&worldId=w1&assetId=x1&categoryId=c1");
+    const router = renderBar("/?gameId=g1&accountId=a1&serverId=w1&assetId=x1&categoryId=c1");
 
     await openFilters();
     await userEvent.click(await screen.findByRole("combobox", { name: "Game" }));
@@ -77,7 +82,7 @@ describe("FilterBar", () => {
       expect(router.state.location.search).toEqual({
         gameId: "g1,g2",
         accountId: "a1",
-        worldId: "w1",
+        serverId: "w1",
         assetId: "x1",
         categoryId: "c1",
       }),
@@ -85,13 +90,31 @@ describe("FilterBar", () => {
   });
 
   it("drops the dependents of a game that leaves the selection", async () => {
-    const router = renderBar("/?gameId=g1,g2&accountId=a1,a2&worldId=w1&assetId=x1&categoryId=c1");
+    const router = renderBar("/?gameId=g1,g2&accountId=a1,a2&serverId=w1&assetId=x1&categoryId=c1");
 
     await openFilters();
     await userEvent.click(await screen.findByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g2", accountId: "a2" }));
+  });
+
+  it("drops the last game's server when clearing the Game control", async () => {
+    const router = renderBar("/?gameId=g1&serverId=w1&customerId=u1");
+
+    await openFilters();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Game" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ customerId: "u1" }));
+  });
+
+  it("drops only the removed game's server when removing a Game chip", async () => {
+    const router = renderBar("/?gameId=g1,g2&serverId=w1,w2");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Game Tibia" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g2", serverId: "w2" }));
   });
 
   it("selects several values in one filter and shows the count", async () => {
@@ -180,7 +203,7 @@ describe("FilterBar", () => {
 
     await openFilters();
 
-    for (const name of ["Account", "World", "Asset", "Customer"]) {
+    for (const name of ["Account", "Server", "Asset", "Customer"]) {
       expect(await screen.findByRole("combobox", { name })).toBeEnabled();
     }
   });

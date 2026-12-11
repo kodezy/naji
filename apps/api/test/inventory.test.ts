@@ -36,7 +36,7 @@ describe("inventory", () => {
       total,
       occurredOn: "2026-11-03T00:00",
       assetId: f.goldId,
-      worldId: undefined,
+      serverId: undefined,
     });
   }
 
@@ -66,8 +66,8 @@ describe("inventory", () => {
           {
             accountId: f.otherAccountId,
             account: "Alt",
-            worldId: f.worldId,
-            world: "Antica",
+            serverId: f.serverId,
+            server: "Antica",
             quantity: 1,
             cost: "160.00",
             averageCost: "160.00",
@@ -75,8 +75,8 @@ describe("inventory", () => {
           {
             accountId: f.accountId,
             account: "Main",
-            worldId: f.worldId,
-            world: "Antica",
+            serverId: f.serverId,
+            server: "Antica",
             quantity: 2,
             cost: "200.00",
             averageCost: "100.00",
@@ -86,7 +86,7 @@ describe("inventory", () => {
     ]);
   });
 
-  it("lists a currency stock without a world", async () => {
+  it("lists a currency stock without a server", async () => {
     const { app } = await ready;
     const f = await createLedgerFixture(app);
 
@@ -98,8 +98,8 @@ describe("inventory", () => {
       {
         accountId: f.accountId,
         account: "Main",
-        worldId: null,
-        world: null,
+        serverId: null,
+        server: null,
         quantity: 500,
         cost: "50.00",
         averageCost: "0.10",
@@ -119,7 +119,7 @@ describe("inventory", () => {
       total: "60.00",
       occurredOn: "2026-11-04T00:00",
       assetId: f.goldId,
-      worldId: undefined,
+      serverId: undefined,
     });
 
     const rows = await inventory(f, "from=2026-11-01&to=2026-11-30");
@@ -143,7 +143,7 @@ describe("inventory", () => {
     expect((await inventory(f)).map(({ name, quantity }) => `${name}:${quantity}`)).toEqual([]);
   });
 
-  it("narrows by game, account, world, category, and asset", async () => {
+  it("narrows by game, account, server, category, and asset", async () => {
     const { app } = await ready;
     const f = await createLedgerFixture(app);
 
@@ -162,7 +162,7 @@ describe("inventory", () => {
     expect(await names(`gameId=${f.gameId}`)).toEqual(["Gold:500", "Sword:3"]);
     expect(await names(`accountId=${f.accountId}`)).toEqual(["Gold:500", "Sword:2"]);
     expect(await names(`accountId=${f.otherAccountId}`)).toEqual(["Sword:1"]);
-    expect(await names(`worldId=${f.worldId}`)).toEqual(["Sword:3"]);
+    expect(await names(`serverId=${f.serverId}`)).toEqual(["Sword:3"]);
     expect(await names(`categoryId=${f.categoryId}`)).toEqual(["Sword:3"]);
     expect(await names(`assetId=${f.goldId}`)).toEqual(["Gold:500"]);
   });
@@ -194,7 +194,7 @@ describe("inventory", () => {
     const { app } = await ready;
     const f = await createLedgerFixture(app);
 
-    await postTransaction(f, { accountId: undefined, worldId: undefined, quantity: 4, total: "400.00" });
+    await postTransaction(f, { accountId: undefined, serverId: undefined, quantity: 4, total: "400.00" });
     await postTransaction(f, { quantity: 1, total: "100.00" });
 
     const names = async (query = "") => (await inventory(f, query)).map(({ name, quantity }) => `${name}:${quantity}`);
@@ -208,8 +208,8 @@ describe("inventory", () => {
       {
         accountId: null,
         account: null,
-        worldId: null,
-        world: null,
+        serverId: null,
+        server: null,
         quantity: 4,
         cost: "400.00",
         averageCost: "100.00",
@@ -217,8 +217,8 @@ describe("inventory", () => {
       {
         accountId: f.accountId,
         account: "Main",
-        worldId: f.worldId,
-        world: "Antica",
+        serverId: f.serverId,
+        server: "Antica",
         quantity: 1,
         cost: "100.00",
         averageCost: "100.00",

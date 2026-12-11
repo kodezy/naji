@@ -48,8 +48,8 @@ export const updateGameSchema = z.strictObject({ name: nameSchema });
 export const createAccountSchema = z.strictObject({ gameId: idSchema, name: nameSchema });
 export const updateAccountSchema = z.strictObject({ name: nameSchema });
 
-export const createWorldSchema = z.strictObject({ gameId: idSchema, name: nameSchema });
-export const updateWorldSchema = z.strictObject({ name: nameSchema });
+export const createServerSchema = z.strictObject({ gameId: idSchema, name: nameSchema });
+export const updateServerSchema = z.strictObject({ name: nameSchema });
 
 export const createCategorySchema = z.strictObject({
   gameId: idSchema,
@@ -75,7 +75,7 @@ export const assetsQuerySchema = gameScopedQuerySchema.extend({ q: searchSchema 
 
 export const gameSchema = z.object({ id: z.string(), name: z.string() });
 export const accountSchema = z.object({ id: z.string(), gameId: z.string(), name: z.string() });
-export const worldSchema = z.object({ id: z.string(), gameId: z.string(), name: z.string() });
+export const serverSchema = z.object({ id: z.string(), gameId: z.string(), name: z.string() });
 export const categorySchema = z.object({
   id: z.string(),
   gameId: z.string(),
@@ -94,8 +94,8 @@ export type CreateGameInput = z.infer<typeof createGameSchema>;
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
-export type CreateWorldInput = z.infer<typeof createWorldSchema>;
-export type UpdateWorldInput = z.infer<typeof updateWorldSchema>;
+export type CreateServerInput = z.infer<typeof createServerSchema>;
+export type UpdateServerInput = z.infer<typeof updateServerSchema>;
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 export type CreateAssetInput = z.infer<typeof createAssetSchema>;
@@ -104,6 +104,6 @@ export type GameScopedQuery = z.infer<typeof gameScopedQuerySchema>;
 export type AssetsQuery = z.infer<typeof assetsQuerySchema>;
 export type Game = z.infer<typeof gameSchema>;
 export type Account = z.infer<typeof accountSchema>;
-export type World = z.infer<typeof worldSchema>;
+export type Server = z.infer<typeof serverSchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type Asset = z.infer<typeof assetSchema>;

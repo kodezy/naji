@@ -39,7 +39,7 @@ function transaction(overrides: Partial<TransactionDto> = {}): TransactionDto {
     gameId: "g",
     accountId: "a",
     assetId: "x",
-    worldId: "w",
+    serverId: "w",
     customerId: null,
     quantity: 3000,
     total: "180.00",
@@ -51,7 +51,7 @@ function transaction(overrides: Partial<TransactionDto> = {}): TransactionDto {
     createdAt: "2026-12-01T10:00:00.000Z",
     asset: { id: "x", name: "Magic Sword" },
     account: { id: "a", name: "Main" },
-    world: { id: "w", name: "Antica" },
+    server: { id: "w", name: "Antica" },
     customer: { id: "c", name: "Ana" },
     media: [],
     ...overrides,
@@ -193,7 +193,7 @@ describe("TransactionsTable", () => {
     expect(saleCells[9]).toHaveTextContent("3,000");
   });
 
-  it("shows date, type, game, asset, account, and world on the row", async () => {
+  it("shows date, type, game, asset, account, and server on the row", async () => {
     fetcher.mockImplementation(async (path: string) => (path === "/api/games" ? [{ id: "g", name: "Tibia" }] : []));
     renderTable({ data: page([transaction()]) });
 
@@ -208,9 +208,9 @@ describe("TransactionsTable", () => {
     expect(within(row).getByText("11/30/2026 12:00 AM")).toBeInTheDocument();
   });
 
-  it("shows a dash when account or world is missing", () => {
+  it("shows a dash when account or server is missing", () => {
     renderTable({
-      data: page([transaction({ worldId: null, world: null, asset: { id: "x", name: "Gold" } })]),
+      data: page([transaction({ serverId: null, server: null, asset: { id: "x", name: "Gold" } })]),
     });
 
     const cells = within(screen.getAllByRole("row")[1] as HTMLElement).getAllByRole("cell");
@@ -219,9 +219,9 @@ describe("TransactionsTable", () => {
     expect(cells[7]).toHaveTextContent("—");
   });
 
-  it("shows a dash when account and world are missing", () => {
+  it("shows a dash when account and server are missing", () => {
     renderTable({
-      data: page([transaction({ accountId: null, worldId: null, account: null, world: null })]),
+      data: page([transaction({ accountId: null, serverId: null, account: null, server: null })]),
     });
 
     const cells = within(screen.getAllByRole("row")[1] as HTMLElement).getAllByRole("cell");
@@ -349,7 +349,7 @@ describe("TransactionsTable", () => {
   it("shows the unit price and total paid for an expanded purchase", () => {
     renderTable({
       expandedId: "t1",
-      data: page([transaction({ type: "BUY", costOfSale: null, profit: null, account: null, world: null })]),
+      data: page([transaction({ type: "BUY", costOfSale: null, profit: null, account: null, server: null })]),
     });
 
     const details = document.getElementById("transaction-t1-details") as HTMLElement;
@@ -358,7 +358,7 @@ describe("TransactionsTable", () => {
     expect(within(details).getByText("Unit price").nextElementSibling).not.toHaveTextContent("units");
     expect(within(details).getByText("Total paid")).toBeInTheDocument();
     expect(within(details).getByText("Account").nextElementSibling).toHaveTextContent("—");
-    expect(within(details).getByText("World").nextElementSibling).toHaveTextContent("—");
+    expect(within(details).getByText("Server").nextElementSibling).toHaveTextContent("—");
     expect(within(details).queryByRole("list", { name: "Photos" })).not.toBeInTheDocument();
   });
 

@@ -84,14 +84,17 @@ describe("TransactionsPage", () => {
     expect(screen.getByRole("columnheader", { name: "Total" })).toHaveAttribute("aria-sort", "descending");
   });
 
-  it("expands a row through the URL so a link can open it", async () => {
+  it.each([
+    ["unsupported=legacy", null],
+    ["serverId=s1,s2", "s1,s2"],
+  ])("opens a linked row with %s", async (filter, serverIds) => {
     const item = {
       id: "t1",
       type: "SELL",
       gameId: "g",
       accountId: "a",
       assetId: "x",
-      worldId: null,
+      serverId: null,
       customerId: null,
       quantity: 2,
       total: "180.00",
@@ -103,7 +106,7 @@ describe("TransactionsPage", () => {
       createdAt: "2026-12-01T10:00:00.000Z",
       asset: { id: "x", name: "Magic Sword" },
       account: { id: "a", name: "Main" },
-      world: null,
+      server: null,
       customer: null,
       media: [],
     };
@@ -112,9 +115,12 @@ describe("TransactionsPage", () => {
       path.startsWith("/api/transactions") ? { items: [item], page: 1, pageSize: 25, total: 1 } : [],
     );
 
-    const router = renderPage("/?expanded=t1");
+    const router = renderPage(`/?expanded=t1&${filter}`);
 
     expect(await screen.findByText("Paid in gold")).toBeInTheDocument();
+    const params = new URLSearchParams(transactionCalls().at(-1)?.split("?")[1]);
+    expect(params.get("serverId")).toBe(serverIds);
+    expect(params.has("unsupported")).toBe(false);
 
     await userEvent.click(screen.getByRole("button", { name: "Hide details of Sell Magic Sword" }));
 
@@ -130,7 +136,7 @@ describe("TransactionsPage", () => {
       gameId: "g",
       accountId: "a",
       assetId: "x",
-      worldId: null,
+      serverId: null,
       customerId: null,
       quantity: 2,
       total: "180.00",
@@ -142,7 +148,7 @@ describe("TransactionsPage", () => {
       createdAt: "2026-12-01T10:00:00.000Z",
       asset: { id: "x", name },
       account: { id: "a", name: "Main" },
-      world: null,
+      server: null,
       customer: null,
       media: [],
     });

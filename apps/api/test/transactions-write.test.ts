@@ -36,9 +36,14 @@ describe("transactions write path", () => {
   const body = transactionBody;
   const post = postTransaction;
 
-  async function stockOf(f: Fixture, accountId: string | null = f.accountId, assetId = f.swordId) {
+  async function stockOf(
+    f: Fixture,
+    accountId: string | null = f.accountId,
+    assetId = f.swordId,
+    serverId: string | null = f.serverId,
+  ) {
     const { app } = await ready;
-    const stock = await app.get(PrismaService).stock.findFirst({ where: { accountId, assetId } });
+    const stock = await app.get(PrismaService).stock.findFirst({ where: { accountId, assetId, serverId } });
 
     return stock ? { quantity: stock.quantity, cost: stock.cost.toFixed(2) } : null;
   }
@@ -68,10 +73,10 @@ describe("transactions write path", () => {
     expect(await stockOf(f)).toEqual({ quantity: 2n, cost: "240.00" });
   });
 
-  it("books a currency-category asset with or without a world", async () => {
+  it("books a currency-category asset with or without a server", async () => {
     const f = await fixture();
-    const without = await post(f, { assetId: f.goldId, worldId: undefined, quantity: 3000, total: "100.00" });
-    const withWorld = await post(f, {
+    const without = await post(f, { assetId: f.goldId, serverId: undefined, quantity: 3000, total: "100.00" });
+    const withServer = await post(f, {
       assetId: f.goldId,
       accountId: f.otherAccountId,
       quantity: 1000,
@@ -79,29 +84,29 @@ describe("transactions write path", () => {
     });
 
     expect(without.status).toBe(201);
-    expect(transactionSchema.parse(without.body)).toMatchObject({ world: null, asset: { name: "Gold" } });
-    expect(withWorld.status).toBe(201);
-    expect(transactionSchema.parse(withWorld.body).worldId).toBe(f.worldId);
+    expect(transactionSchema.parse(without.body)).toMatchObject({ server: null, asset: { name: "Gold" } });
+    expect(withServer.status).toBe(201);
+    expect(transactionSchema.parse(withServer.body).serverId).toBe(f.serverId);
   });
 
-  it("books an asset without an account or world onto its own stock", async () => {
+  it("books an asset without an account or server onto its own stock", async () => {
     const f = await fixture();
-    const response = await post(f, { accountId: undefined, worldId: undefined, quantity: 2, total: "200.00" });
+    const response = await post(f, { accountId: undefined, serverId: undefined, quantity: 2, total: "200.00" });
 
     expect(response.status).toBe(201);
-    expect(transactionSchema.parse(response.body)).toMatchObject({ accountId: null, account: null, worldId: null });
-    expect(await stockOf(f, null)).toEqual({ quantity: 2n, cost: "200.00" });
+    expect(transactionSchema.parse(response.body)).toMatchObject({ accountId: null, account: null, serverId: null });
+    expect(await stockOf(f, null, f.swordId, null)).toEqual({ quantity: 2n, cost: "200.00" });
   });
 
   it("sells from the null-account pile and leaves a named-account sale on its own pile", async () => {
     const f = await fixture();
 
-    await post(f, { accountId: undefined, worldId: undefined, quantity: 2, total: "200.00" });
+    await post(f, { accountId: undefined, serverId: undefined, quantity: 2, total: "200.00" });
 
     const sale = await post(f, {
       type: "SELL",
       accountId: undefined,
-      worldId: undefined,
+      serverId: undefined,
       quantity: 1,
       total: "150.00",
       occurredOn: "2026-11-05T00:00",
@@ -112,7 +117,7 @@ describe("transactions write path", () => {
     expect(transactionSchema.parse(sale.body)).toMatchObject({ costOfSale: "100.00", profit: "50.00", account: null });
     expect(named.status).toBe(201);
     expect(transactionSchema.parse(named.body)).toMatchObject({ costOfSale: "0.00", profit: "50.00" });
-    expect(await stockOf(f, null)).toEqual({ quantity: 1n, cost: "100.00" });
+    expect(await stockOf(f, null, f.swordId, null)).toEqual({ quantity: 1n, cost: "100.00" });
     expect(await stockOf(f)).toEqual({ quantity: -1n, cost: "0.00" });
   });
 
@@ -222,7 +227,7 @@ describe("transactions write path", () => {
       const f = await fixture();
       const buy = transactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
       const extra = transactionSchema.parse(
-        (await post(f, { assetId: f.goldId, worldId: undefined, quantity: 10, total: "10.00" })).body,
+        (await post(f, { assetId: f.goldId, serverId: undefined, quantity: 10, total: "10.00" })).body,
       );
       const sale = transactionSchema.parse(
         (await post(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" })).body,
@@ -307,6 +312,28 @@ describe("transactions write path", () => {
     expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: 1n, cost: "200.00" });
   });
 
+  it("reassigns a sale between named and no-server stock", async () => {
+    const f = await fixture();
+    await post(f, { quantity: 2, total: "200.00" });
+    await post(f, { serverId: undefined, quantity: 2, total: "400.00" });
+    const saleInput = { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05T00:00" };
+    const sale = transactionSchema.parse((await post(f, saleInput)).body);
+
+    const moved = await f.agent
+      .patch(`/api/transactions/${sale.id}`)
+      .send(body(f, { ...saleInput, serverId: undefined }));
+
+    expect(moved.status).toBe(200);
+    expect(transactionSchema.parse(moved.body)).toMatchObject({
+      serverId: null,
+      server: null,
+      costOfSale: "200.00",
+      profit: "-50.00",
+    });
+    expect(await stockOf(f)).toEqual({ quantity: 2n, cost: "200.00" });
+    expect(await stockOf(f, f.accountId, f.swordId, null)).toEqual({ quantity: 1n, cost: "200.00" });
+  });
+
   it("moves a sale onto an empty pile and restores the pile it left", async () => {
     const f = await fixture();
 
@@ -368,7 +395,7 @@ describe("transactions write path", () => {
     const f = await fixture();
     const response = await post(f, {
       assetId: undefined,
-      worldId: "missing",
+      serverId: "missing",
       newAsset: { name: "Dragon Shield", categoryId: f.categoryId },
       newCustomer: { name: "Ana" },
     });
@@ -382,11 +409,11 @@ describe("transactions write path", () => {
 
   it("round-trips a quantity above 2^31", async () => {
     const f = await fixture();
-    const response = await post(f, { assetId: f.goldId, worldId: undefined, quantity: 3000000000, total: "100.00" });
+    const response = await post(f, { assetId: f.goldId, serverId: undefined, quantity: 3000000000, total: "100.00" });
 
     expect(response.status).toBe(201);
     expect(transactionSchema.parse(response.body).quantity).toBe(3000000000);
-    expect(await stockOf(f, f.accountId, f.goldId)).toEqual({ quantity: 3000000000n, cost: "100.00" });
+    expect(await stockOf(f, f.accountId, f.goldId, null)).toEqual({ quantity: 3000000000n, cost: "100.00" });
   });
 
   it("answers 404 for another user's transaction", async () => {
@@ -413,12 +440,25 @@ describe("transactions write path", () => {
     expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
   });
 
+  it("rejects a server from another game or user", async () => {
+    const f = await fixture();
+    const otherGame = await f.agent.post("/api/games").send({ name: "Ragnarok" });
+    const otherServer = await f.agent.post("/api/servers").send({ gameId: otherGame.body.id, name: "Chaos" });
+    const foreign = await fixture("other@mail.com");
+
+    for (const serverId of [otherServer.body.id, foreign.serverId]) {
+      const response = await post(f, { serverId });
+      expect(response.status).toBe(422);
+      expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
+    }
+  });
+
   it("protects catalog records that now have transactions", async () => {
     const f = await fixture();
 
     await post(f);
 
-    for (const path of [`assets/${f.swordId}`, `accounts/${f.accountId}`, `worlds/${f.worldId}`]) {
+    for (const path of [`assets/${f.swordId}`, `accounts/${f.accountId}`, `servers/${f.serverId}`]) {
       const response = await f.agent.delete(`/api/${path}`);
 
       expect(response.status).toBe(409);

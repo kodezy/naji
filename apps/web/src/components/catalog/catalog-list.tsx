@@ -15,7 +15,7 @@ import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type Item = { id: string; name: string };
 
-type CatalogNoun = "account" | "world" | "asset" | "category";
+type CatalogNoun = "account" | "server" | "asset" | "category";
 
 type CatalogListProps<T extends Item> = {
   noun: CatalogNoun;

@@ -1,4 +1,4 @@
-import { accountSchema, apiErrorSchema, assetSchema, categorySchema, gameSchema, worldSchema } from "@naji/schemas";
+import { accountSchema, apiErrorSchema, assetSchema, categorySchema, gameSchema, serverSchema } from "@naji/schemas";
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -99,7 +99,7 @@ describe("catalog", () => {
     expect(empty.status).toBe(400);
   });
 
-  it("creates and lists games, accounts, worlds, and assets", async () => {
+  it("creates and lists games, accounts, servers, and assets", async () => {
     const agent = await signedUp();
     const game = await createGame(agent);
     const other = await createGame(agent, "Ragnarok");
@@ -107,30 +107,60 @@ describe("catalog", () => {
 
     const account = await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" });
     const otherAccount = await agent.post("/api/accounts").send({ gameId: other.id, name: "Main" });
-    const world = await agent.post("/api/worlds").send({ gameId: game.id, name: "Antica" });
+    const server = await agent.post("/api/servers").send({ gameId: game.id, name: "Antica" });
     const asset = await agent.post("/api/assets").send({ gameId: game.id, categoryId: itemId, name: "Magic Sword" });
     await agent.post("/api/assets").send({ gameId: game.id, categoryId: itemId, name: "Plate Armor" });
 
     expect(account.status).toBe(201);
     expect(otherAccount.status).toBe(201);
-    expect(world.status).toBe(201);
+    expect(server.status).toBe(201);
     expect(asset.status).toBe(201);
     expect(assetSchema.parse(asset.body)).toMatchObject({ name: "Magic Sword", categoryId: itemId });
 
     const games = await agent.get("/api/games");
     const accounts = await agent.get(`/api/accounts?gameId=${game.id}`);
-    const worlds = await agent.get(`/api/worlds?gameId=${game.id}`);
+    const servers = await agent.get(`/api/servers?gameId=${game.id}`);
     const assets = await agent.get(`/api/assets?gameId=${game.id}&q=SWORD`);
 
     expect(z.array(gameSchema).parse(games.body)).toHaveLength(2);
     expect(z.array(accountSchema).parse(accounts.body)).toHaveLength(1);
-    expect(z.array(worldSchema).parse(worlds.body)).toHaveLength(1);
+    expect(z.array(serverSchema).parse(servers.body)).toHaveLength(1);
     expect(
       z
         .array(assetSchema)
         .parse(assets.body)
         .map(({ name }) => name),
     ).toEqual(["Magic Sword"]);
+  });
+
+  it("scopes server names by game and server access by user", async () => {
+    const owner = await signedUp("owner@mail.com");
+    const intruder = await signedUp("intruder@mail.com");
+    const game = await createGame(owner);
+    const other = await createGame(owner, "Ragnarok");
+    const input = { gameId: game.id, name: "Antica" };
+    const created = await owner.post("/api/servers").send(input);
+
+    expect(created.status).toBe(201);
+    const server = serverSchema.parse(created.body);
+    const path = `/api/servers/${server.id}`;
+    const duplicate = await owner.post("/api/servers").send(input);
+    expect(duplicate.status).toBe(409);
+    expect(apiErrorSchema.parse(duplicate.body).code).toBe("DUPLICATE_NAME");
+    expect((await owner.post("/api/servers").send({ ...input, gameId: other.id })).status).toBe(201);
+    expect((await owner.get(`/api/servers?gameId=${game.id}`)).body).toEqual([server]);
+    expect((await owner.get(path)).body).toEqual(server);
+
+    expect((await intruder.get(`/api/servers?gameId=${game.id}`)).body).toEqual([]);
+    expect((await intruder.get(path)).status).toBe(404);
+    expect((await intruder.patch(path).send({ name: "Secura" })).status).toBe(404);
+    expect((await intruder.delete(path)).status).toBe(404);
+
+    const renamed = await owner.patch(path).send({ name: "Secura" });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body).toEqual({ ...server, name: "Secura" });
+    expect((await owner.delete(path)).status).toBe(204);
+    expect((await owner.get(path)).status).toBe(404);
   });
 
   it("renames records", async () => {

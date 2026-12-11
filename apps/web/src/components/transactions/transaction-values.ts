@@ -22,7 +22,7 @@ export type TransactionFormValues = {
   type: TransactionType;
   gameId: string;
   accountId: string;
-  worldId: string;
+  serverId: string;
   assetId: string;
   newAssetName: string;
   newAssetCategoryId: string;
@@ -56,7 +56,7 @@ export function buildFormSchema(locale: Locale) {
         params: { i18n: "chooseGame" },
       }),
       accountId: z.string(),
-      worldId: z.string(),
+      serverId: z.string(),
       assetId: z.string(),
       newAssetName: z.string().trim(),
       newAssetCategoryId: z.string(),
@@ -112,7 +112,7 @@ export function createDefaults(suggestion: Suggestion | undefined, today: string
     type: "BUY",
     gameId: suggestion?.gameId ?? "",
     accountId: "",
-    worldId: "",
+    serverId: "",
     assetId: "",
     newAssetName: "",
     newAssetCategoryId: "",
@@ -130,7 +130,7 @@ export function editDefaults(transaction: TransactionDto, locale: Locale): Trans
     type: transaction.type,
     gameId: transaction.gameId,
     accountId: transaction.accountId ?? "",
-    worldId: transaction.worldId ?? "",
+    serverId: transaction.serverId ?? "",
     assetId: transaction.assetId,
     newAssetName: "",
     newAssetCategoryId: "",
@@ -169,7 +169,7 @@ function sharedFields(values: TransactionFormValues, locale: Locale): Shared {
     type: values.type,
     gameId: values.gameId,
     accountId: values.accountId || undefined,
-    worldId: values.worldId || undefined,
+    serverId: values.serverId || undefined,
     quantity: parseQuantityInput(values.quantity, locale) ?? 0,
     total: parseMoneyInput(values.total, locale) ?? "0",
     occurredOn: values.occurredOn,

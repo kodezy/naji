@@ -4,20 +4,20 @@ import type {
   CreateAssetInput,
   CreateCategoryInput,
   CreateGameInput,
-  CreateWorldInput,
+  CreateServerInput,
   GameScopedQuery,
   UpdateAccountInput,
   UpdateAssetInput,
   UpdateCategoryInput,
   UpdateGameInput,
-  UpdateWorldInput,
+  UpdateServerInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
-import { toAccount, toAsset, toCategory, toGame, toWorld } from "./catalog.mapper.js";
+import { toAccount, toAsset, toCategory, toGame, toServer } from "./catalog.mapper.js";
 
 const DEFAULT_CATEGORIES = [
   { name: "Item", icon: "package" },
@@ -64,14 +64,14 @@ export class CatalogService {
   async deleteGame(userId: string, id: string) {
     await this.findGame(userId, id);
 
-    const [accounts, worlds, assets] = await Promise.all([
+    const [accounts, servers, assets] = await Promise.all([
       this.prisma.account.count({ where: { userId, gameId: id } }),
-      this.prisma.world.count({ where: { userId, gameId: id } }),
+      this.prisma.server.count({ where: { userId, gameId: id } }),
       this.prisma.asset.count({ where: { userId, gameId: id } }),
     ]);
 
-    if (accounts + worlds + assets > 0) {
-      throw inUse("The game still has accounts, worlds, or assets");
+    if (accounts + servers + assets > 0) {
+      throw inUse("The game still has accounts, servers, or assets");
     }
 
     await this.prisma.game.delete({ where: { id } });
@@ -114,38 +114,38 @@ export class CatalogService {
     await this.prisma.account.delete({ where: { id } });
   }
 
-  async listWorlds(userId: string, { gameId }: GameScopedQuery) {
-    const worlds = await this.prisma.world.findMany({ where: { userId, gameId }, orderBy: { name: "asc" } });
+  async listServers(userId: string, { gameId }: GameScopedQuery) {
+    const servers = await this.prisma.server.findMany({ where: { userId, gameId }, orderBy: { name: "asc" } });
 
-    return worlds.map(toWorld);
+    return servers.map(toServer);
   }
 
-  async getWorld(userId: string, id: string) {
-    return toWorld(await this.findWorld(userId, id));
+  async getServer(userId: string, id: string) {
+    return toServer(await this.findServer(userId, id));
   }
 
-  async createWorld(userId: string, input: CreateWorldInput) {
+  async createServer(userId: string, input: CreateServerInput) {
     await this.requireGame(userId, input.gameId);
 
-    return toWorld(
-      await uniqueName(() => this.prisma.world.create({ data: { userId, gameId: input.gameId, name: input.name } })),
+    return toServer(
+      await uniqueName(() => this.prisma.server.create({ data: { userId, gameId: input.gameId, name: input.name } })),
     );
   }
 
-  async updateWorld(userId: string, id: string, input: UpdateWorldInput) {
-    await this.findWorld(userId, id);
+  async updateServer(userId: string, id: string, input: UpdateServerInput) {
+    await this.findServer(userId, id);
 
-    return toWorld(await uniqueName(() => this.prisma.world.update({ where: { id }, data: { name: input.name } })));
+    return toServer(await uniqueName(() => this.prisma.server.update({ where: { id }, data: { name: input.name } })));
   }
 
-  async deleteWorld(userId: string, id: string) {
-    await this.findWorld(userId, id);
+  async deleteServer(userId: string, id: string) {
+    await this.findServer(userId, id);
 
-    if (await this.hasLedger(userId, { worldId: id })) {
-      throw inUse("The world has transactions");
+    if (await this.hasLedger(userId, { serverId: id })) {
+      throw inUse("The server has transactions");
     }
 
-    await this.prisma.world.delete({ where: { id } });
+    await this.prisma.server.delete({ where: { id } });
   }
 
   async listCategories(userId: string, { gameId }: GameScopedQuery) {
@@ -246,7 +246,7 @@ export class CatalogService {
     await this.prisma.asset.delete({ where: { id } });
   }
 
-  private async hasLedger(userId: string, where: { accountId?: string; worldId?: string; assetId?: string }) {
+  private async hasLedger(userId: string, where: { accountId?: string; serverId?: string; assetId?: string }) {
     const scoped = { userId, ...where };
     const [transactions, stocks] = await Promise.all([
       this.prisma.transaction.count({ where: scoped }),
@@ -264,8 +264,8 @@ export class CatalogService {
     return orNotFound(await this.prisma.account.findFirst({ where: { id, userId } }));
   }
 
-  private async findWorld(userId: string, id: string) {
-    return orNotFound(await this.prisma.world.findFirst({ where: { id, userId } }));
+  private async findServer(userId: string, id: string) {
+    return orNotFound(await this.prisma.server.findFirst({ where: { id, userId } }));
   }
 
   private async findCategory(userId: string, id: string) {

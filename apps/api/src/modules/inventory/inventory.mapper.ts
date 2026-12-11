@@ -5,11 +5,11 @@ import { type Amount, Decimal } from "../../shared/money/decimal.js";
 export type StockRow = {
   assetId: string;
   accountId: string | null;
-  worldId: string | null;
+  serverId: string | null;
   quantity: bigint;
   cost: Amount;
   account: { name: string } | null;
-  world: { name: string } | null;
+  server: { name: string } | null;
   game: { name: string };
   asset: { name: string; category: { name: string; icon: string } };
 };
@@ -44,8 +44,8 @@ export function toInventory(stocks: StockRow[]): InventoryAsset[] {
     entry.stocks.push({
       accountId: stock.accountId,
       account: stock.account?.name ?? null,
-      worldId: stock.worldId,
-      world: stock.world?.name ?? null,
+      serverId: stock.serverId,
+      server: stock.server?.name ?? null,
       quantity: Number(stock.quantity),
       cost: money(cost),
       averageCost: averageCost(cost, stock.quantity),
@@ -76,7 +76,7 @@ function averageCost(cost: Decimal, quantity: bigint): string | null {
 }
 
 function byLocation(a: InventoryStock, b: InventoryStock): number {
-  return (a.account ?? "").localeCompare(b.account ?? "") || (a.world ?? "").localeCompare(b.world ?? "");
+  return (a.account ?? "").localeCompare(b.account ?? "") || (a.server ?? "").localeCompare(b.server ?? "");
 }
 
 function money(value: Decimal): string {

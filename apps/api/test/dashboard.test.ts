@@ -95,7 +95,7 @@ describe("dashboard", () => {
       });
     });
 
-    it("filters by game, account, category, asset, customer, and world", async () => {
+    it("filters by game, account, category, asset, customer, and server", async () => {
       const { app } = await ready;
       const f = await createLedgerFixture(app);
       const customer = (await f.agent.post("/api/customers").send({ name: "Ana" })).body.id as string;
@@ -106,7 +106,7 @@ describe("dashboard", () => {
         total: "40.00",
         occurredOn: "2026-11-03T00:00",
         assetId: f.goldId,
-        worldId: undefined,
+        serverId: undefined,
       });
       await postTransaction(f, {
         quantity: 1,
@@ -123,7 +123,7 @@ describe("dashboard", () => {
       expect(await total(`assetId=${f.swordId}`)).toBe("290.00");
       expect(await total(`categoryId=${f.categoryId}`)).toBe("290.00");
       expect(await total(`customerId=${customer}`)).toBe("200.00");
-      expect(await total(`worldId=${f.worldId}`)).toBe("290.00");
+      expect(await total(`serverId=${f.serverId}`)).toBe("290.00");
       expect(await total(`accountId=${f.accountId},${f.otherAccountId}`)).toBe("330.00");
       expect(await total(`assetId=${f.swordId},${f.goldId}`)).toBe("330.00");
     });
@@ -309,7 +309,7 @@ describe("dashboard", () => {
         total: "1000.00",
         occurredOn: "2026-11-01T00:00",
         assetId: f.goldId,
-        worldId: undefined,
+        serverId: undefined,
       });
       await postTransaction(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" });
       await postTransaction(f, {
@@ -318,7 +318,7 @@ describe("dashboard", () => {
         total: "510.00",
         occurredOn: "2026-11-06T00:00",
         assetId: f.goldId,
-        worldId: undefined,
+        serverId: undefined,
       });
 
       return f;
@@ -361,7 +361,7 @@ describe("dashboard", () => {
         gameId: albion.id,
         assetId: hide.id,
         accountId: undefined,
-        worldId: undefined,
+        serverId: undefined,
         quantity: 1,
         total: "10.00",
         occurredOn: "2026-11-03T00:00",
@@ -370,7 +370,7 @@ describe("dashboard", () => {
         gameId: albion.id,
         assetId: hide.id,
         accountId: undefined,
-        worldId: undefined,
+        serverId: undefined,
         type: "SELL",
         quantity: 1,
         total: "100.00",
@@ -427,7 +427,7 @@ describe("dashboard", () => {
         total: "1000.00",
         occurredOn: "2026-11-01T00:00",
         assetId: f.goldId,
-        worldId: undefined,
+        serverId: undefined,
       });
       await postTransaction(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" });
       await postTransaction(f, {
@@ -436,7 +436,7 @@ describe("dashboard", () => {
         total: "510.00",
         occurredOn: "2026-11-06T00:00",
         assetId: f.goldId,
-        worldId: undefined,
+        serverId: undefined,
       });
 
       return { f, itemId, currencyId };
@@ -488,7 +488,7 @@ describe("dashboard", () => {
         gameId: albion.id,
         assetId: zeny.id,
         accountId: undefined,
-        worldId: undefined,
+        serverId: undefined,
         quantity: 100,
         total: "50.00",
         occurredOn: "2026-11-03T00:00",
@@ -497,7 +497,7 @@ describe("dashboard", () => {
         gameId: albion.id,
         assetId: zeny.id,
         accountId: undefined,
-        worldId: undefined,
+        serverId: undefined,
         type: "SELL",
         quantity: 100,
         total: "80.00",

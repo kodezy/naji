@@ -59,7 +59,7 @@ export async function seedDemo(
   const game = await catalog.createGame(userId, { name: "Ragnarok Online" });
   const categories = await catalog.listCategories(userId, { gameId: game.id });
   const categoryId = (name: string) => categories.find((category) => category.name === name)?.id ?? "";
-  const world = await catalog.createWorld(userId, { gameId: game.id, name: "Valhalla" });
+  const server = await catalog.createServer(userId, { gameId: game.id, name: "Valhalla" });
   const main = await catalog.createAccount(userId, { gameId: game.id, name: "Main account" });
   const trade = await catalog.createAccount(userId, { gameId: game.id, name: "Trade account" });
 
@@ -108,7 +108,7 @@ export async function seedDemo(
       await transactions.create(userId, randomUUID(), {
         type: sells ? "SELL" : "BUY",
         gameId: game.id,
-        worldId: world.id,
+        serverId: server.id,
         accountId,
         assetId: asset.id,
         customerId: sells ? pick(buyers).id : undefined,
