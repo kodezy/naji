@@ -11,7 +11,7 @@ export type LedgerFixture = {
   gameId: string;
   accountId: string;
   otherAccountId: string;
-  worldId: string;
+  serverId: string;
   swordId: string;
   goldId: string;
   categoryId: string;
@@ -38,7 +38,7 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
   const currencyCategoryId = categories.find(({ name }) => name === "Currency")?.id ?? categoryId;
   const account = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" })).body;
   const other = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Alt" })).body;
-  const world = (await agent.post("/api/worlds").send({ gameId: game.id, name: "Antica" })).body;
+  const server = (await agent.post("/api/servers").send({ gameId: game.id, name: "Antica" })).body;
   const sword = assetSchema.parse(
     (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Sword" })).body,
   );
@@ -51,7 +51,7 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
     gameId: game.id,
     accountId: account.id,
     otherAccountId: other.id,
-    worldId: world.id,
+    serverId: server.id,
     swordId: sword.id,
     goldId: gold.id,
     categoryId,
@@ -63,7 +63,7 @@ export function transactionBody(f: LedgerFixture, overrides: Record<string, unkn
     gameId: f.gameId,
     accountId: f.accountId,
     assetId: f.swordId,
-    worldId: f.worldId,
+    serverId: f.serverId,
     type: "BUY",
     quantity: 1,
     total: "100.00",

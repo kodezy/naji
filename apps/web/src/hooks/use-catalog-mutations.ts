@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
 
-type CatalogResource = "games" | "accounts" | "worlds" | "categories" | "assets" | "customers";
+type CatalogResource = "games" | "accounts" | "servers" | "categories" | "assets" | "customers";
 
 const RELATED_KEYS = ["transactions", "stocks", "dashboard", "inventory"] as const;
 

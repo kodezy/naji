@@ -8,8 +8,8 @@ export const inventoryQuerySchema = filtersSchema.omit({ customerId: true });
 export const inventoryStockSchema = z.object({
   accountId: z.string().nullable(),
   account: z.string().nullable(),
-  worldId: z.string().nullable(),
-  world: z.string().nullable(),
+  serverId: z.string().nullable(),
+  server: z.string().nullable(),
   quantity: z.number().int(),
   cost: amountSchema,
   averageCost: amountSchema.nullable(),

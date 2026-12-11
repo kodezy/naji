@@ -65,7 +65,7 @@ const filterIdsSchema = z
 export const filtersSchema = z.object({
   gameId: filterIdsSchema,
   accountId: filterIdsSchema,
-  worldId: filterIdsSchema,
+  serverId: filterIdsSchema,
   categoryId: filterIdsSchema,
   assetId: filterIdsSchema,
   customerId: filterIdsSchema,

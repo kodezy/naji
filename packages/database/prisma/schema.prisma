@@ -19,7 +19,7 @@ model User {
   authAccounts     AuthAccount[]
   games            Game[]
   accounts         Account[]
-  worlds           World[]
+  servers           Server[]
   categories       Category[]
   assets           Asset[]
   customers        Customer[]
@@ -88,7 +88,7 @@ model Game {
   updatedAt    DateTime      @updatedAt
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   accounts     Account[]
-  worlds       World[]
+  servers       Server[]
   categories   Category[]
   assets       Asset[]
   stocks       Stock[]
@@ -115,7 +115,7 @@ model Account {
   @@map("account")
 }
 
-model World {
+model Server {
   id           String        @id @default(uuid())
   userId       String
   gameId       String
@@ -129,7 +129,7 @@ model World {
 
   @@unique([gameId, name])
   @@index([userId])
-  @@map("world")
+  @@map("server")
 }
 
 model Category {
@@ -194,7 +194,7 @@ model Stock {
   gameId       String
   accountId    String?
   assetId      String
-  worldId      String?
+  serverId      String?
   quantity     BigInt        @default(0)
   cost         Decimal       @default(0) @db.Decimal(28, 10)
   createdAt    DateTime      @default(now())
@@ -202,10 +202,10 @@ model Stock {
   game         Game          @relation(fields: [gameId], references: [id], onDelete: Restrict)
   account      Account?      @relation(fields: [accountId], references: [id], onDelete: Restrict)
   asset        Asset         @relation(fields: [assetId], references: [id], onDelete: Restrict)
-  world        World?        @relation(fields: [worldId], references: [id], onDelete: Restrict)
+  server        Server?        @relation(fields: [serverId], references: [id], onDelete: Restrict)
   transactions Transaction[]
 
-  @@unique([accountId, assetId, worldId])
+  @@unique([accountId, assetId, serverId])
   @@index([userId])
   @@map("stock")
 }
@@ -218,7 +218,7 @@ model Transaction {
   gameId          String
   accountId       String?
   assetId         String
-  worldId         String?
+  serverId         String?
   customerId      String?
   type            TransactionType
   quantity        BigInt
@@ -235,7 +235,7 @@ model Transaction {
   game            Game               @relation(fields: [gameId], references: [id], onDelete: Restrict)
   account         Account?           @relation(fields: [accountId], references: [id], onDelete: Restrict)
   asset           Asset              @relation(fields: [assetId], references: [id], onDelete: Restrict)
-  world           World?             @relation(fields: [worldId], references: [id], onDelete: Restrict)
+  server           Server?             @relation(fields: [serverId], references: [id], onDelete: Restrict)
   customer        Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   media           TransactionMedia[]
   idempotencyKeys IdempotencyKey[]

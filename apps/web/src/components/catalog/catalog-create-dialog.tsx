@@ -9,7 +9,7 @@ import { cn } from "@/shared/cn";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type CatalogCreateDialogProps = {
-  noun: "account" | "world" | "asset" | "category";
+  noun: "account" | "server" | "asset" | "category";
   open: boolean;
   createPrefix?: ReactNode;
   createExtra?: ReactNode;

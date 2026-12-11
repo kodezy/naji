@@ -5,10 +5,10 @@ import { type StockRow, toInventory } from "./inventory.mapper.js";
 function pile(overrides: Partial<StockRow> & Pick<StockRow, "assetId" | "quantity">): StockRow {
   return {
     accountId: "a1",
-    worldId: "w1",
+    serverId: "w1",
     cost: "100",
     account: { name: "Main" },
-    world: { name: "Antica" },
+    server: { name: "Antica" },
     game: { name: "Tibia" },
     asset: { name: "Sword", category: { name: "Item", icon: "package" } },
     ...overrides,

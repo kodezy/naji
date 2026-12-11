@@ -10,6 +10,15 @@ describe("requestHash", () => {
     expect(requestHash(left)).toBe(requestHash(right));
   });
 
+  it("hashes serverId as part of the request", () => {
+    expect(requestHash({ quantity: 2, serverId: "antica" })).toBe(
+      "456537cec859802ee392aa1194d98240274b981e06e9118b93d8e10bb2d3b16c",
+    );
+    expect(requestHash({ quantity: 2, serverId: undefined })).toBe(
+      "e71ff9768dda684ac2b95e952bc1f0ad19bab9c6632b91d062279a7c34e9cab7",
+    );
+  });
+
   it("changes when a value changes", () => {
     expect(requestHash({ total: "100.00" })).not.toBe(requestHash({ total: "100.01" }));
   });

@@ -58,7 +58,7 @@ const data: Record<string, unknown> = {
     { id: "a1", gameId: "g1", name: "Main" },
     { id: "a2", gameId: "g1", name: "Alt" },
   ],
-  "/api/worlds": [{ id: "w1", gameId: "g1", name: "Antica" }],
+  "/api/servers": [{ id: "w1", gameId: "g1", name: "Antica" }],
   "/api/categories": [
     { id: "c1", gameId: "g1", name: "Item", icon: "package" },
     { id: "c2", gameId: "g1", name: "Character", icon: "user-round" },
@@ -96,10 +96,10 @@ describe("Games", () => {
 
     const tibia = await screen.findByRole("link", { name: /Tibia/ });
 
-    expect(tibia).toHaveTextContent("2 accounts · 1 world · 2 assets");
+    expect(tibia).toHaveTextContent("2 accounts · 1 server · 2 assets");
     expect(tibia).toHaveAttribute("href", "/games/g1");
-    expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 accounts · 0 worlds · 1 asset");
-    expect(screen.getByRole("link", { name: /MapleStory/ })).toHaveTextContent("0 accounts · 0 worlds · 0 assets");
+    expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 accounts · 0 servers · 1 asset");
+    expect(screen.getByRole("link", { name: /MapleStory/ })).toHaveTextContent("0 accounts · 0 servers · 0 assets");
   });
 
   it("requires a name before creating a game", async () => {
@@ -162,16 +162,16 @@ describe("Games", () => {
   });
 
   it("opens the tab from the URL", async () => {
-    wrap(<GamePage gameId="g1" tab="worlds" onTabChange={vi.fn()} />);
+    wrap(<GamePage gameId="g1" tab="servers" onTabChange={vi.fn()} />);
 
-    expect(await screen.findByRole("tab", { name: "Worlds" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: "Servers" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("Antica")).toBeInTheDocument();
   });
 
   it("marks each catalog tab with a hidden icon and keeps the label as the name", async () => {
     wrap(<GamePage gameId="g1" tab="accounts" onTabChange={vi.fn()} />);
 
-    for (const name of ["Accounts", "Worlds", "Categories", "Assets"]) {
+    for (const name of ["Accounts", "Servers", "Categories", "Assets"]) {
       const tab = await screen.findByRole("tab", { name });
 
       expect(tab.querySelector("svg[aria-hidden='true']")).not.toBeNull();
@@ -309,8 +309,8 @@ describe("Games", () => {
     });
 
     expect(await screen.findByRole("button", { name: "Novo jogo" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Tibia/ })).toHaveTextContent("2 contas · 1 mundo · 2 ativos");
-    expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 contas · 0 mundos · 1 ativo");
-    expect(screen.getByRole("link", { name: /MapleStory/ })).toHaveTextContent("0 contas · 0 mundos · 0 ativos");
+    expect(screen.getByRole("link", { name: /Tibia/ })).toHaveTextContent("2 contas · 1 servidor · 2 ativos");
+    expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 contas · 0 servidores · 1 ativo");
+    expect(screen.getByRole("link", { name: /MapleStory/ })).toHaveTextContent("0 contas · 0 servidores · 0 ativos");
   });
 });

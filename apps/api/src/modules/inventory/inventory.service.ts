@@ -14,7 +14,7 @@ export class InventoryService {
       where: { userId, quantity: { not: 0 }, ...filtersWhere(query) },
       include: {
         account: { select: { name: true } },
-        world: { select: { name: true } },
+        server: { select: { name: true } },
         game: { select: { name: true } },
         asset: { select: { name: true, category: { select: { name: true, icon: true } } } },
       },

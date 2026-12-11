@@ -13,7 +13,7 @@ import {
 const base = {
   gameId: "g",
   accountId: "a",
-  worldId: "w",
+  serverId: "w",
   type: "BUY",
   quantity: 2,
   total: "200.00",
@@ -58,7 +58,7 @@ describe("createTransactionSchema", () => {
     expect(createTransactionSchema.safeParse({ ...base, assetId: "x", total: "0.00" }).success).toBe(false);
   });
 
-  it("accepts an omitted account and world", () => {
+  it("accepts an omitted account and server", () => {
     expect(
       createTransactionSchema.safeParse({
         gameId: "g",
@@ -81,7 +81,7 @@ describe("transactionSchema", () => {
         gameId: "g",
         accountId: null,
         assetId: "x",
-        worldId: null,
+        serverId: null,
         customerId: null,
         quantity: 1,
         total: "10.00",
@@ -93,7 +93,7 @@ describe("transactionSchema", () => {
         createdAt: "2026-12-01T10:00:00.000Z",
         asset: { id: "x", name: "Sword" },
         account: null,
-        world: null,
+        server: null,
         customer: null,
         media: [],
       }).success,
@@ -107,7 +107,7 @@ describe("transactionSchema", () => {
       gameId: "g",
       accountId: null,
       assetId: "x",
-      worldId: null,
+      serverId: null,
       customerId: null,
       quantity: 1,
       total: "10.00",
@@ -119,7 +119,7 @@ describe("transactionSchema", () => {
       createdAt: "2026-12-01T10:00:00.000Z",
       asset: { id: "x", name: "Sword" },
       account: null,
-      world: null,
+      server: null,
       customer: null,
     };
 
@@ -140,16 +140,16 @@ describe("transactionSchema", () => {
 
 describe("suggestionSchema", () => {
   it("accepts a null accountId", () => {
-    expect(suggestionSchema.parse({ gameId: "g", accountId: null, worldId: "w" })).toEqual({
+    expect(suggestionSchema.parse({ gameId: "g", accountId: null, serverId: "w" })).toEqual({
       gameId: "g",
       accountId: null,
-      worldId: "w",
+      serverId: "w",
     });
   });
 });
 
 describe("balanceQuerySchema", () => {
-  it("accepts an omitted account and world", () => {
+  it("accepts an omitted account and server", () => {
     expect(balanceQuerySchema.parse({ assetId: "x" })).toEqual({ assetId: "x" });
   });
 });
@@ -162,9 +162,9 @@ describe("balanceSchema", () => {
         quantity: 0,
         cost: "0.00",
         averageCost: null,
-        holdings: [{ accountId: "a", accountName: "Main", worldId: null, worldName: null, quantity: 1 }],
+        holdings: [{ accountId: "a", accountName: "Main", serverId: null, serverName: null, quantity: 1 }],
       }).holdings,
-    ).toEqual([{ accountId: "a", accountName: "Main", worldId: null, worldName: null, quantity: 1 }]);
+    ).toEqual([{ accountId: "a", accountName: "Main", serverId: null, serverName: null, quantity: 1 }]);
   });
 });
 

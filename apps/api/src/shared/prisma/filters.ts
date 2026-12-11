@@ -4,11 +4,11 @@ export function anyOf(ids: string[] | undefined) {
   return ids ? { in: ids } : undefined;
 }
 
-export function filtersWhere({ gameId, accountId, worldId, categoryId, assetId }: Omit<Filters, "customerId">) {
+export function filtersWhere({ gameId, accountId, serverId, categoryId, assetId }: Omit<Filters, "customerId">) {
   return {
     gameId: anyOf(gameId),
     accountId: anyOf(accountId),
-    worldId: anyOf(worldId),
+    serverId: anyOf(serverId),
     assetId: anyOf(assetId),
     asset: categoryId ? { categoryId: anyOf(categoryId) } : undefined,
   };

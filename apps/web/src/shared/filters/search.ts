@@ -14,7 +14,7 @@ export type FilterKey = (typeof FILTER_KEYS)[number];
 export const filterSearchSchema = z.object({
   gameId: text,
   accountId: text,
-  worldId: text,
+  serverId: text,
   categoryId: text,
   assetId: text,
   customerId: text,

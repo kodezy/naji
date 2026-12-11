@@ -102,6 +102,20 @@ describe("duplicate protection", () => {
     expect(await prisma.transaction.count()).toBe(1);
   });
 
+  it("refuses a key reused for the no-server pile", async () => {
+    const { post, prisma } = await fixture();
+    const key = randomUUID();
+
+    expect((await post(key)).status).toBe(201);
+    const response = await post(key, { serverId: undefined });
+
+    expect(response.status).toBe(422);
+    expect(apiErrorSchema.parse(response.body).code).toBe("IDEMPOTENCY_KEY_REUSED");
+    expect(await prisma.transaction.count()).toBe(1);
+    expect(await prisma.stock.count()).toBe(1);
+    expect((await prisma.stock.findFirstOrThrow()).quantity).toBe(2n);
+  });
+
   it("processes a key again when its first attempt failed", async () => {
     const { post, prisma } = await fixture();
     const key = randomUUID();

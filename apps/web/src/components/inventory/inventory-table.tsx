@@ -177,7 +177,7 @@ export function InventoryTable(props: InventoryTableProps) {
                   {open &&
                     asset.stocks.map((stock, index) => (
                       <TableRow
-                        key={`${stock.accountId}-${stock.worldId}`}
+                        key={`${stock.accountId}-${stock.serverId}`}
                         id={stockIds[index]}
                         className="bg-muted/20 text-muted-foreground hover:bg-muted/20"
                       >
@@ -250,5 +250,5 @@ function InventoryEmpty({ failed, hasFilters, onNew, onClearFilters, onRetry }: 
 }
 
 function stockPlace(stock: InventoryStock, empty: string) {
-  return [stock.account, stock.world].filter(Boolean).join(" · ") || empty;
+  return [stock.account, stock.server].filter(Boolean).join(" · ") || empty;
 }

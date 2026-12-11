@@ -7,7 +7,7 @@ import { toSafeInteger } from "../../shared/money/quantity.js";
 export const TRANSACTION_INCLUDE = {
   asset: { select: { id: true, name: true } },
   account: { select: { id: true, name: true } },
-  world: { select: { id: true, name: true } },
+  server: { select: { id: true, name: true } },
   customer: { select: { id: true, name: true } },
   media: { select: { id: true }, orderBy: { position: "asc" as const } },
 } satisfies Prisma.TransactionInclude;
@@ -23,7 +23,7 @@ export function toTransactionDto(row: TransactionWithRelations): TransactionDto 
     gameId: row.gameId,
     accountId: row.accountId,
     assetId: row.assetId,
-    worldId: row.worldId,
+    serverId: row.serverId,
     customerId: row.customerId,
     quantity,
     total: row.total.toFixed(2),
@@ -35,7 +35,7 @@ export function toTransactionDto(row: TransactionWithRelations): TransactionDto 
     createdAt: row.createdAt.toISOString(),
     asset: { id: row.asset.id, name: row.asset.name },
     account: row.account,
-    world: row.world,
+    server: row.server,
     customer: row.customer,
     media: row.media.map(({ id }) => ({ id, url: `/api/transactions/${row.id}/media/${id}` })),
   };

@@ -33,7 +33,7 @@ Implemented:
 - `shared/storage` owns the S3 client. `StorageModule` exports `StorageService` with `put`, `get`, `delete`, and `ensureBucket`. Startup creates the configured bucket in development and tests with a custom endpoint. Production startup skips bucket creation so the API can run without CreateBucket permission. Transactions own attachment keys, metadata, and lifecycle.
 - Build uses SWC through the Nest CLI. Unit tests are colocated (`*.test.ts`); integration helpers live in `apps/api/test/support` (database, global setup, HTTP).
 
-`src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), `customers` (with per-customer summaries), `transactions` (list, suggestion, create, update, delete, stock balance, media, `ledger`, and `idempotency`), `dashboard` (summary, series, top customers, top assets, profit by game, and profit by category; read only), and `inventory` (stock per asset with its account and world breakdown; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
+`src/modules/` holds `auth`, `catalog` (games, accounts, servers, categories, assets), `customers` (with per-customer summaries), `transactions` (list, suggestion, create, update, delete, stock balance, media, `ledger`, and `idempotency`), `dashboard` (summary, series, top customers, top assets, profit by game, and profit by category; read only), and `inventory` (stock per asset with its account and server breakdown; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
 
 ## Web (`apps/web`)
 
@@ -46,7 +46,7 @@ Routes in `routes/` only declare the path and search schema and render a compone
 
 ## Data owners
 
-- `catalog` writes games, accounts, worlds, categories, assets.
+- `catalog` writes games, accounts, servers, categories, assets.
 - `customers` writes customers.
 - `transactions` is the only writer of `Transaction`, `Stock`, `IdempotencyKey`, and `TransactionMedia`. Creating a purchase may also insert a new asset or customer in the same ledger transaction so stock stays consistent. Photos are follow-up writes to the bucket after the ledger JSON commit.
 - `dashboard`, `inventory`, and the customer summary only read.
@@ -57,12 +57,12 @@ Every domain table carries `userId` and every query filters by it; another user'
 
 Lives in `modules/transactions/ledger/`. A pure `replay` function computes balances per stock; `writer.ts` locks and applies it. The `NULLS NOT DISTINCT` unique on stock is hand-written in the `transactions` migration. The per-user unique on game name is `(userId, lower(name))`, hand-written in the `game_name_case_insensitive` migration, so `Tibia` and `tibia` cannot both exist for one user.
 
-- Stock identity: user, game, account (nullable), asset, world (nullable). Every asset, including one in the Currency category, may omit the world. Null keys are a distinct pile (`NULLS NOT DISTINCT`). `GET /api/stocks/balance` returns quantity and cost for that identity (omitted account/world is the null pile) and `holdings` of every pile of the asset with quantity above zero.
+- Stock identity: user, game, account (nullable), asset, server (nullable). Every asset, including one in the Currency category, may omit the server. Null keys are a distinct pile (`NULLS NOT DISTINCT`). `GET /api/stocks/balance` returns quantity and cost for that identity (omitted account/server is the null pile) and `holdings` of every pile of the asset with quantity above zero.
 - Order: `(occurredOn, sequence)`; `sequence` is registration order and breaks ties.
 - Writes run in one interactive `prisma.$transaction` at `READ COMMITTED`: validate, resolve affected stocks, lock them with `SELECT ... FOR UPDATE` ordered by id, apply the change, replay from the earliest affected point, save derived fields. A sale with no stock on hand is stored; that pile's quantity may be negative, and units sold beyond the quantity on hand have no acquisition cost. A purchase while the quantity is negative keeps cost only for the units that remain.
 - Precision: `total` has 2 decimals; cost, cost of sale, and profit have 10 (`ROUND_HALF_EVEN`). Display rounds to 2 decimals.
 - Ordering and bulk delete: `GET /api/transactions` sorts on the server (`sort`: `occurredOn`, `type`, `asset`, `customer`, `quantity`, `unitPrice`, `total`, `profit`; `order`: `asc` or `desc`), always with `occurredOn desc, sequence desc` as the tiebreaker and empty customers and profits last. `POST /api/transactions/bulk-delete` and `POST /api/customers/bulk-delete` take `{ ids }` (1 to 100 unique ids) and are all or nothing in one database transaction: any unknown or foreign id is 404, a transaction delete locks the affected stocks in id order and rebuilds each stock once from its earliest deleted position, and a customer delete refuses with `409 IN_USE` and `details.customerIds` when any has transactions.
-- Duplicate protection: `POST /api/transactions` takes an `Idempotency-Key`; same key and body returns the stored response, a different body returns `422 IDEMPOTENCY_KEY_REUSED`.
+- Duplicate protection: `POST /api/transactions` takes an `Idempotency-Key`; same key and body returns the stored response, a different body returns `422 IDEMPOTENCY_KEY_REUSED`. The Server migration renames the location fields in stored responses. Request hashes retain the original location field spelling so existing keys can replay across the cutover and rollback.
 
 Why recalculate on write: retroactive edits and deletes must update later balances and profits atomically, and the stock lock serializes concurrent writes to one stock while other stocks run in parallel.
 

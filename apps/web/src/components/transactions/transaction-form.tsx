@@ -27,7 +27,7 @@ import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useAccounts, useAssets, useCategories, useCustomers, useGames, useWorlds } from "@/hooks/use-catalog";
+import { useAccounts, useAssets, useCategories, useCustomers, useGames, useServers } from "@/hooks/use-catalog";
 import { useCreateTransaction } from "@/hooks/use-create-transaction";
 import { useStockBalance } from "@/hooks/use-stock-balance";
 import { useUpdateTransaction } from "@/hooks/use-update-transaction";
@@ -61,7 +61,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
   const gamesQuery = useGames();
   const games = gamesQuery.data ?? [];
   const accounts = useAccounts().data ?? [];
-  const worlds = useWorlds().data ?? [];
+  const servers = useServers().data ?? [];
   const assets = useAssets().data ?? [];
   const categories = useCategories().data ?? [];
   const customers = useCustomers().data ?? [];
@@ -83,14 +83,14 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
   const { errors, dirtyFields, isSubmitting } = formState;
   const edited = Object.keys(dirtyFields).length > 0;
   const photosDirty = photosAreDirty(photos, baselineIds);
-  const [type, gameId, accountId, worldId, assetId, newAssetName, newCustomerName] = useWatch({
+  const [type, gameId, accountId, serverId, assetId, newAssetName, newCustomerName] = useWatch({
     control,
-    name: ["type", "gameId", "accountId", "worldId", "assetId", "newAssetName", "newCustomerName"],
+    name: ["type", "gameId", "accountId", "serverId", "assetId", "newAssetName", "newCustomerName"],
   });
   const balance = useStockBalance({
     accountId: type === "SELL" ? accountId || undefined : undefined,
     assetId: type === "SELL" ? assetId || undefined : undefined,
-    worldId: type === "SELL" ? worldId || undefined : undefined,
+    serverId: type === "SELL" ? serverId || undefined : undefined,
   });
 
   useEffect(() => {
@@ -108,7 +108,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
 
     filledHoldingForAsset.current = assetId;
     setValue("accountId", holding.accountId ?? "", { shouldDirty: false });
-    setValue("worldId", holding.worldId ?? "", { shouldDirty: false });
+    setValue("serverId", holding.serverId ?? "", { shouldDirty: false });
   }, [isEdit, type, assetId, balance.data, setValue]);
 
   useEffect(() => {
@@ -153,7 +153,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
   }, [gamesQuery.isPending, getValues, setFocus, assetId]);
 
   const gameAccounts = accounts.filter((candidate) => candidate.gameId === gameId);
-  const gameWorlds = worlds.filter((candidate) => candidate.gameId === gameId);
+  const gameServers = servers.filter((candidate) => candidate.gameId === gameId);
   const gameAssets = assets.filter((candidate) => candidate.gameId === gameId);
   const gameCategories = categories.filter((category) => category.gameId === gameId);
 
@@ -172,7 +172,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
   function changeGame(next: string, onChange: (value: string) => void) {
     onChange(next);
     setValue("accountId", "", { shouldDirty: true });
-    setValue("worldId", "", { shouldDirty: true });
+    setValue("serverId", "", { shouldDirty: true });
     setValue("assetId", "", { shouldDirty: true });
     setValue("newAssetName", "");
     setValue("newAssetCategoryId", "");
@@ -451,10 +451,10 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
               )}
             />
           </Field>
-          <Field label={t("world")} htmlFor="tx-world" error={errors.worldId?.message}>
+          <Field label={t("server")} htmlFor="tx-server" error={errors.serverId?.message}>
             <Controller
               control={control}
-              name="worldId"
+              name="serverId"
               render={({ field }) => (
                 <Select
                   value={field.value || NONE}
@@ -462,15 +462,15 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
                   disabled={!gameId}
                 >
                   <FieldControl>
-                    <SelectTrigger id="tx-world" ref={field.ref} aria-label={t("world")} className="w-full">
-                      <SelectValue placeholder={t("noWorld")} />
+                    <SelectTrigger id="tx-server" ref={field.ref} aria-label={t("server")} className="w-full">
+                      <SelectValue placeholder={t("noServer")} />
                     </SelectTrigger>
                   </FieldControl>
                   <SelectContent>
-                    <SelectItem value={NONE}>{t("noWorld")}</SelectItem>
-                    {gameWorlds.map((world) => (
-                      <SelectItem key={world.id} value={world.id}>
-                        {world.name}
+                    <SelectItem value={NONE}>{t("noServer")}</SelectItem>
+                    {gameServers.map((server) => (
+                      <SelectItem key={server.id} value={server.id}>
+                        {server.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

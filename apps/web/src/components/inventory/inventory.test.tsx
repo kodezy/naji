@@ -38,8 +38,8 @@ const SWORD: InventoryAsset = {
     {
       accountId: "a2",
       account: "Alt",
-      worldId: "w1",
-      world: "Antica",
+      serverId: "w1",
+      server: "Antica",
       quantity: 1,
       cost: "160.00",
       averageCost: "160.00",
@@ -47,8 +47,8 @@ const SWORD: InventoryAsset = {
     {
       accountId: "a1",
       account: "Main",
-      worldId: "w1",
-      world: "Antica",
+      serverId: "w1",
+      server: "Antica",
       quantity: 2,
       cost: "200.10",
       averageCost: "100.05",
@@ -66,7 +66,15 @@ const GOLD: InventoryAsset = {
   cost: "50.20",
   averageCost: "0.10",
   stocks: [
-    { accountId: "a1", account: "Main", worldId: null, world: null, quantity: 500, cost: "50.20", averageCost: "0.10" },
+    {
+      accountId: "a1",
+      account: "Main",
+      serverId: null,
+      server: null,
+      quantity: 500,
+      cost: "50.20",
+      averageCost: "0.10",
+    },
   ],
 };
 
@@ -150,7 +158,7 @@ describe("InventoryPage", () => {
     respondWith([GOLD, SWORD]);
   });
 
-  it("expands an asset into its stock per account and world", async () => {
+  it("expands an asset into its stock per account and server", async () => {
     renderInventory();
 
     const toggle = await screen.findByRole("button", { name: "Show stock of Sword" });
@@ -193,8 +201,8 @@ describe("InventoryPage", () => {
           {
             accountId: null,
             account: null,
-            worldId: null,
-            world: null,
+            serverId: null,
+            server: null,
             quantity: 4,
             cost: "400.00",
             averageCost: "100.00",

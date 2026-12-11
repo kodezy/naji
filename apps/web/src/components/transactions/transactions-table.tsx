@@ -34,7 +34,7 @@ const COLUMNS = [
   { key: "game", labelKey: "game", width: "w-36", align: "left" },
   { key: "asset", labelKey: "asset", width: "", align: "left" },
   { key: "account", labelKey: "account", width: "w-36", align: "left" },
-  { key: "world", labelKey: "world", width: "w-32", align: "left" },
+  { key: "server", labelKey: "server", width: "w-32", align: "left" },
   { key: "customer", labelKey: "customer", width: "w-36", align: "left" },
   { key: "quantity", labelKey: "quantity", width: "w-24", align: "right" },
   { key: "unitPrice", labelKey: "unitPrice", width: "w-28", align: "right" },
@@ -248,7 +248,7 @@ function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, on
           </div>
         </TableCell>
         <NameCell value={item.account?.name} />
-        <NameCell value={item.world?.name} />
+        <NameCell value={item.server?.name} />
         <TableCell className="truncate">
           {item.customer?.name ?? <span className="text-muted-foreground">—</span>}
         </TableCell>

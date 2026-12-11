@@ -20,7 +20,7 @@ const created: TransactionDto = {
   gameId: "g1",
   accountId: "a1",
   assetId: "x1",
-  worldId: "w1",
+  serverId: "w1",
   customerId: null,
   quantity: 1,
   total: "10.00",
@@ -32,7 +32,7 @@ const created: TransactionDto = {
   createdAt: "2026-12-09T10:00:00.000Z",
   asset: { id: "x1", name: "Magic Sword" },
   account: { id: "a1", name: "Main" },
-  world: { id: "w1", name: "Antica" },
+  server: { id: "w1", name: "Antica" },
   customer: null,
   media: [],
 };

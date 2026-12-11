@@ -9,8 +9,8 @@ import {
   customerSchema,
   type Game,
   gameSchema,
-  type World,
-  worldSchema,
+  type Server,
+  serverSchema,
 } from "@naji/schemas";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { z } from "zod";
@@ -21,7 +21,7 @@ const STALE_TIME_MS = 60_000;
 
 export const useGames = (): UseQueryResult<Game[]> => useCollection("games", gameSchema);
 export const useAccounts = (): UseQueryResult<Account[]> => useCollection("accounts", accountSchema);
-export const useWorlds = (): UseQueryResult<World[]> => useCollection("worlds", worldSchema);
+export const useServers = (): UseQueryResult<Server[]> => useCollection("servers", serverSchema);
 export const useCategories = (): UseQueryResult<Category[]> => useCollection("categories", categorySchema);
 export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets", assetSchema);
 export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers", customerSchema);

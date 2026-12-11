@@ -25,7 +25,7 @@ export const transactionTypeSchema = z.enum(["BUY", "SELL"]);
 const transactionFields = {
   gameId: idSchema,
   accountId: idSchema.optional(),
-  worldId: idSchema.optional(),
+  serverId: idSchema.optional(),
   type: transactionTypeSchema,
   quantity: quantitySchema,
   total: moneySchema,
@@ -78,7 +78,7 @@ export const transactionSchema = z.object({
   gameId: z.string(),
   accountId: z.string().nullable(),
   assetId: z.string(),
-  worldId: z.string().nullable(),
+  serverId: z.string().nullable(),
   customerId: z.string().nullable(),
   quantity: z.number().int(),
   total: amountSchema,
@@ -90,7 +90,7 @@ export const transactionSchema = z.object({
   createdAt: z.string(),
   asset: z.object({ id: z.string(), name: z.string() }),
   account: z.object({ id: z.string(), name: z.string() }).nullable(),
-  world: z.object({ id: z.string(), name: z.string() }).nullable(),
+  server: z.object({ id: z.string(), name: z.string() }).nullable(),
   customer: z.object({ id: z.string(), name: z.string() }).nullable(),
   media: z.array(transactionMediaSchema).max(MAX_TRANSACTION_PHOTOS),
 });
@@ -125,20 +125,20 @@ export const transactionPageSchema = z.object({
 });
 
 export const suggestionSchema = z
-  .object({ gameId: z.string(), accountId: z.string().nullable(), worldId: z.string().nullable() })
+  .object({ gameId: z.string(), accountId: z.string().nullable(), serverId: z.string().nullable() })
   .nullable();
 
 export const balanceQuerySchema = z.object({
   accountId: idSchema.optional(),
   assetId: idSchema,
-  worldId: idSchema.optional(),
+  serverId: idSchema.optional(),
 });
 
 export const stockHoldingSchema = z.object({
   accountId: z.string().nullable(),
   accountName: z.string().nullable(),
-  worldId: z.string().nullable(),
-  worldName: z.string().nullable(),
+  serverId: z.string().nullable(),
+  serverName: z.string().nullable(),
   quantity: z.number().int(),
 });
 

@@ -1,7 +1,10 @@
 import {
   apiErrorSchema,
   balanceSchema,
+  inventoryAssetSchema,
+  serverSchema,
   suggestionSchema,
+  totalsSchema,
   transactionPageSchema,
   transactionSchema,
 } from "@naji/schemas";
@@ -46,7 +49,7 @@ describe("transactions read path", () => {
     });
     await postTransaction(f, {
       assetId: f.goldId,
-      worldId: undefined,
+      serverId: undefined,
       quantity: 3000,
       total: "100.00",
       occurredOn: "2026-11-02T00:00",
@@ -103,16 +106,64 @@ describe("transactions read path", () => {
     expect((await list(f, "?gameId=unknown")).total).toBe(0);
   });
 
-  it("excludes a transaction with no world from a specific world filter", async () => {
+  it("excludes a transaction with no server from a specific server filter", async () => {
     const f = await fixture();
 
     await seed(f);
 
-    const inWorld = await list(f, `?worldId=${f.worldId}`);
+    const inServer = await list(f, `?serverId=${f.serverId}`);
 
-    expect(inWorld.total).toBe(3);
-    expect(inWorld.items.every(({ asset }) => asset.name !== "Gold")).toBe(true);
+    expect(inServer.total).toBe(3);
+    expect(inServer.items.every(({ asset }) => asset.name !== "Gold")).toBe(true);
     expect((await list(f)).items.some(({ asset }) => asset.name === "Gold")).toBe(true);
+  });
+
+  it("combines server choices with account across transactions, dashboard, and inventory", async () => {
+    const f = await fixture();
+    await seed(f);
+    const created = await f.agent.post("/api/servers").send({ gameId: f.gameId, name: "Secura" });
+    const secura = serverSchema.parse(created.body);
+    expect((await postTransaction(f, { serverId: secura.id, quantity: 2, total: "360.00" })).status).toBe(201);
+
+    const servers = `serverId=${f.serverId},${secura.id}`;
+    const selected = `accountId=${f.accountId}&${servers}`;
+    const period = "from=2026-11-01&to=2026-11-30";
+    expect((await list(f, `?${servers}`)).total).toBe(4);
+    expect((await list(f, `?${selected}`)).items.map(({ serverId }) => serverId).sort()).toEqual(
+      [f.serverId, f.serverId, secura.id].sort(),
+    );
+    expect((await list(f, `?accountId=${f.accountId}`)).items.some(({ serverId }) => serverId === null)).toBe(true);
+
+    const summary = await f.agent.get(`/api/dashboard/summary?${period}&${selected}`);
+    expect(totalsSchema.parse(summary.body)).toEqual({
+      totalPurchases: "1360.00",
+      totalSales: "300.00",
+      realizedProfit: "100.00",
+      transactions: 3,
+    });
+    const unfilteredSummary = await f.agent.get(`/api/dashboard/summary?${period}&accountId=${f.accountId}`);
+    expect(totalsSchema.parse(unfilteredSummary.body).totalPurchases).toBe("1460.00");
+
+    const report = await f.agent.get(`/api/inventory?${selected}`);
+    expect(inventoryAssetSchema.array().parse(report.body)).toMatchObject([
+      {
+        assetId: f.swordId,
+        quantity: 10,
+        cost: "1160.00",
+        averageCost: "116.00",
+        stocks: [
+          { serverId: f.serverId, server: "Antica", quantity: 8, cost: "800.00" },
+          { serverId: secura.id, server: "Secura", quantity: 2, cost: "360.00" },
+        ],
+      },
+    ]);
+    const unfilteredReport = await f.agent.get(`/api/inventory?accountId=${f.accountId}`);
+    expect(inventoryAssetSchema.array().parse(unfilteredReport.body)).toContainEqual(
+      expect.objectContaining({
+        assetId: f.goldId,
+        stocks: [expect.objectContaining({ serverId: null, server: null, quantity: 3000, cost: "100.00" })],
+      }),
+    );
   });
 
   it("searches asset, customer, and description case-insensitively", async () => {
@@ -313,13 +364,13 @@ describe("transactions read path", () => {
 
     await postTransaction(f);
     const last = transactionSchema.parse(
-      (await postTransaction(f, { assetId: f.goldId, worldId: undefined, accountId: f.otherAccountId })).body,
+      (await postTransaction(f, { assetId: f.goldId, serverId: undefined, accountId: f.otherAccountId })).body,
     );
 
     expect(suggestionSchema.parse((await f.agent.get("/api/transactions/suggestion")).body)).toEqual({
       gameId: f.gameId,
       accountId: f.otherAccountId,
-      worldId: null,
+      serverId: null,
     });
 
     const first = (await list(f)).items.find(({ id }) => id !== last.id);
@@ -328,7 +379,7 @@ describe("transactions read path", () => {
       gameId: f.gameId,
       accountId: f.accountId,
       assetId: f.swordId,
-      worldId: f.worldId,
+      serverId: f.serverId,
       type: "BUY",
       quantity: 1,
       total: "120.00",
@@ -342,7 +393,7 @@ describe("transactions read path", () => {
 
   it("reports the stock balance", async () => {
     const f = await fixture();
-    const query = `accountId=${f.accountId}&assetId=${f.swordId}&worldId=${f.worldId}`;
+    const query = `accountId=${f.accountId}&assetId=${f.swordId}&serverId=${f.serverId}`;
 
     expect(balanceSchema.parse((await f.agent.get(`/api/stocks/balance?${query}`)).body)).toEqual({
       quantity: 0,
@@ -361,10 +412,10 @@ describe("transactions read path", () => {
     });
   });
 
-  it("reports a currency balance without a world", async () => {
+  it("reports a currency balance without a server", async () => {
     const f = await fixture();
 
-    await postTransaction(f, { assetId: f.goldId, worldId: undefined, quantity: 3000, total: "100.00" });
+    await postTransaction(f, { assetId: f.goldId, serverId: undefined, quantity: 3000, total: "100.00" });
 
     const response = await f.agent.get(`/api/stocks/balance?accountId=${f.accountId}&assetId=${f.goldId}`);
 
@@ -372,14 +423,14 @@ describe("transactions read path", () => {
       quantity: 3000,
       cost: "100.00",
       averageCost: "0.03",
-      holdings: [holding(f, 3000, { worldId: null, worldName: null })],
+      holdings: [holding(f, 3000, { serverId: null, serverName: null })],
     });
   });
 
   it("lists a null account and excludes it from an account filter", async () => {
     const f = await fixture();
 
-    await postTransaction(f, { accountId: undefined, worldId: undefined, quantity: 2, total: "200.00" });
+    await postTransaction(f, { accountId: undefined, serverId: undefined, quantity: 2, total: "200.00" });
     await postTransaction(f, { quantity: 1, total: "90.00" });
 
     const all = await list(f);
@@ -395,24 +446,24 @@ describe("transactions read path", () => {
   it("suggests the game without inventing an account", async () => {
     const f = await fixture();
 
-    await postTransaction(f, { accountId: undefined, worldId: f.worldId });
+    await postTransaction(f, { accountId: undefined, serverId: f.serverId });
 
     expect(suggestionSchema.parse((await f.agent.get("/api/transactions/suggestion")).body)).toEqual({
       gameId: f.gameId,
       accountId: null,
-      worldId: f.worldId,
+      serverId: f.serverId,
     });
   });
 
-  it("reports the null-identity balance when account and world are omitted", async () => {
+  it("reports the null-identity balance when account and server are omitted", async () => {
     const f = await fixture();
 
-    await postTransaction(f, { accountId: undefined, worldId: undefined, quantity: 2, total: "200.00" });
+    await postTransaction(f, { accountId: undefined, serverId: undefined, quantity: 2, total: "200.00" });
     await postTransaction(f, { quantity: 3, total: "300.00" });
 
     const none = await f.agent.get(`/api/stocks/balance?assetId=${f.swordId}`);
     const named = await f.agent.get(
-      `/api/stocks/balance?accountId=${f.accountId}&assetId=${f.swordId}&worldId=${f.worldId}`,
+      `/api/stocks/balance?accountId=${f.accountId}&assetId=${f.swordId}&serverId=${f.serverId}`,
     );
 
     expect(balanceSchema.parse(none.body)).toEqual({
@@ -420,7 +471,7 @@ describe("transactions read path", () => {
       cost: "200.00",
       averageCost: "100.00",
       holdings: expect.arrayContaining([
-        holding(f, 2, { accountId: null, accountName: null, worldId: null, worldName: null }),
+        holding(f, 2, { accountId: null, accountName: null, serverId: null, serverName: null }),
         holding(f, 3),
       ]),
     });
@@ -429,7 +480,7 @@ describe("transactions read path", () => {
       cost: "300.00",
       averageCost: "100.00",
       holdings: expect.arrayContaining([
-        holding(f, 2, { accountId: null, accountName: null, worldId: null, worldName: null }),
+        holding(f, 2, { accountId: null, accountName: null, serverId: null, serverName: null }),
         holding(f, 3),
       ]),
     });
@@ -453,15 +504,15 @@ function holding(
   overrides: Partial<{
     accountId: string | null;
     accountName: string | null;
-    worldId: string | null;
-    worldName: string | null;
+    serverId: string | null;
+    serverName: string | null;
   }> = {},
 ) {
   return {
     accountId: f.accountId,
     accountName: "Main",
-    worldId: f.worldId,
-    worldName: "Antica",
+    serverId: f.serverId,
+    serverName: "Antica",
     quantity,
     ...overrides,
   };

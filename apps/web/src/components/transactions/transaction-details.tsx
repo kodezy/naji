@@ -20,7 +20,7 @@ export function TransactionDetails({ transaction }: { transaction: TransactionDt
       <dl className="grid w-max max-w-full grid-cols-[6.5rem_minmax(0,24rem)] items-baseline gap-x-4 gap-y-1.5 text-sm">
         <Detail label={t("game")}>{gameName ?? "—"}</Detail>
         <Detail label={t("account")}>{transaction.account?.name ?? "—"}</Detail>
-        <Detail label={t("world")}>{transaction.world?.name ?? "—"}</Detail>
+        <Detail label={t("server")}>{transaction.server?.name ?? "—"}</Detail>
         {transaction.description && (
           <Detail label={t("note")}>
             <span className="font-normal whitespace-pre-line">{transaction.description}</span>
