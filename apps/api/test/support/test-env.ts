@@ -1,4 +1,4 @@
-export function ensureTestObjectStorageEnv(): void {
+export function ensureTestStorageEnv(): void {
   process.env.S3_ENDPOINT ??= "http://127.0.0.1:9000";
   process.env.S3_FORCE_PATH_STYLE ??= "true";
   process.env.S3_BUCKET ??= "naji";

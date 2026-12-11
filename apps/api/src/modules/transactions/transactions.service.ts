@@ -22,11 +22,11 @@ import { fromIsoDateTime } from "../../shared/date/iso-date.js";
 import { conflict, invalidMedia, invalidReference, mediaLimit, notFound } from "../../shared/http/app-error.js";
 import { Decimal } from "../../shared/money/decimal.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
-import { ObjectStorageService } from "../../shared/object-storage/object-storage.service.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { anyOf, filtersWhere } from "../../shared/prisma/filters.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { isUniqueViolation, uniqueName } from "../../shared/prisma/unique-violation.js";
+import { StorageService } from "../../shared/storage/storage.service.js";
 import { claimKey, completeKey } from "./idempotency/idempotency.js";
 import { requestHash } from "./idempotency/request-hash.js";
 import { isBefore, lockStocks, type Position, rebuildFrom } from "./ledger/writer.js";
@@ -57,7 +57,7 @@ type TransactionFields = Pick<
 export class TransactionsService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(ObjectStorageService) private readonly storage: ObjectStorageService,
+    @Inject(StorageService) private readonly storage: StorageService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 

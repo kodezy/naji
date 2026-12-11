@@ -30,7 +30,7 @@ Implemented:
 - `shared/prisma`: `PrismaService` and query helpers: `filtersWhere` (the shared filters for transactions, dashboard, and inventory), `dateRange`, and `uniqueName`.
 - `shared/money`: Decimal precision and quantity conversion for the ledger and mappers.
 - `shared/date`: calendar dates as `YYYY-MM-DD`, and trade timestamps to the minute as `YYYY-MM-DDTHH:mm`.
-- `shared/object-storage`: S3-compatible adapter (`put` / `get` / `delete`). Create-bucket-if-missing runs in development and tests, not in production, so a missing CreateBucket permission cannot take the API down. Transactions never import `@aws-sdk/client-s3`.
+- `shared/storage` owns the S3 client. `StorageModule` exports `StorageService` with `put`, `get`, `delete`, and `ensureBucket`. Startup creates the configured bucket in development and tests with a custom endpoint. Production startup skips bucket creation so the API can run without CreateBucket permission. Transactions own attachment keys, metadata, and lifecycle.
 - Build uses SWC through the Nest CLI. Unit tests are colocated (`*.test.ts`); integration helpers live in `apps/api/test/support` (database, global setup, HTTP).
 
 `src/modules/` holds `auth`, `catalog` (games, accounts, worlds, categories, assets), `customers` (with per-customer summaries), `transactions` (list, suggestion, create, update, delete, stock balance, media, `ledger`, and `idempotency`), `dashboard` (summary, series, top customers, top assets, profit by game, and profit by category; read only), and `inventory` (stock per asset with its account and world breakdown; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.

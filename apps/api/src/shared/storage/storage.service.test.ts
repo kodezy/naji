@@ -3,17 +3,17 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { loadConfig } from "../../app/config.js";
-import { ObjectStorageService } from "./object-storage.service.js";
+import { StorageService } from "./storage.service.js";
 
 const testBucket = process.env.S3_BUCKET_TEST;
 
-describe("ObjectStorageService", () => {
-  let storage!: ObjectStorageService;
+describe("StorageService", () => {
+  let storage!: StorageService;
   const keys: string[] = [];
 
   beforeAll(async () => {
     if (!testBucket) {
-      throw new Error("S3_BUCKET_TEST is required for object-storage tests");
+      throw new Error("S3_BUCKET_TEST is required for storage tests");
     }
 
     const config = loadConfig({
@@ -28,7 +28,7 @@ describe("ObjectStorageService", () => {
       throw new Error("S3_BUCKET_TEST must not equal S3_BUCKET");
     }
 
-    storage = new ObjectStorageService(config);
+    storage = new StorageService(config);
     await storage.ensureBucket(testBucket);
   });
 
@@ -47,8 +47,8 @@ describe("ObjectStorageService", () => {
   });
 
   it("puts bytes and gets them back", async () => {
-    const key = `object-storage-test/${randomUUID()}`;
-    const body = new TextEncoder().encode("naji-object-storage");
+    const key = `storage-test/${randomUUID()}`;
+    const body = new TextEncoder().encode("naji-storage");
 
     keys.push(key);
     await storage.put(testBucket as string, key, body, "text/plain");
@@ -59,7 +59,7 @@ describe("ObjectStorageService", () => {
   });
 
   it("deletes an object so a later get fails", async () => {
-    const key = `object-storage-test/${randomUUID()}`;
+    const key = `storage-test/${randomUUID()}`;
     const body = new TextEncoder().encode("to-delete");
 
     await storage.put(testBucket as string, key, body, "text/plain");
@@ -69,9 +69,7 @@ describe("ObjectStorageService", () => {
   });
 
   it("throws for a missing key", async () => {
-    await expect(
-      storage.get(testBucket as string, `object-storage-test/missing-${randomUUID()}`),
-    ).rejects.toMatchObject({
+    await expect(storage.get(testBucket as string, `storage-test/missing-${randomUUID()}`)).rejects.toMatchObject({
       name: "NoSuchKey",
     });
   });

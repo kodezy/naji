@@ -10,7 +10,7 @@ import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from "@ne
 import { APP_CONFIG, type AppConfig } from "../../app/config.js";
 
 @Injectable()
-export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
+export class StorageService implements OnModuleInit, OnModuleDestroy {
   private readonly client: S3Client;
 
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {

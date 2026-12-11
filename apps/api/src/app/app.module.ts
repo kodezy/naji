@@ -11,15 +11,15 @@ import { InventoryModule } from "../modules/inventory/inventory.module.js";
 import { TransactionsModule } from "../modules/transactions/transactions.module.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
 import { OriginGuard } from "../shared/http/origin.guard.js";
-import { ObjectStorageModule } from "../shared/object-storage/object-storage.module.js";
 import { PrismaModule } from "../shared/prisma/prisma.module.js";
+import { StorageModule } from "../shared/storage/storage.module.js";
 import type { AppConfig } from "./config.js";
 import { ConfigModule } from "./config.module.js";
 
 @Module({
   imports: [
     PrismaModule,
-    ObjectStorageModule,
+    StorageModule,
     AuthModule,
     CatalogModule,
     CustomersModule,

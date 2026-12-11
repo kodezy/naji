@@ -3,7 +3,7 @@ import supertest from "supertest";
 
 import { type AppConfig, loadConfig } from "../../src/app/config.js";
 import { createApp } from "../../src/app/create-app.js";
-import { ensureTestObjectStorageEnv } from "./test-env.js";
+import { ensureTestStorageEnv } from "./test-env.js";
 
 export const TEST_ORIGIN = "http://localhost:5173";
 
@@ -12,7 +12,7 @@ const WRITE_METHODS = ["post", "put", "patch", "delete"] as const;
 export type TestAgent = ReturnType<typeof supertest.agent>;
 
 export function loadTestConfig(): AppConfig {
-  ensureTestObjectStorageEnv();
+  ensureTestStorageEnv();
 
   const { S3_BUCKET, S3_BUCKET_TEST } = process.env;
 
