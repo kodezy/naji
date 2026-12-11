@@ -4,8 +4,8 @@ import { apiErrorSchema, transactionMediaSchema, transactionSchema } from "@naji
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ObjectStorageService } from "../src/shared/object-storage/object-storage.service.js";
 import { PrismaService } from "../src/shared/prisma/prisma.service.js";
+import { StorageService } from "../src/shared/storage/storage.service.js";
 import { resetDatabase } from "./support/db.js";
 import { attach, getBytes, testApp } from "./support/http.js";
 import {
@@ -34,7 +34,7 @@ async function photo(format: "jpeg" | "png" | "webp" = "jpeg"): Promise<Buffer> 
 
 describe("transaction media HTTP", () => {
   const ready = testApp();
-  let storage!: ObjectStorageService;
+  let storage!: StorageService;
 
   beforeAll(async () => {
     if (!testBucket) {
@@ -42,7 +42,7 @@ describe("transaction media HTTP", () => {
     }
 
     const { app } = await ready;
-    storage = app.get(ObjectStorageService);
+    storage = app.get(StorageService);
     await storage.ensureBucket(testBucket);
   });
 
