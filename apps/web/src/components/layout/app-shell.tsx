@@ -8,7 +8,7 @@ export function AppShell() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <PageTransition>
           <Outlet />
         </PageTransition>

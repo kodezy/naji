@@ -1,4 +1,4 @@
-import type { CustomerSummary } from "@naji/schemas";
+import { type CustomerSummary, phoneSchema } from "@naji/schemas";
 import {
   createColumnHelper,
   createExpandedRowModel,
@@ -10,7 +10,7 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { SearchX, TriangleAlert, Users } from "lucide-react";
+import { ExternalLink, SearchX, TriangleAlert, Users } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -117,7 +117,7 @@ export function CustomersTable(props: CustomersTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed", !empty && "md:min-w-[900px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed", !empty && "min-w-88 md:min-w-[1000px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width, wide }) => (
             <col key={key} className={cn(width, wide && "hidden md:table-column")} />
@@ -188,6 +188,8 @@ export function CustomersTable(props: CustomersTableProps) {
           {!loading &&
             table.getRowModel().rows.map((row) => {
               const customer = row.original;
+              const formattedPhone = customer.phone ? phone(customer.phone) : undefined;
+              const savedPhone = phoneSchema.safeParse(customer.phone).data;
               const open = row.getIsExpanded();
               const detailId = `customer-${customer.id}-transactions`;
 
@@ -214,12 +216,25 @@ export function CustomersTable(props: CustomersTableProps) {
                       />
                     </TableCell>
                     <TableCell className="overflow-hidden">
-                      <div className="flex min-w-0 items-baseline gap-2">
-                        <span className="truncate font-medium">{customer.name}</span>
-                        {customer.phone && (
-                          <span className="hidden truncate text-muted-foreground md:inline">
-                            {phone(customer.phone)}
-                          </span>
+                      <div className="flex min-w-0 flex-col items-start gap-x-2 md:flex-row md:flex-wrap md:items-baseline">
+                        <span className="max-w-full truncate font-medium">{customer.name}</span>
+                        {savedPhone ? (
+                          <a
+                            href={`https://wa.me/${savedPhone.slice(1)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={t("openWhatsApp", { phone: formattedPhone })}
+                            title={t("openWhatsApp", { phone: formattedPhone })}
+                            className="inline-flex min-h-6 max-w-full items-center gap-1 rounded-sm py-1 text-muted-foreground underline underline-offset-2 outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <span className="min-w-0 wrap-break-word whitespace-normal">{formattedPhone}</span>
+                            <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+                          </a>
+                        ) : (
+                          formattedPhone && (
+                            <span className="max-w-full truncate text-muted-foreground">{formattedPhone}</span>
+                          )
                         )}
                       </div>
                     </TableCell>
