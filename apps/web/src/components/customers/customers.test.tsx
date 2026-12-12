@@ -164,10 +164,38 @@ describe("Customers", () => {
     expect(cells[7]).toHaveTextContent("—");
   });
 
-  it("shows the stored E.164 phone in the national format", async () => {
+  it("links the formatted phone to WhatsApp without expanding the customer row", async () => {
     renderPage();
 
-    expect(await rowOf("Ana Souza")).toHaveTextContent("(11) 99999-0000");
+    const row = within(await rowOf("Ana Souza"));
+    const link = row.getByRole("link", { name: "Open (11) 99999-0000 in WhatsApp" });
+
+    expect(link).toHaveTextContent("(11) 99999-0000");
+    expect(link).toHaveAttribute("href", "https://wa.me/5511999990000");
+    expect(link).toHaveAttribute("target", "_blank");
+
+    await userEvent.click(link);
+
+    expect(row.getByRole("button", { name: "Show transactions of Ana Souza" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(within(await rowOf("Bruno")).queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("preserves the saved country code and zeros and only links E.164 values", async () => {
+    fetcher.mockResolvedValueOnce([
+      { ...ana, phone: "+442079460958" },
+      { ...bruno, phone: "020 7946 0958" },
+    ]);
+    renderPage();
+
+    const international = within(await rowOf("Ana Souza")).getByRole("link", { name: /WhatsApp/ });
+    const legacy = within(await rowOf("Bruno"));
+
+    expect(international).toHaveAttribute("href", "https://wa.me/442079460958");
+    expect(legacy.getByText("020 7946 0958")).toBeInTheDocument();
+    expect(legacy.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("sorts by name by default and cycles a column through both directions back to the default", async () => {

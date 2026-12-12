@@ -138,6 +138,7 @@ The `Inventory` page lists each asset with a quantity other than zero, including
 ### Customers
 
 - Register customers with a name and an optional phone in E.164, entered with a country calling-code selector (Brazil by default).
+- Select a saved phone number in the customer list to open a WhatsApp chat in a new tab.
 - The customer list shows, per customer: total bought from them, total sold to them, number of transactions, realized profit on sales to them, and the date and time of the last transaction, optionally for a period.
 - A customer detail shows the same summary over all time and their recent transactions.
 - A customer is optional on a transaction. Transactions without a customer are left out of customer rankings.

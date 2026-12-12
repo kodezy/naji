@@ -9,6 +9,7 @@
   "searchPlaceholder": "Search by name or phone",
   "name": "Name",
   "phone": "Phone",
+  "openWhatsApp": "Open {{phone}} in WhatsApp",
   "customer": "Customer",
   "bought": "Bought",
   "sold": "Sold",
