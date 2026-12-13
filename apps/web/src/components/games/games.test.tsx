@@ -52,6 +52,7 @@ const data: Record<string, unknown> = {
   "/api/games": [
     { id: "g1", name: "Tibia" },
     { id: "g2", name: "Ragnarok" },
+    { id: "g4", name: "MapleStory" },
   ],
   "/api/accounts": [
     { id: "a1", gameId: "g1", name: "Main" },
@@ -98,6 +99,7 @@ describe("Games", () => {
     expect(tibia).toHaveTextContent("2 accounts · 1 world · 2 assets");
     expect(tibia).toHaveAttribute("href", "/games/g1");
     expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 accounts · 0 worlds · 1 asset");
+    expect(screen.getByRole("link", { name: /MapleStory/ })).toHaveTextContent("0 accounts · 0 worlds · 0 assets");
   });
 
   it("requires a name before creating a game", async () => {
@@ -307,7 +309,8 @@ describe("Games", () => {
     });
 
     expect(await screen.findByRole("button", { name: "Novo jogo" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Tibia/ })).toHaveTextContent("2 contas · 1 mundo · 2 itens");
-    expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 contas · 0 mundos · 1 item");
+    expect(screen.getByRole("link", { name: /Tibia/ })).toHaveTextContent("2 contas · 1 mundo · 2 ativos");
+    expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 contas · 0 mundos · 1 ativo");
+    expect(screen.getByRole("link", { name: /MapleStory/ })).toHaveTextContent("0 contas · 0 mundos · 0 ativos");
   });
 });

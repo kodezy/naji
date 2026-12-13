@@ -72,6 +72,8 @@ Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil
 | `Transaction` | The record of a purchase (`Buy`) or sale (`Sell`) already made. A transaction may include up to three private photos. |
 | `Inventory`   | Quantity and acquisition cost of the assets that remain in stock.                                                     |
 
+The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
+
 ## Functional requirements
 
 ### Sign Up / Log In
@@ -222,7 +224,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 | Open a new entry after registering a purchase.                                                                                        | The form suggests the game of the last purchase. Account, world, and asset start empty and can be filled. Switching game clears account, world, and asset.                                       |
 | Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                        | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, the dashboard shows R$ 360,00 in purchases, R$ 180,00 in sales, and 3 transactions.   |
 | Buy 3.000 units of an asset in the `Currency` category for R$ 100,00, with or without a `World`.                                      | The chosen stock pile rises by 3.000 units and the entry keeps the total of R$ 100,00.                                                                                                           |
-| Register an item without `World`.                                                                                                     | The entry is accepted. Stock uses the no-world pile for that asset (and account, if any).                                                                                                        |
+| Register an asset without `World`.                                                                                                    | The entry is accepted. Stock uses the no-world pile for that asset (and account, if any).                                                                                                        |
 | Sell an asset that has no purchase.                                                                                                   | The sale is saved. The pile's quantity is negative by the quantity sold, its cost is zero, and realized profit equals the sale total. A purchase dated before that sale recalculates the profit. |
 | Sell without an account while a named account holds the same asset.                                                                   | The sale draws only from the no-account pile. If that pile has no stock, its quantity goes negative and the named account is unchanged.                                                          |
 | Sell from an account without enough balance, although another account holds the same asset.                                           | The sale is recorded on the selected account. Quantity there can go negative. The other account is unchanged.                                                                                    |

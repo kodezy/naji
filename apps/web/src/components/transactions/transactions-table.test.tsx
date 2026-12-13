@@ -379,5 +379,7 @@ describe("TransactionsTable", () => {
     });
 
     expect(await screen.findByRole("columnheader", { name: "Data" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Ativo" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Selecionar Venda Magic Sword" })).toBeInTheDocument();
   });
 });

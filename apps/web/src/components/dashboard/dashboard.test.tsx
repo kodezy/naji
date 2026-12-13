@@ -347,6 +347,7 @@ describe("DashboardPage", () => {
     });
 
     expect(await screen.findByText("Compras vs vendas")).toBeInTheDocument();
+    expect(screen.getByText("Principais ativos")).toBeInTheDocument();
   });
 });
 

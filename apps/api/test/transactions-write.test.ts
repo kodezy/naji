@@ -84,7 +84,7 @@ describe("transactions write path", () => {
     expect(transactionSchema.parse(withWorld.body).worldId).toBe(f.worldId);
   });
 
-  it("books an item without an account or world onto its own stock", async () => {
+  it("books an asset without an account or world onto its own stock", async () => {
     const f = await fixture();
     const response = await post(f, { accountId: undefined, worldId: undefined, quantity: 2, total: "200.00" });
 

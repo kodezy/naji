@@ -1,4 +1,4 @@
-import { inventoryItemSchema, inventoryQuerySchema } from "@naji/schemas";
+import { inventoryAssetSchema, inventoryQuerySchema } from "@naji/schemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
@@ -12,7 +12,7 @@ export function useInventory(search: FilterSearch) {
 
   return useQuery({
     queryKey: ["inventory", params.toString()],
-    queryFn: async () => inventoryItemSchema.array().parse(await apiFetch<unknown>(`/api/inventory?${params}`)),
+    queryFn: async () => inventoryAssetSchema.array().parse(await apiFetch<unknown>(`/api/inventory?${params}`)),
     placeholderData: keepPreviousData,
   });
 }

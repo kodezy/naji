@@ -20,7 +20,7 @@ export function InventoryPage() {
   const { sort, toggle } = useTableSort(INVENTORY_SORT_ORDERS);
   const [creating, setCreating] = useState(false);
   const query = search.q?.toLowerCase();
-  const items = inventory.data?.filter((item) => !query || item.name.toLowerCase().includes(query));
+  const assets = inventory.data?.filter((asset) => !query || asset.name.toLowerCase().includes(query));
   const hasFilters = query !== undefined || INVENTORY_FILTER_KEYS.some((key) => search[key] !== undefined);
 
   return (
@@ -42,7 +42,7 @@ export function InventoryPage() {
         <InventoryTable
           sort={sort}
           onSort={toggle}
-          items={items}
+          assets={assets}
           loading={inventory.isPending}
           refreshing={inventory.isPlaceholderData}
           failed={inventory.isError}

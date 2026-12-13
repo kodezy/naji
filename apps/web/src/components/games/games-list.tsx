@@ -58,7 +58,7 @@ export function GamesList({ onNew }: { onNew: () => void }) {
       {games.data.map((game) => {
         const accountCount = accounts.filter((item) => item.gameId === game.id).length;
         const worldCount = worlds.filter((item) => item.gameId === game.id).length;
-        const assetCount = assets.filter((item) => item.gameId === game.id).length;
+        const assetCount = assets.filter((asset) => asset.gameId === game.id).length;
 
         return (
           <li key={game.id}>
