@@ -1,4 +1,4 @@
-import type { InventoryItem, InventoryStock, SortOrder } from "@naji/schemas";
+import type { InventoryAsset, InventoryStock, SortOrder } from "@naji/schemas";
 import {
   createColumnHelper,
   createExpandedRowModel,
@@ -52,27 +52,27 @@ const features = tableFeatures({
   expandedRowModel: createExpandedRowModel(),
 });
 
-const column = createColumnHelper<typeof features, InventoryItem>();
+const column = createColumnHelper<typeof features, InventoryAsset>();
 
 const tableColumns = column.columns([
-  column.accessor((item) => item.name, { id: "asset", sortFn: "text" }),
-  column.accessor((item) => item.quantity, { id: "quantity", sortFn: "basic" }),
-  column.accessor((item) => (item.averageCost === null ? undefined : Number(item.averageCost)), {
+  column.accessor((asset) => asset.name, { id: "asset", sortFn: "text" }),
+  column.accessor((asset) => asset.quantity, { id: "quantity", sortFn: "basic" }),
+  column.accessor((asset) => (asset.averageCost === null ? undefined : Number(asset.averageCost)), {
     id: "averageCost",
     sortFn: "basic",
     sortUndefined: "last",
   }),
-  column.accessor((item) => Number(item.cost), { id: "cost", sortFn: "basic" }),
+  column.accessor((asset) => Number(asset.cost), { id: "cost", sortFn: "basic" }),
 ]);
 
-const NO_ITEMS: InventoryItem[] = [];
+const NO_ASSETS: InventoryAsset[] = [];
 
 const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
 
 type InventoryTableProps = {
   sort: SortState<InventorySortKey> | undefined;
   onSort: (key: InventorySortKey) => void;
-  items: InventoryItem[] | undefined;
+  assets: InventoryAsset[] | undefined;
   loading: boolean;
   refreshing: boolean;
   failed: boolean;
@@ -84,17 +84,17 @@ type InventoryTableProps = {
 
 export function InventoryTable(props: InventoryTableProps) {
   const { t } = useTranslation("inventory");
-  const { items, loading, refreshing, failed, sort } = props;
+  const { assets, loading, refreshing, failed, sort } = props;
   const table = useTable({
     features,
     columns: tableColumns,
-    data: items ?? NO_ITEMS,
-    getRowId: (item) => item.assetId,
+    data: assets ?? NO_ASSETS,
+    getRowId: (asset) => asset.assetId,
     getRowCanExpand: () => true,
     state: { sorting: sort ? [{ id: sort.key, desc: sort.order === "desc" }] : [] },
   });
   const rows = table.getRowModel().rows;
-  const empty = !loading && (failed || items?.length === 0);
+  const empty = !loading && (failed || assets?.length === 0);
 
   return (
     <div className="overflow-x-auto rounded-lg border">
@@ -142,9 +142,9 @@ export function InventoryTable(props: InventoryTableProps) {
           {!loading &&
             !failed &&
             rows.map((row) => {
-              const item = row.original;
+              const asset = row.original;
               const open = row.getIsExpanded();
-              const stockIds = item.stocks.map((_, index) => `stock-${item.assetId}-${index}`);
+              const stockIds = asset.stocks.map((_, index) => `stock-${asset.assetId}-${index}`);
 
               return (
                 <Fragment key={row.id}>
@@ -152,30 +152,30 @@ export function InventoryTable(props: InventoryTableProps) {
                     <TableCell className="pr-0">
                       <RowExpander
                         open={open}
-                        label={t("stockOf", { name: item.name })}
+                        label={t("stockOf", { name: asset.name })}
                         controls={stockIds.join(" ")}
                         onToggle={() => row.toggleExpanded()}
                       />
                     </TableCell>
                     <TableCell>
                       <span className="flex min-w-0 items-center gap-2">
-                        <CategoryIcon icon={item.categoryIcon} />
-                        <span className="truncate font-medium">{item.name}</span>
-                        <span className="hidden truncate text-muted-foreground md:inline">{item.game}</span>
+                        <CategoryIcon icon={asset.categoryIcon} />
+                        <span className="truncate font-medium">{asset.name}</span>
+                        <span className="hidden truncate text-muted-foreground md:inline">{asset.game}</span>
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Quantity value={item.quantity} />
+                      <Quantity value={asset.quantity} />
                     </TableCell>
                     <TableCell className="text-right">
-                      {item.averageCost ? <Money value={item.averageCost} /> : "—"}
+                      {asset.averageCost ? <Money value={asset.averageCost} /> : "—"}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Money value={item.cost} />
+                      <Money value={asset.cost} />
                     </TableCell>
                   </TableRow>
                   {open &&
-                    item.stocks.map((stock, index) => (
+                    asset.stocks.map((stock, index) => (
                       <TableRow
                         key={`${stock.accountId}-${stock.worldId}`}
                         id={stockIds[index]}

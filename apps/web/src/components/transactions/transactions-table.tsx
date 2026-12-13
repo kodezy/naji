@@ -204,7 +204,7 @@ function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, on
   const { t } = useTranslation("transactions");
   const { dateTime } = useFormat();
   const detailId = `transaction-${item.id}-details`;
-  const label = t(item.type === "BUY" ? "buyItem" : "sellItem", { name: item.asset.name });
+  const label = t(item.type === "BUY" ? "buyAsset" : "sellAsset", { name: item.asset.name });
 
   return (
     <>

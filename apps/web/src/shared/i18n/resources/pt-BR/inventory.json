@@ -1,7 +1,7 @@
 {
   "search": "Buscar estoque",
-  "searchPlaceholder": "Buscar por item",
-  "asset": "Item",
+  "searchPlaceholder": "Buscar por ativo",
+  "asset": "Ativo",
   "quantity": "Quantidade",
   "averageCost": "Custo médio",
   "cost": "Custo total",

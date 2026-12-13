@@ -195,5 +195,6 @@ describe("FilterBar", () => {
     });
 
     expect(await screen.findByRole("combobox", { name: "Jogo" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Ativo" })).toHaveTextContent("Todos os ativos");
   });
 });

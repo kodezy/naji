@@ -14,7 +14,7 @@
   "gameName": "Nome do jogo",
   "renameNamed": "Renomear {{name}}",
   "noGames": "Nenhum jogo ainda",
-  "noGamesHint": "Crie um para adicionar contas, mundos e itens.",
+  "noGamesHint": "Crie um para adicionar contas, mundos e ativos.",
   "createFirstGame": "Crie seu primeiro jogo",
   "loadGamesFailed": "Não foi possível carregar os jogos",
   "gameNotFound": "Jogo não encontrado.",
@@ -22,21 +22,21 @@
   "accounts": "Contas",
   "worlds": "Mundos",
   "categories": "Categorias",
-  "assets": "Itens",
+  "assets": "Ativos",
   "iconNotChanged": "Ícone não alterado: {{reason}}",
   "iconFor": "Ícone de {{name}}",
   "iconForNewCategory": "Ícone da nova categoria",
   "categoryFor": "Categoria de {{name}}",
-  "categoryForNewAsset": "Categoria do novo item",
+  "categoryForNewAsset": "Categoria do novo ativo",
   "accountCount_zero": "{{quantity}} contas",
   "accountCount_one": "{{quantity}} conta",
   "accountCount_other": "{{quantity}} contas",
   "worldCount_zero": "{{quantity}} mundos",
   "worldCount_one": "{{quantity}} mundo",
   "worldCount_other": "{{quantity}} mundos",
-  "assetCount_zero": "{{quantity}} itens",
-  "assetCount_one": "{{quantity}} item",
-  "assetCount_other": "{{quantity}} itens",
+  "assetCount_zero": "{{quantity}} ativos",
+  "assetCount_one": "{{quantity}} ativo",
+  "assetCount_other": "{{quantity}} ativos",
   "kinds": {
     "account": {
       "new": "Nova conta",
@@ -67,17 +67,17 @@
       "emptyHint": "Um servidor ou reino."
     },
     "asset": {
-      "new": "Novo item",
-      "create": "Criar item",
-      "created": "Item criado",
-      "deleted": "Item excluído",
-      "notDeleted": "Item não excluído: {{reason}}",
+      "new": "Novo ativo",
+      "create": "Criar ativo",
+      "created": "Ativo criado",
+      "deleted": "Ativo excluído",
+      "notDeleted": "Ativo não excluído: {{reason}}",
       "deleteTitle": "Excluir {{name}}?",
-      "fallbackName": "item",
+      "fallbackName": "ativo",
       "deleteDescription": "Se estiver em uso, é mantido.",
-      "loadFailed": "Não foi possível carregar a lista de itens",
-      "rename": "Renomear item",
-      "empty": "Nenhum item ainda",
+      "loadFailed": "Não foi possível carregar a lista de ativos",
+      "rename": "Renomear ativo",
+      "empty": "Nenhum ativo ainda",
       "emptyHint": "Itens, personagens ou moeda que você negocia."
     },
     "category": {
@@ -92,7 +92,7 @@
       "loadFailed": "Não foi possível carregar a lista de categorias",
       "rename": "Renomear categoria",
       "empty": "Nenhuma categoria ainda",
-      "emptyHint": "Grupos para os itens deste jogo."
+      "emptyHint": "Grupos para os ativos deste jogo."
     }
   },
   "icons": {

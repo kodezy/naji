@@ -1,4 +1,4 @@
-import type { InventoryItem } from "@naji/schemas";
+import type { InventoryAsset } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -25,7 +25,7 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 
 const fetcher = vi.mocked(apiFetch);
 
-const SWORD: InventoryItem = {
+const SWORD: InventoryAsset = {
   assetId: "x1",
   name: "Sword",
   category: "Item",
@@ -56,7 +56,7 @@ const SWORD: InventoryItem = {
   ],
 };
 
-const GOLD: InventoryItem = {
+const GOLD: InventoryAsset = {
   assetId: "x2",
   name: "Gold",
   category: "Currency",
@@ -70,7 +70,7 @@ const GOLD: InventoryItem = {
   ],
 };
 
-const SILVER: InventoryItem = {
+const SILVER: InventoryAsset = {
   ...GOLD,
   assetId: "x3",
   name: "Silver",
@@ -80,7 +80,7 @@ const SILVER: InventoryItem = {
   stocks: [],
 };
 
-const BRONZE: InventoryItem = {
+const BRONZE: InventoryAsset = {
   ...GOLD,
   assetId: "x4",
   name: "Bronze",
@@ -130,17 +130,17 @@ function inventoryCalls(): URLSearchParams[] {
     .map(([path]) => new URLSearchParams(path.split("?")[1]));
 }
 
-function respondWith(items: InventoryItem[] | Error) {
+function respondWith(assets: InventoryAsset[] | Error) {
   fetcher.mockImplementation(async (path) => {
     if (!path.startsWith("/api/inventory?")) {
       return [];
     }
 
-    if (items instanceof Error) {
-      throw items;
+    if (assets instanceof Error) {
+      throw assets;
     }
 
-    return items;
+    return assets;
   });
 }
 
@@ -339,6 +339,7 @@ describe("InventoryPage", () => {
       setLocale("pt-BR");
     });
 
-    expect(await screen.findByRole("columnheader", { name: "Item" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "Ativo" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Buscar por ativo")).toBeInTheDocument();
   });
 });

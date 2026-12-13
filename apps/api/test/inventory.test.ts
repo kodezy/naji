@@ -1,4 +1,4 @@
-import { type InventoryItem, inventoryItemSchema } from "@naji/schemas";
+import { type InventoryAsset, inventoryAssetSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -22,12 +22,12 @@ describe("inventory", () => {
     await app.close();
   });
 
-  async function inventory(f: LedgerFixture, query = ""): Promise<InventoryItem[]> {
+  async function inventory(f: LedgerFixture, query = ""): Promise<InventoryAsset[]> {
     const response = await f.agent.get(`/api/inventory${query ? `?${query}` : ""}`);
 
     expect(response.status).toBe(200);
 
-    return z.array(inventoryItemSchema).parse(response.body);
+    return z.array(inventoryAssetSchema).parse(response.body);
   }
 
   async function buyGold(f: LedgerFixture, quantity: number, total: string) {

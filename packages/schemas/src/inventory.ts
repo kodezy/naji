@@ -15,7 +15,7 @@ export const inventoryStockSchema = z.object({
   averageCost: amountSchema.nullable(),
 });
 
-export const inventoryItemSchema = z.object({
+export const inventoryAssetSchema = z.object({
   assetId: z.string(),
   name: z.string(),
   category: z.string(),
@@ -29,4 +29,4 @@ export const inventoryItemSchema = z.object({
 
 export type InventoryQuery = z.infer<typeof inventoryQuerySchema>;
 export type InventoryStock = z.infer<typeof inventoryStockSchema>;
-export type InventoryItem = z.infer<typeof inventoryItemSchema>;
+export type InventoryAsset = z.infer<typeof inventoryAssetSchema>;

@@ -1,4 +1,4 @@
-import { type CategoryIcon, categoryIconSchema, type InventoryItem, type InventoryStock } from "@naji/schemas";
+import { type CategoryIcon, categoryIconSchema, type InventoryAsset, type InventoryStock } from "@naji/schemas";
 
 import { type Amount, Decimal } from "../../shared/money/decimal.js";
 
@@ -24,7 +24,7 @@ type AssetEntry = {
   stocks: InventoryStock[];
 };
 
-export function toInventory(stocks: StockRow[]): InventoryItem[] {
+export function toInventory(stocks: StockRow[]): InventoryAsset[] {
   const byAsset = new Map<string, AssetEntry>();
 
   for (const stock of stocks) {

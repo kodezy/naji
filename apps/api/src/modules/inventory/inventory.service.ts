@@ -1,4 +1,4 @@
-import type { InventoryItem, InventoryQuery } from "@naji/schemas";
+import type { InventoryAsset, InventoryQuery } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { filtersWhere } from "../../shared/prisma/filters.js";
@@ -9,7 +9,7 @@ import { toInventory } from "./inventory.mapper.js";
 export class InventoryService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async list(userId: string, query: InventoryQuery): Promise<InventoryItem[]> {
+  async list(userId: string, query: InventoryQuery): Promise<InventoryAsset[]> {
     const stocks = await this.prisma.stock.findMany({
       where: { userId, quantity: { not: 0 }, ...filtersWhere(query) },
       include: {
