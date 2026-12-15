@@ -11,6 +11,7 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { Boxes, SearchX, TriangleAlert } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CategoryIcon } from "@/components/categories/category-icon";
@@ -88,6 +89,7 @@ export function InventoryTable(props: InventoryTableProps) {
   const { t } = useTranslation("inventory");
   const locale = useLocale();
   const { assets, loading, refreshing, failed, sort, showGameContext } = props;
+  const [collapsedGames, setCollapsedGames] = useState<ReadonlySet<string>>(() => new Set());
   const table = useTable({
     features,
     columns: tableColumns,
@@ -164,30 +166,68 @@ export function InventoryTable(props: InventoryTableProps) {
         )}
         {!loading &&
           !failed &&
-          groups.map((group) => (
-            <TableBody key={group.gameId} aria-label={grouped ? group.game : undefined}>
-              {grouped && (
-                <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead scope="rowgroup" colSpan={2} className="truncate pl-4 text-foreground">
-                    {group.game}
-                  </TableHead>
-                  <TableCell />
-                  <TableCell />
-                  <TableCell className="text-right font-medium">
-                    <span className="sr-only">{t("subtotal")}</span> <Money value={fromCostUnits(group.cost)} />
-                  </TableCell>
-                </TableRow>
-              )}
-              {group.rows.map((row) => (
-                <InventoryAssetRow
-                  key={row.id}
-                  asset={row.original}
-                  open={row.getIsExpanded()}
-                  onToggle={() => row.toggleExpanded()}
-                />
-              ))}
-            </TableBody>
-          ))}
+          groups.map((group) => {
+            const collapsible = groups.length > 1;
+            const open = !collapsible || !collapsedGames.has(group.gameId);
+            const toggle = collapsible
+              ? () => {
+                  setCollapsedGames((current) => {
+                    const next = new Set(current);
+
+                    if (next.has(group.gameId)) {
+                      next.delete(group.gameId);
+                    } else {
+                      next.add(group.gameId);
+                    }
+
+                    return next;
+                  });
+                }
+              : undefined;
+
+            return (
+              <TableBody key={group.gameId} aria-label={grouped ? group.game : undefined}>
+                {grouped && (
+                  <TableRow
+                    className={cn("bg-muted/40 hover:bg-muted/40", collapsible && "cursor-pointer hover:bg-muted/60")}
+                    onClick={toggle}
+                  >
+                    {toggle && (
+                      <TableCell className="pr-0">
+                        <RowExpander
+                          open={open}
+                          label={group.game}
+                          controls={group.rows.map((row) => `inventory-asset-${row.id}`).join(" ")}
+                          onToggle={toggle}
+                        />
+                      </TableCell>
+                    )}
+                    <TableHead
+                      scope="rowgroup"
+                      colSpan={collapsible ? 1 : 2}
+                      className={cn("truncate text-foreground", !collapsible && "pl-4")}
+                    >
+                      {group.game}
+                    </TableHead>
+                    <TableCell />
+                    <TableCell />
+                    <TableCell className="text-right font-medium">
+                      <span className="sr-only">{t("subtotal")}</span> <Money value={fromCostUnits(group.cost)} />
+                    </TableCell>
+                  </TableRow>
+                )}
+                {open &&
+                  group.rows.map((row) => (
+                    <InventoryAssetRow
+                      key={row.id}
+                      asset={row.original}
+                      open={row.getIsExpanded()}
+                      onToggle={() => row.toggleExpanded()}
+                    />
+                  ))}
+              </TableBody>
+            );
+          })}
       </Table>
     </div>
   );
@@ -199,7 +239,7 @@ function InventoryAssetRow({ asset, open, onToggle }: { asset: InventoryAsset; o
 
   return (
     <>
-      <TableRow className="cursor-pointer" onClick={onToggle}>
+      <TableRow id={`inventory-asset-${asset.assetId}`} className="cursor-pointer" onClick={onToggle}>
         <TableCell className="pr-0">
           <RowExpander
             open={open}

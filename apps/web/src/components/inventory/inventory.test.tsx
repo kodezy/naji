@@ -325,7 +325,20 @@ describe("InventoryPage", () => {
     await userEvent.keyboard("{Enter}");
     expect(expand).toHaveAttribute("aria-expanded", "true");
 
+    await userEvent.click(within(ragnarok).getByText(RAGNAROK.name));
+
+    const showGame = within(ragnarok).getByRole("button", { name: `Show ${RAGNAROK.name}` });
+    expect(showGame).toHaveAttribute("aria-expanded", "false");
+    expect(within(ragnarok).getByRole("cell", { name: "Game subtotal $0.00" })).toBeInTheDocument();
+    expect(within(ragnarok).queryByText("Sword")).not.toBeInTheDocument();
+    expect(within(tibia).getByText("Sword")).toBeInTheDocument();
+
     await userEvent.click(screen.getByRole("button", { name: "Total cost" }));
+    expect(showGame).toHaveAttribute("aria-expanded", "false");
+
+    showGame.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(showGame).toHaveAttribute("aria-expanded", "true");
 
     const position = within(ragnarok).getByRole("row", { name: /Alt · Chaos/ });
     expect(within(position).getByRole("cell", { name: "-7" })).toBeInTheDocument();
