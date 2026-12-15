@@ -152,13 +152,15 @@ describe("DashboardPage", () => {
     });
   });
 
-  it("puts the granularity dropdown before the period picker", async () => {
+  it("puts game before granularity and period", async () => {
     renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
 
     const granularity = await screen.findByRole("combobox", { name: "Granularity" });
+    const game = screen.getByRole("combobox", { name: "Game" });
     const period = screen.getByRole("button", { name: "Period" });
 
     expect(granularity).toHaveTextContent("Day");
+    expect(game.compareDocumentPosition(granularity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(granularity.compareDocumentPosition(period) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

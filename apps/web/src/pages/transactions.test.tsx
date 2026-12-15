@@ -59,13 +59,15 @@ describe("TransactionsPage", () => {
     fetcher.mockImplementation(async (path) => (path.startsWith("/api/transactions") ? emptyPage : []));
   });
 
-  it("starts the toolbar with the search, before the period", async () => {
+  it("puts the game selector between search and period", async () => {
     renderPage("/");
 
     const search = await screen.findByRole("searchbox", { name: "Search transactions" });
+    const game = screen.getByRole("combobox", { name: "Game" });
     const period = screen.getByRole("button", { name: "Period" });
 
-    expect(search.compareDocumentPosition(period) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(search.compareDocumentPosition(game) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(game.compareDocumentPosition(period) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("sorts through the URL, the API, and back to page one", async () => {
