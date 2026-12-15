@@ -12,10 +12,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TransactionsPage } from "./transactions";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { apiFetch } from "@/shared/api/client";
+import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { filterSearchSchema } from "@/shared/filters/search";
 
-vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/shared/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/api/client")>()),
+  apiFetch: vi.fn(),
+}));
 
 const emptyPage = { items: [], page: 1, pageSize: 25, total: 0 };
 const fetcher = vi.mocked(apiFetch);
@@ -127,6 +130,126 @@ describe("TransactionsPage", () => {
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty("expanded"));
     expect(screen.queryByText("Paid in gold")).not.toBeInTheDocument();
     expect(transactionCalls().every((path) => !path.includes("expanded"))).toBe(true);
+  });
+
+  describe("linked transaction location", () => {
+    const item = {
+      id: "older",
+      type: "BUY",
+      gameId: "g1",
+      accountId: null,
+      assetId: "x",
+      serverId: null,
+      customerId: "cu1",
+      quantity: 2,
+      total: "180.00",
+      unitPrice: "90.00",
+      occurredOn: "2026-11-01T00:00",
+      description: "Original shipment",
+      costOfSale: null,
+      profit: null,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      asset: { id: "x", name: "Sword" },
+      account: null,
+      server: null,
+      customer: { id: "cu1", name: "Ana" },
+      media: [],
+    };
+
+    function mockLocation(locate: () => Promise<{ page: number }>) {
+      fetcher.mockImplementation(async (path) => {
+        if (path.startsWith("/api/transactions/older/location")) {
+          return locate();
+        }
+
+        if (!path.startsWith("/api/transactions?")) {
+          return [];
+        }
+
+        const page = Number(new URLSearchParams(path.split("?")[1]).get("page"));
+        return { items: page === 2 ? [item] : [{ ...item, id: "newer" }], page, pageSize: 10, total: 11 };
+      });
+    }
+
+    it("reveals the linked row on the located page and keeps its filters", async () => {
+      using scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+
+      mockLocation(async () => ({ page: 2 }));
+      const filters = "expanded=older&customerId=cu1&gameId=g1&from=2026-11-01&pageSize=10";
+      const router = renderPage(`/?${filters}`);
+
+      const details = await screen.findByText("Original shipment");
+      await waitFor(() => expect(scrollIntoView.mock.contexts).toContain(details.closest("tr")));
+      expect(router.state.location.search).toMatchObject({
+        expanded: "older",
+        customerId: "cu1",
+        gameId: "g1",
+        from: "2026-11-01",
+        pageSize: 10,
+        page: 2,
+      });
+      expect(router.history.length).toBe(1);
+      const locate = transactionCalls().find((path) => path.includes("/location?"));
+      expect(Object.fromEntries(new URLSearchParams(locate?.split("?")[1]))).toEqual({
+        customerId: "cu1",
+        gameId: "g1",
+        from: "2026-11-01",
+        pageSize: "10",
+      });
+
+      scrollIntoView.mockClear();
+      await userEvent.click(screen.getByRole("button", { name: "Hide details of Buy Sword" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Show details of Buy Sword" }));
+
+      expect(await screen.findByText("Original shipment")).toBeInTheDocument();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it("keeps an explicit page and reports a missing row without locating it", async () => {
+      mockLocation(async () => ({ page: 2 }));
+      renderPage("/?expanded=older&page=1");
+
+      expect(await screen.findByText("The linked transaction is unavailable in this view.")).toBeInTheDocument();
+      expect(transactionCalls().some((path) => path.includes("/location?"))).toBe(false);
+    });
+
+    it("reports removed transactions without retrying", async () => {
+      const locate = vi.fn(async () => {
+        throw new ApiRequestError(404, { code: "NOT_FOUND", message: "Not found" });
+      });
+      mockLocation(locate);
+      renderPage("/?expanded=older");
+
+      expect(await screen.findByText("The linked transaction is unavailable in this view.")).toBeInTheDocument();
+      expect(locate).toHaveBeenCalledTimes(1);
+    });
+
+    it("retries a failed location request on demand", async () => {
+      const locate = vi
+        .fn<() => Promise<{ page: number }>>()
+        .mockRejectedValueOnce(new Error("Offline"))
+        .mockResolvedValueOnce({ page: 2 });
+      mockLocation(locate);
+      renderPage("/?expanded=older");
+
+      expect(await screen.findByText("Could not locate the linked transaction.")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByText("Original shipment")).toBeInTheDocument();
+      expect(locate).toHaveBeenCalledTimes(2);
+    });
+
+    it("ignores an in-flight location when the user changes the page", async () => {
+      const pending = Promise.withResolvers<{ page: number }>();
+      mockLocation(() => pending.promise);
+      const router = renderPage("/?expanded=older&pageSize=10");
+
+      await waitFor(() => expect(transactionCalls().some((path) => path.includes("/location?"))).toBe(true));
+      await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+      await waitFor(() => expect(router.state.location.search).toEqual({ page: 2, pageSize: 10 }));
+      pending.resolve({ page: 4 });
+      expect(screen.queryByText("Original shipment")).not.toBeInTheDocument();
+      expect(router.state.location.search).toEqual({ page: 2, pageSize: 10 });
+    });
   });
 
   describe("selection", () => {

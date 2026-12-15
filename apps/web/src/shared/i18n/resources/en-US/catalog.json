@@ -28,6 +28,7 @@
   "iconForNewCategory": "Icon for the new category",
   "categoryFor": "Category for {{name}}",
   "categoryForNewAsset": "Category for the new asset",
+  "matchingAssetName": "An asset named {{name}} already exists in this game.",
   "accountCount_zero": "{{quantity}} accounts",
   "accountCount_one": "{{quantity}} account",
   "accountCount_other": "{{quantity}} accounts",

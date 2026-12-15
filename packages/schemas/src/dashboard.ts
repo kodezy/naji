@@ -50,6 +50,8 @@ export const topCustomerSchema = z.object({
 
 export const topAssetSchema = z.object({
   assetId: z.string(),
+  gameId: z.string(),
+  game: z.string(),
   name: z.string(),
   category: z.string(),
   value: amountSchema,

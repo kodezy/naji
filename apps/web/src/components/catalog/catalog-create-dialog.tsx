@@ -13,6 +13,7 @@ type CatalogCreateDialogProps = {
   open: boolean;
   createPrefix?: ReactNode;
   createExtra?: ReactNode;
+  nameSuggestion?: (name: string) => string | undefined;
   onOpenChange: (open: boolean) => void;
   onCreate: (name: string) => Promise<unknown>;
 };
@@ -22,6 +23,7 @@ export function CatalogCreateDialog({
   open,
   createPrefix,
   createExtra,
+  nameSuggestion,
   onOpenChange,
   onCreate,
 }: CatalogCreateDialogProps) {
@@ -78,7 +80,7 @@ export function CatalogCreateDialog({
     >
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <FormDialogBody>
-          <Field label={t("name")} htmlFor={nameId} error={error}>
+          <Field label={t("name")} htmlFor={nameId} error={error ?? nameSuggestion?.(name)}>
             <div className="relative">
               {createPrefix && <div className="absolute top-1/2 left-1 z-10 -translate-y-1/2">{createPrefix}</div>}
               <FieldControl>
@@ -87,7 +89,10 @@ export function CatalogCreateDialog({
                   autoComplete="off"
                   value={name}
                   className={cn(createPrefix && "pl-10 md:pl-9")}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setError(undefined);
+                  }}
                 />
               </FieldControl>
             </div>

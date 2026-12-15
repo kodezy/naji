@@ -28,6 +28,7 @@
   "iconForNewCategory": "Ícone da nova categoria",
   "categoryFor": "Categoria de {{name}}",
   "categoryForNewAsset": "Categoria do novo ativo",
+  "matchingAssetName": "Já existe um ativo chamado {{name}} neste jogo.",
   "accountCount_zero": "{{quantity}} contas",
   "accountCount_one": "{{quantity}} conta",
   "accountCount_other": "{{quantity}} contas",

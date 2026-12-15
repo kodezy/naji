@@ -11,12 +11,20 @@ export type EmptyKind = "none" | "filtered" | "error";
 type TransactionsEmptyProps = {
   kind: EmptyKind;
   hasGames: boolean;
+  clearFiltersLabel?: string;
   onClearFilters: () => void;
   onRetry: () => void;
   onNew: () => void;
 };
 
-export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onNew }: TransactionsEmptyProps) {
+export function TransactionsEmpty({
+  kind,
+  hasGames,
+  clearFiltersLabel,
+  onClearFilters,
+  onRetry,
+  onNew,
+}: TransactionsEmptyProps) {
   const { t } = useTranslation("transactions");
   const { t: filters } = useTranslation("filters");
 
@@ -43,7 +51,7 @@ export function TransactionsEmpty({ kind, hasGames, onClearFilters, onRetry, onN
         description={t("noMatchesHint")}
         action={
           <Button variant="outline" onClick={onClearFilters}>
-            {filters("clearFilters")}
+            {clearFiltersLabel ?? filters("clearFilters")}
           </Button>
         }
       />

@@ -2,9 +2,11 @@ import {
   apiErrorSchema,
   balanceSchema,
   inventoryAssetSchema,
+  MAX_FILTER_IDS,
   serverSchema,
   suggestionSchema,
   totalsSchema,
+  transactionLocationSchema,
   transactionPageSchema,
   transactionSchema,
 } from "@naji/schemas";
@@ -149,7 +151,7 @@ describe("transactions read path", () => {
       {
         assetId: f.swordId,
         quantity: 10,
-        cost: "1160.00",
+        cost: "1160.0000000000",
         averageCost: "116.00",
         stocks: [
           { serverId: f.serverId, server: "Antica", quantity: 8, cost: "800.00" },
@@ -355,6 +357,56 @@ describe("transactions read path", () => {
     expect(transactionSchema.parse((await f.agent.get(`/api/transactions/${created.id}`)).body).id).toBe(created.id);
     expect((await intruder.get(`/api/transactions/${created.id}`)).status).toBe(404);
     expect(transactionPageSchema.parse((await intruder.get("/api/transactions")).body).total).toBe(0);
+  });
+
+  it("locates a transaction according to the current sort, filters, and page size", async () => {
+    const f = await fixture();
+
+    await seed(f);
+    await postTransaction(f, { total: "90.00", occurredOn: "2026-11-30T00:00" });
+
+    for (const sort of ["occurredOn", "type", "asset", "customer", "quantity", "unitPrice", "total", "profit"]) {
+      for (const order of ["asc", "desc"]) {
+        const query = `gameId=${f.gameId}&assetId=${f.swordId},${f.goldId}&from=2026-11-02&sort=${sort}&order=${order}`;
+        const { items } = await list(f, `?${query}`);
+
+        for (const [index, { id }] of items.entries()) {
+          const result = await f.agent.get(`/api/transactions/${id}/location?${query}&pageSize=3`);
+
+          expect(result.status).toBe(200);
+          expect(transactionLocationSchema.parse(result.body)).toEqual({ page: Math.floor(index / 3) + 1 });
+        }
+      }
+    }
+  });
+
+  it("lists and locates by the full category set from a dashboard breakdown", async () => {
+    const f = await fixture();
+    const t = transactionSchema.parse((await postTransaction(f)).body);
+    const categories = [...Array.from({ length: MAX_FILTER_IDS }, (_, index) => `other-${index}`), f.categoryId].join(
+      ",",
+    );
+    const query = `?categoryId=${categories}`;
+
+    expect((await list(f, query)).items.map(({ id }) => id)).toEqual([t.id]);
+    const result = await f.agent.get(`/api/transactions/${t.id}/location${query}`);
+
+    expect(result.status).toBe(200);
+    expect(transactionLocationSchema.parse(result.body)).toEqual({ page: 1 });
+  });
+
+  it("returns 404 when the linked transaction is foreign, filtered out, or deleted", async () => {
+    const f = await fixture();
+    const other = await signUp((await ready).app, "location-other@mail.com");
+    const t = transactionSchema.parse((await postTransaction(f, { description: "One shipment" })).body);
+    const url = `/api/transactions/${t.id}/location`;
+
+    expect((await other.get(url)).status).toBe(404);
+    expect((await f.agent.get(`${url}?q=two`)).status).toBe(404);
+    expect((await f.agent.get(`${url}?q=SHIPMENT`)).status).toBe(200);
+    expect((await f.agent.get(`${url}?pageSize=101`)).status).toBe(400);
+    expect((await f.agent.delete(`/api/transactions/${t.id}`)).status).toBe(204);
+    expect((await f.agent.get(url)).status).toBe(404);
   });
 
   it("suggests the last created transaction and ignores edits", async () => {

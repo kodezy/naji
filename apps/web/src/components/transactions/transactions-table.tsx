@@ -1,5 +1,6 @@
 import type { TransactionDto, TransactionPage, TransactionSort } from "@naji/schemas";
 import { ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
+import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { TransactionDetails } from "@/components/transactions/transaction-details";
@@ -57,9 +58,11 @@ type TransactionsTableProps = {
   onNew: () => void;
   selection: RowSelection;
   expandedId: string | undefined;
+  expandedDetailsRef?: Ref<HTMLTableRowElement>;
   onToggle: (id: string) => void;
   onEdit: (transaction: TransactionDto) => void;
   onDelete: (transaction: TransactionDto) => void;
+  clearFiltersLabel?: string;
   onClearFilters: () => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
@@ -133,6 +136,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
                   <TransactionsEmpty
                     kind={emptyKind}
                     hasGames={props.hasGames}
+                    clearFiltersLabel={props.clearFiltersLabel}
                     onClearFilters={props.onClearFilters}
                     onRetry={props.onRetry}
                     onNew={props.onNew}
@@ -149,6 +153,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
                 item={item}
                 gameName={gameNames.get(item.gameId)}
                 open={props.expandedId === item.id}
+                detailsRef={props.expandedDetailsRef}
                 selected={props.selection.isSelected(item.id)}
                 onSelect={props.selection.toggle}
                 onToggle={props.onToggle}
@@ -197,6 +202,7 @@ type TransactionRowProps = {
   item: TransactionDto;
   gameName: string | undefined;
   open: boolean;
+  detailsRef?: Ref<HTMLTableRowElement>;
   selected: boolean;
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
@@ -208,7 +214,17 @@ function NameCell({ value }: { value: string | undefined }) {
   return <TableCell className="truncate">{value ?? <span className="text-muted-foreground">—</span>}</TableCell>;
 }
 
-function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, onEdit, onDelete }: TransactionRowProps) {
+function TransactionRow({
+  item,
+  gameName,
+  open,
+  detailsRef,
+  selected,
+  onSelect,
+  onToggle,
+  onEdit,
+  onDelete,
+}: TransactionRowProps) {
   const { t } = useTranslation("transactions");
   const { dateTime } = useFormat();
   const detailId = `transaction-${item.id}-details`;
@@ -277,7 +293,7 @@ function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, on
         </TableCell>
       </TableRow>
       {open && (
-        <TableRow id={detailId} className="bg-muted/20 hover:bg-muted/20">
+        <TableRow id={detailId} ref={detailsRef} className="bg-muted/20 hover:bg-muted/20">
           <TableCell colSpan={COLUMNS.length} className="h-auto whitespace-normal p-0">
             <TransactionDetails transaction={item} />
           </TableCell>

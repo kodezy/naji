@@ -1,11 +1,12 @@
 import { DEFAULT_PAGE_SIZE } from "@naji/schemas";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useCallback } from "react";
 
 import { joinIds } from "@/shared/filters/ids";
-import { FILTER_KEYS, type FilterKey, type FilterSearch } from "@/shared/filters/search";
+import { type FilterKey, type FilterSearch, SECONDARY_FILTER_KEYS } from "@/shared/filters/search";
 
 const CLEARED: Partial<FilterSearch> = {
-  ...Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])),
+  ...Object.fromEntries(SECONDARY_FILTER_KEYS.map((key) => [key, undefined])),
   from: undefined,
   to: undefined,
 };
@@ -14,18 +15,32 @@ export function useFilters() {
   const search = useSearch({ strict: false }) as FilterSearch;
   const navigate = useNavigate();
 
-  function update(changes: Partial<FilterSearch>, replace = false) {
-    return navigate({
-      to: ".",
-      search: (previous) => ({ ...previous, ...changes, page: undefined }),
-      replace,
-      resetScroll: false,
-    });
-  }
+  const update = useCallback(
+    (changes: Partial<FilterSearch>, replace = false, preserveLocation = false) =>
+      navigate({
+        to: ".",
+        search: (previous) => ({
+          ...previous,
+          ...changes,
+          page: preserveLocation ? previous.page : undefined,
+          expanded: preserveLocation ? previous.expanded : undefined,
+        }),
+        replace,
+        resetScroll: false,
+      }),
+    [navigate],
+  );
 
-  function setFilters(changes: Partial<Record<FilterKey, string[]>>) {
-    return update(Object.fromEntries(Object.entries(changes).map(([key, ids]) => [key, joinIds(ids)])));
-  }
+  const setFilters = useCallback(
+    (changes: Partial<Record<FilterKey, string[] | string | undefined>>, replace = false) => {
+      const values = Object.fromEntries(
+        Object.entries(changes).map(([key, value]) => [key, Array.isArray(value) ? joinIds(value) : value]),
+      );
+
+      return update(values, replace, replace);
+    },
+    [update],
+  );
 
   function setPeriod(from: string | undefined, to: string | undefined) {
     return update({ from, to });
@@ -40,7 +55,7 @@ export function useFilters() {
   function setPage(page: number) {
     return navigate({
       to: ".",
-      search: (previous) => ({ ...previous, page: page > 1 ? page : undefined }),
+      search: (previous) => ({ ...previous, page: page > 1 ? page : undefined, expanded: undefined }),
       resetScroll: false,
     });
   }
@@ -57,13 +72,24 @@ export function useFilters() {
     return update({ ...CLEARED, q: undefined });
   }
 
-  const activeKeys = FILTER_KEYS.filter((key) => search[key] !== undefined);
+  function clearGame() {
+    return update({ gameId: undefined });
+  }
+
+  const activeKeys = SECONDARY_FILTER_KEYS.filter((key) => search[key] !== undefined);
+  const hasPeriod = search.from !== undefined || search.to !== undefined;
+  const hasSecondaryFilters = activeKeys.length > 0 || hasPeriod || search.q !== undefined;
+
+  function resetView() {
+    return hasSecondaryFilters ? reset() : clearGame();
+  }
 
   return {
     search,
     activeKeys,
-    hasPeriod: search.from !== undefined || search.to !== undefined,
-    hasFilters: activeKeys.length > 0 || search.from !== undefined || search.to !== undefined || search.q !== undefined,
+    hasPeriod,
+    hasSecondaryFilters,
+    hasFilters: hasSecondaryFilters || search.gameId !== undefined,
     setFilters,
     setPage,
     setPageSize,
@@ -71,5 +97,6 @@ export function useFilters() {
     setQuery,
     clear,
     reset,
+    resetView,
   };
 }

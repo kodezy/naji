@@ -1,4 +1,4 @@
-import type { InventoryAsset } from "@naji/schemas";
+import type { Game, InventoryAsset } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -25,12 +25,16 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 
 const fetcher = vi.mocked(apiFetch);
 
+const TIBIA = { id: "g1", name: "Tibia" };
+const RAGNAROK = { id: "g2", name: "Ragnarok" };
+
 const SWORD: InventoryAsset = {
   assetId: "x1",
   name: "Sword",
   category: "Item",
   categoryIcon: "sword",
-  game: "Tibia",
+  gameId: TIBIA.id,
+  game: TIBIA.name,
   quantity: 3,
   cost: "360.10",
   averageCost: "120.03",
@@ -61,7 +65,8 @@ const GOLD: InventoryAsset = {
   name: "Gold",
   category: "Currency",
   categoryIcon: "coins",
-  game: "Tibia",
+  gameId: TIBIA.id,
+  game: TIBIA.name,
   quantity: 500,
   cost: "50.20",
   averageCost: "0.10",
@@ -138,8 +143,12 @@ function inventoryCalls(): URLSearchParams[] {
     .map(([path]) => new URLSearchParams(path.split("?")[1]));
 }
 
-function respondWith(assets: InventoryAsset[] | Error) {
+function respondWith(assets: InventoryAsset[] | Error, games: Game[] = [TIBIA]) {
   fetcher.mockImplementation(async (path) => {
+    if (path === "/api/games") {
+      return games;
+    }
+
     if (!path.startsWith("/api/inventory?")) {
       return [];
     }
@@ -250,13 +259,16 @@ describe("InventoryPage", () => {
     expect(screen.getAllByRole("button", { name: "New transaction" })).toHaveLength(2);
   });
 
-  it("offers to clear filters when nothing matches", async () => {
+  it("clears search before offering to clear the remaining game scope", async () => {
     respondWith([]);
-    renderInventory("/inventory?gameId=g1");
+    const router = renderInventory("/inventory?gameId=g1&q=missing");
 
     expect(await screen.findByText("No stock matches these filters")).toBeInTheDocument();
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Clear filters" }).at(-1) as HTMLElement);
+    await userEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Clear filters" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1" }));
+    await userEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Clear game" }));
 
     await waitFor(() => expect(inventoryCalls().at(-1)?.has("gameId")).toBe(false));
   });
@@ -271,6 +283,86 @@ describe("InventoryPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("Sword")).toBeInTheDocument();
+  });
+
+  it("groups same-named assets in game order and preserves the expanded position during sorting", async () => {
+    const otherSword: InventoryAsset = {
+      ...SWORD,
+      assetId: "another-sword",
+      gameId: RAGNAROK.id,
+      game: RAGNAROK.name,
+      quantity: -7,
+      cost: "0.0000000000",
+      averageCost: null,
+      stocks: [
+        {
+          accountId: "ra1",
+          account: "Alt",
+          serverId: "rs1",
+          server: "Chaos",
+          quantity: -7,
+          cost: "0.00",
+          averageCost: null,
+        },
+      ],
+    };
+    respondWith([SWORD, GOLD, otherSword], [TIBIA, RAGNAROK]);
+    renderInventory();
+
+    const ragnarok = await screen.findByRole("rowgroup", { name: RAGNAROK.name });
+    const tibia = screen.getByRole("rowgroup", { name: TIBIA.name });
+    const groups = screen.getAllByRole("rowgroup").slice(1);
+
+    expect(groups).toEqual([ragnarok, tibia]);
+    expect(within(ragnarok).getByText("Sword")).toBeInTheDocument();
+    expect(within(tibia).getByText("Sword")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Quantity" })).toHaveAccessibleDescription(
+      "Net quantity across matching stock positions",
+    );
+
+    const expand = within(ragnarok).getByRole("button", { name: "Show stock of Sword" });
+    expand.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(expand).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Total cost" }));
+
+    const position = within(ragnarok).getByRole("row", { name: /Alt · Chaos/ });
+    expect(within(position).getByRole("cell", { name: "-7" })).toBeInTheDocument();
+    expect(within(tibia).getAllByRole("row")[1]).toHaveTextContent("Sword");
+    expect(within(tibia).queryByText("Alt · Antica")).not.toBeInTheDocument();
+  });
+
+  it("rounds the game subtotal after summing only the visible asset costs", async () => {
+    respondWith(
+      [
+        { ...SWORD, cost: "0.0049999999" },
+        { ...GOLD, cost: "0.0000000002" },
+      ],
+      [TIBIA, RAGNAROK],
+    );
+    renderInventory();
+
+    const group = await screen.findByRole("rowgroup", { name: TIBIA.name });
+    expect(within(group).getByRole("cell", { name: "Game subtotal $0.01" })).toBeInTheDocument();
+    expect(within(group).getAllByRole("cell", { name: "$0.00" })).toHaveLength(2);
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search inventory" }), "Sword");
+
+    expect(await within(group).findByRole("cell", { name: "Game subtotal $0.00" })).toBeInTheDocument();
+    expect(within(group).queryByText("Gold")).not.toBeInTheDocument();
+  });
+
+  it("sorts by cost even when two exact amounts round to the same number", async () => {
+    respondWith([
+      { ...GOLD, cost: "10000000000000000.0000000001" },
+      { ...SWORD, cost: "10000000000000000.0000000002" },
+    ]);
+    renderInventory("/inventory?sort=cost&order=desc");
+
+    await screen.findByText("Gold");
+
+    expect(assetNames()).toEqual(["Sword", "Gold"]);
   });
 
   describe("sorting", () => {

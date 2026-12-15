@@ -1,45 +1,189 @@
+import { MAX_FILTER_IDS } from "@naji/schemas";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+
 import { useAccounts, useAssets, useCategories, useCustomers, useGames, useServers } from "@/hooks/use-catalog";
 import { useFilters } from "@/hooks/use-filters";
-import { parseIds } from "@/shared/filters/ids";
-import type { FilterKey } from "@/shared/filters/search";
+import { joinIds, parseIds } from "@/shared/filters/ids";
+import { contextualOption } from "@/shared/filters/option-label";
+import { type FilterSearch, GAME_BOUND_FILTER_KEYS, type SecondaryFilterKey } from "@/shared/filters/search";
 
-type Option = { id: string; name: string; gameId?: string };
+type GameBoundKey = (typeof GAME_BOUND_FILTER_KEYS)[number];
+type GameBoundSearch = Pick<FilterSearch, GameBoundKey>;
+type ScopeChange = { href: string; ids: string[] };
+type GameBoundOption = { id: string; gameId: string };
+type Ownership = Record<GameBoundKey, Map<string, string> | undefined>;
 
-const GAME_BOUND = ["accountId", "serverId", "categoryId", "assetId"] as const;
+export function useGameScope() {
+  const { search } = useFilters();
+  const gameCatalog = useGames();
+  const gameIds = parseIds(search.gameId);
+  const gameNames = new Map(gameCatalog.data?.map(({ id, name }) => [id, name]));
+  const explicit = search.gameId !== undefined;
+  const effectiveGames = [...gameNames.keys()].filter((id) => !explicit || gameIds.includes(id));
+  const ready = gameCatalog.isSuccess && !gameCatalog.isPlaceholderData;
 
-export function useCatalogFilters() {
-  const { search, activeKeys, setFilters } = useFilters();
-  const options: Record<FilterKey, Option[]> = {
-    gameId: useGames().data ?? [],
-    accountId: useAccounts().data ?? [],
-    serverId: useServers().data ?? [],
-    categoryId: useCategories().data ?? [],
-    assetId: useAssets().data ?? [],
-    customerId: useCustomers().data ?? [],
+  return {
+    gameCatalog,
+    gameIds,
+    gameNames,
+    explicit,
+    effectiveGameId: ready && effectiveGames.length === 1 ? effectiveGames[0] : undefined,
+    showGameContext: ready ? effectiveGames.length > 1 : explicit ? gameIds.length > 1 : true,
   };
-  const games = parseIds(search.gameId);
-  const gameNames = new Map(options.gameId.map(({ id, name }) => [id, name]));
+}
 
-  function change(key: FilterKey, ids: string[]) {
-    if (key !== "gameId") {
-      return setFilters({ [key]: ids });
-    }
+export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boolean } = {}) {
+  const { search, activeKeys, setFilters } = useFilters();
+  const href = useLocation({ select: (location) => location.href });
+  const scope = useGameScope();
+  const catalogs = {
+    accountId: useAccounts(),
+    serverId: useServers(),
+    categoryId: useCategories(),
+    assetId: useAssets(),
+  };
+  const customers = useCustomers();
+  const [deferred, setDeferred] = useState<ScopeChange>();
+  const applied = useRef<ScopeChange>(undefined);
+  const pending = deferred?.href === href ? deferred : undefined;
+  const accounts = currentData(catalogs.accountId);
+  const servers = currentData(catalogs.serverId);
+  const categories = currentData(catalogs.categoryId);
+  const assets = currentData(catalogs.assetId);
+  const ownership = useMemo(
+    () => ({
+      accountId: byGame(accounts),
+      serverId: byGame(servers),
+      categoryId: byGame(categories),
+      assetId: byGame(assets),
+    }),
+    [accounts, servers, categories, assets],
+  );
+  const unresolved = GAME_BOUND_FILTER_KEYS.filter((key) => search[key] !== undefined && !ownership[key]);
+  const waitingForOwnership = unresolved.length > 0;
 
-    const pruned = Object.fromEntries(
-      GAME_BOUND.map((bound) => [
-        bound,
-        parseIds(search[bound]).filter((id) => {
-          const owner = options[bound].find((option) => option.id === id)?.gameId;
+  function reconcileGame(source: FilterSearch, gameId: string | undefined): FilterSearch {
+    const ids = parseIds(gameId);
 
-          return ids.length > 0
-            ? owner !== undefined && ids.includes(owner)
-            : owner === undefined || !games.includes(owner);
-        }),
-      ]),
-    );
-
-    return setFilters({ gameId: ids, ...pruned });
+    return { ...source, ...compatibleFilters(source, ids, ownership), gameId: joinIds(ids) ?? gameId };
   }
 
-  return { search, activeKeys, options, games, gameNames, change };
+  function changeGame(ids: string[]) {
+    const next = [...new Set(ids)];
+    if (next.length > MAX_FILTER_IDS && next.length >= scope.gameIds.length) {
+      return;
+    }
+
+    const gamesLoaded = currentData(scope.gameCatalog) !== undefined;
+    const removedGame = scope.gameIds.some((id) => !next.includes(id) && (!gamesLoaded || scope.gameNames.has(id)));
+    const narrows = next.length > 0 && (!scope.explicit || removedGame);
+    if (narrows && waitingForOwnership) {
+      setDeferred({ href, ids: next });
+      return;
+    }
+
+    setDeferred(undefined);
+    return setFilters({ ...compatibleFilters(search, next, ownership), gameId: joinIds(next) });
+  }
+
+  useEffect(() => {
+    if (!reconcileUrl) {
+      return;
+    }
+
+    if (deferred && !pending) {
+      setDeferred(undefined);
+    }
+    if (pending) {
+      if (!waitingForOwnership && applied.current !== pending) {
+        applied.current = pending;
+        void setFilters({
+          ...compatibleFilters(search, pending.ids, ownership),
+          gameId: joinIds(pending.ids),
+        }).finally(() => {
+          setDeferred((current) => (current === pending ? undefined : current));
+        });
+      }
+
+      return;
+    }
+
+    if (search.gameId !== undefined) {
+      const ids = parseIds(search.gameId);
+      const changes = compatibleFilters(search, ids, ownership);
+      const gameId = joinIds(ids) ?? search.gameId;
+
+      if (gameId !== search.gameId || Object.keys(changes).length > 0) {
+        void setFilters({ ...changes, gameId }, true);
+      }
+    }
+  }, [reconcileUrl, deferred, pending, waitingForOwnership, setFilters, search, ownership]);
+
+  function options(key: SecondaryFilterKey) {
+    if (key === "customerId") {
+      return (customers.data ?? []).map(({ id, name }) => ({ id, name }));
+    }
+
+    return (catalogs[key].data ?? [])
+      .filter(({ gameId }) => !scope.explicit || scope.gameIds.includes(gameId))
+      .map(({ id, name, gameId }) =>
+        contextualOption({ id, name, game: scope.gameNames.get(gameId) }, scope.showGameContext),
+      );
+  }
+
+  function retryGameChange() {
+    return Promise.all(unresolved.map((key) => catalogs[key].refetch()));
+  }
+
+  return {
+    search,
+    activeKeys,
+    scope,
+    options,
+    setFilters,
+    reconcileGame,
+    changeGame,
+    pendingGameChange: pending !== undefined,
+    failedGameChange: pending !== undefined && unresolved.some((key) => catalogs[key].isError),
+    cancelGameChange: () => setDeferred(undefined),
+    retryGameChange,
+  };
+}
+
+function currentData<T>(query: UseQueryResult<T>): T | undefined {
+  return query.isSuccess && !query.isPlaceholderData ? query.data : undefined;
+}
+
+function byGame(options: GameBoundOption[] | undefined): Map<string, string> | undefined {
+  return options ? new Map(options.map(({ id, gameId }) => [id, gameId])) : undefined;
+}
+
+function compatibleFilters(source: FilterSearch, ids: string[], ownership: Ownership): GameBoundSearch {
+  const changes: GameBoundSearch = {};
+
+  if (ids.length === 0) {
+    return changes;
+  }
+
+  for (const key of GAME_BOUND_FILTER_KEYS) {
+    const games = ownership[key];
+    if (!source[key] || !games) {
+      continue;
+    }
+
+    const previous = parseIds(source[key]);
+    const compatible = previous.filter((id) => {
+      const gameId = games.get(id);
+
+      return gameId === undefined || ids.includes(gameId);
+    });
+
+    if (compatible.length !== previous.length) {
+      changes[key] = joinIds(compatible);
+    }
+  }
+
+  return changes;
 }

@@ -1,9 +1,17 @@
-import { type CategoryIcon, categoryIconSchema, type InventoryAsset, type InventoryStock } from "@naji/schemas";
+import {
+  type CategoryIcon,
+  categoryIconSchema,
+  INVENTORY_COST_SCALE,
+  type InventoryAsset,
+  type InventoryStock,
+} from "@naji/schemas";
 
 import { type Amount, Decimal } from "../../shared/money/decimal.js";
+import { toSafeInteger } from "../../shared/money/quantity.js";
 
 export type StockRow = {
   assetId: string;
+  gameId: string;
   accountId: string | null;
   serverId: string | null;
   quantity: bigint;
@@ -18,8 +26,10 @@ type AssetEntry = {
   name: string;
   category: string;
   categoryIcon: CategoryIcon;
+  gameId: string;
   game: string;
   quantity: bigint;
+  positiveQuantity: bigint;
   cost: Decimal;
   stocks: InventoryStock[];
 };
@@ -33,20 +43,25 @@ export function toInventory(stocks: StockRow[]): InventoryAsset[] {
       name: stock.asset.name,
       category: stock.asset.category.name,
       categoryIcon: categoryIconSchema.parse(stock.asset.category.icon),
+      gameId: stock.gameId,
       game: stock.game.name,
       quantity: 0n,
+      positiveQuantity: 0n,
       cost: new Decimal(0),
       stocks: [],
     };
 
     entry.quantity += stock.quantity;
+    if (stock.quantity > 0n) {
+      entry.positiveQuantity += stock.quantity;
+    }
     entry.cost = entry.cost.plus(cost);
     entry.stocks.push({
       accountId: stock.accountId,
       account: stock.account?.name ?? null,
       serverId: stock.serverId,
       server: stock.server?.name ?? null,
-      quantity: Number(stock.quantity),
+      quantity: toSafeInteger(stock.quantity),
       cost: money(cost),
       averageCost: averageCost(cost, stock.quantity),
     });
@@ -54,20 +69,14 @@ export function toInventory(stocks: StockRow[]): InventoryAsset[] {
   }
 
   return [...byAsset.entries()]
-    .flatMap(([assetId, { quantity, cost, stocks: assetStocks, ...asset }]) =>
-      quantity === 0n
-        ? []
-        : [
-            {
-              assetId,
-              ...asset,
-              quantity: Number(quantity),
-              cost: money(cost),
-              averageCost: averageCost(cost, quantity),
-              stocks: assetStocks.sort(byLocation),
-            },
-          ],
-    )
+    .map(([assetId, { quantity, positiveQuantity, cost, stocks: assetStocks, ...asset }]) => ({
+      assetId,
+      ...asset,
+      quantity: toSafeInteger(quantity),
+      cost: cost.toFixed(INVENTORY_COST_SCALE),
+      averageCost: averageCost(cost, positiveQuantity),
+      stocks: assetStocks.sort(byLocation),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

@@ -1,20 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { SESSION_QUERY_KEY } from "@/shared/auth/session";
-
-vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode; [key: string]: unknown }) => (
-    <a href={to} {...rest}>
-      {children}
-    </a>
-  ),
-  useNavigate: () => vi.fn(),
-}));
+import { dashboardSearchSchema, filterSearchSchema } from "@/shared/filters/search";
 
 vi.mock("@/shared/auth/client", () => ({
   authClient: {
@@ -35,19 +34,36 @@ function seededClient() {
   return client;
 }
 
-function renderSidebar() {
-  render(
-    <QueryClientProvider client={seededClient()}>
-      <SidebarProvider>
-        <AppSidebar />
-      </SidebarProvider>
-    </QueryClientProvider>,
+async function renderSidebar(url = "/dashboard") {
+  const root = createRootRoute({
+    component: () => (
+      <QueryClientProvider client={seededClient()}>
+        <SidebarProvider>
+          <AppSidebar />
+        </SidebarProvider>
+      </QueryClientProvider>
+    ),
+  });
+  const pages = ["/dashboard", "/transactions", "/inventory", "/customers", "/games"] as const;
+  const routeTree = root.addChildren(
+    pages.map((path) =>
+      createRoute({
+        getParentRoute: () => root,
+        path,
+        validateSearch: path === "/dashboard" ? dashboardSearchSchema : filterSearchSchema,
+      }),
+    ),
   );
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [url] }) });
+  const view = render(<RouterProvider router={router} />);
+  await screen.findByRole("link", { name: "Naji" });
+
+  return { router, ...view };
 }
 
 describe("AppSidebar", () => {
   it("shows initials and opens the account dialog", async () => {
-    renderSidebar();
+    await renderSidebar();
 
     expect(screen.getByText("JV")).toBeInTheDocument();
     expect(screen.getByText("Jonathan Viebrantz")).toBeInTheDocument();
@@ -58,14 +74,14 @@ describe("AppSidebar", () => {
     expect(await screen.findByRole("dialog", { name: "Account" })).toBeInTheDocument();
   });
 
-  it("links the brand to the dashboard", () => {
-    renderSidebar();
+  it("links the brand to the dashboard", async () => {
+    await renderSidebar();
 
     expect(screen.getByRole("link", { name: "Naji" })).toHaveAttribute("href", "/dashboard");
   });
 
   it("switches the nav labels, html lang, and saved locale when Brasil is chosen", async () => {
-    renderSidebar();
+    await renderSidebar();
 
     await userEvent.click(screen.getByRole("button", { name: /Jonathan Viebrantz/ }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Language" }));
@@ -77,14 +93,8 @@ describe("AppSidebar", () => {
     expect(localStorage.getItem("naji.locale")).toBe("pt-BR");
   });
 
-  it("lists the pages in order and divides the brand, the pages, and the account menu", () => {
-    const { container } = render(
-      <QueryClientProvider client={seededClient()}>
-        <SidebarProvider>
-          <AppSidebar />
-        </SidebarProvider>
-      </QueryClientProvider>,
-    );
+  it("lists the pages in order and divides the brand, the pages, and the account menu", async () => {
+    const { container } = await renderSidebar();
     const pages = screen
       .getAllByRole("link")
       .map((link) => link.textContent)
@@ -97,5 +107,37 @@ describe("AppSidebar", () => {
 
     expect(pages).toEqual(["Dashboard", "Transactions", "Inventory", "Customers", "Games"]);
     expect(parts).toEqual(["header", "separator", "content", "separator", "footer"]);
+  });
+  it("carries only Game across operational pages and restores each history entry", async () => {
+    const user = userEvent.setup();
+    const { router } = await renderSidebar("/dashboard?gameId=g1,g2&from=2026-11-01&granularity=week&assetId=x1");
+
+    await user.click(screen.getByRole("link", { name: "Transactions" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1,g2" }));
+    await router.navigate({ to: "/transactions", search: { gameId: "g1,g2", page: 2, q: "sword" }, replace: true });
+
+    await user.click(screen.getByRole("link", { name: "Inventory" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1,g2" }));
+
+    act(() => router.history.back());
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1,g2", page: 2, q: "sword" }));
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        gameId: "g1,g2",
+        from: "2026-11-01",
+        granularity: "week",
+        assetId: "x1",
+      }),
+    );
+
+    act(() => router.history.forward());
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1,g2", page: 2, q: "sword" }));
+
+    await user.click(screen.getByRole("link", { name: "Customers" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/customers"));
+    await user.click(screen.getByRole("link", { name: "Inventory" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/inventory"));
+    expect(router.state.location.search).toEqual({});
   });
 });

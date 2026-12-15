@@ -10,8 +10,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { RowActions } from "@/components/ui/row-actions";
 import { Skeleton } from "@/components/ui/skeleton";
-import { describeApiError } from "@/shared/api/describe-error";
+import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
+import { sameFoldedName } from "@/shared/format/name";
 
 type Item = { id: string; name: string };
 
@@ -40,12 +41,13 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
   const { t: common } = useTranslation("common");
   const { noun, items, loading, failed, creating, emptyIcon: EmptyIcon, createPrefix, createExtra } = props;
   const { renderPrefix, renderMeta, onCreatingChange } = props;
-  const [editing, setEditing] = useState<Item>();
+  const [editing, setEditing] = useState<Item & { error?: string }>();
   const [deleting, setDeleting] = useState<T>();
   const [deletePending, setDeletePending] = useState(false);
   const [returnFocusTo, setReturnFocusTo] = useState<string>();
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   const copy = kindCopy(t, noun);
+  const renameError = editing?.error ?? (editing && nameSuggestion(editing.name, editing.id));
 
   useEffect(() => {
     if (returnFocusTo && !editing) {
@@ -54,11 +56,31 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
     }
   }, [editing, returnFocusTo]);
 
+  function nameSuggestion(name: string, excludeId?: string): string | undefined {
+    if (noun !== "asset" || !name.trim()) {
+      return undefined;
+    }
+
+    const match = items.find((item) => item.id !== excludeId && sameFoldedName(item.name, name));
+
+    return match ? t("matchingAssetName", { name: match.name }) : undefined;
+  }
+
   async function renameItem(id: string, name: string) {
     try {
       await props.onRename(id, name);
       stopEditing();
     } catch (failure) {
+      if (noun === "asset" && isDuplicateName(failure)) {
+        setEditing((current) =>
+          current?.id === id && current.name.trim() === name
+            ? { ...current, error: describeApiError(failure) }
+            : current,
+        );
+
+        return;
+      }
+
       notifyError(describeApiError(failure));
     }
   }
@@ -130,27 +152,36 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
           {items.map((item) => (
             <li key={item.id} className="flex min-h-10 items-center gap-2 px-3 md:min-h-9">
               {editing?.id === item.id ? (
-                <form onSubmit={saveRename} className="flex flex-1 items-center gap-1 py-1">
-                  <Input
-                    autoFocus
-                    aria-label={copy.rename}
-                    autoComplete="off"
-                    value={editing.name}
-                    onChange={(event) => setEditing({ id: item.id, name: event.target.value })}
-                    onKeyDown={(event) => event.key === "Escape" && stopEditing()}
-                  />
-                  <Button type="submit" variant="ghost" size="icon-sm" aria-label={t("saveName")}>
-                    <Check />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("cancelRename")}
-                    onClick={stopEditing}
-                  >
-                    <X />
-                  </Button>
+                <form onSubmit={saveRename} className="flex min-w-0 flex-1 flex-col gap-1 py-1">
+                  <div className="flex items-center gap-1">
+                    <Input
+                      autoFocus
+                      aria-label={copy.rename}
+                      aria-invalid={Boolean(renameError)}
+                      aria-describedby={renameError ? `rename-${item.id}-error` : undefined}
+                      autoComplete="off"
+                      value={editing.name}
+                      onChange={(event) => setEditing({ id: item.id, name: event.target.value })}
+                      onKeyDown={(event) => event.key === "Escape" && stopEditing()}
+                    />
+                    <Button type="submit" variant="ghost" size="icon-sm" aria-label={t("saveName")}>
+                      <Check />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("cancelRename")}
+                      onClick={stopEditing}
+                    >
+                      <X />
+                    </Button>
+                  </div>
+                  {renameError && (
+                    <p id={`rename-${item.id}-error`} role="alert" className="text-xs text-destructive">
+                      {renameError}
+                    </p>
+                  )}
                 </form>
               ) : (
                 <>
@@ -189,6 +220,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
         open={creating}
         createPrefix={createPrefix}
         createExtra={createExtra}
+        nameSuggestion={nameSuggestion}
         onOpenChange={onCreatingChange}
         onCreate={props.onCreate}
       />

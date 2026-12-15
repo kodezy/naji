@@ -64,6 +64,8 @@
   "bulkFailed_other": "Nada foi excluído: não foi possível excluir as transações. Tente de novo.",
   "loadFailed": "Não foi possível carregar as transações",
   "loadFailedHint": "Confira a conexão e tente de novo.",
+  "linkedUnavailable": "A transação vinculada está indisponível nesta visualização.",
+  "linkedLoadFailed": "Não foi possível localizar a transação vinculada.",
   "tryAgain": "Tentar de novo",
   "noMatches": "Nenhuma transação combina com estes filtros",
   "noMatchesHint": "Tente outro período ou limpe os filtros.",

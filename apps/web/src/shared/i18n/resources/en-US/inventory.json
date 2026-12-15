@@ -3,6 +3,8 @@
   "searchPlaceholder": "Search by asset",
   "asset": "Asset",
   "quantity": "Quantity",
+  "netQuantity": "Net quantity across matching stock positions",
+  "subtotal": "Game subtotal",
   "averageCost": "Average cost",
   "cost": "Total cost",
   "stockOf": "stock of {{name}}",

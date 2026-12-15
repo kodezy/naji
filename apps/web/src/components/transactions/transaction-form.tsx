@@ -1,4 +1,4 @@
-import type { StockHolding, Suggestion, TransactionDto, TransactionType } from "@naji/schemas";
+import type { StockHolding, TransactionDto, TransactionType } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -32,6 +32,7 @@ import { useCreateTransaction } from "@/hooks/use-create-transaction";
 import { useStockBalance } from "@/hooks/use-stock-balance";
 import { useUpdateTransaction } from "@/hooks/use-update-transaction";
 import { ApiRequestError } from "@/shared/api/client";
+import { isDuplicateName } from "@/shared/api/describe-error";
 import { cn } from "@/shared/cn";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { toIsoDateTime } from "@/shared/format/date";
@@ -44,7 +45,7 @@ import { randomUuid } from "@/shared/id/random-uuid";
 type TransactionFormProps = {
   mode: "create" | "edit";
   transaction?: TransactionDto;
-  suggestion?: Suggestion;
+  initialGameId?: string;
   onDirtyChange: (dirty: boolean) => void;
   onDone: () => void;
 };
@@ -52,7 +53,13 @@ type TransactionFormProps = {
 const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
 const NONE = "__none__";
 
-export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, onDone }: TransactionFormProps) {
+export function TransactionForm({
+  mode,
+  transaction,
+  initialGameId = "",
+  onDirtyChange,
+  onDone,
+}: TransactionFormProps) {
   const { t } = useTranslation("transactions");
   const { locale, maskMoney, money } = useFormat();
   const previousLocale = useRef(locale);
@@ -62,7 +69,8 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
   const games = gamesQuery.data ?? [];
   const accounts = useAccounts().data ?? [];
   const servers = useServers().data ?? [];
-  const assets = useAssets().data ?? [];
+  const assetsQuery = useAssets();
+  const assets = assetsQuery.data ?? [];
   const categories = useCategories().data ?? [];
   const customers = useCustomers().data ?? [];
   const create = useCreateTransaction();
@@ -77,9 +85,11 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
   const baselineIds = transaction?.media.map((item) => item.id) ?? [];
   const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: isEdit ? editDefaults(transaction, locale) : createDefaults(suggestion, toIsoDateTime(new Date())),
+    defaultValues: isEdit
+      ? editDefaults(transaction, locale)
+      : createDefaults(initialGameId, toIsoDateTime(new Date())),
   });
-  const { control, setValue, setFocus, getValues, reset, formState } = form;
+  const { control, setValue, setFocus, setError, clearErrors, getValues, formState } = form;
   const { errors, dirtyFields, isSubmitting } = formState;
   const edited = Object.keys(dirtyFields).length > 0;
   const photosDirty = photosAreDirty(photos, baselineIds);
@@ -157,18 +167,6 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
   const gameAssets = assets.filter((candidate) => candidate.gameId === gameId);
   const gameCategories = categories.filter((category) => category.gameId === gameId);
 
-  useEffect(() => {
-    if (isEdit || !gamesQuery.isSuccess) {
-      return;
-    }
-
-    const [onlyGame] = games;
-
-    if (!gameId && onlyGame && games.length === 1) {
-      reset({ ...getValues(), gameId: onlyGame.id });
-    }
-  }, [isEdit, gamesQuery.isSuccess, gameId, games, getValues, reset]);
-
   function changeGame(next: string, onChange: (value: string) => void) {
     onChange(next);
     setValue("accountId", "", { shouldDirty: true });
@@ -176,6 +174,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
     setValue("assetId", "", { shouldDirty: true });
     setValue("newAssetName", "");
     setValue("newAssetCategoryId", "");
+    clearErrors(["assetId", "newAssetCategoryId"]);
   }
 
   function changeAsset(id: string) {
@@ -185,6 +184,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
   }
 
   function createAsset(name: string) {
+    clearErrors("assetId");
     setValue("assetId", "", { shouldDirty: true });
     setValue("newAssetName", name, { shouldDirty: true, shouldValidate: true });
   }
@@ -195,6 +195,7 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
     if (next === "SELL" && newAssetName) {
       setValue("newAssetName", "");
       setValue("newAssetCategoryId", "");
+      clearErrors(["assetId", "newAssetCategoryId"]);
     }
   }
 
@@ -245,6 +246,16 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
       notifySuccess(isEdit ? t("changesSaved") : t("created"));
       onDone();
     } catch (error) {
+      if (isDuplicateName(error) && isAssetField(error.details)) {
+        if (getValues("gameId") === values.gameId && getValues("newAssetName") === values.newAssetName) {
+          setError("assetId", { type: "server", message: error.code }, { shouldFocus: true });
+        }
+
+        void assetsQuery.refetch();
+
+        return;
+      }
+
       notifyError(error instanceof ApiRequestError ? error.message : t("saveFailed"));
     }
   }
@@ -522,6 +533,10 @@ export function TransactionForm({ mode, transaction, suggestion, onDirtyChange, 
       <FormDialogFooter submitting={isSubmitting} submitLabel={isEdit ? t("saveChanges") : t("create")} />
     </form>
   );
+}
+
+function isAssetField(details: unknown): boolean {
+  return typeof details === "object" && details !== null && "field" in details && details.field === "assetId";
 }
 
 function soleHolding(quantity: number | undefined, holdings: StockHolding[] | undefined) {

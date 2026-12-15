@@ -1,16 +1,9 @@
-type Named = { id: string; name: string; gameId?: string };
+export type ContextualOption = { id: string; name: string; game?: string };
 
-export function withGameWhenShared(options: Named[], gameNames: Map<string, string>): { id: string; name: string }[] {
-  const counts = new Map<string, number>();
+export function contextualOption({ id, name, game }: ContextualOption, showGameContext: boolean): ContextualOption {
+  return showGameContext && game ? { id, name, game } : { id, name };
+}
 
-  for (const option of options) {
-    counts.set(option.name, (counts.get(option.name) ?? 0) + 1);
-  }
-
-  return options.map((option) => {
-    const game = option.gameId ? gameNames.get(option.gameId) : undefined;
-    const shared = (counts.get(option.name) ?? 0) > 1;
-
-    return { id: option.id, name: shared && game ? `${option.name} · ${game}` : option.name };
-  });
+export function optionText({ name, game }: ContextualOption): string {
+  return game ? `${name} · ${game}` : name;
 }

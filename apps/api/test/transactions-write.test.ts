@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { apiErrorSchema, transactionSchema } from "@naji/schemas";
+import { apiErrorSchema, assetSchema, transactionSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { PrismaService } from "../src/shared/prisma/prisma.service.js";
@@ -389,6 +389,69 @@ describe("transactions write path", () => {
       asset: { name: "Dragon Shield" },
       customer: { name: "Ana" },
     });
+  });
+
+  it("lets only one case-insensitive asset creation win across catalog and inline writes", async () => {
+    const f = await fixture();
+    const { app } = await ready;
+    const prisma = app.get(PrismaService);
+    const [catalog, inline] = await Promise.all([
+      f.agent.post("/api/assets").send({ gameId: f.gameId, categoryId: f.categoryId, name: "Dragon Shield" }),
+      post(f, {
+        assetId: undefined,
+        newAsset: { name: " dragon shield ", categoryId: f.categoryId },
+        newCustomer: { name: "Ana" },
+      }),
+    ]);
+
+    expect([catalog.status, inline.status].sort()).toEqual([201, 409]);
+    const inlineWon = inline.status === 201;
+    const loser = inlineWon ? catalog : inline;
+    expect(apiErrorSchema.parse(loser.body).code).toBe("DUPLICATE_NAME");
+
+    const assetId = inlineWon ? transactionSchema.parse(inline.body).assetId : assetSchema.parse(catalog.body).id;
+    const matching = await prisma.asset.findMany({
+      where: { gameId: f.gameId, name: { equals: "Dragon Shield", mode: "insensitive" } },
+      select: { id: true },
+    });
+
+    expect(matching).toEqual([{ id: assetId }]);
+    expect(await prisma.transaction.count()).toBe(Number(inlineWon));
+    expect(await prisma.stock.count()).toBe(Number(inlineWon));
+    expect(await prisma.customer.count()).toBe(Number(inlineWon));
+    expect(await prisma.idempotencyKey.count()).toBe(Number(inlineWon));
+  });
+
+  it("identifies an inline asset duplicate and allows retrying with the existing asset", async () => {
+    const f = await fixture();
+    const key = randomUUID();
+    const customer = { name: "Ana" };
+    const response = await f.agent
+      .post("/api/transactions")
+      .set("Idempotency-Key", key)
+      .send(
+        body(f, { assetId: undefined, newAsset: { name: " sWoRd ", categoryId: f.categoryId }, newCustomer: customer }),
+      );
+    const { app } = await ready;
+    const prisma = app.get(PrismaService);
+
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.parse(response.body)).toMatchObject({
+      code: "DUPLICATE_NAME",
+      details: { field: "assetId" },
+    });
+    expect(await prisma.transaction.count()).toBe(0);
+    expect(await prisma.stock.count()).toBe(0);
+    expect(await prisma.customer.count()).toBe(0);
+    expect(await prisma.idempotencyKey.count()).toBe(0);
+
+    const retry = await f.agent
+      .post("/api/transactions")
+      .set("Idempotency-Key", key)
+      .send(body(f, { newCustomer: customer }));
+
+    expect(retry.status).toBe(201);
+    expect(transactionSchema.parse(retry.body)).toMatchObject({ assetId: f.swordId, customer });
   });
 
   it("creates neither inline record when the transaction fails", async () => {

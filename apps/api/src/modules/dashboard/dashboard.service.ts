@@ -108,12 +108,23 @@ export class DashboardService {
     });
     const assets = await this.prisma.asset.findMany({
       where: { userId, id: { in: groups.map(({ assetId }) => assetId) } },
-      include: { category: true },
+      select: {
+        id: true,
+        name: true,
+        gameId: true,
+        game: { select: { name: true } },
+        category: { select: { name: true } },
+      },
     });
 
     return toTopAssets(
       groups.map((group) => ({ assetId: group.assetId, profit: group._sum.profit, total: group._sum.total })),
-      new Map(assets.map(({ id, name, category }) => [id, { name, category: category.name }])),
+      new Map(
+        assets.map(({ id, name, gameId, game, category }) => [
+          id,
+          { name, gameId, game: game.name, category: category.name },
+        ]),
+      ),
       query.metric,
       query.limit,
     );

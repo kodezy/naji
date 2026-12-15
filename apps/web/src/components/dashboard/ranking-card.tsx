@@ -8,7 +8,7 @@ import { Money } from "@/components/values/money";
 import { SignedAmount } from "@/components/values/signed-amount";
 import type { FilterSearch } from "@/shared/filters/search";
 
-type RankingRow = { id: string; label: string; value: string; search: FilterSearch };
+type RankingRow = { id: string; label: string; subtitle?: string; value: string; search: FilterSearch };
 
 type RankingCardProps = {
   title: string;

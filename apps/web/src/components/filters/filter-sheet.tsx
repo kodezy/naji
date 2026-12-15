@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { FilterControls } from "@/components/filters/filter-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,19 +13,16 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { useFilters } from "@/hooks/use-filters";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { FILTER_KEYS, type FilterKey } from "@/shared/filters/search";
 
-export function FilterSheet({ keys = FILTER_KEYS }: { keys?: readonly FilterKey[] }) {
+type FilterSheetProps = {
+  activeCount: number;
+  canClear: boolean;
+  onClear: () => void;
+  children: ReactNode;
+};
+
+export function FilterSheet({ activeCount, canClear, onClear, children }: FilterSheetProps) {
   const { t } = useTranslation("filters");
-  const { activeKeys, hasPeriod, clear } = useFilters();
-  const activeCount = activeKeys.filter((key) => keys.includes(key)).length;
-  const isMobile = useIsMobile();
-
-  if (!isMobile) {
-    return null;
-  }
 
   return (
     <Sheet>
@@ -42,11 +39,9 @@ export function FilterSheet({ keys = FILTER_KEYS }: { keys?: readonly FilterKey[
           <SheetTitle>{t("filters")}</SheetTitle>
           <SheetDescription>{t("filtersHint")}</SheetDescription>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-          <FilterControls keys={keys} />
-        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">{children}</div>
         <SheetFooter className="border-t">
-          <Button variant="outline" disabled={activeCount === 0 && !hasPeriod} onClick={clear}>
+          <Button variant="outline" disabled={!canClear} onClick={onClear}>
             {t("clearFilters")}
           </Button>
         </SheetFooter>

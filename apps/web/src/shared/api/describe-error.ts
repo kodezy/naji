@@ -9,6 +9,6 @@ export function describeApiError(error: unknown): string {
   return i18n.t("unreachable", { ns: "errors" });
 }
 
-export function isDuplicateName(error: unknown): boolean {
+export function isDuplicateName(error: unknown): error is ApiRequestError {
   return error instanceof ApiRequestError && error.code === "DUPLICATE_NAME";
 }

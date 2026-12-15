@@ -6,13 +6,13 @@ import {
   type BalanceQuery,
   type CreateTransactionInput,
   MAX_TRANSACTION_PHOTOS,
-  type SortOrder,
   type Suggestion,
   type TransactionDto,
   type TransactionListQuery,
+  type TransactionLocation,
+  type TransactionLocationQuery,
   type TransactionMediaDto,
   type TransactionPage,
-  type TransactionSort,
   type UpdateTransactionInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
@@ -22,8 +22,6 @@ import { fromIsoDateTime } from "../../shared/date/iso-date.js";
 import { conflict, invalidMedia, invalidReference, mediaLimit, notFound } from "../../shared/http/app-error.js";
 import { Decimal } from "../../shared/money/decimal.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
-import { dateRange } from "../../shared/prisma/date-range.js";
-import { anyOf, filtersWhere } from "../../shared/prisma/filters.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { isUniqueViolation, uniqueName } from "../../shared/prisma/unique-violation.js";
 import { StorageService } from "../../shared/storage/storage.service.js";
@@ -32,6 +30,7 @@ import { requestHash } from "./idempotency/request-hash.js";
 import { isBefore, lockStocks, type Position, rebuildFrom } from "./ledger/writer.js";
 import { processTransactionPhoto } from "./process-photo.js";
 import { TRANSACTION_INCLUDE, toTransactionDto } from "./transaction.mapper.js";
+import { transactionListOrder, transactionListScope } from "./transaction-list.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -62,25 +61,50 @@ export class TransactionsService {
   ) {}
 
   async list(userId: string, query: TransactionListQuery): Promise<TransactionPage> {
-    const { page, pageSize, sort, order } = query;
-    const where = this.listFilter(userId, query);
-    const [rows, total] =
-      sort === "customer"
-        ? await this.listByCustomer(where, query)
-        : sort === "unitPrice"
-          ? await this.listByUnitPrice(where, query)
-          : await this.prisma.$transaction([
-              this.prisma.transaction.findMany({
-                where,
-                include: TRANSACTION_INCLUDE,
-                orderBy: listOrder(sort, order),
-                skip: (page - 1) * pageSize,
-                take: pageSize,
-              }),
-              this.prisma.transaction.count({ where }),
-            ]);
+    const { page, pageSize } = query;
+    const scope = transactionListScope(userId, query, query.sort);
+    const order = transactionListOrder(query);
 
-    return { items: rows.map(toTransactionDto), page, pageSize, total };
+    return this.prisma.$transaction(
+      async (tx) => {
+        const [{ ids, total }] = await tx.$queryRaw<[{ ids: string[]; total: bigint }]>`
+        SELECT ARRAY(SELECT t.id ${scope} ORDER BY ${order}
+                     LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}) AS ids,
+               (SELECT count(*) ${transactionListScope(userId, query)}) AS total
+      `;
+        const rows = ids.length
+          ? await tx.transaction.findMany({ where: { userId, id: { in: ids } }, include: TRANSACTION_INCLUDE })
+          : [];
+        const byId = new Map(rows.map((row) => [row.id, row]));
+
+        return {
+          items: ids.flatMap((id) => byId.get(id) ?? []).map(toTransactionDto),
+          page,
+          pageSize,
+          total: toSafeInteger(total),
+        };
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
+
+  async location(userId: string, id: string, query: TransactionLocationQuery): Promise<TransactionLocation> {
+    const scope = transactionListScope(userId, query, query.sort);
+    const order = transactionListOrder(query);
+    const [row] = await this.prisma.$queryRaw<{ preceding: bigint }[]>`
+      SELECT preceding
+      FROM (
+        SELECT t.id, count(*) OVER (ORDER BY ${order} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS preceding
+        ${scope}
+      ) ranked
+      WHERE id = ${id}
+    `;
+
+    if (!row) {
+      throw notFound();
+    }
+
+    return { page: Math.floor(toSafeInteger(row.preceding) / query.pageSize) + 1 };
   }
 
   async get(userId: string, id: string): Promise<TransactionDto> {
@@ -340,77 +364,6 @@ export class TransactionsService {
     await this.prisma.transactionMedia.delete({ where: { id: row.id } });
   }
 
-  private listByCustomer(where: Prisma.TransactionWhereInput, { page, pageSize, order }: TransactionListQuery) {
-    const named = { AND: [where, { customerId: { not: null } }] };
-    const unnamed = { AND: [where, { customerId: null }] };
-    const skip = (page - 1) * pageSize;
-
-    return this.prisma.$transaction(async (tx) => {
-      const namedCount = await tx.transaction.count({ where: named });
-      const unnamedCount = await tx.transaction.count({ where: unnamed });
-      const first =
-        skip < namedCount
-          ? await tx.transaction.findMany({
-              where: named,
-              include: TRANSACTION_INCLUDE,
-              orderBy: [{ customer: { name: order } }, ...NEWEST_FIRST],
-              skip,
-              take: pageSize,
-            })
-          : [];
-      const rest = pageSize - first.length;
-      const second =
-        rest > 0
-          ? await tx.transaction.findMany({
-              where: unnamed,
-              include: TRANSACTION_INCLUDE,
-              orderBy: NEWEST_FIRST,
-              skip: Math.max(0, skip - namedCount),
-              take: rest,
-            })
-          : [];
-
-      return [[...first, ...second], namedCount + unnamedCount] as const;
-    });
-  }
-
-  private listByUnitPrice(where: Prisma.TransactionWhereInput, { page, pageSize, order }: TransactionListQuery) {
-    const skip = (page - 1) * pageSize;
-
-    return this.prisma.$transaction(async (tx) => {
-      const ranked = await tx.transaction.findMany({
-        where,
-        select: { id: true, total: true, quantity: true, occurredOn: true, sequence: true },
-      });
-
-      ranked.sort((left, right) => compareUnitPrice(left, right, order));
-
-      const ids = ranked.slice(skip, skip + pageSize).map((row) => row.id);
-      const rows =
-        ids.length === 0
-          ? []
-          : await tx.transaction.findMany({ where: { id: { in: ids } }, include: TRANSACTION_INCLUDE });
-      const byId = new Map(rows.map((row) => [row.id, row]));
-
-      return [ids.flatMap((id) => byId.get(id) ?? []), ranked.length] as const;
-    });
-  }
-
-  private listFilter(userId: string, query: TransactionListQuery): Prisma.TransactionWhereInput {
-    const { customerId, from, to, q } = query;
-    const contains = q ? { contains: q, mode: "insensitive" as const } : undefined;
-
-    return {
-      userId,
-      ...filtersWhere(query),
-      customerId: anyOf(customerId),
-      occurredOn: dateRange(from, to),
-      OR: contains
-        ? [{ asset: { name: contains } }, { customer: { name: contains } }, { description: contains }]
-        : undefined,
-    };
-  }
-
   private rowData(input: TransactionFields, references: References) {
     return {
       ...references,
@@ -447,10 +400,10 @@ export class TransactionsService {
         throw invalidReference("The category does not belong to this game");
       }
 
-      const asset = await uniqueName(() =>
-        tx.asset.create({
-          data: { userId, gameId, categoryId: category.id, name: newAsset.name },
-        }),
+      const asset = await uniqueName(
+        () => tx.asset.create({ data: { userId, gameId, categoryId: category.id, name: newAsset.name } }),
+        undefined,
+        { field: "assetId" },
       );
 
       return asset.id;
@@ -561,47 +514,3 @@ function earliestByStock(rows: { stockId: string; occurredOn: Date; sequence: bi
 }
 
 const PHOTO_SLOTS = Array.from({ length: MAX_TRANSACTION_PHOTOS }, (_, slot) => slot);
-
-const NEWEST_FIRST: Prisma.TransactionOrderByWithRelationInput[] = [{ occurredOn: "desc" }, { sequence: "desc" }];
-
-type PricedRow = { total: { toString(): string }; quantity: bigint; occurredOn: Date; sequence: bigint };
-
-function compareUnitPrice(left: PricedRow, right: PricedRow, order: SortOrder) {
-  const difference = unitPriceOf(left).comparedTo(unitPriceOf(right)) ?? 0;
-
-  if (difference !== 0) {
-    return order === "asc" ? difference : -difference;
-  }
-
-  const time = right.occurredOn.getTime() - left.occurredOn.getTime();
-
-  if (time !== 0) {
-    return time;
-  }
-
-  if (left.sequence === right.sequence) {
-    return 0;
-  }
-
-  return left.sequence > right.sequence ? -1 : 1;
-}
-
-function unitPriceOf(row: PricedRow) {
-  return new Decimal(row.total.toString()).dividedBy(row.quantity.toString());
-}
-
-function listOrder(
-  sort: Exclude<TransactionSort, "customer" | "unitPrice">,
-  order: SortOrder,
-): Prisma.TransactionOrderByWithRelationInput[] {
-  switch (sort) {
-    case "occurredOn":
-      return [{ occurredOn: order }, { sequence: order }];
-    case "asset":
-      return [{ asset: { name: order } }, ...NEWEST_FIRST];
-    case "profit":
-      return [{ profit: { sort: order, nulls: "last" } }, ...NEWEST_FIRST];
-    default:
-      return [{ [sort]: order }, ...NEWEST_FIRST];
-  }
-}

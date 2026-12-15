@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +20,10 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const fetcher = vi.mocked(apiFetch);
+const games = [
+  { id: "g1", name: "Tibia" },
+  { id: "g2", name: "Ragnarok" },
+];
 
 function catalogReply(path: string) {
   if (path === "/api/transactions/suggestion") {
@@ -33,7 +37,7 @@ function catalogReply(path: string) {
   return [];
 }
 
-function Harness() {
+function Harness({ contextGameId }: { contextGameId?: string }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -41,15 +45,15 @@ function Harness() {
       <button type="button" onClick={() => setOpen(true)}>
         Open panel
       </button>
-      <TransactionDialog mode="create" open={open} onOpenChange={setOpen} />
+      <TransactionDialog mode="create" contextGameId={contextGameId} open={open} onOpenChange={setOpen} />
     </>
   );
 }
 
-async function openPanel() {
+async function openPanel(contextGameId?: string) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <Harness />
+      <Harness contextGameId={contextGameId} />
     </QueryClientProvider>,
   );
 
@@ -70,7 +74,86 @@ describe("TransactionDialog", () => {
   it("focuses the first empty required field on open", async () => {
     await openPanel();
 
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Asset" })).toHaveFocus());
+  });
+
+  it("starts with a valid contextual game without waiting for the last-used game", async () => {
+    fetcher.mockImplementation(async (path) => (path === "/api/games" ? games : catalogReply(path)));
+
+    await openPanel("g2");
+
+    expect(await screen.findByRole("combobox", { name: "Game" })).toHaveTextContent("Ragnarok");
+    expect(fetcher.mock.calls.map(([path]) => path)).not.toContain("/api/transactions/suggestion");
+  });
+
+  it("waits for the suggested game when the contextual game is unavailable", async () => {
+    const reply = Promise.withResolvers<unknown>();
+    fetcher.mockImplementation(async (path) => {
+      if (path === "/api/games") {
+        return games;
+      }
+
+      return path === "/api/transactions/suggestion" ? reply.promise : [];
+    });
+
+    await openPanel("unknown");
+    await waitFor(() => expect(fetcher.mock.calls.map(([path]) => path)).toContain("/api/transactions/suggestion"));
+    expect(screen.queryByRole("combobox", { name: "Game" })).not.toBeInTheDocument();
+    reply.resolve({ gameId: "g1", accountId: null, serverId: null });
+
+    expect(await screen.findByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia");
+  });
+
+  it("opens an editable form after a failed suggestion", async () => {
+    fetcher.mockImplementation(async (path) => {
+      if (path === "/api/transactions/suggestion") {
+        throw new Error("Suggestion unavailable");
+      }
+
+      return path === "/api/games" ? games : [];
+    });
+
+    await openPanel();
+
+    const game = await screen.findByRole("combobox", { name: "Game" });
+    expect(game).toHaveTextContent("Choose a game");
+    expect(game).toHaveFocus();
+  });
+
+  it("preserves an explicit game and quantity when scope changes and a suggestion arrives", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const reply = Promise.withResolvers<unknown>();
+    fetcher.mockImplementation(async (path) => {
+      if (path === "/api/games") {
+        return games;
+      }
+
+      return path === "/api/transactions/suggestion" ? reply.promise : [];
+    });
+
+    function view(contextGameId?: string) {
+      return (
+        <QueryClientProvider client={queryClient}>
+          <Harness contextGameId={contextGameId} />
+        </QueryClientProvider>
+      );
+    }
+
+    const panel = render(view("g1"));
+    await userEvent.click(screen.getByRole("button", { name: "Open panel" }));
+    const game = await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.click(game);
+    await userEvent.click(await screen.findByRole("option", { name: "Ragnarok" }));
+    await userEvent.clear(screen.getByLabelText("Quantity"));
+    await userEvent.type(screen.getByLabelText("Quantity"), "7");
+
+    panel.rerender(view());
+    await waitFor(() => expect(fetcher.mock.calls.map(([path]) => path)).toContain("/api/transactions/suggestion"));
+    await act(async () => reply.resolve({ gameId: "g1", accountId: null, serverId: null }));
+
+    expect(game).toHaveTextContent("Ragnarok");
+    expect(screen.getByLabelText("Quantity")).toHaveValue("7");
   });
 
   it("links to create a game when there are none", async () => {

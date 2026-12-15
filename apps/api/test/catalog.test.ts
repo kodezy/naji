@@ -241,6 +241,49 @@ describe("catalog", () => {
     expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
   });
 
+  it("uses trimmed, case-insensitive asset names within each game", async () => {
+    const owner = await signedUp();
+    const anotherUser = await signedUp("another@mail.com");
+    const game = await createGame(owner);
+    const otherGame = await createGame(owner, "Ragnarok");
+    const anotherUsersGame = await createGame(anotherUser);
+    const input = { gameId: game.id, categoryId: await categoryId(owner, game.id), name: "  Épée  " };
+    const created = await owner.post("/api/assets").send(input);
+
+    expect(created.status).toBe(201);
+    const asset = assetSchema.parse(created.body);
+    expect(asset.name).toBe("Épée");
+
+    const duplicate = await owner.post("/api/assets").send({ ...input, name: "  éPÉE " });
+    expect(duplicate.status).toBe(409);
+    expect(apiErrorSchema.parse(duplicate.body).code).toBe("DUPLICATE_NAME");
+
+    for (const [agent, scope] of [
+      [owner, otherGame],
+      [anotherUser, anotherUsersGame],
+    ] as const) {
+      const response = await agent.post("/api/assets").send({
+        gameId: scope.id,
+        categoryId: await categoryId(agent, scope.id),
+        name: "épée",
+      });
+
+      expect(response.status).toBe(201);
+    }
+
+    const caseOnly = await owner.patch(`/api/assets/${asset.id}`).send({ name: " ÉPÉE " });
+    expect(caseOnly.status).toBe(200);
+    expect(assetSchema.parse(caseOnly.body)).toEqual({ ...asset, name: "ÉPÉE" });
+
+    const distinct = await owner.post("/api/assets").send({ ...input, name: "Shield" });
+    const distinctAsset = assetSchema.parse(distinct.body);
+    const conflictingRename = await owner.patch(`/api/assets/${distinctAsset.id}`).send({ name: "épée" });
+
+    expect(conflictingRename.status).toBe(409);
+    expect(apiErrorSchema.parse(conflictingRename.body).code).toBe("DUPLICATE_NAME");
+    expect(assetSchema.parse((await owner.get(`/api/assets/${distinctAsset.id}`)).body)).toEqual(distinctAsset);
+  });
+
   it("rejects deleting a category that has assets", async () => {
     const agent = await signedUp();
     const game = await createGame(agent);

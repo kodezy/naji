@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { Toaster } from "@/components/ui/sonner";
-import { apiFetch } from "@/shared/api/client";
+import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({
@@ -34,7 +34,6 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const fetcher = vi.mocked(apiFetch);
-const suggestion = { gameId: "g1", accountId: "a1", serverId: "w1" };
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
@@ -89,7 +88,7 @@ function postCalls() {
 function renderForm(props: Partial<React.ComponentProps<typeof TransactionForm>> = {}) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <TransactionForm mode="create" suggestion={suggestion} onDirtyChange={vi.fn()} onDone={onDone} {...props} />
+      <TransactionForm mode="create" initialGameId="g1" onDirtyChange={vi.fn()} onDone={onDone} {...props} />
       <Toaster />
     </QueryClientProvider>,
   );
@@ -136,7 +135,7 @@ describe("TransactionForm", () => {
 
   it("points to creating the first game when there are none", async () => {
     fetcher.mockImplementation(async () => []);
-    renderForm({ suggestion: null });
+    renderForm({ initialGameId: "" });
 
     expect(await screen.findByRole("link", { name: "Create your first game" })).toHaveAttribute("href", "/games?new=1");
     expect(screen.queryByRole("combobox", { name: "Game" })).not.toBeInTheDocument();
@@ -144,7 +143,7 @@ describe("TransactionForm", () => {
   });
 
   it("starts empty without a suggestion", async () => {
-    renderForm({ suggestion: null });
+    renderForm({ initialGameId: "" });
 
     expect(await screen.findByRole("combobox", { name: "Game" })).toHaveTextContent("Choose a game");
     expect(screen.getByRole("combobox", { name: "Account" })).toBeDisabled();
@@ -203,7 +202,7 @@ describe("TransactionForm", () => {
   });
 
   it("marks empty required fields invalid after save and shows the message beside them", async () => {
-    renderForm({ suggestion: null });
+    renderForm({ initialGameId: "" });
     await screen.findByRole("combobox", { name: "Game" });
 
     await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
@@ -252,7 +251,7 @@ describe("TransactionForm", () => {
   });
 
   it("does not show field errors on first paint", async () => {
-    renderForm({ suggestion: null });
+    renderForm({ initialGameId: "" });
     await screen.findByRole("combobox", { name: "Game" });
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -339,7 +338,7 @@ describe("TransactionForm", () => {
   });
 
   it("focuses the first empty required field on mount", async () => {
-    renderForm({ suggestion: null });
+    renderForm({ initialGameId: "" });
 
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveFocus());
   });
@@ -388,9 +387,12 @@ describe("TransactionForm", () => {
   });
 
   it("shows the date in the active locale and sends it as YYYY-MM-DD", async () => {
-    renderForm({ mode: "edit", transaction: created });
-    await screen.findByRole("combobox", { name: "Game" });
+    renderForm({ mode: "edit", transaction: created, initialGameId: "g2" });
 
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia");
+      expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Magic Sword");
+    });
     expect(screen.getByRole("button", { name: "Date" })).toHaveTextContent("12/04/2026");
 
     await userEvent.click(screen.getByRole("button", { name: "Date" }));
@@ -435,7 +437,7 @@ describe("TransactionForm", () => {
       return catalog[path] ?? [];
     });
 
-    renderForm({ suggestion: null });
+    renderForm({ initialGameId: "" });
     await screen.findByRole("combobox", { name: "Game" });
     await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
@@ -468,7 +470,7 @@ describe("TransactionForm", () => {
       return catalog[path] ?? [];
     });
 
-    renderForm({ suggestion: null });
+    renderForm({ initialGameId: "" });
     await screen.findByRole("combobox", { name: "Game" });
     await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
@@ -490,6 +492,122 @@ describe("TransactionForm", () => {
 
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("New: Fire Axe");
     expect(screen.getByRole("combobox", { name: "Category" })).toBeInTheDocument();
+  });
+
+  it("clears a pending new asset and its category when switching games", async () => {
+    renderForm();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
+    await userEvent.click(await screen.findByRole("option", { name: "Create 'Fire Axe'" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Category" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Item" }));
+    const game = screen.getByRole("combobox", { name: "Game" });
+    await userEvent.click(game);
+    await userEvent.click(await screen.findByRole("option", { name: "Ragnarok" }));
+
+    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Search or create an asset");
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
+  });
+
+  it("offers the registered asset in place of creating a known equivalent", async () => {
+    renderForm();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "mAGIC sWORD");
+
+    expect(screen.queryByRole("option", { name: /Create/ })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("option", { name: "Magic Sword" }));
+    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Magic Sword");
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
+  });
+
+  it("keeps form values after an inline duplicate and refreshes the registered assets for a retry", async () => {
+    let hasWinner = false;
+    fetcher.mockImplementation(async (path, init) => {
+      if (path === "/api/assets" && hasWinner) {
+        return [{ id: "new", gameId: "g1", categoryId: "c1", name: "FIRE AXE" }];
+      }
+
+      if (init?.method === "POST") {
+        if (!hasWinner) {
+          hasWinner = true;
+          throw new ApiRequestError(409, {
+            code: "DUPLICATE_NAME",
+            message: "A record with this name already exists",
+            details: { field: "assetId" },
+          });
+        }
+
+        return created;
+      }
+
+      return catalog[path] ?? [];
+    });
+    renderForm();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
+    await userEvent.click(await screen.findByRole("option", { name: "Create 'Fire Axe'" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Category" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Item" }));
+    await userEvent.type(screen.getByLabelText("Total"), "1200");
+    await userEvent.type(screen.getByLabelText("Note"), "Keep this note");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    expect(await screen.findByText("A record with this name already exists.")).toBeInTheDocument();
+    const asset = screen.getByRole("combobox", { name: "Asset" });
+    expect(asset).toHaveAccessibleDescription("A record with this name already exists.");
+    expect(asset).toHaveTextContent("New: Fire Axe");
+    expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Item");
+    expect(screen.getByLabelText("Note")).toHaveValue("Keep this note");
+
+    await pickAsset("FIRE AXE");
+    expect(asset).toHaveAttribute("aria-invalid", "false");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+
+    const [, retry] = postCalls()[1] ?? [];
+    expect(JSON.parse(String(retry?.body))).toMatchObject({
+      assetId: "new",
+      description: "Keep this note",
+      total: "12.00",
+    });
+  });
+
+  it("keeps a replacement asset valid when the previous inline request returns a duplicate", async () => {
+    const response = Promise.withResolvers<unknown>();
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "POST") {
+        return postCalls().length === 1 ? response.promise : created;
+      }
+
+      return catalog[path] ?? [];
+    });
+    renderForm();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
+    await userEvent.click(await screen.findByRole("option", { name: "Create 'Fire Axe'" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Category" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Item" }));
+    await userEvent.type(screen.getByLabelText("Total"), "1200");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+    await waitFor(() => expect(postCalls()).toHaveLength(1));
+    await pickAsset("Magic Sword");
+
+    response.reject(
+      new ApiRequestError(409, {
+        code: "DUPLICATE_NAME",
+        message: "A record with this name already exists",
+        details: { field: "assetId" },
+      }),
+    );
+
+    const save = await screen.findByRole("button", { name: "Create transaction" });
+    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveAttribute("aria-invalid", "false");
+    await userEvent.click(save);
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   });
 
   it("does not offer to create an asset on a sell", async () => {
