@@ -39,14 +39,14 @@ describe("router", () => {
 
   it("checks the session once while navigating between authenticated pages", async () => {
     getSession.mockResolvedValue({ data: session, error: null } as never);
-    const testRouter = createTestRouter("/dashboard");
+    const testRouter = createTestRouter("/performance");
 
     await testRouter.load();
     await testRouter.navigate({ to: "/inventory" });
     await testRouter.navigate({ to: "/transactions" });
-    await testRouter.navigate({ to: "/dashboard" });
+    await testRouter.navigate({ to: "/performance" });
 
-    expect(testRouter.state.location.pathname).toBe("/dashboard");
+    expect(testRouter.state.location.pathname).toBe("/performance");
     expect(getSession).toHaveBeenCalledTimes(1);
   });
 
@@ -54,7 +54,7 @@ describe("router", () => {
     "preserves the opaque Game ID %s in deep links and sidebar navigation search",
     async (gameId) => {
       getSession.mockResolvedValue({ data: session, error: null } as never);
-      const testRouter = createTestRouter(`/dashboard?gameId=${encodeURIComponent(gameId)}`);
+      const testRouter = createTestRouter(`/performance?gameId=${encodeURIComponent(gameId)}`);
 
       await testRouter.load();
       expect(testRouter.state.matches.at(-1)?.search).toEqual({ gameId });
@@ -80,6 +80,6 @@ describe("router", () => {
 
     await testRouter.load();
 
-    expect(testRouter.state.location.pathname).toBe("/dashboard");
+    expect(testRouter.state.location.pathname).toBe("/performance");
   });
 });

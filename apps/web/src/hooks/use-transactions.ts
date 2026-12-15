@@ -6,7 +6,7 @@ import { searchParams } from "@/shared/api/search-params";
 import { FILTER_KEYS, type FilterSearch } from "@/shared/filters/search";
 
 const QUERY_KEYS = [...FILTER_KEYS, "from", "to", "q"] as const;
-const LEDGER_KEYS = ["transactions", "dashboard", "stocks", "customers", "assets", "inventory"] as const;
+const LEDGER_KEYS = ["transactions", "performance", "stocks", "customers", "assets", "inventory"] as const;
 
 export function useTransactions(search: FilterSearch, enabled = true) {
   const params = transactionParams(search);

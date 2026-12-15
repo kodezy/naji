@@ -2,9 +2,9 @@ import type { Series } from "@naji/schemas";
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
-import { ProfitChart } from "@/components/dashboard/profit-chart";
-import { PurchasesSalesChart } from "@/components/dashboard/purchases-sales-chart";
+import { CumulativeProfitChart } from "@/components/performance/cumulative-profit-chart";
+import { ProfitChart } from "@/components/performance/profit-chart";
+import { PurchasesSalesChart } from "@/components/performance/purchases-sales-chart";
 
 const series: Series = {
   granularity: "day",

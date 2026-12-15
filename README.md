@@ -23,7 +23,7 @@
 - Purchases and sales per game, account, and server, with the stock and weighted-average cost recalculated on every change.
 - Average acquisition costs and realized profit are calculated in BRL.
 - Retroactive edits and deletes update later balances and profits. A sale can be recorded before its purchase; the pile's quantity may go negative, and a purchase dated before the sale recalculates the profit.
-- A dashboard with indicators, purchases vs sales, realized and cumulative profit, margin and ROI over the period, profit by game and by category, top customers, top assets, and the current inventory.
+- Performance shows indicators, purchases vs sales, realized and cumulative profit, margin and ROI over the period, profit by game and by category, top customers, and top assets. Inventory shows current stock.
 - Filters and period kept in the URL, so a reload or a shared link restores the same view.
 - Customers with their own summaries, and a catalog of games, accounts, servers, categories, and assets.
 
@@ -75,7 +75,7 @@ pnpm db:seed
 
 ## Architecture
 
-- `apps/api`: NestJS API with auth, catalog, customers, transactions, the dashboard, and inventory.
+- `apps/api`: NestJS API with auth, catalog, customers, transactions, performance, and inventory.
 - `apps/web`: React SPA with TanStack Router and Query, Tailwind, shadcn, and Recharts.
 - `packages/schemas`: Zod contracts shared by the API and the web app.
 - `packages/database`: Prisma schema, migrations, and client.

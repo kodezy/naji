@@ -14,8 +14,8 @@ import {
   formatTick,
   MOBILE_MARGIN,
   tooltipMoney,
-} from "@/components/dashboard/chart-format";
-import { endLabelsFit, toPoints } from "@/components/dashboard/series-data";
+} from "@/components/performance/chart-format";
+import { endLabelsFit, toPoints } from "@/components/performance/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useLocale } from "@/shared/i18n/store";
@@ -23,7 +23,7 @@ import { useLocale } from "@/shared/i18n/store";
 type PurchasesSalesChartProps = { series: Series | undefined; empty: boolean };
 
 export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, empty }: PurchasesSalesChartProps) {
-  const { t } = useTranslation("dashboard");
+  const { t } = useTranslation("performance");
   const locale = useLocale();
   const isMobile = useIsMobile();
   const granularity = series?.granularity ?? "day";

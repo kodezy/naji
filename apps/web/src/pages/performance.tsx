@@ -4,33 +4,33 @@ import { Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CumulativeProfitChart } from "@/components/dashboard/cumulative-profit-chart";
-import { PercentChart } from "@/components/dashboard/percent-chart";
-import { ProfitBreakdownCard } from "@/components/dashboard/profit-breakdown";
-import { ProfitChart } from "@/components/dashboard/profit-chart";
-import { PurchasesSalesChart } from "@/components/dashboard/purchases-sales-chart";
-import { StatCard } from "@/components/dashboard/stat-card";
-import { TopAssets } from "@/components/dashboard/top-assets";
-import { TopCustomers } from "@/components/dashboard/top-customers";
 import { Reveal } from "@/components/effects/reveal";
 import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { PageHeader } from "@/components/layout/page-header";
+import { CumulativeProfitChart } from "@/components/performance/cumulative-profit-chart";
+import { PercentChart } from "@/components/performance/percent-chart";
+import { ProfitBreakdownCard } from "@/components/performance/profit-breakdown";
+import { ProfitChart } from "@/components/performance/profit-chart";
+import { PurchasesSalesChart } from "@/components/performance/purchases-sales-chart";
+import { StatCard } from "@/components/performance/stat-card";
+import { TopAssets } from "@/components/performance/top-assets";
+import { TopCustomers } from "@/components/performance/top-customers";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Money } from "@/components/values/money";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
-import { useDashboard } from "@/hooks/use-dashboard";
 import { useFilters } from "@/hooks/use-filters";
-import { type DashboardSearch, FILTER_KEYS, type FilterSearch } from "@/shared/filters/search";
+import { usePerformance } from "@/hooks/use-performance";
+import { FILTER_KEYS, type FilterSearch, type PerformanceSearch } from "@/shared/filters/search";
 
-export function DashboardPage() {
-  const { t } = useTranslation("dashboard");
+export function PerformancePage() {
+  const { t } = useTranslation("performance");
   const { t: layout } = useTranslation("layout");
   const { search: filterSearch, setPeriod } = useFilters();
-  const search = filterSearch as DashboardSearch;
+  const search = filterSearch as PerformanceSearch;
   const {
     scope: { effectiveGameId, showGameContext },
     reconcileGame,
@@ -39,7 +39,7 @@ export function DashboardPage() {
   const [customerMetric, setRankingMetric] = useState<RankingMetric>("profit");
   const [assetMetric, setAssetMetric] = useState<RankingMetric>("profit");
   const [creating, setCreating] = useState(false);
-  const { period, summary, series, topCustomers, topAssets, profitByGame, profitByCategory } = useDashboard(
+  const { period, summary, series, topCustomers, topAssets, profitByGame, profitByCategory } = usePerformance(
     search,
     customerMetric,
     assetMetric,
@@ -62,7 +62,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title={layout("nav.dashboard")}
+        title={layout("nav.performance")}
         action={<NewTransactionButton compact onClick={() => setCreating(true)} />}
       />
       <div className="flex flex-col gap-4 p-4 md:p-6">

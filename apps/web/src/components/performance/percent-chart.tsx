@@ -5,38 +5,36 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "rec
 
 import { ChartCard } from "@/components/charts/chart-card";
 import {
-  axisMoney,
+  axisPercent,
   CHART_DRAW,
   CHART_HEIGHT_CLASS,
   formatBucketLabel,
   formatTick,
   MOBILE_MARGIN,
-  tooltipSigned,
-} from "@/components/dashboard/chart-format";
-import { toPoints } from "@/components/dashboard/series-data";
+  tooltipPercent,
+} from "@/components/performance/chart-format";
+import { toPoints } from "@/components/performance/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { useLocale } from "@/shared/i18n/store";
 
-type CumulativeProfitChartProps = { series: Series | undefined; empty: boolean };
+type PercentKey = "margin" | "roi";
 
-export const CumulativeProfitChart = memo(function CumulativeProfitChart({
-  series,
-  empty,
-}: CumulativeProfitChartProps) {
-  const { t } = useTranslation("dashboard");
+type PercentChartProps = {
+  title: string;
+  dataKey: PercentKey;
+  series: Series | undefined;
+  empty: boolean;
+};
+
+export const PercentChart = memo(function PercentChart({ title, dataKey, series, empty }: PercentChartProps) {
+  const { t } = useTranslation("performance");
   const locale = useLocale();
   const granularity = series?.granularity ?? "day";
+  const config: ChartConfig = { [dataKey]: { label: title, color: "var(--chart-cumulative)" } };
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
-  const config = {
-    cumulativeProfit: { label: t("cumulativeProfit"), color: "var(--chart-cumulative)" },
-  } satisfies ChartConfig;
 
   return (
-    <ChartCard
-      title={t("cumulativeProfit")}
-      emptyText={t("noActivity")}
-      state={!series ? "loading" : empty ? "empty" : "ready"}
-    >
+    <ChartCard title={title} emptyText={t("noActivity")} state={!series ? "loading" : empty ? "empty" : "ready"}>
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
         <LineChart data={points} margin={MOBILE_MARGIN}>
           <CartesianGrid vertical={false} />
@@ -51,7 +49,7 @@ export const CumulativeProfitChart = memo(function CumulativeProfitChart({
             tickLine={false}
             axisLine={false}
             width={72}
-            tickFormatter={(value: number) => axisMoney(value, locale)}
+            tickFormatter={(value: number) => axisPercent(value, locale)}
           />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip
@@ -63,19 +61,22 @@ export const CumulativeProfitChart = memo(function CumulativeProfitChart({
                 }
                 formatter={(value) => (
                   <>
-                    <span className="flex-1 text-muted-foreground">{t("cumulativeProfit")}</span>
-                    <span className="tabular font-medium text-foreground">{tooltipSigned(Number(value), locale)}</span>
+                    <span className="flex-1 text-muted-foreground">{title}</span>
+                    <span className="tabular font-medium text-foreground">
+                      {tooltipPercent(value == null ? null : Number(value), locale)}
+                    </span>
                   </>
                 )}
               />
             }
           />
           <Line
-            dataKey="cumulativeProfit"
+            dataKey={dataKey}
             type="linear"
-            stroke="var(--color-cumulativeProfit)"
+            stroke={`var(--color-${dataKey})`}
             strokeWidth={2}
             dot={false}
+            connectNulls
             activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
             {...CHART_DRAW}
           />

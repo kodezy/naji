@@ -10,7 +10,7 @@ People who buy and sell items, characters, and currencies in MMORPGs need to kno
 
 Centralize the record of trades already made, so the user can follow stock, average acquisition cost, and realized profit in one place.
 
-The MVP works when a user can create a login, register a purchase, sell part of the lot, and see the remaining balance and the realized profit on the dashboard.
+The MVP works when a user can create a login, register a purchase, sell part of the lot, and see the remaining balance and the realized profit in Performance.
 
 The first audience is resellers who trade mainly MMORPG items in BRL and need to track stock and profit by game, account, and server.
 
@@ -45,7 +45,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
 | **Sign Up / Log In** | Create a login, access your own data, and end the session.                                                |
 | **Transactions**     | Register, view, search, filter, edit, and delete purchases and sales.                                     |
-| **Dashboard**        | Follow financial indicators and activity by period.                                                       |
+| **Performance**      | Follow financial indicators and activity by period.                                                       |
 | **Inventory**        | See the current stock of each asset, and where it sits, with its average cost.                            |
 | **Categories**       | Each game has its own categories, each with an icon. Accounts, servers, and assets live on that game too. |
 | **Customers**        | Register the people you trade with and see a summary per customer.                                        |
@@ -111,7 +111,9 @@ Transaction fields, in form order:
 | `Note`     | Optional text.                                                                                                                                                                                                                   |
 | `Photos`   | Optional, 0–3 private images. Stored as JPEG and served only to the owner.                                                                                                                                                       |
 
-### Dashboard
+### Performance
+
+Performance is the signed-in landing page at `/performance` and is called Resultados in Brazilian Portuguese.
 
 For the selected period and filters:
 
@@ -122,7 +124,7 @@ For the selected period and filters:
 | `Profit`       | Sum of the realized profits and losses on sales. |
 | `Transactions` | Number of purchases and sales registered.        |
 
-The dashboard shows operations by period, realized and cumulative profit, margin and ROI by the same buckets (day, week, or month), realized profit by game and by category, top customers, and top assets by realized profit or sales volume (sale totals). Assets in separate games rank separately even when their names match. With multiple games in scope, each ranked asset shows its game. A ranking link opens Transactions with the effective dates, compatible filters, and the selected row's narrower filter. Profit by category is one row per name: the same name on several games (Item, Currency, a custom category) is one total. Opening that row filters transactions by every matching category.
+Performance shows operations by period, realized and cumulative profit, margin and ROI by the same buckets (day, week, or month), realized profit by game and by category, top customers, and top assets by realized profit or sales volume (sale totals). Assets in separate games rank separately even when their names match. With multiple games in scope, each ranked asset shows its game. A ranking link opens Transactions with the effective dates, compatible filters, and the selected row's narrower filter. Profit by category is one row per name: the same name on several games (Item, Currency, a custom category) is one total. Opening that row filters transactions by every matching category.
 
 `Margin` is realized profit divided by sales for that bucket, as a percentage, and is absent when the bucket has no sales. `ROI` is realized profit divided by the cost of those sales (sales minus profit), as a percentage, and is absent when that cost is not positive.
 
@@ -147,12 +149,12 @@ The `Inventory` page includes each asset with at least one matching position wit
 
 ### Filters
 
-`Transactions` and `Dashboard` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, and `Customer`; `Inventory` filters by the same, without `Customer` and without a period.
+`Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, and `Customer`; `Inventory` filters by the same, without `Customer` and without a period.
 
 - A specific `Account` or `Server` includes only operations with that id, not transactions with no account or server.
 - The `All servers` view also includes transactions with no server.
-- On the dashboard, the period limits the indicators and the chart. `Inventory` has no period.
-- The Game selector sets the operating scope shared by Dashboard, Transactions, and Inventory. With no game specified in the URL, the view includes all games, including future registrations. An explicit list includes the games named by those IDs. Sidebar navigation between those three screens carries game scope. Customers and Games are global.
+- In Performance, the period limits the indicators and the chart. `Inventory` has no period.
+- The Game selector sets the operating scope shared by Performance, Transactions, and Inventory. With no game specified in the URL, the view includes all games, including future registrations. An explicit list includes the games named by those IDs. Sidebar navigation between those three screens carries game scope. Customers and Games are global.
 - Account, Server, Category, and Asset options follow the selected games. With multiple games in scope, options show their game. Narrowing drops selections known to belong to excluded games. Clearing Game keeps other selections. Unavailable linked IDs stay restrictive and can be cleared.
 - Clear filters clears secondary filters and period. Game has its own clear action.
 
@@ -224,7 +226,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Create a login with first name, last name, email, and password.                                                                       | The user gets immediate access to their own data. The sidebar shows their initials from that name.                                                                                                              |
 | Open a new entry after registering a purchase.                                                                                        | The form starts in the sole game in scope, or suggests the game of the last purchase when several games are in scope. Account, server, and asset start empty. Switching game clears account, server, and asset. |
-| Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                        | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, the dashboard shows R$ 360,00 in purchases, R$ 180,00 in sales, and 3 transactions.                  |
+| Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                        | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, Performance shows R$ 360,00 in purchases, R$ 180,00 in sales, and 3 transactions.                    |
 | Buy 3.000 units of an asset in the `Currency` category for R$ 100,00, with or without a `Server`.                                     | The chosen stock pile rises by 3.000 units and the entry keeps the total of R$ 100,00.                                                                                                                          |
 | Register an asset without `Server`.                                                                                                   | The entry is accepted. Stock uses the no-server pile for that asset (and account, if any).                                                                                                                      |
 | Sell an asset that has no purchase.                                                                                                   | The sale is saved. The pile stays at zero quantity and cost, and realized profit equals the sale total. A purchase dated before that sale recalculates the profit.                                              |
@@ -255,7 +257,7 @@ The original PRD left three behaviors open. These are the decisions.
 - Display uses 2 decimals, rounded half up, as `R$ 1.234,56` or `$1,234.56` following the language.
 - Indicator sums use the 10-decimal values and are rounded only for display.
 
-**Dashboard chart**
+**Performance chart**
 
 - One bucket per interval with purchases, sales, profit, and cumulative profit (running sum of profit from the start of the period).
 - Granularity is day, week, or month. When not chosen: day up to 31 days, week up to 26 weeks, month beyond. Weeks start on Monday.

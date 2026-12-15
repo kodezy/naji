@@ -15,7 +15,7 @@ type ProfitBreakdownCardProps = {
 };
 
 export function ProfitBreakdownCard({ title, rows, empty, searchFor }: ProfitBreakdownCardProps) {
-  const { t } = useTranslation("dashboard");
+  const { t } = useTranslation("performance");
 
   return (
     <ChartCard

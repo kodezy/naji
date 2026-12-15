@@ -1,6 +1,6 @@
 import type { Prisma } from "@naji/database";
 import type {
-  DashboardQuery,
+  PerformanceQuery,
   ProfitByCategory,
   ProfitByGame,
   Series,
@@ -24,13 +24,13 @@ import {
   toTopAssets,
   toTopCustomers,
   toTotals,
-} from "./dashboard.mapper.js";
+} from "./performance.mapper.js";
 
 @Injectable()
-export class DashboardService {
+export class PerformanceService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async summary(userId: string, query: DashboardQuery): Promise<Totals> {
+  async summary(userId: string, query: PerformanceQuery): Promise<Totals> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["type"],
       where: this.where(userId, query),
@@ -130,7 +130,7 @@ export class DashboardService {
     );
   }
 
-  async profitByGame(userId: string, query: DashboardQuery): Promise<ProfitByGame[]> {
+  async profitByGame(userId: string, query: PerformanceQuery): Promise<ProfitByGame[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["gameId"],
       where: this.where(userId, query),
@@ -147,7 +147,7 @@ export class DashboardService {
     );
   }
 
-  async profitByCategory(userId: string, query: DashboardQuery): Promise<ProfitByCategory[]> {
+  async profitByCategory(userId: string, query: PerformanceQuery): Promise<ProfitByCategory[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId"],
       where: this.where(userId, query),
@@ -168,7 +168,7 @@ export class DashboardService {
     );
   }
 
-  private where(userId: string, query: DashboardQuery): Prisma.TransactionWhereInput {
+  private where(userId: string, query: PerformanceQuery): Prisma.TransactionWhereInput {
     return {
       userId,
       ...filtersWhere(query),

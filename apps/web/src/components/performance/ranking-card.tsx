@@ -19,7 +19,7 @@ type RankingCardProps = {
 };
 
 export function RankingCard({ title, emptyText, rows, metric, onMetricChange }: RankingCardProps) {
-  const { t } = useTranslation("dashboard");
+  const { t } = useTranslation("performance");
 
   return (
     <ChartCard

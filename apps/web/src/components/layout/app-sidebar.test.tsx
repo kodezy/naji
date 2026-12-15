@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { SESSION_QUERY_KEY } from "@/shared/auth/session";
-import { dashboardSearchSchema, filterSearchSchema } from "@/shared/filters/search";
+import { filterSearchSchema, performanceSearchSchema } from "@/shared/filters/search";
 
 vi.mock("@/shared/auth/client", () => ({
   authClient: {
@@ -34,7 +34,7 @@ function seededClient() {
   return client;
 }
 
-async function renderSidebar(url = "/dashboard") {
+async function renderSidebar(url = "/performance") {
   const root = createRootRoute({
     component: () => (
       <QueryClientProvider client={seededClient()}>
@@ -44,13 +44,13 @@ async function renderSidebar(url = "/dashboard") {
       </QueryClientProvider>
     ),
   });
-  const pages = ["/dashboard", "/transactions", "/inventory", "/customers", "/games"] as const;
+  const pages = ["/performance", "/transactions", "/inventory", "/customers", "/games"] as const;
   const routeTree = root.addChildren(
     pages.map((path) =>
       createRoute({
         getParentRoute: () => root,
         path,
-        validateSearch: path === "/dashboard" ? dashboardSearchSchema : filterSearchSchema,
+        validateSearch: path === "/performance" ? performanceSearchSchema : filterSearchSchema,
       }),
     ),
   );
@@ -74,10 +74,10 @@ describe("AppSidebar", () => {
     expect(await screen.findByRole("dialog", { name: "Account" })).toBeInTheDocument();
   });
 
-  it("links the brand to the dashboard", async () => {
+  it("links the brand to the performance", async () => {
     await renderSidebar();
 
-    expect(screen.getByRole("link", { name: "Naji" })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: "Naji" })).toHaveAttribute("href", "/performance");
   });
 
   it("switches the nav labels, html lang, and saved locale when Brasil is chosen", async () => {
@@ -87,7 +87,7 @@ describe("AppSidebar", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Language" }));
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Português (Brasil)" }));
 
-    expect(screen.getByRole("link", { name: "Painel" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Resultados" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Transações" })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("pt-BR");
     expect(localStorage.getItem("naji.locale")).toBe("pt-BR");
@@ -105,12 +105,12 @@ describe("AppSidebar", () => {
       ),
     ].map((part) => part.getAttribute("data-sidebar"));
 
-    expect(pages).toEqual(["Dashboard", "Transactions", "Inventory", "Customers", "Games"]);
+    expect(pages).toEqual(["Performance", "Transactions", "Inventory", "Customers", "Games"]);
     expect(parts).toEqual(["header", "separator", "content", "separator", "footer"]);
   });
   it("carries only Game across operational pages and restores each history entry", async () => {
     const user = userEvent.setup();
-    const { router } = await renderSidebar("/dashboard?gameId=g1,g2&from=2026-11-01&granularity=week&assetId=x1");
+    const { router } = await renderSidebar("/performance?gameId=g1,g2&from=2026-11-01&granularity=week&assetId=x1");
 
     await user.click(screen.getByRole("link", { name: "Transactions" }));
     await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1,g2" }));
