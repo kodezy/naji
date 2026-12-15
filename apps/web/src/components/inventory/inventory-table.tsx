@@ -200,7 +200,7 @@ export function InventoryTable(props: InventoryTableProps) {
                     <TableHead
                       scope="rowgroup"
                       colSpan={collapsible ? 1 : 2}
-                      className={cn("truncate text-foreground", !collapsible && "pl-4")}
+                      className={cn("truncate font-semibold text-foreground", !collapsible && "pl-4")}
                     >
                       {group.game}
                     </TableHead>
@@ -216,6 +216,7 @@ export function InventoryTable(props: InventoryTableProps) {
                     <InventoryAssetRow
                       key={row.id}
                       asset={row.original}
+                      grouped={grouped}
                       open={row.getIsExpanded()}
                       onToggle={() => row.toggleExpanded()}
                     />
@@ -228,14 +229,24 @@ export function InventoryTable(props: InventoryTableProps) {
   );
 }
 
-function InventoryAssetRow({ asset, open, onToggle }: { asset: InventoryAsset; open: boolean; onToggle: () => void }) {
+function InventoryAssetRow({
+  asset,
+  grouped,
+  open,
+  onToggle,
+}: {
+  asset: InventoryAsset;
+  grouped: boolean;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const { t } = useTranslation("inventory");
   const stockIds = asset.stocks.map((_, index) => `stock-${asset.assetId}-${index}`);
 
   return (
     <>
       <TableRow id={`inventory-asset-${asset.assetId}`} className="cursor-pointer" onClick={onToggle}>
-        <TableCell className="pr-0">
+        <TableCell className={cn("pr-0", grouped && "pl-5")}>
           <RowExpander
             open={open}
             label={t("stockOf", { name: asset.name })}
@@ -243,7 +254,7 @@ function InventoryAssetRow({ asset, open, onToggle }: { asset: InventoryAsset; o
             onToggle={onToggle}
           />
         </TableCell>
-        <TableCell>
+        <TableCell className={cn(grouped && "pl-5")}>
           <span className="flex min-w-0 items-center gap-2">
             <CategoryIcon icon={asset.categoryIcon} />
             <span className="truncate font-medium">{asset.name}</span>
@@ -267,8 +278,10 @@ function InventoryAssetRow({ asset, open, onToggle }: { asset: InventoryAsset; o
             className="bg-muted/20 text-muted-foreground hover:bg-muted/20"
           >
             <TableCell />
-            <TableCell className="pl-8">
-              <span className="truncate">{stockPlace(stock, t("noAccount"))}</span>
+            <TableCell className={grouped ? "pl-15" : "pl-12"}>
+              <span className="block wrap-anywhere whitespace-normal md:truncate">
+                {stockPlace(stock, t("noAccount"))}
+              </span>
             </TableCell>
             <TableCell className="text-right">
               <Quantity value={stock.quantity} />
