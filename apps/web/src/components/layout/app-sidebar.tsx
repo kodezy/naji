@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Globe, LogOut, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,15 +30,22 @@ import {
   SidebarMenuItem,
   SidebarRail,
   SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { authClient } from "@/shared/auth/client";
 import { sessionQueryOptions } from "@/shared/auth/session";
+import { isGameScopedPath } from "@/shared/filters/search";
 
 export function AppSidebar() {
   const { t } = useTranslation("layout");
   const { data: session } = useQuery(sessionQueryOptions);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { setOpenMobile } = useSidebar();
+  const gameId = useLocation({
+    select: ({ pathname, search }) =>
+      isGameScopedPath(pathname) && typeof search.gameId === "string" ? search.gameId : undefined,
+  });
   const [accountOpen, setAccountOpen] = useState(false);
   const user = session?.user;
 
@@ -53,6 +60,8 @@ export function AppSidebar() {
       <SidebarHeader className="h-14 justify-center">
         <Link
           to="/dashboard"
+          search={{ gameId }}
+          onClick={() => setOpenMobile(false)}
           aria-label="Naji"
           className="flex h-8 items-center gap-2 rounded-md px-1.5 outline-hidden ring-sidebar-ring focus-visible:ring-2"
         >
@@ -73,7 +82,13 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={to}>
                     <SidebarMenuButton asChild tooltip={label}>
-                      <Link to={to} activeProps={{ "data-active": true, className: "font-medium" }}>
+                      <Link
+                        to={to}
+                        search={isGameScopedPath(to) ? { gameId } : {}}
+                        onClick={() => setOpenMobile(false)}
+                        activeOptions={{ includeSearch: false }}
+                        activeProps={{ "data-active": true, className: "font-medium" }}
+                      >
                         <Icon className="[[data-active=true]_&]:text-sidebar-primary" />
                         <span>{label}</span>
                       </Link>

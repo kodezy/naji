@@ -1,4 +1,4 @@
-import { type InventoryAsset, inventoryAssetSchema } from "@naji/schemas";
+import { assetSchema, categorySchema, gameSchema, type InventoryAsset, inventoryAssetSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -58,9 +58,10 @@ describe("inventory", () => {
         name: "Sword",
         category: "Item",
         categoryIcon: "package",
+        gameId: f.gameId,
         game: "Tibia",
         quantity: 3,
-        cost: "360.00",
+        cost: "360.0000000000",
         averageCost: "120.00",
         stocks: [
           {
@@ -127,20 +128,72 @@ describe("inventory", () => {
     expect(rows.map(({ name, quantity }) => `${name}:${quantity}`)).toEqual(["Sword:2"]);
   });
 
-  it("omits an asset whose piles cancel to zero", async () => {
+  it("keeps both positions when piles cancel and values only the positive units after filtering", async () => {
     const { app } = await ready;
     const f = await createLedgerFixture(app);
 
-    await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-11-01T00:00" });
+    await postTransaction(f, { quantity: 4, total: "1.01", occurredOn: "2026-11-01T00:00" });
+    await postTransaction(f, { type: "SELL", quantity: 1, total: "1.00", occurredOn: "2026-11-02T00:00" });
     await postTransaction(f, {
       type: "SELL",
-      quantity: 2,
-      total: "180.00",
+      quantity: 3,
+      total: "2.00",
       occurredOn: "2026-11-02T00:00",
       accountId: f.otherAccountId,
     });
 
-    expect((await inventory(f)).map(({ name, quantity }) => `${name}:${quantity}`)).toEqual([]);
+    expect(await inventory(f)).toMatchObject([
+      {
+        gameId: f.gameId,
+        assetId: f.swordId,
+        quantity: 0,
+        cost: "0.7575000000",
+        averageCost: "0.25",
+        stocks: [
+          { accountId: f.otherAccountId, quantity: -3, cost: "0.00", averageCost: null },
+          { accountId: f.accountId, quantity: 3, cost: "0.76", averageCost: "0.25" },
+        ],
+      },
+    ]);
+    expect(await inventory(f, `accountId=${f.accountId}`)).toMatchObject([
+      { quantity: 3, cost: "0.7575000000", averageCost: "0.25" },
+    ]);
+    expect(await inventory(f, `accountId=${f.otherAccountId}`)).toMatchObject([
+      { quantity: -3, cost: "0.0000000000", averageCost: null },
+    ]);
+  });
+
+  it("keeps same-named assets from separate games distinct", async () => {
+    const { app } = await ready;
+    const f = await createLedgerFixture(app);
+
+    const game = gameSchema.parse((await f.agent.post("/api/games").send({ name: "Ragnarok" })).body);
+    const categories = categorySchema.array().parse((await f.agent.get(`/api/categories?gameId=${game.id}`)).body);
+    const category = categories.find(({ name }) => name === "Item");
+    const sword = assetSchema.parse(
+      (await f.agent.post("/api/assets").send({ name: "Sword", gameId: game.id, categoryId: category?.id })).body,
+    );
+
+    expect((await postTransaction(f, { quantity: 3 })).status).toBe(201);
+    expect(
+      (
+        await postTransaction(f, {
+          gameId: game.id,
+          assetId: sword.id,
+          accountId: undefined,
+          serverId: undefined,
+          quantity: 5,
+        })
+      ).status,
+    ).toBe(201);
+
+    expect(await inventory(f)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ gameId: f.gameId, game: "Tibia", assetId: f.swordId, name: "Sword", quantity: 3 }),
+        expect.objectContaining({ gameId: game.id, game: "Ragnarok", assetId: sword.id, name: "Sword", quantity: 5 }),
+      ]),
+    );
+    expect(await inventory(f, `gameId=${game.id}`)).toMatchObject([{ assetId: sword.id, quantity: 5 }]);
   });
 
   it("narrows by game, account, server, category, and asset", async () => {

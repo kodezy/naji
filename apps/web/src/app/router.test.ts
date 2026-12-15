@@ -17,6 +17,8 @@ const session = { user: { id: "1", name: "Jane Doe", email: "jane@mail.com", ima
 function createTestRouter(initialPath: string) {
   return createRouter({
     routeTree,
+    parseSearch: router.options.parseSearch,
+    stringifySearch: router.options.stringifySearch,
     context: { queryClient: new QueryClient() },
     history: createMemoryHistory({ initialEntries: [initialPath] }),
   });
@@ -47,6 +49,20 @@ describe("router", () => {
     expect(testRouter.state.location.pathname).toBe("/dashboard");
     expect(getSession).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["123", "false", "null", "9007199254740993", "1e20", '["opaque"]'])(
+    "preserves the opaque Game ID %s in deep links and sidebar navigation search",
+    async (gameId) => {
+      getSession.mockResolvedValue({ data: session, error: null } as never);
+      const testRouter = createTestRouter(`/dashboard?gameId=${encodeURIComponent(gameId)}`);
+
+      await testRouter.load();
+      expect(testRouter.state.matches.at(-1)?.search).toEqual({ gameId });
+      await testRouter.navigate({ to: "/inventory", search: { gameId: testRouter.state.location.search.gameId } });
+      expect(testRouter.state.matches.at(-1)?.search).toEqual({ gameId });
+      expect(new URLSearchParams(testRouter.state.location.searchStr).get("gameId")).toBe(gameId);
+    },
+  );
 
   it("sends a signed-out visitor to sign in and keeps the page they asked for", async () => {
     getSession.mockResolvedValue({ data: null, error: null } as never);

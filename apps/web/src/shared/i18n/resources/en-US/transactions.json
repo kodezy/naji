@@ -64,6 +64,8 @@
   "bulkFailed_other": "Nothing was deleted: could not delete the transactions. Try again.",
   "loadFailed": "Could not load transactions",
   "loadFailedHint": "Check your connection and try again.",
+  "linkedUnavailable": "The linked transaction is unavailable in this view.",
+  "linkedLoadFailed": "Could not locate the linked transaction.",
   "tryAgain": "Try again",
   "noMatches": "No transactions match these filters",
   "noMatchesHint": "Try a different period or clear the filters.",

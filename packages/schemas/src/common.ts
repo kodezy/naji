@@ -51,16 +51,16 @@ export const bulkDeleteSchema = z.strictObject({
     .refine((ids) => new Set(ids).size === ids.length, "Ids must be unique"),
 });
 
-const filterIdsSchema = z
-  .string()
-  .transform((value) =>
-    value
-      .split(",")
-      .map((id) => id.trim())
-      .filter(Boolean),
-  )
-  .pipe(z.array(z.string()).min(1).max(MAX_FILTER_IDS))
-  .optional();
+const filterIdsInput = z.string().transform((value) =>
+  value
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean),
+);
+const filterIds = z.array(idSchema).min(1);
+const filterIdsSchema = filterIdsInput.pipe(filterIds.max(MAX_FILTER_IDS)).optional();
+
+export const categoryDrilldownIdsSchema = filterIdsInput.pipe(filterIds).optional();
 
 export const filtersSchema = z.object({
   gameId: filterIdsSchema,

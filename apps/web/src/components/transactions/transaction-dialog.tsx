@@ -5,21 +5,21 @@ import { useTranslation } from "react-i18next";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useGames } from "@/hooks/use-catalog";
 import { useSuggestion } from "@/hooks/use-transactions";
 
 type TransactionDialogProps = {
   mode: "create" | "edit";
   transaction?: TransactionDto;
+  contextGameId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
-export function TransactionDialog({ mode, transaction, open, onOpenChange }: TransactionDialogProps) {
+export function TransactionDialog({ mode, transaction, contextGameId, open, onOpenChange }: TransactionDialogProps) {
   const { t } = useTranslation("transactions");
-  const suggestion = useSuggestion(open && mode === "create");
   const [dirty, setDirty] = useState(false);
   const opener = useRef<Element | null>(null);
-  const ready = mode === "edit" || !suggestion.isPending;
 
   useLayoutEffect(() => {
     if (open) {
@@ -50,21 +50,53 @@ export function TransactionDialog({ mode, transaction, open, onOpenChange }: Tra
         }
       }}
     >
-      {ready ? (
-        <TransactionForm
-          mode={mode}
-          transaction={transaction}
-          suggestion={suggestion.data}
-          onDirtyChange={setDirty}
-          onDone={closeNow}
-        />
-      ) : (
-        <div className="flex flex-col gap-4 px-5 py-4">
-          {Array.from({ length: 5 }, (_, index) => `field-${index}`).map((id) => (
-            <Skeleton key={id} className="h-8 w-full" />
-          ))}
-        </div>
-      )}
+      {open &&
+        (mode === "edit" ? (
+          <TransactionForm
+            key={transaction?.id}
+            mode="edit"
+            transaction={transaction}
+            onDirtyChange={setDirty}
+            onDone={closeNow}
+          />
+        ) : (
+          <CreateTransactionForm contextGameId={contextGameId} onDirtyChange={setDirty} onDone={closeNow} />
+        ))}
     </FormDialog>
   );
+}
+
+function CreateTransactionForm({
+  contextGameId,
+  onDirtyChange,
+  onDone,
+}: {
+  contextGameId?: string;
+  onDirtyChange: (dirty: boolean) => void;
+  onDone: () => void;
+}) {
+  const games = useGames();
+  const context = games.data?.find(({ id }) => id === contextGameId);
+  const needsSuggestion = !context && (games.data?.length ?? 0) > 1;
+  const suggestion = useSuggestion(needsSuggestion);
+  const [initialGameId, setInitialGameId] = useState<string>();
+
+  if (initialGameId === undefined && !games.isPending && (!needsSuggestion || !suggestion.isPending)) {
+    const lastUsed = games.data?.find(({ id }) => id === suggestion.data?.gameId);
+    const onlyGame = games.data?.length === 1 ? games.data[0] : undefined;
+
+    setInitialGameId(context?.id ?? lastUsed?.id ?? onlyGame?.id ?? "");
+  }
+
+  if (initialGameId === undefined) {
+    return (
+      <div className="flex flex-col gap-4 px-5 py-4">
+        {Array.from({ length: 5 }, (_, index) => `field-${index}`).map((id) => (
+          <Skeleton key={id} className="h-8 w-full" />
+        ))}
+      </div>
+    );
+  }
+
+  return <TransactionForm mode="create" initialGameId={initialGameId} onDirtyChange={onDirtyChange} onDone={onDone} />;
 }

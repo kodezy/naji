@@ -16,6 +16,8 @@ describe("formatMoney", () => {
     ["en-US", "2.345", "$2.35"],
     ["pt-BR", "2.344", "R$ 2,34"],
     ["en-US", "2.344", "$2.34"],
+    ["pt-BR", "10000000000000000.0049999999", "R$ 10.000.000.000.000.000,00"],
+    ["en-US", "10000000000000000.0050000000", "$10,000,000,000,000,000.01"],
   ] as const)("%s formats %s", (locale, value, expected) => {
     expect(plain(formatMoney(value, locale))).toBe(expected);
   });

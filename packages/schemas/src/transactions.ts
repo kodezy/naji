@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   amountSchema,
+  categoryDrilldownIdsSchema,
   filtersSchema,
   idSchema,
   isoDateSchema,
@@ -106,16 +107,26 @@ export const transactionSortSchema = z.enum([
   "profit",
 ]);
 
-export const transactionListQuerySchema = filtersSchema
-  .extend({
-    from: isoDateSchema.optional(),
-    to: isoDateSchema.optional(),
-    q: searchSchema,
-    sort: transactionSortSchema.default("occurredOn"),
-    order: sortOrderSchema.default("desc"),
-  })
+const transactionListFilters = filtersSchema.extend({
+  categoryId: categoryDrilldownIdsSchema,
+  from: isoDateSchema.optional(),
+  to: isoDateSchema.optional(),
+  q: searchSchema,
+  sort: transactionSortSchema.default("occurredOn"),
+  order: sortOrderSchema.default("desc"),
+});
+
+const periodIssue = { path: ["to"], message: "to must not be before from" };
+
+export const transactionListQuerySchema = transactionListFilters
   .extend(paginationQuerySchema.shape)
-  .refine(({ from, to }) => !from || !to || from <= to, { path: ["to"], message: "to must not be before from" });
+  .refine(validPeriod, periodIssue);
+
+export const transactionLocationQuerySchema = transactionListFilters
+  .extend({ pageSize: paginationQuerySchema.shape.pageSize })
+  .refine(validPeriod, periodIssue);
+
+export const transactionLocationSchema = z.object({ page: z.number().int().min(1) });
 
 export const transactionPageSchema = z.object({
   items: z.array(transactionSchema),
@@ -156,8 +167,14 @@ export type TransactionMediaDto = z.infer<typeof transactionMediaSchema>;
 export type TransactionDto = z.infer<typeof transactionSchema>;
 export type TransactionSort = z.infer<typeof transactionSortSchema>;
 export type TransactionListQuery = z.infer<typeof transactionListQuerySchema>;
+export type TransactionLocationQuery = z.infer<typeof transactionLocationQuerySchema>;
+export type TransactionLocation = z.infer<typeof transactionLocationSchema>;
 export type TransactionPage = z.infer<typeof transactionPageSchema>;
 export type Suggestion = z.infer<typeof suggestionSchema>;
 export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
 export type StockHolding = z.infer<typeof stockHoldingSchema>;
 export type Balance = z.infer<typeof balanceSchema>;
+
+function validPeriod({ from, to }: { from?: string; to?: string }) {
+  return !from || !to || from <= to;
+}

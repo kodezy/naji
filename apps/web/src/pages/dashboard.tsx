@@ -15,22 +15,26 @@ import { TopCustomers } from "@/components/dashboard/top-customers";
 import { Reveal } from "@/components/effects/reveal";
 import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { FilterBar } from "@/components/filters/filter-bar";
-import { FilterSheet } from "@/components/filters/filter-sheet";
 import { PageHeader } from "@/components/layout/page-header";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Money } from "@/components/values/money";
 import { SignedAmount } from "@/components/values/signed-amount";
+import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { useFilters } from "@/hooks/use-filters";
-import type { DashboardSearch, FilterSearch } from "@/shared/filters/search";
+import { type DashboardSearch, FILTER_KEYS, type FilterSearch } from "@/shared/filters/search";
 
 export function DashboardPage() {
   const { t } = useTranslation("dashboard");
   const { t: layout } = useTranslation("layout");
   const { search: filterSearch, setPeriod } = useFilters();
   const search = filterSearch as DashboardSearch;
+  const {
+    scope: { effectiveGameId, showGameContext },
+    reconcileGame,
+  } = useCatalogFilters();
   const navigate = useNavigate();
   const [customerMetric, setRankingMetric] = useState<RankingMetric>("profit");
   const [assetMetric, setAssetMetric] = useState<RankingMetric>("profit");
@@ -41,8 +45,12 @@ export function DashboardPage() {
     assetMetric,
   );
   const current = summary.data;
-  const empty = current?.transactions === 0;
-  const scope: FilterSearch = { ...search, from: period.from, to: period.to, q: undefined };
+  const empty = !summary.isPlaceholderData && current?.transactions === 0;
+  const scope: FilterSearch = {
+    ...Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]])),
+    from: period.from,
+    to: period.to,
+  };
 
   const setGranularity = useCallback(
     (granularity: Granularity) => {
@@ -55,12 +63,7 @@ export function DashboardPage() {
     <>
       <PageHeader
         title={layout("nav.dashboard")}
-        action={
-          <div className="flex items-center gap-2">
-            <FilterSheet />
-            <NewTransactionButton compact onClick={() => setCreating(true)} />
-          </div>
-        }
+        action={<NewTransactionButton compact onClick={() => setCreating(true)} />}
       />
       <div className="flex flex-col gap-4 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -75,7 +78,7 @@ export function DashboardPage() {
             </SelectContent>
           </Select>
           <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />
-          <FilterBar />
+          <FilterBar recoverEmpty={empty} />
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Reveal delay={0.04}>
@@ -119,8 +122,7 @@ export function DashboardPage() {
             title={t("profitByGame")}
             rows={profitByGame.data?.map(({ gameId, name, profit }) => ({ id: gameId, name, profit }))}
             empty={empty}
-            scope={scope}
-            filterKey="gameId"
+            searchFor={(id) => reconcileGame(scope, id)}
           />
           <ProfitBreakdownCard
             title={t("profitByCategory")}
@@ -130,8 +132,7 @@ export function DashboardPage() {
               profit,
             }))}
             empty={empty}
-            scope={scope}
-            filterKey="categoryId"
+            searchFor={(id) => ({ ...scope, categoryId: id })}
           />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
@@ -141,10 +142,16 @@ export function DashboardPage() {
             scope={scope}
             onMetricChange={setRankingMetric}
           />
-          <TopAssets assets={topAssets.data} metric={assetMetric} scope={scope} onMetricChange={setAssetMetric} />
+          <TopAssets
+            assets={topAssets.data}
+            metric={assetMetric}
+            scope={scope}
+            showGameContext={showGameContext}
+            onMetricChange={setAssetMetric}
+          />
         </div>
       </div>
-      <TransactionDialog mode="create" open={creating} onOpenChange={setCreating} />
+      <TransactionDialog mode="create" open={creating} onOpenChange={setCreating} contextGameId={effectiveGameId} />
     </>
   );
 }

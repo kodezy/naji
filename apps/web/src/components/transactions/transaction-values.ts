@@ -1,7 +1,6 @@
 import {
   type CreateTransactionInput,
   DESCRIPTION_MAX_LENGTH,
-  type Suggestion,
   type TransactionDto,
   type TransactionType,
   transactionTypeSchema,
@@ -107,10 +106,10 @@ export function buildFormSchema(locale: Locale) {
     });
 }
 
-export function createDefaults(suggestion: Suggestion | undefined, today: string): TransactionFormValues {
+export function createDefaults(gameId: string, today: string): TransactionFormValues {
   return {
     type: "BUY",
-    gameId: suggestion?.gameId ?? "",
+    gameId,
     accountId: "",
     serverId: "",
     assetId: "",

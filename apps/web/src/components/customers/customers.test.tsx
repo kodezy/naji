@@ -134,6 +134,10 @@ describe("Customers", () => {
         return {};
       }
 
+      if (path === "/api/games") {
+        return [{ id: "g", name: "Tibia" }];
+      }
+
       if (path.startsWith("/api/transactions")) {
         return recent;
       }
@@ -238,7 +242,7 @@ describe("Customers", () => {
   });
 
   it("expands a row to show its metrics and recent transactions, collapsing on a second click", async () => {
-    renderPage();
+    renderPage("/?from=2026-11-01&to=2026-11-30");
 
     await userEvent.click(await screen.findByRole("button", { name: "Show transactions of Ana Souza" }));
 
@@ -247,14 +251,19 @@ describe("Customers", () => {
       "aria-expanded",
       "true",
     );
-    expect(screen.getByRole("link", { name: "View all" })).toHaveAttribute(
-      "href",
-      expect.stringContaining("/transactions?customerId=cu1"),
-    );
-    expect(screen.getByRole("link", { name: /Magic Sword/ })).toHaveAttribute(
-      "href",
-      expect.stringContaining("expanded=t1"),
-    );
+    const history = screen.getByRole("link", { name: "View all" });
+    const trade = await screen.findByRole("link", { name: /Magic Sword\s*Tibia/ });
+    const params = (link: HTMLElement) =>
+      Object.fromEntries(new URL(link.getAttribute("href") ?? "", "http://x").searchParams);
+
+    expect(params(history)).toEqual({ customerId: "cu1", from: "2026-11-01", to: "2026-11-30" });
+    expect(params(trade)).toEqual({
+      customerId: "cu1",
+      from: "2026-11-01",
+      to: "2026-11-30",
+      gameId: "g",
+      expanded: "t1",
+    });
     expect(within(screen.getByRole("link", { name: /Magic Sword/ })).getByText(/Buy|Sell/)).toHaveClass(
       /text-(profit|loss)/,
     );

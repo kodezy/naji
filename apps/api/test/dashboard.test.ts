@@ -324,13 +324,56 @@ describe("dashboard", () => {
       return f;
     }
 
+    it("keeps identical asset names separate across games and consolidates financial totals", async () => {
+      const f = await prdScenario();
+      const game = gameSchema.parse((await f.agent.post("/api/games").send({ name: "Albion" })).body);
+      const categories = categorySchema.array().parse((await f.agent.get(`/api/categories?gameId=${game.id}`)).body);
+      const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
+      const asset = assetSchema.parse(
+        (await f.agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Sword" })).body,
+      );
+
+      await postTransaction(f, {
+        gameId: game.id,
+        assetId: asset.id,
+        accountId: undefined,
+        serverId: undefined,
+        type: "SELL",
+        quantity: 1,
+        total: "100.00",
+        occurredOn: "2026-11-10T00:00",
+      });
+
+      const ranking = (query: string) =>
+        get(f, `/api/dashboard/top-assets?${NOVEMBER}&${query}`, topAssetSchema.array());
+      expect(await ranking("metric=profit")).toMatchObject([
+        { assetId: asset.id, gameId: game.id, game: "Albion", name: "Sword", value: "100.00" },
+        { assetId: f.swordId, gameId: f.gameId, game: "Tibia", name: "Sword", value: "60.00" },
+      ]);
+      expect((await ranking("metric=volume")).map(({ assetId }) => assetId)).toEqual([f.swordId, asset.id]);
+      expect(await ranking(`metric=volume&gameId=${game.id}`)).toMatchObject([{ assetId: asset.id, value: "100.00" }]);
+      expect(await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema)).toEqual({
+        totalPurchases: "360.00",
+        totalSales: "280.00",
+        realizedProfit: "160.00",
+        transactions: 4,
+      });
+      expect((await get(f, `/api/dashboard/series?${NOVEMBER}`, seriesSchema)).buckets[9]).toMatchObject({
+        sales: "280.00",
+        profit: "160.00",
+      });
+      expect(await get(f, `/api/dashboard/profit-by-category?${NOVEMBER}`, profitByCategorySchema.array())).toEqual([
+        { name: "Item", profit: "160.00", categoryIds: [f.categoryId, categoryId].sort() },
+      ]);
+    });
+
     it("ranks assets by realized profit", async () => {
       const f = await withAssets();
       const rows = await get(f, `/api/dashboard/top-assets?${NOVEMBER}`, z.array(topAssetSchema));
 
       expect(rows).toEqual([
-        { assetId: f.swordId, name: "Sword", category: "Item", value: "100.00" },
-        { assetId: f.goldId, name: "Gold", category: "Currency", value: "10.00" },
+        { assetId: f.swordId, gameId: f.gameId, game: "Tibia", name: "Sword", category: "Item", value: "100.00" },
+        { assetId: f.goldId, gameId: f.gameId, game: "Tibia", name: "Gold", category: "Currency", value: "10.00" },
       ]);
     });
 
@@ -339,8 +382,8 @@ describe("dashboard", () => {
       const rows = await get(f, `/api/dashboard/top-assets?${NOVEMBER}&metric=volume`, z.array(topAssetSchema));
 
       expect(rows).toEqual([
-        { assetId: f.goldId, name: "Gold", category: "Currency", value: "510.00" },
-        { assetId: f.swordId, name: "Sword", category: "Item", value: "300.00" },
+        { assetId: f.goldId, gameId: f.gameId, game: "Tibia", name: "Gold", category: "Currency", value: "510.00" },
+        { assetId: f.swordId, gameId: f.gameId, game: "Tibia", name: "Sword", category: "Item", value: "300.00" },
       ]);
     });
   });

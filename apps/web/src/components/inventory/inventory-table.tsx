@@ -1,4 +1,4 @@
-import type { InventoryAsset, InventoryStock, SortOrder } from "@naji/schemas";
+import { INVENTORY_COST_SCALE, type InventoryAsset, type InventoryStock, type SortOrder } from "@naji/schemas";
 import {
   createColumnHelper,
   createExpandedRowModel,
@@ -11,7 +11,6 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { Boxes, SearchX, TriangleAlert } from "lucide-react";
-import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CategoryIcon } from "@/components/categories/category-icon";
@@ -26,6 +25,7 @@ import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
+import { useLocale } from "@/shared/i18n/store";
 
 const COLUMNS = [
   { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
@@ -62,7 +62,7 @@ const tableColumns = column.columns([
     sortFn: "basic",
     sortUndefined: "last",
   }),
-  column.accessor((asset) => Number(asset.cost), { id: "cost", sortFn: "basic" }),
+  column.accessor((asset) => toCostUnits(asset.cost), { id: "cost", sortFn: "basic" }),
 ]);
 
 const NO_ASSETS: InventoryAsset[] = [];
@@ -77,6 +77,8 @@ type InventoryTableProps = {
   refreshing: boolean;
   failed: boolean;
   hasFilters: boolean;
+  showGameContext: boolean;
+  clearFiltersLabel?: string;
   onNew: () => void;
   onClearFilters: () => void;
   onRetry: () => void;
@@ -84,16 +86,33 @@ type InventoryTableProps = {
 
 export function InventoryTable(props: InventoryTableProps) {
   const { t } = useTranslation("inventory");
-  const { assets, loading, refreshing, failed, sort } = props;
+  const locale = useLocale();
+  const { assets, loading, refreshing, failed, sort, showGameContext } = props;
   const table = useTable({
     features,
     columns: tableColumns,
     data: assets ?? NO_ASSETS,
     getRowId: (asset) => asset.assetId,
     getRowCanExpand: () => true,
+    autoResetExpanded: false,
     state: { sorting: sort ? [{ id: sort.key, desc: sort.order === "desc" }] : [] },
   });
   const rows = table.getRowModel().rows;
+  const groupsByGame = new Map<string, { gameId: string; game: string; rows: typeof rows; cost: bigint }>();
+
+  for (const row of rows) {
+    const { gameId, game, cost } = row.original;
+    const group = groupsByGame.get(gameId) ?? { gameId, game, rows: [], cost: 0n };
+
+    group.rows.push(row);
+    group.cost += toCostUnits(cost);
+    groupsByGame.set(gameId, group);
+  }
+
+  const groups = [...groupsByGame.values()].sort(
+    (a, b) => a.game.localeCompare(b.game, locale) || a.gameId.localeCompare(b.gameId),
+  );
+  const grouped = showGameContext || groups.length > 1;
   const empty = !loading && (failed || assets?.length === 0);
 
   return (
@@ -113,6 +132,7 @@ export function InventoryTable(props: InventoryTableProps) {
                 <SortableHead
                   key={key}
                   label={t(labelKey)}
+                  aria-description={key === "quantity" ? t("netQuantity") : undefined}
                   align={align}
                   order={sort?.key === key ? sort.order : undefined}
                   onSort={() => props.onSort(key)}
@@ -121,91 +141,121 @@ export function InventoryTable(props: InventoryTableProps) {
             )}
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {loading &&
-            SKELETON_ROWS.map((id) => (
-              <TableRow key={id} className="hover:bg-transparent">
-                {COLUMNS.map(({ key }) => (
-                  <TableCell key={key}>
-                    <Skeleton className="h-4 w-full" />
-                  </TableCell>
-                ))}
+        {(loading || empty) && (
+          <TableBody>
+            {loading &&
+              SKELETON_ROWS.map((id) => (
+                <TableRow key={id} className="hover:bg-transparent">
+                  {COLUMNS.map(({ key }) => (
+                    <TableCell key={key}>
+                      <Skeleton className="h-4 w-full" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            {empty && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={COLUMNS.length} className="h-90 p-0">
+                  <InventoryEmpty {...props} />
+                </TableCell>
               </TableRow>
-            ))}
-          {empty && (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={COLUMNS.length} className="h-90 p-0">
-                <InventoryEmpty {...props} />
-              </TableCell>
-            </TableRow>
-          )}
-          {!loading &&
-            !failed &&
-            rows.map((row) => {
-              const asset = row.original;
-              const open = row.getIsExpanded();
-              const stockIds = asset.stocks.map((_, index) => `stock-${asset.assetId}-${index}`);
-
-              return (
-                <Fragment key={row.id}>
-                  <TableRow className="cursor-pointer" onClick={() => row.toggleExpanded()}>
-                    <TableCell className="pr-0">
-                      <RowExpander
-                        open={open}
-                        label={t("stockOf", { name: asset.name })}
-                        controls={stockIds.join(" ")}
-                        onToggle={() => row.toggleExpanded()}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <span className="flex min-w-0 items-center gap-2">
-                        <CategoryIcon icon={asset.categoryIcon} />
-                        <span className="truncate font-medium">{asset.name}</span>
-                        <span className="hidden truncate text-muted-foreground md:inline">{asset.game}</span>
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Quantity value={asset.quantity} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {asset.averageCost ? <Money value={asset.averageCost} /> : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money value={asset.cost} />
-                    </TableCell>
-                  </TableRow>
-                  {open &&
-                    asset.stocks.map((stock, index) => (
-                      <TableRow
-                        key={`${stock.accountId}-${stock.serverId}`}
-                        id={stockIds[index]}
-                        className="bg-muted/20 text-muted-foreground hover:bg-muted/20"
-                      >
-                        <TableCell />
-                        <TableCell className="pl-8">
-                          <span className="truncate">{stockPlace(stock, t("noAccount"))}</span>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Quantity value={stock.quantity} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {stock.averageCost ? <Money value={stock.averageCost} /> : "—"}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Money value={stock.cost} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                </Fragment>
-              );
-            })}
-        </TableBody>
+            )}
+          </TableBody>
+        )}
+        {!loading &&
+          !failed &&
+          groups.map((group) => (
+            <TableBody key={group.gameId} aria-label={grouped ? group.game : undefined}>
+              {grouped && (
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead scope="rowgroup" colSpan={2} className="truncate pl-4 text-foreground">
+                    {group.game}
+                  </TableHead>
+                  <TableCell />
+                  <TableCell />
+                  <TableCell className="text-right font-medium">
+                    <span className="sr-only">{t("subtotal")}</span> <Money value={fromCostUnits(group.cost)} />
+                  </TableCell>
+                </TableRow>
+              )}
+              {group.rows.map((row) => (
+                <InventoryAssetRow
+                  key={row.id}
+                  asset={row.original}
+                  open={row.getIsExpanded()}
+                  onToggle={() => row.toggleExpanded()}
+                />
+              ))}
+            </TableBody>
+          ))}
       </Table>
     </div>
   );
 }
 
-function InventoryEmpty({ failed, hasFilters, onNew, onClearFilters, onRetry }: InventoryTableProps) {
+function InventoryAssetRow({ asset, open, onToggle }: { asset: InventoryAsset; open: boolean; onToggle: () => void }) {
+  const { t } = useTranslation("inventory");
+  const stockIds = asset.stocks.map((_, index) => `stock-${asset.assetId}-${index}`);
+
+  return (
+    <>
+      <TableRow className="cursor-pointer" onClick={onToggle}>
+        <TableCell className="pr-0">
+          <RowExpander
+            open={open}
+            label={t("stockOf", { name: asset.name })}
+            controls={stockIds.join(" ")}
+            onToggle={onToggle}
+          />
+        </TableCell>
+        <TableCell>
+          <span className="flex min-w-0 items-center gap-2">
+            <CategoryIcon icon={asset.categoryIcon} />
+            <span className="truncate font-medium">{asset.name}</span>
+          </span>
+        </TableCell>
+        <TableCell className="text-right">
+          <Quantity value={asset.quantity} />
+        </TableCell>
+        <TableCell className="text-right">{asset.averageCost ? <Money value={asset.averageCost} /> : "—"}</TableCell>
+        <TableCell className="text-right">
+          <Money value={asset.cost} />
+        </TableCell>
+      </TableRow>
+      {open &&
+        asset.stocks.map((stock, index) => (
+          <TableRow
+            key={`${stock.accountId}-${stock.serverId}`}
+            id={stockIds[index]}
+            className="bg-muted/20 text-muted-foreground hover:bg-muted/20"
+          >
+            <TableCell />
+            <TableCell className="pl-8">
+              <span className="truncate">{stockPlace(stock, t("noAccount"))}</span>
+            </TableCell>
+            <TableCell className="text-right">
+              <Quantity value={stock.quantity} />
+            </TableCell>
+            <TableCell className="text-right">
+              {stock.averageCost ? <Money value={stock.averageCost} /> : "—"}
+            </TableCell>
+            <TableCell className="text-right">
+              <Money value={stock.cost} />
+            </TableCell>
+          </TableRow>
+        ))}
+    </>
+  );
+}
+
+function InventoryEmpty({
+  failed,
+  hasFilters,
+  clearFiltersLabel,
+  onNew,
+  onClearFilters,
+  onRetry,
+}: InventoryTableProps) {
   const { t } = useTranslation("inventory");
   const { t: filters } = useTranslation("filters");
 
@@ -232,7 +282,7 @@ function InventoryEmpty({ failed, hasFilters, onNew, onClearFilters, onRetry }: 
         description={t("noMatchesHint")}
         action={
           <Button variant="outline" onClick={onClearFilters}>
-            {filters("clearFilters")}
+            {clearFiltersLabel ?? filters("clearFilters")}
           </Button>
         }
       />
@@ -251,4 +301,17 @@ function InventoryEmpty({ failed, hasFilters, onNew, onClearFilters, onRetry }: 
 
 function stockPlace(stock: InventoryStock, empty: string) {
   return [stock.account, stock.server].filter(Boolean).join(" · ") || empty;
+}
+
+function toCostUnits(cost: string): bigint {
+  const [whole, fraction = ""] = cost.split(".");
+
+  return BigInt(whole + fraction.padEnd(INVENTORY_COST_SCALE, "0"));
+}
+
+function fromCostUnits(units: bigint): string {
+  const sign = units < 0n ? "-" : "";
+  const digits = (units < 0n ? -units : units).toString().padStart(INVENTORY_COST_SCALE + 1, "0");
+
+  return `${sign}${digits.slice(0, -INVENTORY_COST_SCALE)}.${digits.slice(-INVENTORY_COST_SCALE)}`;
 }

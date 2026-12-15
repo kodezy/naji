@@ -3,6 +3,8 @@ import { z } from "zod";
 import { categoryIconSchema } from "./catalog.js";
 import { amountSchema, filtersSchema } from "./common.js";
 
+export const INVENTORY_COST_SCALE = 10;
+
 export const inventoryQuerySchema = filtersSchema.omit({ customerId: true });
 
 export const inventoryStockSchema = z.object({
@@ -20,6 +22,7 @@ export const inventoryAssetSchema = z.object({
   name: z.string(),
   category: z.string(),
   categoryIcon: categoryIconSchema,
+  gameId: z.string(),
   game: z.string(),
   quantity: z.number().int(),
   cost: amountSchema,

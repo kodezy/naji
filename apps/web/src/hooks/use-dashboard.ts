@@ -42,8 +42,8 @@ export function useDashboard(
 
   return {
     period,
-    summary: useDashboardQuery("summary", withPeriod, totalsSchema),
-    series: useDashboardQuery("series", series, seriesSchema),
+    summary: useDashboardQuery("summary", withPeriod, totalsSchema, true),
+    series: useDashboardQuery("series", series, seriesSchema, true),
     topCustomers: useDashboardQuery("top-customers", customers, topCustomerSchema.array()),
     topAssets: useDashboardQuery("top-assets", assets, topAssetSchema.array()),
     profitByGame: useDashboardQuery("profit-by-game", withPeriod, profitByGameSchema.array()),
@@ -61,10 +61,10 @@ function effectivePeriod(search: Pick<DashboardSearch, "from" | "to">, today = n
   return { from: month?.from ?? "", to: month?.to ?? "" };
 }
 
-function useDashboardQuery<T>(path: string, params: URLSearchParams, schema: z.ZodType<T>) {
+function useDashboardQuery<T>(path: string, params: URLSearchParams, schema: z.ZodType<T>, keepPrevious = false) {
   return useQuery({
     queryKey: ["dashboard", path, params.toString()],
     queryFn: async () => schema.parse(await apiFetch<unknown>(`/api/dashboard/${path}?${params}`)),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
   });
 }

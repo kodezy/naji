@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/shared/cn";
+import { sameFoldedName } from "@/shared/format/name";
 
 type Option = { id: string; name: string };
 
@@ -37,7 +38,7 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const typed = search.trim();
-  const canCreate = allowCreate && typed !== "" && !options.some((o) => o.name.toLowerCase() === typed.toLowerCase());
+  const canCreate = allowCreate && typed !== "" && !options.some((option) => sameFoldedName(option.name, typed));
   const selected = options.find((option) => option.id === value);
   const shown = selected?.name ?? (pendingName ? props.newLabel(pendingName) : "");
 
@@ -92,7 +93,8 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
               {options.map((option) => (
                 <CommandItem
                   key={option.id}
-                  value={option.name}
+                  value={option.id}
+                  keywords={[option.name]}
                   onSelect={() => {
                     props.onSelect(option.id);
                     close();

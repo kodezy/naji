@@ -1,7 +1,7 @@
-import { DEFAULT_PAGE_SIZE, suggestionSchema, transactionPageSchema } from "@naji/schemas";
+import { DEFAULT_PAGE_SIZE, suggestionSchema, transactionLocationSchema, transactionPageSchema } from "@naji/schemas";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiFetch } from "@/shared/api/client";
+import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { searchParams } from "@/shared/api/search-params";
 import { FILTER_KEYS, type FilterSearch } from "@/shared/filters/search";
 
@@ -16,6 +16,31 @@ export function useTransactions(search: FilterSearch, enabled = true) {
     queryFn: async () => transactionPageSchema.parse(await apiFetch<unknown>(`/api/transactions?${params}`)),
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+export function useTransactionLocation(search: FilterSearch, id: string | undefined) {
+  const params = transactionParams(search);
+
+  params.delete("page");
+
+  return useQuery({
+    queryKey: ["transactions", "location", id, params.toString()],
+    queryFn: async ({ signal }) => {
+      try {
+        return transactionLocationSchema.parse(
+          await apiFetch<unknown>(`/api/transactions/${encodeURIComponent(id ?? "")}/location?${params}`, { signal }),
+        );
+      } catch (error) {
+        if (error instanceof ApiRequestError && error.status === 404) {
+          return null;
+        }
+
+        throw error;
+      }
+    },
+    enabled: id !== undefined,
+    retry: false,
   });
 }
 

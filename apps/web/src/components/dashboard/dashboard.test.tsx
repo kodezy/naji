@@ -55,7 +55,14 @@ const responses: Record<string, unknown> = {
     ],
   },
   "/api/dashboard/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00", transactions: 2 }],
-  "/api/dashboard/top-assets": [{ assetId: "x1", name: "Sword", category: "Item", value: "60.00" }],
+  "/api/games": [
+    { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z" },
+    { id: "g2", name: "Albion", createdAt: "2026-11-01T00:00:00Z" },
+  ],
+  "/api/dashboard/top-assets": [
+    { assetId: "x1", gameId: "g1", game: "Tibia", name: "Sword", category: "Item", value: "60.00" },
+    { assetId: "x2", gameId: "g2", game: "Albion", name: "Sword", category: "Item", value: "30.00" },
+  ],
   "/api/dashboard/profit-by-game": [{ gameId: "g2", name: "Albion", profit: "90.00" }],
   "/api/dashboard/profit-by-category": [{ name: "Item", profit: "90.00", categoryIds: ["c1", "c2"] }],
 };
@@ -259,7 +266,8 @@ describe("DashboardPage", () => {
   it("links a game to the transactions with the period and filters", async () => {
     renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30&customerId=cu1");
 
-    const link = await screen.findByRole("link", { name: /Albion/ });
+    const card = (await screen.findByText("Profit by game")).closest("[data-slot=card]") as HTMLElement;
+    const link = await within(card).findByRole("link", { name: /Albion/ });
     const href = new URL(link.getAttribute("href") ?? "", "http://x");
 
     expect(href.pathname).toBe("/transactions");
@@ -269,6 +277,50 @@ describe("DashboardPage", () => {
       from: "2026-11-01",
       to: "2026-11-30",
     });
+  });
+
+  it("distinguishes equal asset names and keeps the selected game scope on the asset link", async () => {
+    renderDashboard("/dashboard?gameId=g1,g2&from=2026-11-01&to=2026-11-30&granularity=week&customerId=cu1");
+
+    const first = await screen.findByRole("link", { name: /Sword\s*Tibia/ });
+    expect(await screen.findByRole("link", { name: /Sword\s*Albion/ })).toBeInTheDocument();
+    const href = new URL(first.getAttribute("href") ?? "", "http://x");
+
+    expect(Object.fromEntries(href.searchParams)).toEqual({
+      gameId: "g1,g2",
+      customerId: "cu1",
+      assetId: "x1",
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+  });
+
+  it("only offers asset drilldowns from the selected scope while rankings refresh", async () => {
+    const request = Promise.withResolvers<unknown>();
+    fetcher.mockImplementation(async (path) => {
+      const [base, raw] = path.split("?");
+
+      if (base === "/api/dashboard/top-assets" && new URLSearchParams(raw).get("gameId") === "g2") {
+        return request.promise;
+      }
+
+      return responses[base ?? ""] ?? [];
+    });
+
+    const router = renderDashboard("/dashboard");
+    expect(await screen.findByRole("link", { name: /Sword\s*Tibia/ })).toBeInTheDocument();
+    const card = (await screen.findByText("Top assets")).closest("[data-slot=card]") as HTMLElement;
+
+    await act(() => router.navigate({ to: "/dashboard", search: { gameId: "g2" } }));
+
+    expect(within(card).queryByRole("link")).not.toBeInTheDocument();
+    expect(card.querySelector("[data-slot=skeleton]")).toBeInTheDocument();
+
+    request.resolve([{ assetId: "x2", gameId: "g2", game: "Albion", name: "Sword", category: "Item", value: "30.00" }]);
+    const link = await within(card).findByRole("link", { name: /Sword/ });
+    const search = new URL(link.getAttribute("href") ?? "", "http://x").searchParams;
+    expect(search.get("gameId")).toBe("g2");
+    expect(search.get("assetId")).toBe("x2");
   });
 
   it("links a category to the transactions with the period and filters", async () => {

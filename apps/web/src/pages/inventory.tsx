@@ -2,12 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FilterBar } from "@/components/filters/filter-bar";
-import { FilterSheet } from "@/components/filters/filter-sheet";
 import { SearchBox } from "@/components/filters/search-box";
 import { INVENTORY_SORT_ORDERS, InventoryTable } from "@/components/inventory/inventory-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
+import { useGameScope } from "@/hooks/use-catalog-filters";
 import { useFilters } from "@/hooks/use-filters";
 import { INVENTORY_FILTER_KEYS, useInventory } from "@/hooks/use-inventory";
 import { useTableSort } from "@/hooks/use-table-sort";
@@ -15,24 +15,22 @@ import { useTableSort } from "@/hooks/use-table-sort";
 export function InventoryPage() {
   const { t } = useTranslation("inventory");
   const { t: layout } = useTranslation("layout");
-  const { search, reset } = useFilters();
+  const { t: filters } = useTranslation("filters");
+  const { search, hasFilters, hasSecondaryFilters, resetView } = useFilters();
+  const { effectiveGameId, showGameContext } = useGameScope();
   const inventory = useInventory(search);
   const { sort, toggle } = useTableSort(INVENTORY_SORT_ORDERS);
   const [creating, setCreating] = useState(false);
   const query = search.q?.toLowerCase();
   const assets = inventory.data?.filter((asset) => !query || asset.name.toLowerCase().includes(query));
-  const hasFilters = query !== undefined || INVENTORY_FILTER_KEYS.some((key) => search[key] !== undefined);
+  const showsPreviousGame =
+    inventory.isPlaceholderData && assets?.some((asset) => asset.gameId !== effectiveGameId) === true;
 
   return (
     <>
       <PageHeader
         title={layout("nav.inventory")}
-        action={
-          <div className="flex items-center gap-2">
-            <FilterSheet keys={INVENTORY_FILTER_KEYS} />
-            <NewTransactionButton compact onClick={() => setCreating(true)} />
-          </div>
-        }
+        action={<NewTransactionButton compact onClick={() => setCreating(true)} />}
       />
       <div className="flex flex-col gap-3 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -47,12 +45,14 @@ export function InventoryPage() {
           refreshing={inventory.isPlaceholderData}
           failed={inventory.isError}
           hasFilters={hasFilters}
+          showGameContext={showGameContext || showsPreviousGame}
+          clearFiltersLabel={search.gameId && !hasSecondaryFilters ? filters("clearGame") : undefined}
           onNew={() => setCreating(true)}
-          onClearFilters={reset}
+          onClearFilters={resetView}
           onRetry={() => inventory.refetch()}
         />
       </div>
-      <TransactionDialog mode="create" open={creating} onOpenChange={setCreating} />
+      <TransactionDialog mode="create" contextGameId={effectiveGameId} open={creating} onOpenChange={setCreating} />
     </>
   );
 }

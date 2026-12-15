@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { TypeBadge } from "@/components/values/type-badge";
+import { useGames } from "@/hooks/use-catalog";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useFormat } from "@/shared/i18n/use-format";
 
@@ -25,9 +26,11 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
   const [page, setPage] = useState(1);
   const transactions = useTransactions({ customerId: customer.id, ...period, page, pageSize: PAGE_SIZE });
   const data = transactions.data;
+  const games = useGames();
+  const gameNames = new Map(games.data?.map(({ id, name }) => [id, name]));
   const first = data && data.total > 0 ? (data.page - 1) * PAGE_SIZE + 1 : 0;
   const last = data ? Math.min(data.page * PAGE_SIZE, data.total) : 0;
-  const link = (expanded?: string) => ({ customerId: customer.id, ...period, ...(expanded ? { expanded } : {}) });
+  const historySearch = { customerId: customer.id, ...period };
 
   return (
     <div className="flex flex-col gap-3 px-3 py-3 md:pl-12">
@@ -59,13 +62,23 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
             <li key={item.id}>
               <Link
                 to="/transactions"
-                search={link(item.id)}
-                className="flex items-center gap-2 px-3 py-1.5 text-table hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+                search={{ ...historySearch, expanded: item.id, gameId: item.gameId }}
+                disabled={transactions.isPlaceholderData}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 py-1.5 text-table hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none sm:flex"
               >
-                <span className="tabular w-36 shrink-0 text-muted-foreground">{dateTime(item.occurredOn)}</span>
-                <TypeBadge type={item.type} />
-                <span className="min-w-0 flex-1 truncate">{item.asset.name}</span>
-                <Money value={item.total} />
+                <span className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
+                  <span className="tabular text-muted-foreground sm:w-36">{dateTime(item.occurredOn)}</span>
+                  <TypeBadge type={item.type} />
+                </span>
+                <span className="col-start-1 row-start-2 flex min-w-0 flex-1 flex-col">
+                  <span className="truncate">{item.asset.name}</span>
+                  {gameNames.has(item.gameId) && (
+                    <span className="truncate text-xs text-muted-foreground">{gameNames.get(item.gameId)}</span>
+                  )}
+                </span>
+                <span className="col-start-2 row-span-2 row-start-1 text-right">
+                  <Money value={item.total} />
+                </span>
               </Link>
             </li>
           ))}
@@ -74,7 +87,7 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
       <div className="flex items-center justify-between gap-2">
         <Link
           to="/transactions"
-          search={link()}
+          search={historySearch}
           className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
           {t("viewAll")}

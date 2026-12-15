@@ -7,6 +7,7 @@ import { CatalogCreateDialog } from "@/components/catalog/catalog-create-dialog"
 import { CatalogList } from "@/components/catalog/catalog-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ApiRequestError } from "@/shared/api/client";
 
 describe("CatalogCreateDialog", () => {
   it("shows the create form when open", () => {
@@ -92,5 +93,60 @@ describe("CatalogList create", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(onRetry).toHaveBeenCalled();
+  });
+});
+
+describe("CatalogList asset names", () => {
+  const assets = [
+    { id: "x1", name: "Gold" },
+    { id: "x2", name: "Shield" },
+  ];
+  const duplicate = new ApiRequestError(409, { code: "DUPLICATE_NAME", message: "Name already exists" });
+
+  it("shows the registered spelling and keeps a server duplicate on the name field", async () => {
+    const onCreate = vi.fn().mockRejectedValue(duplicate);
+    render(
+      <TooltipProvider>
+        <CatalogList {...listProps} noun="asset" items={assets} creating onCreate={onCreate} />
+      </TooltipProvider>,
+    );
+
+    const name = screen.getByRole("textbox", { name: "Name" });
+    await userEvent.type(name, "  gOLD  ");
+
+    expect(name).toHaveAccessibleDescription("An asset named Gold already exists in this game.");
+    await userEvent.click(screen.getByRole("button", { name: "Create asset" }));
+
+    expect(onCreate).toHaveBeenCalledWith("gOLD");
+    expect(name).toHaveValue("  gOLD  ");
+    expect(name).toHaveAccessibleDescription("A record with this name already exists.");
+  });
+
+  it("treats a case-only rename as the same asset and flags a second asset's name", async () => {
+    const onRename = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(duplicate);
+    render(
+      <TooltipProvider>
+        <CatalogList {...listProps} noun="asset" items={assets} onRename={onRename} />
+      </TooltipProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit Gold" }));
+    const ownName = screen.getByRole("textbox", { name: "Rename asset" });
+    await userEvent.clear(ownName);
+    await userEvent.type(ownName, "GOLD");
+
+    expect(ownName).toHaveAttribute("aria-invalid", "false");
+    await userEvent.click(screen.getByRole("button", { name: "Save name" }));
+    expect(onRename).toHaveBeenCalledWith("x1", "GOLD");
+    expect(await screen.findByRole("button", { name: "Edit Gold" })).toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit Shield" }));
+    const otherName = screen.getByRole("textbox", { name: "Rename asset" });
+    await userEvent.clear(otherName);
+    await userEvent.type(otherName, " gold ");
+
+    expect(otherName).toHaveAccessibleDescription("An asset named Gold already exists in this game.");
+    await userEvent.click(screen.getByRole("button", { name: "Save name" }));
+    expect(otherName).toHaveAccessibleDescription("A record with this name already exists.");
   });
 });

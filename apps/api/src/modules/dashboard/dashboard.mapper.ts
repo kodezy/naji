@@ -134,19 +134,26 @@ export function toTopCustomers(
 
 export function toTopAssets(
   groups: AssetGroup[],
-  assets: Map<string, { name: string; category: string }>,
+  assets: Map<string, Pick<TopAsset, "name" | "category" | "gameId" | "game">>,
   metric: RankingMetric,
   limit: number,
 ): TopAsset[] {
   return groups
     .filter((group) => metric === "volume" || group.profit !== null)
-    .map((group) => ({
-      assetId: group.assetId,
-      name: assets.get(group.assetId)?.name ?? "",
-      category: assets.get(group.assetId)?.category ?? "",
-      amount: new Decimal((metric === "profit" ? group.profit : group.total)?.toString() ?? 0),
-    }))
-    .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
+    .flatMap((group) => {
+      const asset = assets.get(group.assetId);
+
+      return asset
+        ? [
+            {
+              ...asset,
+              assetId: group.assetId,
+              amount: new Decimal((metric === "profit" ? group.profit : group.total)?.toString() ?? 0),
+            },
+          ]
+        : [];
+    })
+    .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name) || a.assetId.localeCompare(b.assetId))
     .slice(0, limit)
     .map(({ amount, ...row }) => ({ ...row, value: money(amount) }));
 }

@@ -6,7 +6,9 @@ import {
   MAX_PHOTO_BYTES,
   type SessionUser,
   type TransactionListQuery,
+  type TransactionLocationQuery,
   transactionListQuerySchema,
+  transactionLocationQuerySchema,
   type UpdateTransactionInput,
   updateTransactionSchema,
 } from "@naji/schemas";
@@ -85,6 +87,15 @@ export class TransactionsController {
   @HttpCode(204)
   removeMany(@CurrentUser() user: SessionUser, @Body(new ZodValidationPipe(bulkDeleteSchema)) body: BulkDeleteInput) {
     return this.transactions.removeMany(user.id, body.ids);
+  }
+
+  @Get(":id/location")
+  location(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Query(new ZodValidationPipe(transactionLocationQuerySchema)) query: TransactionLocationQuery,
+  ) {
+    return this.transactions.location(user.id, id, query);
   }
 
   @Get(":id")

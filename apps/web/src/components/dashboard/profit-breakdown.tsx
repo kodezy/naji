@@ -6,17 +6,15 @@ import { SignedAmount } from "@/components/values/signed-amount";
 import type { FilterSearch } from "@/shared/filters/search";
 
 type Row = { id: string; name: string; profit: string };
-type FilterKey = "gameId" | "categoryId";
 
 type ProfitBreakdownCardProps = {
   title: string;
   rows: Row[] | undefined;
   empty: boolean;
-  scope: FilterSearch;
-  filterKey: FilterKey;
+  searchFor: (id: string) => FilterSearch;
 };
 
-export function ProfitBreakdownCard({ title, rows, empty, scope, filterKey }: ProfitBreakdownCardProps) {
+export function ProfitBreakdownCard({ title, rows, empty, searchFor }: ProfitBreakdownCardProps) {
   const { t } = useTranslation("dashboard");
 
   return (
@@ -31,7 +29,7 @@ export function ProfitBreakdownCard({ title, rows, empty, scope, filterKey }: Pr
           label: row.name,
           value: Number(row.profit),
           display: <SignedAmount value={row.profit} />,
-          search: { ...scope, [filterKey]: row.id },
+          search: searchFor(row.id),
         }))}
       />
     </ChartCard>

@@ -5,7 +5,11 @@ export type SortState<Key extends string> = { key: Key; order: SortOrder };
 
 type SearchSort = { sort?: string; order?: SortOrder };
 
-export function useTableSort<Key extends string>(natural: Record<Key, SortOrder>, fallback?: SortState<Key>) {
+export function useTableSort<Key extends string>(
+  natural: Record<Key, SortOrder>,
+  fallback?: SortState<Key>,
+  clearExpandedOnSort = false,
+) {
   const search = useSearch({ strict: false }) as SearchSort;
   const navigate = useNavigate();
   const requested = isKey(natural, search.sort)
@@ -19,7 +23,13 @@ export function useTableSort<Key extends string>(natural: Record<Key, SortOrder>
 
     return navigate({
       to: ".",
-      search: (previous) => ({ ...previous, sort: stored?.key, order: stored?.order, page: undefined }),
+      search: (previous) => ({
+        ...previous,
+        sort: stored?.key,
+        order: stored?.order,
+        page: undefined,
+        ...(clearExpandedOnSort ? { expanded: undefined } : {}),
+      }),
       resetScroll: false,
     });
   }
