@@ -101,11 +101,12 @@ type FormDialogFooterProps = {
 
 export function FormDialogFooter({ submitLabel, submitting = false, submitDisabled = false }: FormDialogFooterProps) {
   const dialog = useContext(FormDialogContext);
+  const { t } = useTranslation();
 
   return (
     <div className="flex flex-col-reverse gap-2 border-t bg-card px-5 py-3 sm:flex-row sm:justify-end">
       <Button type="button" variant="outline" onClick={() => dialog?.requestClose()}>
-        Cancel
+        {t("cancel")}
       </Button>
       <Button type="submit" disabled={submitting || submitDisabled}>
         {submitting ? <Loader2 className="animate-spin" /> : <Check />}
