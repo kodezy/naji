@@ -11,8 +11,6 @@ type ReplayedEntry = LedgerEntry & {
   balanceCost: Decimal;
 };
 
-const NO_COST = new Decimal(0);
-
 export function replay(start: Balance, entries: LedgerEntry[]): { entries: ReplayedEntry[]; final: Balance } {
   const replayed: ReplayedEntry[] = [];
   let balance = start;
@@ -30,40 +28,24 @@ export function replay(start: Balance, entries: LedgerEntry[]): { entries: Repla
 type Sale = { costOfSale: Decimal | null; profit: Decimal | null };
 
 function applyBuy(balance: Balance, entry: LedgerEntry): { balance: Balance; sale: Sale } {
-  const quantity = balance.quantity + entry.quantity;
-  const sale = { costOfSale: null, profit: null };
-
-  if (balance.quantity > 0n) {
-    return { balance: { quantity, cost: balance.cost.plus(entry.total) }, sale };
-  }
-
-  const cost =
-    quantity > 0n ? round10(entry.total.times(quantity.toString()).dividedBy(entry.quantity.toString())) : NO_COST;
-
-  return { balance: { quantity, cost }, sale };
+  return {
+    balance: { quantity: balance.quantity + entry.quantity, cost: balance.cost.plus(entry.total) },
+    sale: { costOfSale: null, profit: null },
+  };
 }
 
 function applySell(balance: Balance, entry: LedgerEntry): { balance: Balance; sale: Sale } {
-  const quantity = balance.quantity - entry.quantity;
-
-  if (balance.quantity <= 0n) {
-    return { balance: { quantity, cost: NO_COST }, sale: { costOfSale: NO_COST, profit: entry.total } };
-  }
-
-  if (entry.quantity > balance.quantity) {
+  if (entry.quantity >= balance.quantity) {
     return {
-      balance: { quantity, cost: NO_COST },
+      balance: { quantity: 0n, cost: new Decimal(0) },
       sale: { costOfSale: balance.cost, profit: entry.total.minus(balance.cost) },
     };
   }
 
-  const costOfSale =
-    entry.quantity === balance.quantity
-      ? balance.cost
-      : round10(balance.cost.times(entry.quantity.toString()).dividedBy(balance.quantity.toString()));
+  const costOfSale = round10(balance.cost.times(entry.quantity.toString()).dividedBy(balance.quantity.toString()));
 
   return {
-    balance: { quantity, cost: balance.cost.minus(costOfSale) },
+    balance: { quantity: balance.quantity - entry.quantity, cost: balance.cost.minus(costOfSale) },
     sale: { costOfSale, profit: entry.total.minus(costOfSale) },
   };
 }

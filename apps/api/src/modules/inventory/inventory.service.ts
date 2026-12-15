@@ -11,7 +11,7 @@ export class InventoryService {
 
   async list(userId: string, query: InventoryQuery): Promise<InventoryAsset[]> {
     const stocks = await this.prisma.stock.findMany({
-      where: { userId, quantity: { not: 0 }, ...filtersWhere(query) },
+      where: { userId, quantity: { gt: 0n }, ...filtersWhere(query) },
       select: {
         assetId: true,
         gameId: true,

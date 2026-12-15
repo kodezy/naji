@@ -89,8 +89,8 @@ const SILVER: InventoryAsset = {
   name: "Silver",
   quantity: 10,
   cost: "9.00",
-  averageCost: null,
-  stocks: [],
+  averageCost: "0.90",
+  stocks: GOLD.stocks.map((stock) => ({ ...stock, quantity: 10, cost: "9.00", averageCost: "0.90" })),
 };
 
 const BRONZE: InventoryAsset = {
@@ -291,18 +291,18 @@ describe("InventoryPage", () => {
       assetId: "another-sword",
       gameId: RAGNAROK.id,
       game: RAGNAROK.name,
-      quantity: -7,
+      quantity: 7,
       cost: "0.0000000000",
-      averageCost: null,
+      averageCost: "0.00",
       stocks: [
         {
           accountId: "ra1",
           account: "Alt",
           serverId: "rs1",
           server: "Chaos",
-          quantity: -7,
+          quantity: 7,
           cost: "0.00",
-          averageCost: null,
+          averageCost: "0.00",
         },
       ],
     };
@@ -316,9 +316,6 @@ describe("InventoryPage", () => {
     expect(groups).toEqual([ragnarok, tibia]);
     expect(within(ragnarok).getByText("Sword")).toBeInTheDocument();
     expect(within(tibia).getByText("Sword")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Quantity" })).toHaveAccessibleDescription(
-      "Net quantity across matching stock positions",
-    );
 
     const expand = within(ragnarok).getByRole("button", { name: "Show stock of Sword" });
     expand.focus();
@@ -341,7 +338,7 @@ describe("InventoryPage", () => {
     expect(showGame).toHaveAttribute("aria-expanded", "true");
 
     const position = within(ragnarok).getByRole("row", { name: /Alt · Chaos/ });
-    expect(within(position).getByRole("cell", { name: "-7" })).toBeInTheDocument();
+    expect(within(position).getByRole("cell", { name: "7" })).toBeInTheDocument();
     expect(within(tibia).getAllByRole("row")[1]).toHaveTextContent("Sword");
     expect(within(tibia).queryByText("Alt · Antica")).not.toBeInTheDocument();
   });
@@ -415,16 +412,16 @@ describe("InventoryPage", () => {
       expect(assetNames()[0]).toContain("Silver");
     });
 
-    it("puts a missing average cost last in both directions", async () => {
+    it("sorts average cost numerically in both directions", async () => {
       renderInventory("/inventory?sort=averageCost&order=desc");
       await screen.findByText("Silver");
 
-      expect(assetNames().at(-1)).toContain("Silver");
+      expect(assetNames().map((name) => name.slice(0, 5))).toEqual(["Sword", "Silve", "Bronz"]);
 
       await userEvent.click(within(screen.getByRole("columnheader", { name: "Average cost" })).getByRole("button"));
 
       expect(screen.getByRole("columnheader", { name: "Average cost" })).toHaveAttribute("aria-sort", "ascending");
-      expect(assetNames().at(-1)).toContain("Silver");
+      expect(assetNames().map((name) => name.slice(0, 5))).toEqual(["Bronz", "Silve", "Sword"]);
     });
 
     it("restores an A to Z sort from the URL", async () => {

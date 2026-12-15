@@ -118,7 +118,7 @@ describe("transactions write path", () => {
     expect(named.status).toBe(201);
     expect(transactionSchema.parse(named.body)).toMatchObject({ costOfSale: "0.00", profit: "50.00" });
     expect(await stockOf(f, null, f.swordId, null)).toEqual({ quantity: 1n, cost: "100.00" });
-    expect(await stockOf(f)).toEqual({ quantity: -1n, cost: "0.00" });
+    expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
   });
 
   it("records a sale on an account that holds no stock", async () => {
@@ -131,7 +131,7 @@ describe("transactions write path", () => {
     expect(response.status).toBe(201);
     expect(transactionSchema.parse(response.body)).toMatchObject({ costOfSale: "0.00", profit: "50.00" });
     expect(await stockOf(f)).toEqual({ quantity: 5n, cost: "500.00" });
-    expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: -1n, cost: "0.00" });
+    expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: 0n, cost: "0.00" });
   });
 
   it("records a sale before any purchase", async () => {
@@ -140,7 +140,7 @@ describe("transactions write path", () => {
 
     expect(response.status).toBe(201);
     expect(transactionSchema.parse(response.body)).toMatchObject({ costOfSale: "0.00", profit: "300.00" });
-    expect(await stockOf(f)).toEqual({ quantity: -2n, cost: "0.00" });
+    expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
   });
 
   it("deletes a buy that backed a sale and reprices that sale", async () => {
@@ -157,7 +157,7 @@ describe("transactions write path", () => {
 
     expect(row.costOfSale?.toFixed(2)).toBe("0.00");
     expect(row.profit?.toFixed(2)).toBe("300.00");
-    expect(await stockOf(f)).toEqual({ quantity: -2n, cost: "0.00" });
+    expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
   });
 
   it("deletes a transaction and rebuilds the stock", async () => {
@@ -240,7 +240,7 @@ describe("transactions write path", () => {
 
       expect(row.costOfSale?.toFixed(2)).toBe("0.00");
       expect(row.profit?.toFixed(2)).toBe("300.00");
-      expect(await stockOf(f)).toEqual({ quantity: -2n, cost: "0.00" });
+      expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
     });
 
     it("returns 404 for any unknown or foreign id and deletes nothing", async () => {
@@ -285,6 +285,32 @@ describe("transactions write path", () => {
     expect(row.costOfSale?.toFixed(2)).toBe("75.00");
     expect(row.profit?.toFixed(2)).toBe("75.00");
     expect(await stockOf(f)).toEqual({ quantity: 1n, cost: "75.00" });
+  });
+
+  it("records the full sale, adds a later purchase in full, and replays a backdated buy", async () => {
+    const f = await fixture();
+
+    await post(f, { quantity: 3, total: "30.00", occurredOn: "2026-11-01T00:00" });
+
+    const response = await post(f, { type: "SELL", quantity: 5, total: "100.00", occurredOn: "2026-11-10T00:00" });
+
+    expect(response.status).toBe(201);
+    const sale = transactionSchema.parse(response.body);
+
+    expect(sale).toMatchObject({ quantity: 5, costOfSale: "30.00", profit: "70.00" });
+    expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
+
+    expect((await post(f, { quantity: 10, total: "120.00", occurredOn: "2026-11-11T00:00" })).status).toBe(201);
+    expect(await stockOf(f)).toEqual({ quantity: 10n, cost: "120.00" });
+
+    expect((await post(f, { quantity: 2, total: "30.00", occurredOn: "2026-11-02T00:00" })).status).toBe(201);
+
+    const { app } = await ready;
+    const row = await app.get(PrismaService).transaction.findUniqueOrThrow({ where: { id: sale.id } });
+
+    expect(row.costOfSale?.toFixed(2)).toBe("60.00");
+    expect(row.profit?.toFixed(2)).toBe("40.00");
+    expect(await stockOf(f)).toEqual({ quantity: 10n, cost: "120.00" });
   });
 
   it("moves a sale to another account and rebuilds both stocks", async () => {
@@ -359,7 +385,7 @@ describe("transactions write path", () => {
       profit: "150.00",
     });
     expect(await stockOf(f)).toEqual({ quantity: 2n, cost: "200.00" });
-    expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: -1n, cost: "0.00" });
+    expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: 0n, cost: "0.00" });
   });
 
   it("applies both concurrent sales of the last unit", async () => {
@@ -373,7 +399,8 @@ describe("transactions write path", () => {
     ]);
 
     expect(results.map(({ status }) => status).sort()).toEqual([201, 201]);
-    expect(await stockOf(f)).toEqual({ quantity: -1n, cost: "0.00" });
+    expect(results.map(({ body }) => transactionSchema.parse(body).costOfSale).sort()).toEqual(["0.00", "100.00"]);
+    expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
   });
 
   it("creates a new asset and customer inline, atomically", async () => {

@@ -128,9 +128,9 @@ The dashboard shows operations by period, realized and cumulative profit, margin
 
 ### Inventory
 
-The `Inventory` page includes each asset with at least one matching position whose quantity is nonzero, even when its positions cancel out. Quantity is the signed sum of those positions. The table groups assets by game when several games are in scope and shows each visible group's total stock cost. Expanding an asset shows the stock per account and server. The page filters by `Game`, `Account`, `Server`, `Category`, and `Asset`, and searches by asset name.
+The `Inventory` page includes each asset with at least one matching position with units available. Quantity is the sum of the available units across those positions. The table groups assets by game when several games are in scope and shows each visible group's total stock cost. Expanding an asset shows the stock per account and server. The page filters by `Game`, `Account`, `Server`, `Category`, and `Asset`, and searches by asset name.
 
-`Inventory` is the current balance, with no period. When it consolidates the same asset across accounts or servers, the average unit cost is the sum of matching stock costs divided by the sum of positive quantities. Positive positions with zero cost count toward that denominator. If all matching positions are negative, the average is unavailable. For example, positions of +1,000 at a total cost of R$ 250,00 and −1,000 have zero net units, average cost R$ 0,25, and total cost R$ 250,00. Each sale uses the average cost of its source stock.
+`Inventory` is the current balance, with no period. When it consolidates the same asset across accounts or servers, the average unit cost is the sum of matching stock costs divided by the total quantity on hand. Available units with zero cost count toward that denominator. Each sale uses the average cost of its source stock.
 
 ### Categories
 
@@ -174,7 +174,7 @@ Stock starts at zero and is built only from registered transactions.
 | ----------- | -------------------------------------------------------------------- |
 | Every asset | `User` + `Game` + `Account` (or none) + `Asset` + `Server` (or none) |
 
-Null `Account` or `Server` is a distinct identity, not a wildcard. `Inventory` includes those piles, including a negative quantity. The balance in one account, server, or null pile cannot support a sale from another stock. A sale may exceed the quantity on hand, and that pile's quantity may go negative.
+Null `Account` or `Server` is a distinct identity, not a wildcard. `Inventory` includes those piles when they have units available. Each sale uses only its selected pile, even when the quantity sold exceeds the available stock.
 
 ### Weighted average cost
 
@@ -190,15 +190,15 @@ Stock is valued at weighted average acquisition cost. For a stock with positive 
 
 **Sell**
 
-- Does not require stock. The selected pile's quantity may go negative. A sale never draws from another pile.
-- Deducts the quantity sold. Units that were on hand take the average cost in force right before the sale. Units beyond that quantity have no acquisition cost. Selling every valued unit, or selling from an empty or negative pile, leaves the stock cost at zero.
+- Records the full quantity sold even when the selected pile is empty.
+- Deducts only the units on hand, down to zero. Those units take the average cost in force right before the sale. Excess units have zero acquisition cost and contribute their full revenue to profit. Empty stock has zero cost.
 - Computes the realized result:
 
 `Cost of sale = Acquisition cost of the units that were on hand`
 
 `Realized Profit = Sale total - Cost of sale`
 
-The value of a sale does not change the acquisition cost of the remaining units. A purchase made while the quantity is negative keeps cost only for the units that remain after it; filling the short does not change the earlier sale. A purchase dated before the sale does, because history is replayed in order.
+The value of a sale does not change the acquisition cost of the remaining units. A later purchase adds its full quantity and cost to stock. A purchase dated before the sale can change its cost and profit because history is replayed in order.
 
 ### History and retroactive changes
 
@@ -227,9 +227,9 @@ The value of a sale does not change the acquisition cost of the remaining units.
 | Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                        | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, the dashboard shows R$ 360,00 in purchases, R$ 180,00 in sales, and 3 transactions.                  |
 | Buy 3.000 units of an asset in the `Currency` category for R$ 100,00, with or without a `Server`.                                     | The chosen stock pile rises by 3.000 units and the entry keeps the total of R$ 100,00.                                                                                                                          |
 | Register an asset without `Server`.                                                                                                   | The entry is accepted. Stock uses the no-server pile for that asset (and account, if any).                                                                                                                      |
-| Sell an asset that has no purchase.                                                                                                   | The sale is saved. The pile's quantity is negative by the quantity sold, its cost is zero, and realized profit equals the sale total. A purchase dated before that sale recalculates the profit.                |
-| Sell without an account while a named account holds the same asset.                                                                   | The sale draws only from the no-account pile. If that pile has no stock, its quantity goes negative and the named account is unchanged.                                                                         |
-| Sell from an account without enough balance, although another account holds the same asset.                                           | The sale is recorded on the selected account. Quantity there can go negative. The other account is unchanged.                                                                                                   |
+| Sell an asset that has no purchase.                                                                                                   | The sale is saved. The pile stays at zero quantity and cost, and realized profit equals the sale total. A purchase dated before that sale recalculates the profit.                                              |
+| Sell without an account while a named account holds the same asset.                                                                   | The sale draws only from the no-account pile. If that pile is empty, it stays at zero and the named account is unchanged.                                                                                       |
+| Sell from an account without enough balance, although another account holds the same asset.                                           | The sale is recorded on the selected account, which ends with zero stock. The other account is unchanged.                                                                                                       |
 | Delete a purchase that supports a later sale.                                                                                         | The purchase is deleted. The sale stays, and its cost of sale is recalculated from the stock that remains before it.                                                                                            |
 | Resubmit a purchase after losing the response.                                                                                        | The original result is returned, a single purchase is registered, and the quantity is added to stock once.                                                                                                      |
 | Resubmit a sale after losing the response, even with balance for another sale.                                                        | The original result is returned, a single sale is registered, the quantity is deducted once, and the realized result counts once.                                                                               |

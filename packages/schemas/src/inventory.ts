@@ -12,9 +12,9 @@ export const inventoryStockSchema = z.object({
   account: z.string().nullable(),
   serverId: z.string().nullable(),
   server: z.string().nullable(),
-  quantity: z.number().int(),
+  quantity: z.number().int().positive(),
   cost: amountSchema,
-  averageCost: amountSchema.nullable(),
+  averageCost: amountSchema,
 });
 
 export const inventoryAssetSchema = z.object({
@@ -24,9 +24,9 @@ export const inventoryAssetSchema = z.object({
   categoryIcon: categoryIconSchema,
   gameId: z.string(),
   game: z.string(),
-  quantity: z.number().int(),
+  quantity: z.number().int().positive(),
   cost: amountSchema,
-  averageCost: amountSchema.nullable(),
+  averageCost: amountSchema,
   stocks: z.array(inventoryStockSchema),
 });
 
