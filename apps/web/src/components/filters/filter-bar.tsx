@@ -1,4 +1,5 @@
 import { SlidersHorizontal } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FilterChips } from "@/components/filters/filter-chips";
@@ -14,9 +15,11 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { type FilterKey, SECONDARY_FILTER_KEYS } from "@/shared/filters/search";
 
 export function FilterBar({
+  children,
   keys = SECONDARY_FILTER_KEYS,
   recoverEmpty = false,
 }: {
+  children?: ReactNode;
   keys?: readonly FilterKey[];
   recoverEmpty?: boolean;
 }) {
@@ -35,6 +38,7 @@ export function FilterBar({
   return (
     <>
       <GameScopeSelect {...filters} />
+      {children}
       {isMobile ? (
         <>
           <FilterSheet activeCount={activeCount} canClear={canClear} onClear={clear}>

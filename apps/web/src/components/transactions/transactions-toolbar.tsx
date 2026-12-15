@@ -12,8 +12,9 @@ export function TransactionsToolbar() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SearchBox label={t("search")} placeholder={t("searchPlaceholder")} />
-      <DateRangePicker from={search.from} to={search.to} clearable onChange={({ from, to }) => setPeriod(from, to)} />
-      <FilterBar />
+      <FilterBar>
+        <DateRangePicker from={search.from} to={search.to} clearable onChange={({ from, to }) => setPeriod(from, to)} />
+      </FilterBar>
     </div>
   );
 }

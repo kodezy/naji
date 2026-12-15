@@ -67,18 +67,19 @@ export function DashboardPage() {
       />
       <div className="flex flex-col gap-4 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={search.granularity ?? "day"} onValueChange={(next) => setGranularity(next as Granularity)}>
-            <SelectTrigger aria-label={t("granularity")} className="w-28">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" align="start">
-              <SelectItem value="day">{t("day")}</SelectItem>
-              <SelectItem value="week">{t("week")}</SelectItem>
-              <SelectItem value="month">{t("month")}</SelectItem>
-            </SelectContent>
-          </Select>
-          <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />
-          <FilterBar recoverEmpty={empty} />
+          <FilterBar recoverEmpty={empty}>
+            <Select value={search.granularity ?? "day"} onValueChange={(next) => setGranularity(next as Granularity)}>
+              <SelectTrigger aria-label={t("granularity")} className="w-28">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" align="start">
+                <SelectItem value="day">{t("day")}</SelectItem>
+                <SelectItem value="week">{t("week")}</SelectItem>
+                <SelectItem value="month">{t("month")}</SelectItem>
+              </SelectContent>
+            </Select>
+            <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />
+          </FilterBar>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Reveal delay={0.04}>
