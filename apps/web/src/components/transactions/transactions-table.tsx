@@ -32,7 +32,7 @@ const COLUMNS = [
   { key: "occurredOn", labelKey: "date", width: "w-40", align: "left" },
   { key: "type", labelKey: "type", width: "w-24", align: "left" },
   { key: "game", labelKey: "game", width: "w-36", align: "left" },
-  { key: "asset", labelKey: "asset", width: "", align: "left" },
+  { key: "asset", labelKey: "asset", width: "w-40", align: "left" },
   { key: "account", labelKey: "account", width: "w-36", align: "left" },
   { key: "server", labelKey: "server", width: "w-32", align: "left" },
   { key: "customer", labelKey: "customer", width: "w-36", align: "left" },
@@ -74,7 +74,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
   const gameNames = new Map(games.map((game) => [game.id, game.name]));
 
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="@container overflow-hidden rounded-lg border">
       <div className="h-0.5" aria-hidden={!refreshing}>
         {refreshing && (
           <div
@@ -84,7 +84,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed", !emptyKind && "min-w-[1280px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed", !emptyKind && "min-w-[1568px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width }) => (
             <col key={key} className={width} />
@@ -111,7 +111,13 @@ export function TransactionsTable(props: TransactionsTableProps) {
                   onSort={() => props.onSort(key as TransactionSort)}
                 />
               ) : (
-                <TableHead key={key} className={cn(align === "right" && "text-right")}>
+                <TableHead
+                  key={key}
+                  className={cn(
+                    align === "right" && "text-right",
+                    key === "actions" && "sticky right-0 z-10 bg-card md:static md:bg-transparent",
+                  )}
+                >
                   {key === "actions" ? <span className="sr-only">{t("actions")}</span> : labelKey && t(labelKey)}
                 </TableHead>
               ),
@@ -123,13 +129,15 @@ export function TransactionsTable(props: TransactionsTableProps) {
           {!loading && emptyKind && (
             <TableRow className="hover:bg-transparent">
               <TableCell colSpan={COLUMNS.length} className="p-0" style={{ height: EMPTY_ROWS * ROW_HEIGHT_PX }}>
-                <TransactionsEmpty
-                  kind={emptyKind}
-                  hasGames={props.hasGames}
-                  onClearFilters={props.onClearFilters}
-                  onRetry={props.onRetry}
-                  onNew={props.onNew}
-                />
+                <div className="sticky left-0 h-full w-[calc(100cqw-2px)] max-w-full">
+                  <TransactionsEmpty
+                    kind={emptyKind}
+                    hasGames={props.hasGames}
+                    onClearFilters={props.onClearFilters}
+                    onRetry={props.onRetry}
+                    onNew={props.onNew}
+                  />
+                </div>
               </TableCell>
             </TableRow>
           )}
@@ -209,7 +217,7 @@ function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, on
   return (
     <>
       <TableRow
-        className="cursor-pointer"
+        className="group cursor-pointer"
         data-state={selected ? "selected" : undefined}
         onClick={() => onToggle(item.id)}
       >
@@ -264,7 +272,7 @@ function TransactionRow({ item, gameName, open, selected, onSelect, onToggle, on
         <TableCell className="text-right">
           <SignedAmount value={item.profit} />
         </TableCell>
-        <TableCell>
+        <TableCell className="sticky right-0 z-10 bg-card group-data-[state=selected]:bg-muted md:static md:bg-transparent">
           <RowActions name={label} onEdit={() => onEdit(item)} onDelete={() => onDelete(item)} />
         </TableCell>
       </TableRow>

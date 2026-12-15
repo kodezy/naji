@@ -62,14 +62,16 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
         {game && (
           <Tabs value={tab} onValueChange={(next) => onTabChange(next as GameTab)}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <TabsList>
-                {TABS.map(({ value, icon: Icon }) => (
-                  <TabsTrigger key={value} value={value}>
-                    <Icon aria-hidden />
-                    {t(value)}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+              <div className="max-w-full overflow-x-auto">
+                <TabsList>
+                  {TABS.map(({ value, icon: Icon }) => (
+                    <TabsTrigger key={value} value={value}>
+                      <Icon aria-hidden />
+                      {t(value)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
               <Button onClick={() => setCreating(true)}>
                 <Plus />
                 {t(`kinds.${NOUNS[tab]}.new`)}
