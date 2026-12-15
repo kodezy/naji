@@ -59,7 +59,7 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 justify-center">
         <Link
-          to="/dashboard"
+          to="/performance"
           search={{ gameId }}
           onClick={() => setOpenMobile(false)}
           aria-label="Naji"

@@ -31,7 +31,7 @@ export function formatBucketLabel(start: string, granularity: Granularity, local
 
   const date = formatDate(start, locale);
 
-  return granularity === "week" ? i18n.t("bucket.week", { ns: "dashboard", date }) : date;
+  return granularity === "week" ? i18n.t("bucket.week", { ns: "performance", date }) : date;
 }
 
 export function axisMoney(value: number, locale: Locale): string {

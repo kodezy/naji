@@ -1,42 +1,39 @@
 import type { Series } from "@naji/schemas";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ChartCard } from "@/components/charts/chart-card";
 import {
-  axisPercent,
+  axisMoney,
   CHART_DRAW,
   CHART_HEIGHT_CLASS,
   formatBucketLabel,
   formatTick,
   MOBILE_MARGIN,
-  tooltipPercent,
-} from "@/components/dashboard/chart-format";
-import { toPoints } from "@/components/dashboard/series-data";
+  tooltipSigned,
+} from "@/components/performance/chart-format";
+import { toPoints } from "@/components/performance/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { useLocale } from "@/shared/i18n/store";
 
-type PercentKey = "margin" | "roi";
+type ProfitChartProps = { series: Series | undefined; empty: boolean };
 
-type PercentChartProps = {
-  title: string;
-  dataKey: PercentKey;
-  series: Series | undefined;
-  empty: boolean;
-};
-
-export const PercentChart = memo(function PercentChart({ title, dataKey, series, empty }: PercentChartProps) {
-  const { t } = useTranslation("dashboard");
+export const ProfitChart = memo(function ProfitChart({ series, empty }: ProfitChartProps) {
+  const { t } = useTranslation("performance");
   const locale = useLocale();
   const granularity = series?.granularity ?? "day";
-  const config: ChartConfig = { [dataKey]: { label: title, color: "var(--chart-cumulative)" } };
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
+  const config = { profit: { label: t("realizedProfit"), color: "var(--chart-profit)" } } satisfies ChartConfig;
 
   return (
-    <ChartCard title={title} emptyText={t("noActivity")} state={!series ? "loading" : empty ? "empty" : "ready"}>
+    <ChartCard
+      title={t("realizedProfit")}
+      emptyText={t("noActivity")}
+      state={!series ? "loading" : empty ? "empty" : "ready"}
+    >
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
-        <LineChart data={points} margin={MOBILE_MARGIN}>
+        <BarChart data={points} margin={MOBILE_MARGIN}>
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="start"
@@ -49,11 +46,10 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
             tickLine={false}
             axisLine={false}
             width={72}
-            tickFormatter={(value: number) => axisPercent(value, locale)}
+            tickFormatter={(value: number) => axisMoney(value, locale)}
           />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip
-            cursor={{ strokeWidth: 1 }}
             content={
               <ChartTooltipContent
                 labelFormatter={(_, payload) =>
@@ -61,26 +57,19 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
                 }
                 formatter={(value) => (
                   <>
-                    <span className="flex-1 text-muted-foreground">{title}</span>
-                    <span className="tabular font-medium text-foreground">
-                      {tooltipPercent(value == null ? null : Number(value), locale)}
-                    </span>
+                    <span className="flex-1 text-muted-foreground">{t("realizedProfit")}</span>
+                    <span className="tabular font-medium text-foreground">{tooltipSigned(Number(value), locale)}</span>
                   </>
                 )}
               />
             }
           />
-          <Line
-            dataKey={dataKey}
-            type="linear"
-            stroke={`var(--color-${dataKey})`}
-            strokeWidth={2}
-            dot={false}
-            connectNulls
-            activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
-            {...CHART_DRAW}
-          />
-        </LineChart>
+          <Bar dataKey="profit" maxBarSize={28} radius={4} {...CHART_DRAW}>
+            {points.map((point) => (
+              <Cell key={point.start} fill={point.profit < 0 ? "var(--chart-loss)" : "var(--chart-profit)"} />
+            ))}
+          </Bar>
+        </BarChart>
       </ChartContainer>
     </ChartCard>
   );

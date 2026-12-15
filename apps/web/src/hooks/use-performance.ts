@@ -12,13 +12,13 @@ import type { z } from "zod";
 
 import { apiFetch } from "@/shared/api/client";
 import { searchParams } from "@/shared/api/search-params";
-import { type DashboardSearch, FILTER_KEYS } from "@/shared/filters/search";
+import { FILTER_KEYS, type PerformanceSearch } from "@/shared/filters/search";
 import { periodPresets } from "@/shared/format/date";
 
-export type Period = { from: string; to: string };
+type Period = { from: string; to: string };
 
-export function useDashboard(
-  search: DashboardSearch,
+export function usePerformance(
+  search: PerformanceSearch,
   customerMetric: RankingMetric = "profit",
   assetMetric: RankingMetric = "profit",
 ) {
@@ -42,16 +42,16 @@ export function useDashboard(
 
   return {
     period,
-    summary: useDashboardQuery("summary", withPeriod, totalsSchema, true),
-    series: useDashboardQuery("series", series, seriesSchema, true),
-    topCustomers: useDashboardQuery("top-customers", customers, topCustomerSchema.array()),
-    topAssets: useDashboardQuery("top-assets", assets, topAssetSchema.array()),
-    profitByGame: useDashboardQuery("profit-by-game", withPeriod, profitByGameSchema.array()),
-    profitByCategory: useDashboardQuery("profit-by-category", withPeriod, profitByCategorySchema.array()),
+    summary: usePerformanceQuery("summary", withPeriod, totalsSchema, true),
+    series: usePerformanceQuery("series", series, seriesSchema, true),
+    topCustomers: usePerformanceQuery("top-customers", customers, topCustomerSchema.array()),
+    topAssets: usePerformanceQuery("top-assets", assets, topAssetSchema.array()),
+    profitByGame: usePerformanceQuery("profit-by-game", withPeriod, profitByGameSchema.array()),
+    profitByCategory: usePerformanceQuery("profit-by-category", withPeriod, profitByCategorySchema.array()),
   };
 }
 
-function effectivePeriod(search: Pick<DashboardSearch, "from" | "to">, today = new Date()): Period {
+function effectivePeriod(search: Pick<PerformanceSearch, "from" | "to">, today = new Date()): Period {
   if (search.from && search.to) {
     return { from: search.from, to: search.to };
   }
@@ -61,10 +61,10 @@ function effectivePeriod(search: Pick<DashboardSearch, "from" | "to">, today = n
   return { from: month?.from ?? "", to: month?.to ?? "" };
 }
 
-function useDashboardQuery<T>(path: string, params: URLSearchParams, schema: z.ZodType<T>, keepPrevious = false) {
+function usePerformanceQuery<T>(path: string, params: URLSearchParams, schema: z.ZodType<T>, keepPrevious = false) {
   return useQuery({
-    queryKey: ["dashboard", path, params.toString()],
-    queryFn: async () => schema.parse(await apiFetch<unknown>(`/api/dashboard/${path}?${params}`)),
+    queryKey: ["performance", path, params.toString()],
+    queryFn: async () => schema.parse(await apiFetch<unknown>(`/api/performance/${path}?${params}`)),
     placeholderData: keepPrevious ? keepPreviousData : undefined,
   });
 }

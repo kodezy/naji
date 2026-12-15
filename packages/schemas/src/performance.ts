@@ -8,14 +8,14 @@ const limitSchema = z.coerce.number().int().min(1).max(20).default(5);
 const periodIssue = { path: ["to"], message: "to must not be before from and the period must be under ten years" };
 
 export const granularitySchema = z.enum(["day", "week", "month"]);
-export const rankingMetricSchema = z.enum(["profit", "volume"]);
+const rankingMetricSchema = z.enum(["profit", "volume"]);
 
 const periodSchema = filtersSchema.extend({ from: isoDateSchema, to: isoDateSchema });
 const rankingQuerySchema = periodSchema
   .extend({ metric: rankingMetricSchema.default("profit"), limit: limitSchema })
   .refine(validPeriod, periodIssue);
 
-export const dashboardQuerySchema = periodSchema.refine(validPeriod, periodIssue);
+export const performanceQuerySchema = periodSchema.refine(validPeriod, periodIssue);
 export const seriesQuerySchema = periodSchema
   .extend({ granularity: granularitySchema.optional() })
   .refine(validPeriod, periodIssue);
@@ -29,7 +29,7 @@ export const totalsSchema = z.object({
   transactions: z.number().int(),
 });
 
-export const bucketSchema = z.object({
+const bucketSchema = z.object({
   start: isoDateSchema,
   purchases: amountSchema,
   sales: amountSchema,
@@ -71,7 +71,7 @@ export const profitByCategorySchema = z.object({
 
 export type Granularity = z.infer<typeof granularitySchema>;
 export type RankingMetric = z.infer<typeof rankingMetricSchema>;
-export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
+export type PerformanceQuery = z.infer<typeof performanceQuerySchema>;
 export type SeriesQuery = z.infer<typeof seriesQuerySchema>;
 export type TopCustomersQuery = z.infer<typeof topCustomersQuerySchema>;
 export type TopAssetsQuery = z.infer<typeof topAssetsQuerySchema>;

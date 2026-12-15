@@ -18,7 +18,7 @@ export type SecondaryFilterKey = (typeof SECONDARY_FILTER_KEYS)[number];
 
 export const GAME_BOUND_FILTER_KEYS = ["accountId", "serverId", "categoryId", "assetId"] as const;
 
-const GAME_SCOPED_PATHS = ["/dashboard", "/transactions", "/inventory"] as const;
+const GAME_SCOPED_PATHS = ["/performance", "/transactions", "/inventory"] as const;
 
 export function isGameScopedPath(path: string): boolean {
   const pathname = path.replace(/\/$/, "");
@@ -45,11 +45,11 @@ export const filterSearchSchema = z.object({
 
 export type FilterSearch = z.infer<typeof filterSearchSchema>;
 
-export const dashboardSearchSchema = filterSearchSchema.extend({
+export const performanceSearchSchema = filterSearchSchema.extend({
   granularity: granularitySchema.optional().catch(undefined),
 });
 
-export type DashboardSearch = z.infer<typeof dashboardSearchSchema>;
+export type PerformanceSearch = z.infer<typeof performanceSearchSchema>;
 
 export const gameScopeSearchCodec = {
   parseSearch(value: string): Record<string, unknown> {

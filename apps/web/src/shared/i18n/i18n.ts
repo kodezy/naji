@@ -7,22 +7,22 @@ import enAuth from "./resources/en-US/auth.json";
 import enCatalog from "./resources/en-US/catalog.json";
 import enCommon from "./resources/en-US/common.json";
 import enCustomers from "./resources/en-US/customers.json";
-import enDashboard from "./resources/en-US/dashboard.json";
 import enErrors from "./resources/en-US/errors.json";
 import enFilters from "./resources/en-US/filters.json";
 import enInventory from "./resources/en-US/inventory.json";
 import enLayout from "./resources/en-US/layout.json";
+import enPerformance from "./resources/en-US/performance.json";
 import enTransactions from "./resources/en-US/transactions.json";
 import ptAccount from "./resources/pt-BR/account.json";
 import ptAuth from "./resources/pt-BR/auth.json";
 import ptCatalog from "./resources/pt-BR/catalog.json";
 import ptCommon from "./resources/pt-BR/common.json";
 import ptCustomers from "./resources/pt-BR/customers.json";
-import ptDashboard from "./resources/pt-BR/dashboard.json";
 import ptErrors from "./resources/pt-BR/errors.json";
 import ptFilters from "./resources/pt-BR/filters.json";
 import ptInventory from "./resources/pt-BR/inventory.json";
 import ptLayout from "./resources/pt-BR/layout.json";
+import ptPerformance from "./resources/pt-BR/performance.json";
 import ptTransactions from "./resources/pt-BR/transactions.json";
 
 export const NAMESPACES = [
@@ -30,7 +30,7 @@ export const NAMESPACES = [
   "layout",
   "auth",
   "account",
-  "dashboard",
+  "performance",
   "filters",
   "inventory",
   "transactions",
@@ -45,7 +45,7 @@ const resources = {
     layout: enLayout,
     auth: enAuth,
     account: enAccount,
-    dashboard: enDashboard,
+    performance: enPerformance,
     filters: enFilters,
     inventory: enInventory,
     transactions: enTransactions,
@@ -58,7 +58,7 @@ const resources = {
     layout: ptLayout,
     auth: ptAuth,
     account: ptAccount,
-    dashboard: ptDashboard,
+    performance: ptPerformance,
     filters: ptFilters,
     inventory: ptInventory,
     transactions: ptTransactions,

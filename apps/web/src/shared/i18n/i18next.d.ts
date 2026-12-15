@@ -5,11 +5,11 @@ import type enAuth from "./resources/en-US/auth.json";
 import type enCatalog from "./resources/en-US/catalog.json";
 import type enCommon from "./resources/en-US/common.json";
 import type enCustomers from "./resources/en-US/customers.json";
-import type enDashboard from "./resources/en-US/dashboard.json";
 import type enErrors from "./resources/en-US/errors.json";
 import type enFilters from "./resources/en-US/filters.json";
 import type enInventory from "./resources/en-US/inventory.json";
 import type enLayout from "./resources/en-US/layout.json";
+import type enPerformance from "./resources/en-US/performance.json";
 import type enTransactions from "./resources/en-US/transactions.json";
 
 declare module "i18next" {
@@ -20,7 +20,7 @@ declare module "i18next" {
       layout: typeof enLayout;
       auth: typeof enAuth;
       account: typeof enAccount;
-      dashboard: typeof enDashboard;
+      performance: typeof enPerformance;
       filters: typeof enFilters;
       inventory: typeof enInventory;
       transactions: typeof enTransactions;

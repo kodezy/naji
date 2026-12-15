@@ -19,7 +19,7 @@ import { createLedgerFixture, type LedgerFixture, postTransaction, signUp } from
 
 const NOVEMBER = "from=2026-11-01&to=2026-11-30";
 
-describe("dashboard", () => {
+describe("performance", () => {
   const ready = testApp();
 
   beforeEach(async () => {
@@ -56,7 +56,7 @@ describe("dashboard", () => {
   describe("summary", () => {
     it("totals purchases, sales, profit, and count for the PRD scenario", async () => {
       const f = await prdScenario();
-      const current = await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema);
+      const current = await get(f, `/api/performance/summary?${NOVEMBER}`, totalsSchema);
 
       expect(current).toEqual({
         totalPurchases: "360.00",
@@ -68,7 +68,7 @@ describe("dashboard", () => {
 
     it("returns zeros for a period without activity", async () => {
       const f = await prdScenario();
-      const current = await get(f, "/api/dashboard/summary?from=2025-01-01&to=2025-01-31", totalsSchema);
+      const current = await get(f, "/api/performance/summary?from=2025-01-01&to=2025-01-31", totalsSchema);
 
       expect(current).toEqual({
         totalPurchases: "0.00",
@@ -85,7 +85,7 @@ describe("dashboard", () => {
       await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: "2026-10-20T00:00" });
       await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-10T00:00" });
 
-      const current = await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema);
+      const current = await get(f, `/api/performance/summary?${NOVEMBER}`, totalsSchema);
 
       expect(current).toEqual({
         totalPurchases: "0.00",
@@ -116,7 +116,7 @@ describe("dashboard", () => {
       });
 
       const total = async (query: string) =>
-        (await get(f, `/api/dashboard/summary?${NOVEMBER}&${query}`, totalsSchema)).totalPurchases;
+        (await get(f, `/api/performance/summary?${NOVEMBER}&${query}`, totalsSchema)).totalPurchases;
 
       expect(await total(`gameId=${f.gameId}`)).toBe("330.00");
       expect(await total(`accountId=${f.accountId}`)).toBe("240.00");
@@ -131,16 +131,16 @@ describe("dashboard", () => {
     it("requires a valid period", async () => {
       const f = await prdScenario();
 
-      expect((await f.agent.get("/api/dashboard/summary")).status).toBe(400);
-      expect((await f.agent.get("/api/dashboard/summary?from=2026-11-30&to=2026-11-01")).status).toBe(400);
-      expect((await f.agent.get("/api/dashboard/summary?from=0001-01-01&to=2026-11-01")).status).toBe(400);
+      expect((await f.agent.get("/api/performance/summary")).status).toBe(400);
+      expect((await f.agent.get("/api/performance/summary?from=2026-11-30&to=2026-11-01")).status).toBe(400);
+      expect((await f.agent.get("/api/performance/summary?from=0001-01-01&to=2026-11-01")).status).toBe(400);
     });
 
     it("rejects an unauthenticated request", async () => {
       const { app } = await ready;
       const response = await (await import("./support/http.js"))
         .newAgent(app)
-        .get(`/api/dashboard/summary?${NOVEMBER}`);
+        .get(`/api/performance/summary?${NOVEMBER}`);
 
       expect(response.status).toBe(401);
     });
@@ -149,7 +149,7 @@ describe("dashboard", () => {
   describe("series", () => {
     it("zero-fills every day and accumulates the profit from zero", async () => {
       const f = await prdScenario();
-      const { granularity, buckets } = await get(f, `/api/dashboard/series?${NOVEMBER}`, seriesSchema);
+      const { granularity, buckets } = await get(f, `/api/performance/series?${NOVEMBER}`, seriesSchema);
 
       expect(granularity).toBe("day");
       expect(buckets).toHaveLength(30);
@@ -185,7 +185,7 @@ describe("dashboard", () => {
       const f = await prdScenario();
       const { granularity, buckets } = await get(
         f,
-        "/api/dashboard/series?from=2026-11-01&to=2026-11-30&granularity=week",
+        "/api/performance/series?from=2026-11-01&to=2026-11-30&granularity=week",
         seriesSchema,
       );
 
@@ -206,7 +206,7 @@ describe("dashboard", () => {
       const f = await prdScenario();
       const { granularity, buckets } = await get(
         f,
-        "/api/dashboard/series?from=2026-01-01&to=2026-12-31",
+        "/api/performance/series?from=2026-01-01&to=2026-12-31",
         seriesSchema,
       );
 
@@ -220,7 +220,7 @@ describe("dashboard", () => {
 
       await postTransaction(f, { quantity: 1, total: "999.00", occurredOn: "2026-10-31T00:00" });
 
-      const { buckets } = await get(f, `/api/dashboard/series?${NOVEMBER}`, seriesSchema);
+      const { buckets } = await get(f, `/api/performance/series?${NOVEMBER}`, seriesSchema);
 
       expect(buckets.reduce((sum, { purchases }) => sum + Number(purchases), 0)).toBe(360);
     });
@@ -232,7 +232,7 @@ describe("dashboard", () => {
       await postTransaction(f, { quantity: 1, total: "100.00", occurredOn: "2026-11-02T00:00" });
       await postTransaction(f, { type: "SELL", quantity: 1, total: "40.00", occurredOn: "2026-11-10T00:00" });
 
-      const { buckets } = await get(f, `/api/dashboard/series?${NOVEMBER}&granularity=day`, seriesSchema);
+      const { buckets } = await get(f, `/api/performance/series?${NOVEMBER}&granularity=day`, seriesSchema);
 
       expect(buckets[1]).toMatchObject({ purchases: "100.00", margin: null, roi: null });
       expect(buckets[9]).toMatchObject({
@@ -273,7 +273,7 @@ describe("dashboard", () => {
 
     it("ranks customers by realized profit and skips transactions without a customer", async () => {
       const { f, ana, bruno } = await withCustomers();
-      const rows = await get(f, `/api/dashboard/top-customers?${NOVEMBER}`, z.array(topCustomerSchema));
+      const rows = await get(f, `/api/performance/top-customers?${NOVEMBER}`, z.array(topCustomerSchema));
 
       expect(rows).toEqual([
         { customerId: ana, name: "Ana", value: "100.00", transactions: 1 },
@@ -283,7 +283,7 @@ describe("dashboard", () => {
 
     it("ranks customers by volume", async () => {
       const { f, ana, bruno } = await withCustomers();
-      const rows = await get(f, `/api/dashboard/top-customers?${NOVEMBER}&metric=volume`, z.array(topCustomerSchema));
+      const rows = await get(f, `/api/performance/top-customers?${NOVEMBER}&metric=volume`, z.array(topCustomerSchema));
 
       expect(rows).toEqual([
         { customerId: bruno, name: "Bruno", value: "1110.00", transactions: 2 },
@@ -293,10 +293,10 @@ describe("dashboard", () => {
 
     it("honors the limit", async () => {
       const { f } = await withCustomers();
-      const rows = await get(f, `/api/dashboard/top-customers?${NOVEMBER}&limit=1`, z.array(topCustomerSchema));
+      const rows = await get(f, `/api/performance/top-customers?${NOVEMBER}&limit=1`, z.array(topCustomerSchema));
 
       expect(rows).toHaveLength(1);
-      expect((await f.agent.get(`/api/dashboard/top-customers?${NOVEMBER}&limit=21`)).status).toBe(400);
+      expect((await f.agent.get(`/api/performance/top-customers?${NOVEMBER}&limit=21`)).status).toBe(400);
     });
 
     async function withAssets() {
@@ -345,31 +345,31 @@ describe("dashboard", () => {
       });
 
       const ranking = (query: string) =>
-        get(f, `/api/dashboard/top-assets?${NOVEMBER}&${query}`, topAssetSchema.array());
+        get(f, `/api/performance/top-assets?${NOVEMBER}&${query}`, topAssetSchema.array());
       expect(await ranking("metric=profit")).toMatchObject([
         { assetId: asset.id, gameId: game.id, game: "Albion", name: "Sword", value: "100.00" },
         { assetId: f.swordId, gameId: f.gameId, game: "Tibia", name: "Sword", value: "60.00" },
       ]);
       expect((await ranking("metric=volume")).map(({ assetId }) => assetId)).toEqual([f.swordId, asset.id]);
       expect(await ranking(`metric=volume&gameId=${game.id}`)).toMatchObject([{ assetId: asset.id, value: "100.00" }]);
-      expect(await get(f, `/api/dashboard/summary?${NOVEMBER}`, totalsSchema)).toEqual({
+      expect(await get(f, `/api/performance/summary?${NOVEMBER}`, totalsSchema)).toEqual({
         totalPurchases: "360.00",
         totalSales: "280.00",
         realizedProfit: "160.00",
         transactions: 4,
       });
-      expect((await get(f, `/api/dashboard/series?${NOVEMBER}`, seriesSchema)).buckets[9]).toMatchObject({
+      expect((await get(f, `/api/performance/series?${NOVEMBER}`, seriesSchema)).buckets[9]).toMatchObject({
         sales: "280.00",
         profit: "160.00",
       });
-      expect(await get(f, `/api/dashboard/profit-by-category?${NOVEMBER}`, profitByCategorySchema.array())).toEqual([
+      expect(await get(f, `/api/performance/profit-by-category?${NOVEMBER}`, profitByCategorySchema.array())).toEqual([
         { name: "Item", profit: "160.00", categoryIds: [f.categoryId, categoryId].sort() },
       ]);
     });
 
     it("ranks assets by realized profit", async () => {
       const f = await withAssets();
-      const rows = await get(f, `/api/dashboard/top-assets?${NOVEMBER}`, z.array(topAssetSchema));
+      const rows = await get(f, `/api/performance/top-assets?${NOVEMBER}`, z.array(topAssetSchema));
 
       expect(rows).toEqual([
         { assetId: f.swordId, gameId: f.gameId, game: "Tibia", name: "Sword", category: "Item", value: "100.00" },
@@ -379,7 +379,7 @@ describe("dashboard", () => {
 
     it("ranks assets by sales volume", async () => {
       const f = await withAssets();
-      const rows = await get(f, `/api/dashboard/top-assets?${NOVEMBER}&metric=volume`, z.array(topAssetSchema));
+      const rows = await get(f, `/api/performance/top-assets?${NOVEMBER}&metric=volume`, z.array(topAssetSchema));
 
       expect(rows).toEqual([
         { assetId: f.goldId, gameId: f.gameId, game: "Tibia", name: "Gold", category: "Currency", value: "510.00" },
@@ -425,7 +425,7 @@ describe("dashboard", () => {
 
     it("ranks games by realized profit and keeps a buy-only game", async () => {
       const { f, albionId } = await withGames();
-      const rows = await get(f, `/api/dashboard/profit-by-game?${NOVEMBER}`, z.array(profitByGameSchema));
+      const rows = await get(f, `/api/performance/profit-by-game?${NOVEMBER}`, z.array(profitByGameSchema));
 
       expect(rows).toEqual([
         { gameId: albionId, name: "Albion", profit: "90.00" },
@@ -437,7 +437,7 @@ describe("dashboard", () => {
       const { f } = await withGames();
       const rows = await get(
         f,
-        "/api/dashboard/profit-by-game?from=2025-01-01&to=2025-01-31",
+        "/api/performance/profit-by-game?from=2025-01-01&to=2025-01-31",
         z.array(profitByGameSchema),
       );
 
@@ -448,7 +448,7 @@ describe("dashboard", () => {
       const { f } = await withGames();
       const rows = await get(
         f,
-        `/api/dashboard/profit-by-game?${NOVEMBER}&gameId=${f.gameId}`,
+        `/api/performance/profit-by-game?${NOVEMBER}&gameId=${f.gameId}`,
         z.array(profitByGameSchema),
       );
 
@@ -487,7 +487,7 @@ describe("dashboard", () => {
 
     it("ranks categories by realized profit", async () => {
       const { f, itemId, currencyId } = await withCategories();
-      const rows = await get(f, `/api/dashboard/profit-by-category?${NOVEMBER}`, z.array(profitByCategorySchema));
+      const rows = await get(f, `/api/performance/profit-by-category?${NOVEMBER}`, z.array(profitByCategorySchema));
 
       expect(rows).toEqual([
         { name: "Item", profit: "100.00", categoryIds: [itemId] },
@@ -499,7 +499,7 @@ describe("dashboard", () => {
       const { f } = await withCategories();
       const rows = await get(
         f,
-        "/api/dashboard/profit-by-category?from=2025-01-01&to=2025-01-31",
+        "/api/performance/profit-by-category?from=2025-01-01&to=2025-01-31",
         z.array(profitByCategorySchema),
       );
 
@@ -510,7 +510,7 @@ describe("dashboard", () => {
       const { f, currencyId } = await withCategories();
       const rows = await get(
         f,
-        `/api/dashboard/profit-by-category?${NOVEMBER}&categoryId=${currencyId}`,
+        `/api/performance/profit-by-category?${NOVEMBER}&categoryId=${currencyId}`,
         z.array(profitByCategorySchema),
       );
 
@@ -547,7 +547,7 @@ describe("dashboard", () => {
         occurredOn: "2026-11-10T00:00",
       });
 
-      const rows = await get(f, `/api/dashboard/profit-by-category?${NOVEMBER}`, z.array(profitByCategorySchema));
+      const rows = await get(f, `/api/performance/profit-by-category?${NOVEMBER}`, z.array(profitByCategorySchema));
       const currency = rows.find((row) => row.name === "Currency");
 
       expect(currency).toEqual({
@@ -566,13 +566,13 @@ describe("dashboard", () => {
       await postTransaction(mine, { quantity: 2, total: "200.00", occurredOn: "2026-11-02T00:00" });
 
       const other = await signUp(app, "other@mail.com");
-      const summary = totalsSchema.parse((await other.get(`/api/dashboard/summary?${NOVEMBER}`)).body);
+      const summary = totalsSchema.parse((await other.get(`/api/performance/summary?${NOVEMBER}`)).body);
       const games = profitByGameSchema
         .array()
-        .parse((await other.get(`/api/dashboard/profit-by-game?${NOVEMBER}`)).body);
+        .parse((await other.get(`/api/performance/profit-by-game?${NOVEMBER}`)).body);
       const categories = profitByCategorySchema
         .array()
-        .parse((await other.get(`/api/dashboard/profit-by-category?${NOVEMBER}`)).body);
+        .parse((await other.get(`/api/performance/profit-by-category?${NOVEMBER}`)).body);
 
       expect(summary.transactions).toBe(0);
       expect(games).toEqual([]);

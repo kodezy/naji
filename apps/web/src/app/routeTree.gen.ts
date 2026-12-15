@@ -14,8 +14,8 @@ import { Route as LoginRouteImport } from './../routes/login'
 import { Route as SignupRouteImport } from './../routes/signup'
 import { Route as AuthenticatedIndexRouteImport } from './../routes/_authenticated/index'
 import { Route as AuthenticatedCustomersRouteImport } from './../routes/_authenticated/customers'
-import { Route as AuthenticatedDashboardRouteImport } from './../routes/_authenticated/dashboard'
 import { Route as AuthenticatedInventoryRouteImport } from './../routes/_authenticated/inventory'
+import { Route as AuthenticatedPerformanceRouteImport } from './../routes/_authenticated/performance'
 import { Route as AuthenticatedTransactionsRouteImport } from './../routes/_authenticated/transactions'
 import { Route as AuthenticatedGamesIndexRouteImport } from './../routes/_authenticated/games.index'
 import { Route as AuthenticatedGamesGameIdRouteImport } from './../routes/_authenticated/games.$gameId'
@@ -44,16 +44,17 @@ const AuthenticatedCustomersRoute = AuthenticatedCustomersRouteImport.update({
   path: '/customers',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedInventoryRoute = AuthenticatedInventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedPerformanceRoute =
+  AuthenticatedPerformanceRouteImport.update({
+    id: '/performance',
+    path: '/performance',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTransactionsRoute =
   AuthenticatedTransactionsRouteImport.update({
     id: '/transactions',
@@ -77,8 +78,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/customers': typeof AuthenticatedCustomersRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
   '/inventory': typeof AuthenticatedInventoryRoute
+  '/performance': typeof AuthenticatedPerformanceRoute
   '/transactions': typeof AuthenticatedTransactionsRoute
   '/games/$gameId': typeof AuthenticatedGamesGameIdRoute
   '/games/': typeof AuthenticatedGamesIndexRoute
@@ -87,8 +88,8 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/customers': typeof AuthenticatedCustomersRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
   '/inventory': typeof AuthenticatedInventoryRoute
+  '/performance': typeof AuthenticatedPerformanceRoute
   '/transactions': typeof AuthenticatedTransactionsRoute
   '/': typeof AuthenticatedIndexRoute
   '/games/$gameId': typeof AuthenticatedGamesGameIdRoute
@@ -100,8 +101,8 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/_authenticated/customers': typeof AuthenticatedCustomersRoute
-  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
+  '/_authenticated/performance': typeof AuthenticatedPerformanceRoute
   '/_authenticated/transactions': typeof AuthenticatedTransactionsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/games/$gameId': typeof AuthenticatedGamesGameIdRoute
@@ -114,8 +115,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/customers'
-    | '/dashboard'
     | '/inventory'
+    | '/performance'
     | '/transactions'
     | '/games/$gameId'
     | '/games/'
@@ -124,8 +125,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/customers'
-    | '/dashboard'
     | '/inventory'
+    | '/performance'
     | '/transactions'
     | '/'
     | '/games/$gameId'
@@ -136,8 +137,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/_authenticated/customers'
-    | '/_authenticated/dashboard'
     | '/_authenticated/inventory'
+    | '/_authenticated/performance'
     | '/_authenticated/transactions'
     | '/_authenticated/'
     | '/_authenticated/games/$gameId'
@@ -187,18 +188,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCustomersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/inventory': {
       id: '/_authenticated/inventory'
       path: '/inventory'
       fullPath: '/inventory'
       preLoaderRoute: typeof AuthenticatedInventoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/performance': {
+      id: '/_authenticated/performance'
+      path: '/performance'
+      fullPath: '/performance'
+      preLoaderRoute: typeof AuthenticatedPerformanceRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/transactions': {
@@ -227,8 +228,8 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedCustomersRoute: typeof AuthenticatedCustomersRoute
-  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
+  AuthenticatedPerformanceRoute: typeof AuthenticatedPerformanceRoute
   AuthenticatedTransactionsRoute: typeof AuthenticatedTransactionsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedGamesGameIdRoute: typeof AuthenticatedGamesGameIdRoute
@@ -237,8 +238,8 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCustomersRoute: AuthenticatedCustomersRoute,
-  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
+  AuthenticatedPerformanceRoute: AuthenticatedPerformanceRoute,
   AuthenticatedTransactionsRoute: AuthenticatedTransactionsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedGamesGameIdRoute: AuthenticatedGamesGameIdRoute,

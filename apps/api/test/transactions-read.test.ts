@@ -120,7 +120,7 @@ describe("transactions read path", () => {
     expect((await list(f)).items.some(({ asset }) => asset.name === "Gold")).toBe(true);
   });
 
-  it("combines server choices with account across transactions, dashboard, and inventory", async () => {
+  it("combines server choices with account across transactions, performance, and inventory", async () => {
     const f = await fixture();
     await seed(f);
     const created = await f.agent.post("/api/servers").send({ gameId: f.gameId, name: "Secura" });
@@ -136,14 +136,14 @@ describe("transactions read path", () => {
     );
     expect((await list(f, `?accountId=${f.accountId}`)).items.some(({ serverId }) => serverId === null)).toBe(true);
 
-    const summary = await f.agent.get(`/api/dashboard/summary?${period}&${selected}`);
+    const summary = await f.agent.get(`/api/performance/summary?${period}&${selected}`);
     expect(totalsSchema.parse(summary.body)).toEqual({
       totalPurchases: "1360.00",
       totalSales: "300.00",
       realizedProfit: "100.00",
       transactions: 3,
     });
-    const unfilteredSummary = await f.agent.get(`/api/dashboard/summary?${period}&accountId=${f.accountId}`);
+    const unfilteredSummary = await f.agent.get(`/api/performance/summary?${period}&accountId=${f.accountId}`);
     expect(totalsSchema.parse(unfilteredSummary.body).totalPurchases).toBe("1460.00");
 
     const report = await f.agent.get(`/api/inventory?${selected}`);
@@ -380,7 +380,7 @@ describe("transactions read path", () => {
     }
   });
 
-  it("lists and locates by the full category set from a dashboard breakdown", async () => {
+  it("lists and locates by the full category set from a performance breakdown", async () => {
     const f = await fixture();
     const t = transactionSchema.parse((await postTransaction(f)).body);
     const categories = [...Array.from({ length: MAX_FILTER_IDS }, (_, index) => `other-${index}`), f.categoryId].join(

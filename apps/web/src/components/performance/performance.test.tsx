@@ -11,11 +11,11 @@ import userEvent from "@testing-library/user-event";
 import { TrendingUp } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard } from "@/components/performance/stat-card";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { DashboardPage } from "@/pages/dashboard";
+import { PerformancePage } from "@/pages/performance";
 import { apiFetch } from "@/shared/api/client";
-import { dashboardSearchSchema } from "@/shared/filters/search";
+import { performanceSearchSchema } from "@/shared/filters/search";
 import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));
@@ -30,8 +30,8 @@ const totals = {
 };
 
 const responses: Record<string, unknown> = {
-  "/api/dashboard/summary": totals,
-  "/api/dashboard/series": {
+  "/api/performance/summary": totals,
+  "/api/performance/series": {
     granularity: "week",
     buckets: [
       {
@@ -54,17 +54,17 @@ const responses: Record<string, unknown> = {
       },
     ],
   },
-  "/api/dashboard/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00", transactions: 2 }],
+  "/api/performance/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00", transactions: 2 }],
   "/api/games": [
     { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z" },
     { id: "g2", name: "Albion", createdAt: "2026-11-01T00:00:00Z" },
   ],
-  "/api/dashboard/top-assets": [
+  "/api/performance/top-assets": [
     { assetId: "x1", gameId: "g1", game: "Tibia", name: "Sword", category: "Item", value: "60.00" },
     { assetId: "x2", gameId: "g2", game: "Albion", name: "Sword", category: "Item", value: "30.00" },
   ],
-  "/api/dashboard/profit-by-game": [{ gameId: "g2", name: "Albion", profit: "90.00" }],
-  "/api/dashboard/profit-by-category": [{ name: "Item", profit: "90.00", categoryIds: ["c1", "c2"] }],
+  "/api/performance/profit-by-game": [{ gameId: "g2", name: "Albion", profit: "90.00" }],
+  "/api/performance/profit-by-category": [{ name: "Item", profit: "90.00", categoryIds: ["c1", "c2"] }],
 };
 
 async function chooseGranularity(name: string) {
@@ -72,26 +72,26 @@ async function chooseGranularity(name: string) {
   await userEvent.click(await screen.findByRole("option", { name }));
 }
 
-function renderDashboard(url: string) {
+function renderPerformance(url: string) {
   const root = createRootRoute();
-  const dashboard = createRoute({
+  const performance = createRoute({
     getParentRoute: () => root,
-    path: "/dashboard",
-    validateSearch: dashboardSearchSchema,
+    path: "/performance",
+    validateSearch: performanceSearchSchema,
     component: () => (
       <SidebarProvider>
-        <DashboardPage />
+        <PerformancePage />
       </SidebarProvider>
     ),
   });
   const transactions = createRoute({
     getParentRoute: () => root,
     path: "/transactions",
-    validateSearch: dashboardSearchSchema,
+    validateSearch: performanceSearchSchema,
     component: () => null,
   });
   const router = createRouter({
-    routeTree: root.addChildren([dashboard, transactions]),
+    routeTree: root.addChildren([performance, transactions]),
     history: createMemoryHistory({ initialEntries: [url] }),
   });
 
@@ -110,13 +110,13 @@ function callsTo(path: string): URLSearchParams[] {
     .map(([called]) => new URLSearchParams(called.split("?")[1]));
 }
 
-describe("DashboardPage", () => {
+describe("PerformancePage", () => {
   beforeEach(() => {
     fetcher.mockReset();
     fetcher.mockImplementation(async (path) => {
       const [base, query] = path.split("?");
 
-      if (base === "/api/dashboard/series") {
+      if (base === "/api/performance/series") {
         const granularity = new URLSearchParams(query).get("granularity") ?? "week";
 
         return { ...(responses[base] as object), granularity };
@@ -127,33 +127,33 @@ describe("DashboardPage", () => {
   });
 
   it("reads granularity from the URL and sends it to the API", async () => {
-    renderDashboard("/dashboard?granularity=week&from=2026-11-01&to=2026-11-30");
+    renderPerformance("/performance?granularity=week&from=2026-11-01&to=2026-11-30");
 
-    await waitFor(() => expect(callsTo("/api/dashboard/series")).toHaveLength(1));
-    await waitFor(() => expect(callsTo("/api/dashboard/top-customers")).toHaveLength(1));
-    await waitFor(() => expect(callsTo("/api/dashboard/top-assets")).toHaveLength(1));
-    await waitFor(() => expect(callsTo("/api/dashboard/profit-by-game")).toHaveLength(1));
-    await waitFor(() => expect(callsTo("/api/dashboard/profit-by-category")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/series")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/top-customers")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/top-assets")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/profit-by-game")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/profit-by-category")).toHaveLength(1));
 
-    expect(Object.fromEntries(callsTo("/api/dashboard/series")[0] ?? [])).toEqual({
+    expect(Object.fromEntries(callsTo("/api/performance/series")[0] ?? [])).toEqual({
       from: "2026-11-01",
       to: "2026-11-30",
       granularity: "week",
     });
-    expect(callsTo("/api/dashboard/top-customers")[0]?.get("metric")).toBe("profit");
-    expect(callsTo("/api/dashboard/top-assets")[0]?.get("metric")).toBe("profit");
-    expect(Object.fromEntries(callsTo("/api/dashboard/profit-by-game")[0] ?? [])).toEqual({
+    expect(callsTo("/api/performance/top-customers")[0]?.get("metric")).toBe("profit");
+    expect(callsTo("/api/performance/top-assets")[0]?.get("metric")).toBe("profit");
+    expect(Object.fromEntries(callsTo("/api/performance/profit-by-game")[0] ?? [])).toEqual({
       from: "2026-11-01",
       to: "2026-11-30",
     });
-    expect(Object.fromEntries(callsTo("/api/dashboard/profit-by-category")[0] ?? [])).toEqual({
+    expect(Object.fromEntries(callsTo("/api/performance/profit-by-category")[0] ?? [])).toEqual({
       from: "2026-11-01",
       to: "2026-11-30",
     });
   });
 
   it("puts game before granularity and period", async () => {
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
     const granularity = await screen.findByRole("combobox", { name: "Granularity" });
     const game = screen.getByRole("combobox", { name: "Game" });
@@ -165,20 +165,20 @@ describe("DashboardPage", () => {
   });
 
   it("defaults the period to this month and the metric to profit", async () => {
-    renderDashboard("/dashboard");
+    renderPerformance("/performance");
 
-    await waitFor(() => expect(callsTo("/api/dashboard/summary")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/summary")).toHaveLength(1));
 
-    const params = callsTo("/api/dashboard/summary")[0];
+    const params = callsTo("/api/performance/summary")[0];
 
     expect(params?.get("from")).toMatch(/^\d{4}-\d{2}-01$/);
     expect(params?.get("to")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(callsTo("/api/dashboard/top-customers")[0]?.get("metric") ?? "profit").toBe("profit");
-    expect(callsTo("/api/dashboard/top-assets")[0]?.get("metric") ?? "profit").toBe("profit");
+    expect(callsTo("/api/performance/top-customers")[0]?.get("metric") ?? "profit").toBe("profit");
+    expect(callsTo("/api/performance/top-assets")[0]?.get("metric") ?? "profit").toBe("profit");
   });
 
   it("updates the URL when the period changes", async () => {
-    const router = renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+    const router = renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
     await userEvent.click(await screen.findByRole("button", { name: "Period" }));
     await userEvent.click(await screen.findByRole("button", { name: "Last 7 days" }));
@@ -198,7 +198,7 @@ describe("DashboardPage", () => {
     fetcher.mockImplementation(async (path) => {
       const [base, query] = path.split("?");
 
-      if (base === "/api/dashboard/series") {
+      if (base === "/api/performance/series") {
         const granularity = new URLSearchParams(query).get("granularity") ?? "week";
 
         if (granularity === "month") {
@@ -211,9 +211,9 @@ describe("DashboardPage", () => {
       return responses[base ?? ""] ?? [];
     });
 
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
-    await waitFor(() => expect(callsTo("/api/dashboard/series")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/series")).toHaveLength(1));
 
     const chart = (await screen.findByText("Purchases vs Sales")).closest("[data-slot=card]") as HTMLElement;
 
@@ -225,9 +225,9 @@ describe("DashboardPage", () => {
   });
 
   it("updates the URL when granularity changes and refetches top customers when the metric changes", async () => {
-    const router = renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+    const router = renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
-    await waitFor(() => expect(callsTo("/api/dashboard/top-customers")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/top-customers")).toHaveLength(1));
 
     await chooseGranularity("Month");
     await waitFor(() => expect(router.state.location.search.granularity).toBe("month"));
@@ -237,20 +237,20 @@ describe("DashboardPage", () => {
 
     await userEvent.click(within(customers).getByRole("radio", { name: "Volume" }));
 
-    await waitFor(() => expect(callsTo("/api/dashboard/top-customers").length).toBeGreaterThanOrEqual(2));
-    expect(callsTo("/api/dashboard/top-customers").at(-1)?.get("metric")).toBe("volume");
-    expect(callsTo("/api/dashboard/top-assets").at(-1)?.get("metric")).toBe("profit");
+    await waitFor(() => expect(callsTo("/api/performance/top-customers").length).toBeGreaterThanOrEqual(2));
+    expect(callsTo("/api/performance/top-customers").at(-1)?.get("metric")).toBe("volume");
+    expect(callsTo("/api/performance/top-assets").at(-1)?.get("metric")).toBe("profit");
     expect(router.state.location.search).not.toHaveProperty("metric");
 
     await userEvent.click(within(assets).getByRole("radio", { name: "Volume" }));
 
-    await waitFor(() => expect(callsTo("/api/dashboard/top-assets").length).toBeGreaterThanOrEqual(2));
-    expect(callsTo("/api/dashboard/top-assets").at(-1)?.get("metric")).toBe("volume");
+    await waitFor(() => expect(callsTo("/api/performance/top-assets").length).toBeGreaterThanOrEqual(2));
+    expect(callsTo("/api/performance/top-assets").at(-1)?.get("metric")).toBe("volume");
     expect(router.state.location.search).not.toHaveProperty("metric");
   });
 
   it("opens the New transaction form from the header", async () => {
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
     await userEvent.click(await screen.findByRole("button", { name: "New transaction" }));
 
@@ -258,7 +258,7 @@ describe("DashboardPage", () => {
   });
 
   it("leaves inventory to its own page", async () => {
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
     expect(await screen.findByText("Top assets")).toBeInTheDocument();
     expect(screen.queryByText("Inventory")).not.toBeInTheDocument();
@@ -266,7 +266,7 @@ describe("DashboardPage", () => {
   });
 
   it("links a game to the transactions with the period and filters", async () => {
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30&customerId=cu1");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&customerId=cu1");
 
     const card = (await screen.findByText("Profit by game")).closest("[data-slot=card]") as HTMLElement;
     const link = await within(card).findByRole("link", { name: /Albion/ });
@@ -282,7 +282,7 @@ describe("DashboardPage", () => {
   });
 
   it("distinguishes equal asset names and keeps the selected game scope on the asset link", async () => {
-    renderDashboard("/dashboard?gameId=g1,g2&from=2026-11-01&to=2026-11-30&granularity=week&customerId=cu1");
+    renderPerformance("/performance?gameId=g1,g2&from=2026-11-01&to=2026-11-30&granularity=week&customerId=cu1");
 
     const first = await screen.findByRole("link", { name: /Sword\s*Tibia/ });
     expect(await screen.findByRole("link", { name: /Sword\s*Albion/ })).toBeInTheDocument();
@@ -302,18 +302,18 @@ describe("DashboardPage", () => {
     fetcher.mockImplementation(async (path) => {
       const [base, raw] = path.split("?");
 
-      if (base === "/api/dashboard/top-assets" && new URLSearchParams(raw).get("gameId") === "g2") {
+      if (base === "/api/performance/top-assets" && new URLSearchParams(raw).get("gameId") === "g2") {
         return request.promise;
       }
 
       return responses[base ?? ""] ?? [];
     });
 
-    const router = renderDashboard("/dashboard");
+    const router = renderPerformance("/performance");
     expect(await screen.findByRole("link", { name: /Sword\s*Tibia/ })).toBeInTheDocument();
     const card = (await screen.findByText("Top assets")).closest("[data-slot=card]") as HTMLElement;
 
-    await act(() => router.navigate({ to: "/dashboard", search: { gameId: "g2" } }));
+    await act(() => router.navigate({ to: "/performance", search: { gameId: "g2" } }));
 
     expect(within(card).queryByRole("link")).not.toBeInTheDocument();
     expect(card.querySelector("[data-slot=skeleton]")).toBeInTheDocument();
@@ -326,7 +326,7 @@ describe("DashboardPage", () => {
   });
 
   it("links a category to the transactions with the period and filters", async () => {
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30&gameId=g1");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&gameId=g1");
 
     const card = (await screen.findByText("Profit by category")).closest("[data-slot=card]") as HTMLElement;
     const link = await within(card).findByRole("link", { name: /Item/ });
@@ -342,7 +342,7 @@ describe("DashboardPage", () => {
   });
 
   it("links a top customer to the transactions with the period and filters", async () => {
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30&gameId=g1");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&gameId=g1");
 
     const link = await screen.findByRole("link", { name: /Ana/ });
     const href = new URL(link.getAttribute("href") ?? "", "http://x");
@@ -357,7 +357,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows the four indicators", async () => {
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
     const card = async (label: string) =>
       (await screen.findByText(label, { selector: "p" })).closest("[data-slot=card]") as HTMLElement;
@@ -376,7 +376,7 @@ describe("DashboardPage", () => {
 
   it("shows the empty state when the period has no transactions", async () => {
     fetcher.mockImplementation(async (path) =>
-      path.startsWith("/api/dashboard/summary")
+      path.startsWith("/api/performance/summary")
         ? {
             totalPurchases: "0.00",
             totalSales: "0.00",
@@ -386,20 +386,22 @@ describe("DashboardPage", () => {
         : (responses[path.split("?")[0] ?? ""] ?? []),
     );
 
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
     expect((await screen.findAllByText("No activity in this period")).length).toBeGreaterThan(0);
   });
 
-  it("switches the dashboard copy when Brasil is chosen", async () => {
-    renderDashboard("/dashboard?from=2026-11-01&to=2026-11-30");
+  it("switches the performance copy when Brasil is chosen", async () => {
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
+    await screen.findByRole("heading", { name: "Performance" });
     await screen.findByText("Purchases vs Sales");
 
     act(() => {
       setLocale("pt-BR");
     });
 
+    expect(await screen.findByRole("heading", { name: "Resultados" })).toBeInTheDocument();
     expect(await screen.findByText("Compras vs vendas")).toBeInTheDocument();
     expect(screen.getByText("Principais ativos")).toBeInTheDocument();
   });

@@ -1,6 +1,6 @@
 import {
-  type DashboardQuery,
-  dashboardQuerySchema,
+  type PerformanceQuery,
+  performanceQuerySchema,
   type SeriesQuery,
   type SessionUser,
   seriesQuerySchema,
@@ -13,20 +13,23 @@ import { Controller, Get, Inject, Query } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
-import { DashboardService } from "./dashboard.service.js";
+import { PerformanceService } from "./performance.service.js";
 
-@Controller("dashboard")
-export class DashboardController {
-  constructor(@Inject(DashboardService) private readonly dashboard: DashboardService) {}
+@Controller("performance")
+export class PerformanceController {
+  constructor(@Inject(PerformanceService) private readonly performance: PerformanceService) {}
 
   @Get("summary")
-  summary(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(dashboardQuerySchema)) query: DashboardQuery) {
-    return this.dashboard.summary(user.id, query);
+  summary(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(performanceQuerySchema)) query: PerformanceQuery,
+  ) {
+    return this.performance.summary(user.id, query);
   }
 
   @Get("series")
   series(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(seriesQuerySchema)) query: SeriesQuery) {
-    return this.dashboard.series(user.id, query);
+    return this.performance.series(user.id, query);
   }
 
   @Get("top-customers")
@@ -34,7 +37,7 @@ export class DashboardController {
     @CurrentUser() user: SessionUser,
     @Query(new ZodValidationPipe(topCustomersQuerySchema)) query: TopCustomersQuery,
   ) {
-    return this.dashboard.topCustomers(user.id, query);
+    return this.performance.topCustomers(user.id, query);
   }
 
   @Get("top-assets")
@@ -42,22 +45,22 @@ export class DashboardController {
     @CurrentUser() user: SessionUser,
     @Query(new ZodValidationPipe(topAssetsQuerySchema)) query: TopAssetsQuery,
   ) {
-    return this.dashboard.topAssets(user.id, query);
+    return this.performance.topAssets(user.id, query);
   }
 
   @Get("profit-by-game")
   profitByGame(
     @CurrentUser() user: SessionUser,
-    @Query(new ZodValidationPipe(dashboardQuerySchema)) query: DashboardQuery,
+    @Query(new ZodValidationPipe(performanceQuerySchema)) query: PerformanceQuery,
   ) {
-    return this.dashboard.profitByGame(user.id, query);
+    return this.performance.profitByGame(user.id, query);
   }
 
   @Get("profit-by-category")
   profitByCategory(
     @CurrentUser() user: SessionUser,
-    @Query(new ZodValidationPipe(dashboardQuerySchema)) query: DashboardQuery,
+    @Query(new ZodValidationPipe(performanceQuerySchema)) query: PerformanceQuery,
   ) {
-    return this.dashboard.profitByCategory(user.id, query);
+    return this.performance.profitByCategory(user.id, query);
   }
 }

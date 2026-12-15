@@ -1,7 +1,7 @@
 import type { RankingMetric, TopAsset } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
-import { RankingCard } from "@/components/dashboard/ranking-card";
+import { RankingCard } from "@/components/performance/ranking-card";
 import { contextualOption } from "@/shared/filters/option-label";
 import type { FilterSearch } from "@/shared/filters/search";
 
@@ -14,7 +14,7 @@ type TopAssetsProps = {
 };
 
 export function TopAssets({ assets, metric, scope, showGameContext, onMetricChange }: TopAssetsProps) {
-  const { t } = useTranslation("dashboard");
+  const { t } = useTranslation("performance");
 
   return (
     <RankingCard

@@ -287,10 +287,10 @@ describe("inventory", () => {
     expect(response.body).toEqual([]);
   });
 
-  it("no longer serves the dashboard route", async () => {
+  it("keeps inventory outside the Performance API", async () => {
     const { app } = await ready;
     const f = await createLedgerFixture(app);
 
-    expect((await f.agent.get("/api/dashboard/inventory")).status).toBe(404);
+    expect((await f.agent.get("/api/performance/inventory")).status).toBe(404);
   });
 });

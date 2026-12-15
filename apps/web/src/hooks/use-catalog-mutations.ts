@@ -4,7 +4,7 @@ import { apiFetch } from "@/shared/api/client";
 
 type CatalogResource = "games" | "accounts" | "servers" | "categories" | "assets" | "customers";
 
-const RELATED_KEYS = ["transactions", "stocks", "dashboard", "inventory"] as const;
+const RELATED_KEYS = ["transactions", "stocks", "performance", "inventory"] as const;
 
 const DEPENDENT_RESOURCES: Partial<Record<CatalogResource, CatalogResource[]>> = {
   games: ["assets", "categories"],

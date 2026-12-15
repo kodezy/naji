@@ -6,8 +6,8 @@ import { AuthModule } from "../modules/auth/auth.module.js";
 import { SessionGuard } from "../modules/auth/session.guard.js";
 import { CatalogModule } from "../modules/catalog/catalog.module.js";
 import { CustomersModule } from "../modules/customers/customers.module.js";
-import { DashboardModule } from "../modules/dashboard/dashboard.module.js";
 import { InventoryModule } from "../modules/inventory/inventory.module.js";
+import { PerformanceModule } from "../modules/performance/performance.module.js";
 import { TransactionsModule } from "../modules/transactions/transactions.module.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
 import { OriginGuard } from "../shared/http/origin.guard.js";
@@ -23,7 +23,7 @@ import { ConfigModule } from "./config.module.js";
     AuthModule,
     CatalogModule,
     CustomersModule,
-    DashboardModule,
+    PerformanceModule,
     InventoryModule,
     TransactionsModule,
   ],
