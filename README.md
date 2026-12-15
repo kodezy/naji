@@ -5,7 +5,7 @@
 <h1 align="center">Naji</h1>
 
 <p align="center">
-  Track MMORPG item, character, and currency trades: stock, average acquisition cost, and realized profit in BRL.
+  Track trades, inventory, customers, and profit across games.
 </p>
 
 <p align="center">
@@ -21,6 +21,7 @@
 ## Features
 
 - Purchases and sales per game, account, and server, with the stock and weighted-average cost recalculated on every change.
+- Average acquisition costs and realized profit are calculated in BRL.
 - Retroactive edits and deletes update later balances and profits. A sale can be recorded before its purchase; the pile's quantity may go negative, and a purchase dated before the sale recalculates the profit.
 - A dashboard with indicators, purchases vs sales, realized and cumulative profit, margin and ROI over the period, profit by game and by category, top customers, top assets, and the current inventory.
 - Filters and period kept in the URL, so a reload or a shared link restores the same view.
