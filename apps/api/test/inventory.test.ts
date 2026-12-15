@@ -128,7 +128,7 @@ describe("inventory", () => {
     expect(rows.map(({ name, quantity }) => `${name}:${quantity}`)).toEqual(["Sword:2"]);
   });
 
-  it("keeps both positions when piles cancel and values only the positive units after filtering", async () => {
+  it("omits the position of an unstocked sale and keeps the other stock in the other account", async () => {
     const { app } = await ready;
     const f = await createLedgerFixture(app);
 
@@ -146,21 +146,16 @@ describe("inventory", () => {
       {
         gameId: f.gameId,
         assetId: f.swordId,
-        quantity: 0,
+        quantity: 3,
         cost: "0.7575000000",
         averageCost: "0.25",
-        stocks: [
-          { accountId: f.otherAccountId, quantity: -3, cost: "0.00", averageCost: null },
-          { accountId: f.accountId, quantity: 3, cost: "0.76", averageCost: "0.25" },
-        ],
+        stocks: [{ accountId: f.accountId, quantity: 3, cost: "0.76", averageCost: "0.25" }],
       },
     ]);
     expect(await inventory(f, `accountId=${f.accountId}`)).toMatchObject([
       { quantity: 3, cost: "0.7575000000", averageCost: "0.25" },
     ]);
-    expect(await inventory(f, `accountId=${f.otherAccountId}`)).toMatchObject([
-      { quantity: -3, cost: "0.0000000000", averageCost: null },
-    ]);
+    expect(await inventory(f, `accountId=${f.otherAccountId}`)).toEqual([]);
   });
 
   it("keeps same-named assets from separate games distinct", async () => {

@@ -150,11 +150,11 @@ export const stockHoldingSchema = z.object({
   accountName: z.string().nullable(),
   serverId: z.string().nullable(),
   serverName: z.string().nullable(),
-  quantity: z.number().int(),
+  quantity: quantitySchema,
 });
 
 export const balanceSchema = z.object({
-  quantity: z.number().int(),
+  quantity: z.number().int().nonnegative(),
   cost: amountSchema,
   averageCost: amountSchema.nullable(),
   holdings: z.array(stockHoldingSchema),

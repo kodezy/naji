@@ -58,11 +58,7 @@ const column = createColumnHelper<typeof features, InventoryAsset>();
 const tableColumns = column.columns([
   column.accessor((asset) => asset.name, { id: "asset", sortFn: "text" }),
   column.accessor((asset) => asset.quantity, { id: "quantity", sortFn: "basic" }),
-  column.accessor((asset) => (asset.averageCost === null ? undefined : Number(asset.averageCost)), {
-    id: "averageCost",
-    sortFn: "basic",
-    sortUndefined: "last",
-  }),
+  column.accessor((asset) => Number(asset.averageCost), { id: "averageCost", sortFn: "basic" }),
   column.accessor((asset) => toCostUnits(asset.cost), { id: "cost", sortFn: "basic" }),
 ]);
 
@@ -134,7 +130,6 @@ export function InventoryTable(props: InventoryTableProps) {
                 <SortableHead
                   key={key}
                   label={t(labelKey)}
-                  aria-description={key === "quantity" ? t("netQuantity") : undefined}
                   align={align}
                   order={sort?.key === key ? sort.order : undefined}
                   onSort={() => props.onSort(key)}
@@ -257,7 +252,9 @@ function InventoryAssetRow({ asset, open, onToggle }: { asset: InventoryAsset; o
         <TableCell className="text-right">
           <Quantity value={asset.quantity} />
         </TableCell>
-        <TableCell className="text-right">{asset.averageCost ? <Money value={asset.averageCost} /> : "—"}</TableCell>
+        <TableCell className="text-right">
+          <Money value={asset.averageCost} />
+        </TableCell>
         <TableCell className="text-right">
           <Money value={asset.cost} />
         </TableCell>
@@ -277,7 +274,7 @@ function InventoryAssetRow({ asset, open, onToggle }: { asset: InventoryAsset; o
               <Quantity value={stock.quantity} />
             </TableCell>
             <TableCell className="text-right">
-              {stock.averageCost ? <Money value={stock.averageCost} /> : "—"}
+              <Money value={stock.averageCost} />
             </TableCell>
             <TableCell className="text-right">
               <Money value={stock.cost} />

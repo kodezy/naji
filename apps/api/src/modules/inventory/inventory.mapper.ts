@@ -29,7 +29,6 @@ type AssetEntry = {
   gameId: string;
   game: string;
   quantity: bigint;
-  positiveQuantity: bigint;
   cost: Decimal;
   stocks: InventoryStock[];
 };
@@ -46,15 +45,11 @@ export function toInventory(stocks: StockRow[]): InventoryAsset[] {
       gameId: stock.gameId,
       game: stock.game.name,
       quantity: 0n,
-      positiveQuantity: 0n,
       cost: new Decimal(0),
       stocks: [],
     };
 
     entry.quantity += stock.quantity;
-    if (stock.quantity > 0n) {
-      entry.positiveQuantity += stock.quantity;
-    }
     entry.cost = entry.cost.plus(cost);
     entry.stocks.push({
       accountId: stock.accountId,
@@ -69,19 +64,19 @@ export function toInventory(stocks: StockRow[]): InventoryAsset[] {
   }
 
   return [...byAsset.entries()]
-    .map(([assetId, { quantity, positiveQuantity, cost, stocks: assetStocks, ...asset }]) => ({
+    .map(([assetId, { quantity, cost, stocks: assetStocks, ...asset }]) => ({
       assetId,
       ...asset,
       quantity: toSafeInteger(quantity),
       cost: cost.toFixed(INVENTORY_COST_SCALE),
-      averageCost: averageCost(cost, positiveQuantity),
+      averageCost: averageCost(cost, quantity),
       stocks: assetStocks.sort(byLocation),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function averageCost(cost: Decimal, quantity: bigint): string | null {
-  return quantity > 0n ? money(cost.dividedBy(quantity.toString())) : null;
+function averageCost(cost: Decimal, quantity: bigint): string {
+  return money(cost.dividedBy(quantity.toString()));
 }
 
 function byLocation(a: InventoryStock, b: InventoryStock): number {

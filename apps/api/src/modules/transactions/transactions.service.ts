@@ -129,7 +129,7 @@ export class TransactionsService {
     const selectedAccount = accountId ?? null;
     const selectedServer = serverId ?? null;
     const stocks = await this.prisma.stock.findMany({
-      where: { userId, assetId, quantity: { not: 0n } },
+      where: { userId, assetId, quantity: { gt: 0n } },
       select: {
         accountId: true,
         serverId: true,
@@ -139,19 +139,13 @@ export class TransactionsService {
         server: { select: { name: true } },
       },
     });
-    const holdings = stocks.flatMap((row) =>
-      row.quantity > 0n
-        ? [
-            {
-              accountId: row.accountId,
-              accountName: row.account?.name ?? null,
-              serverId: row.serverId,
-              serverName: row.server?.name ?? null,
-              quantity: toSafeInteger(row.quantity),
-            },
-          ]
-        : [],
-    );
+    const holdings = stocks.map((row) => ({
+      accountId: row.accountId,
+      accountName: row.account?.name ?? null,
+      serverId: row.serverId,
+      serverName: row.server?.name ?? null,
+      quantity: toSafeInteger(row.quantity),
+    }));
     const stock = stocks.find((row) => row.accountId === selectedAccount && row.serverId === selectedServer);
 
     if (!stock) {
@@ -163,7 +157,7 @@ export class TransactionsService {
     return {
       quantity: toSafeInteger(stock.quantity),
       cost: cost.toFixed(2),
-      averageCost: stock.quantity > 0n ? cost.dividedBy(stock.quantity.toString()).toFixed(2) : null,
+      averageCost: cost.dividedBy(stock.quantity.toString()).toFixed(2),
       holdings,
     };
   }

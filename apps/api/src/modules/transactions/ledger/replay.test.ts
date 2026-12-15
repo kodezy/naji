@@ -79,14 +79,14 @@ describe("replay", () => {
     expect(final.cost.isNegative()).toBe(false);
   });
 
-  it("sells with nothing on hand and keeps a later purchase on the units that remain", () => {
+  it("sells with nothing on hand and adds a later purchase in full", () => {
     const { entries, final } = replay(ZERO, [sell("a", 4n, "80"), buy("b", 10n, "100")]);
 
     expect(entries[0]?.costOfSale?.toFixed(2)).toBe("0.00");
     expect(entries[0]?.profit?.toFixed(2)).toBe("80.00");
-    expect(entries[0]?.balanceQuantity).toBe(-4n);
-    expect(final.quantity).toBe(6n);
-    expect(final.cost.toFixed(2)).toBe("60.00");
+    expect(entries[0]?.balanceQuantity).toBe(0n);
+    expect(final.quantity).toBe(10n);
+    expect(final.cost.toFixed(2)).toBe("100.00");
   });
 
   it("charges only the units on hand when a sale runs past them", () => {
@@ -94,13 +94,6 @@ describe("replay", () => {
 
     expect(entries[1]?.costOfSale?.toFixed(2)).toBe("100.00");
     expect(entries[1]?.profit?.toFixed(2)).toBe("150.00");
-    expect(final.quantity).toBe(-3n);
-    expect(final.cost.isZero()).toBe(true);
-  });
-
-  it("drops the cost when a purchase only fills a short", () => {
-    const { final } = replay(ZERO, [sell("a", 4n, "80"), buy("b", 4n, "40")]);
-
     expect(final.quantity).toBe(0n);
     expect(final.cost.isZero()).toBe(true);
   });
