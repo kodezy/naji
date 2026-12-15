@@ -67,7 +67,7 @@ export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) 
     >
       <Tabs defaultValue="profile" className="flex min-h-0 flex-1 flex-col gap-0">
         <div className="px-5 pt-4">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList aria-label={t("title")} className="grid grid-cols-2 [&_button]:wrap-anywhere">
             <TabsTrigger value="profile">{t("profile")}</TabsTrigger>
             <TabsTrigger value="security">{t("security")}</TabsTrigger>
           </TabsList>
