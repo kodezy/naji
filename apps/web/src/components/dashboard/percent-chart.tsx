@@ -76,7 +76,7 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
             stroke={`var(--color-${dataKey})`}
             strokeWidth={2}
             dot={false}
-            connectNulls={false}
+            connectNulls
             activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
             {...CHART_DRAW}
           />
