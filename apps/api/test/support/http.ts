@@ -5,7 +5,7 @@ import { type AppConfig, loadConfig } from "../../src/app/config.js";
 import { createApp } from "../../src/app/create-app.js";
 import { ensureTestStorageEnv } from "./test-env.js";
 
-export const TEST_ORIGIN = "http://localhost:5173";
+const TEST_ORIGIN = "http://localhost:5173";
 
 const WRITE_METHODS = ["post", "put", "patch", "delete"] as const;
 

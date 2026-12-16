@@ -7,9 +7,11 @@ import {
   idSchema,
   isoDateSchema,
   isoDateTimeSchema,
+  isPeriodOrdered,
   moneySchema,
   nameSchema,
   paginationQuerySchema,
+  periodOrderIssue,
   searchSchema,
   sortOrderSchema,
 } from "./common.js";
@@ -119,15 +121,13 @@ const transactionListFilters = filtersSchema.extend({
   order: sortOrderSchema.default("desc"),
 });
 
-const periodIssue = { path: ["to"], message: "to must not be before from" };
-
 export const transactionListQuerySchema = transactionListFilters
   .extend(paginationQuerySchema.shape)
-  .refine(validPeriod, periodIssue);
+  .refine(isPeriodOrdered, periodOrderIssue);
 
 export const transactionLocationQuerySchema = transactionListFilters
   .extend({ pageSize: paginationQuerySchema.shape.pageSize })
-  .refine(validPeriod, periodIssue);
+  .refine(isPeriodOrdered, periodOrderIssue);
 
 export const transactionLocationSchema = z.object({ page: z.number().int().min(1) });
 
@@ -177,7 +177,3 @@ export type Suggestion = z.infer<typeof suggestionSchema>;
 export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
 export type StockHolding = z.infer<typeof stockHoldingSchema>;
 export type Balance = z.infer<typeof balanceSchema>;
-
-function validPeriod({ from, to }: { from?: string; to?: string }) {
-  return !from || !to || from <= to;
-}

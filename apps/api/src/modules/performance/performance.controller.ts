@@ -1,17 +1,11 @@
 import {
   type PerformanceQuery,
   performanceQuerySchema,
+  type RankingQuery,
+  rankingQuerySchema,
   type SeriesQuery,
   type SessionUser,
   seriesQuerySchema,
-  type TopAssetsQuery,
-  type TopCategoriesQuery,
-  type TopCustomersQuery,
-  type TopGamesQuery,
-  topAssetsQuerySchema,
-  topCategoriesQuerySchema,
-  topCustomersQuerySchema,
-  topGamesQuerySchema,
 } from "@naji/schemas";
 import { Controller, Get, Inject, Query } from "@nestjs/common";
 
@@ -39,28 +33,25 @@ export class PerformanceController {
   @Get("top-customers")
   topCustomers(
     @CurrentUser() user: SessionUser,
-    @Query(new ZodValidationPipe(topCustomersQuerySchema)) query: TopCustomersQuery,
+    @Query(new ZodValidationPipe(rankingQuerySchema)) query: RankingQuery,
   ) {
     return this.performance.topCustomers(user.id, query);
   }
 
   @Get("top-assets")
-  topAssets(
-    @CurrentUser() user: SessionUser,
-    @Query(new ZodValidationPipe(topAssetsQuerySchema)) query: TopAssetsQuery,
-  ) {
+  topAssets(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(rankingQuerySchema)) query: RankingQuery) {
     return this.performance.topAssets(user.id, query);
   }
 
   @Get("top-games")
-  topGames(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(topGamesQuerySchema)) query: TopGamesQuery) {
+  topGames(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(rankingQuerySchema)) query: RankingQuery) {
     return this.performance.topGames(user.id, query);
   }
 
   @Get("top-categories")
   topCategories(
     @CurrentUser() user: SessionUser,
-    @Query(new ZodValidationPipe(topCategoriesQuerySchema)) query: TopCategoriesQuery,
+    @Query(new ZodValidationPipe(rankingQuerySchema)) query: RankingQuery,
   ) {
     return this.performance.topCategories(user.id, query);
   }

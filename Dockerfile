@@ -12,7 +12,6 @@ FROM base AS build
 COPY . .
 
 RUN pnpm install --frozen-lockfile
-RUN pnpm --filter @naji/database db:generate
 RUN pnpm build
 
 FROM base AS api

@@ -33,7 +33,7 @@ export type TransactionFormValues = {
   description: string;
 };
 
-export function parseQuantityInput(text: string, locale: Locale): number | null {
+function parseQuantityInput(text: string, locale: Locale): number | null {
   const cleaned = text.trim();
   const grouped = locale === "pt-BR" ? GROUPED_QUANTITY_BR : GROUPED_QUANTITY_US;
 

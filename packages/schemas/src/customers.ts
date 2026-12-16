@@ -1,6 +1,14 @@
 import { z } from "zod";
 
-import { amountSchema, isoDateSchema, isoDateTimeSchema, nameSchema, searchSchema } from "./common.js";
+import {
+  amountSchema,
+  isoDateSchema,
+  isoDateTimeSchema,
+  isPeriodOrdered,
+  nameSchema,
+  periodOrderIssue,
+  searchSchema,
+} from "./common.js";
 
 export const phoneSchema = z
   .string()
@@ -18,7 +26,7 @@ export const customersQuerySchema = z
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
   })
-  .refine(({ from, to }) => !from || !to || from <= to, { path: ["to"], message: "to must not be before from" });
+  .refine(isPeriodOrdered, periodOrderIssue);
 
 export const customerSchema = z.object({ id: z.string(), name: z.string(), phone: z.string().nullable() });
 
