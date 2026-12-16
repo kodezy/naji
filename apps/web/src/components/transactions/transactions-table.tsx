@@ -114,13 +114,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
                   onSort={() => props.onSort(key as TransactionSort)}
                 />
               ) : (
-                <TableHead
-                  key={key}
-                  className={cn(
-                    align === "right" && "text-right",
-                    key === "actions" && "sticky right-0 z-10 bg-card md:static md:bg-transparent",
-                  )}
-                >
+                <TableHead key={key} className={align === "right" ? "text-right" : undefined}>
                   {key === "actions" ? <span className="sr-only">{t("actions")}</span> : labelKey && t(labelKey)}
                 </TableHead>
               ),
@@ -233,7 +227,7 @@ function TransactionRow({
   return (
     <>
       <TableRow
-        className="group cursor-pointer"
+        className="cursor-pointer"
         data-state={selected ? "selected" : undefined}
         onClick={() => onToggle(item.id)}
       >
@@ -288,7 +282,7 @@ function TransactionRow({
         <TableCell className="text-right">
           <SignedAmount value={item.profit} />
         </TableCell>
-        <TableCell className="sticky right-0 z-10 bg-card group-data-[state=selected]:bg-muted md:static md:bg-transparent">
+        <TableCell>
           <RowActions name={label} onEdit={() => onEdit(item)} onDelete={() => onDelete(item)} />
         </TableCell>
       </TableRow>
