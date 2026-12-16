@@ -10,9 +10,9 @@ import { FilterBar } from "@/components/filters/filter-bar";
 import { PageHeader } from "@/components/layout/page-header";
 import { CumulativeProfitChart } from "@/components/performance/cumulative-profit-chart";
 import { PercentChart } from "@/components/performance/percent-chart";
-import { ProfitBreakdownCard } from "@/components/performance/profit-breakdown";
 import { ProfitChart } from "@/components/performance/profit-chart";
 import { PurchasesSalesChart } from "@/components/performance/purchases-sales-chart";
+import { RankingCard } from "@/components/performance/ranking-card";
 import { StatCard } from "@/components/performance/stat-card";
 import { TopAssets } from "@/components/performance/top-assets";
 import { TopCustomers } from "@/components/performance/top-customers";
@@ -36,14 +36,17 @@ export function PerformancePage() {
     reconcileGame,
   } = useCatalogFilters();
   const navigate = useNavigate();
-  const [customerMetric, setRankingMetric] = useState<RankingMetric>("profit");
+  const [customerMetric, setCustomerMetric] = useState<RankingMetric>("profit");
   const [assetMetric, setAssetMetric] = useState<RankingMetric>("profit");
+  const [gameMetric, setGameMetric] = useState<RankingMetric>("profit");
+  const [categoryMetric, setCategoryMetric] = useState<RankingMetric>("profit");
   const [creating, setCreating] = useState(false);
-  const { period, summary, series, topCustomers, topAssets, profitByGame, profitByCategory } = usePerformance(
-    search,
-    customerMetric,
-    assetMetric,
-  );
+  const { period, summary, series, topCustomers, topAssets, topGames, topCategories } = usePerformance(search, {
+    customers: customerMetric,
+    assets: assetMetric,
+    games: gameMetric,
+    categories: categoryMetric,
+  });
   const current = summary.data;
   const empty = !summary.isPlaceholderData && current?.transactions === 0;
   const scope: FilterSearch = {
@@ -118,22 +121,30 @@ export function PerformancePage() {
           <PercentChart title={t("margin")} dataKey="margin" series={series.data} empty={empty} />
           <PercentChart title={t("roi")} dataKey="roi" series={series.data} empty={empty} />
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <ProfitBreakdownCard
-            title={t("profitByGame")}
-            rows={profitByGame.data?.map(({ gameId, name, profit }) => ({ id: gameId, name, profit }))}
-            empty={empty}
-            searchFor={(id) => reconcileGame(scope, id)}
-          />
-          <ProfitBreakdownCard
-            title={t("profitByCategory")}
-            rows={profitByCategory.data?.map(({ categoryIds, name, profit }) => ({
-              id: categoryIds.join(","),
-              name,
-              profit,
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <RankingCard
+            title={t("topGames")}
+            emptyText={t("noSales")}
+            rows={topGames.data?.map(({ gameId, name, value }) => ({
+              id: gameId,
+              label: name,
+              value,
+              search: reconcileGame(scope, gameId),
             }))}
-            empty={empty}
-            searchFor={(id) => ({ ...scope, categoryId: id })}
+            metric={gameMetric}
+            onMetricChange={setGameMetric}
+          />
+          <RankingCard
+            title={t("topCategories")}
+            emptyText={t("noSales")}
+            rows={topCategories.data?.map(({ categoryIds, name, value }) => ({
+              id: name,
+              label: name,
+              value,
+              search: { ...scope, categoryId: categoryIds.join(",") },
+            }))}
+            metric={categoryMetric}
+            onMetricChange={setCategoryMetric}
           />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
@@ -141,7 +152,7 @@ export function PerformancePage() {
             customers={topCustomers.data}
             metric={customerMetric}
             scope={scope}
-            onMetricChange={setRankingMetric}
+            onMetricChange={setCustomerMetric}
           />
           <TopAssets
             assets={topAssets.data}

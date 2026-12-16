@@ -2,11 +2,11 @@ import {
   assetSchema,
   categorySchema,
   gameSchema,
-  profitByCategorySchema,
-  profitByGameSchema,
   seriesSchema,
   topAssetSchema,
+  topCategorySchema,
   topCustomerSchema,
+  topGameSchema,
   totalsSchema,
 } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -362,8 +362,8 @@ describe("performance", () => {
         sales: "280.00",
         profit: "160.00",
       });
-      expect(await get(f, `/api/performance/profit-by-category?${NOVEMBER}`, profitByCategorySchema.array())).toEqual([
-        { name: "Item", profit: "160.00", categoryIds: [f.categoryId, categoryId].sort() },
+      expect(await get(f, `/api/performance/top-categories?${NOVEMBER}`, topCategorySchema.array())).toEqual([
+        { name: "Item", value: "160.00", categoryIds: [f.categoryId, categoryId].sort() },
       ]);
     });
 
@@ -388,7 +388,7 @@ describe("performance", () => {
     });
   });
 
-  describe("profit by game", () => {
+  describe("top games", () => {
     async function withGames() {
       const { app } = await ready;
       const f = await createLedgerFixture(app);
@@ -423,40 +423,45 @@ describe("performance", () => {
       return { f, albionId: albion.id };
     }
 
-    it("ranks games by realized profit and keeps a buy-only game", async () => {
+    it("ranks games by realized profit and skips a buy-only game", async () => {
       const { f, albionId } = await withGames();
-      const rows = await get(f, `/api/performance/profit-by-game?${NOVEMBER}`, z.array(profitByGameSchema));
+      const rows = await get(f, `/api/performance/top-games?${NOVEMBER}`, z.array(topGameSchema));
 
-      expect(rows).toEqual([
-        { gameId: albionId, name: "Albion", profit: "90.00" },
-        { gameId: f.gameId, name: "Tibia", profit: "0.00" },
+      expect(rows).toEqual([{ gameId: albionId, name: "Albion", value: "90.00" }]);
+    });
+
+    it("ranks by sales volume and applies the limit after sorting", async () => {
+      const { f, albionId } = await withGames();
+
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-30T23:59" });
+
+      const path = `/api/performance/top-games?${NOVEMBER}&limit=1`;
+
+      expect(await get(f, path, topGameSchema.array())).toEqual([{ gameId: albionId, name: "Albion", value: "90.00" }]);
+      expect(await get(f, `${path}&metric=volume`, topGameSchema.array())).toEqual([
+        { gameId: f.gameId, name: "Tibia", value: "150.00" },
       ]);
     });
 
     it("returns an empty list when the period has no activity", async () => {
       const { f } = await withGames();
-      const rows = await get(
-        f,
-        "/api/performance/profit-by-game?from=2025-01-01&to=2025-01-31",
-        z.array(profitByGameSchema),
-      );
+      const rows = await get(f, "/api/performance/top-games?from=2025-01-01&to=2025-01-31", z.array(topGameSchema));
 
       expect(rows).toEqual([]);
     });
 
     it("honors the game filter", async () => {
-      const { f } = await withGames();
-      const rows = await get(
-        f,
-        `/api/performance/profit-by-game?${NOVEMBER}&gameId=${f.gameId}`,
-        z.array(profitByGameSchema),
-      );
+      const { f, albionId } = await withGames();
 
-      expect(rows).toEqual([{ gameId: f.gameId, name: "Tibia", profit: "0.00" }]);
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-15T00:00" });
+
+      const rows = await get(f, `/api/performance/top-games?${NOVEMBER}&gameId=${albionId}`, topGameSchema.array());
+
+      expect(rows).toEqual([{ gameId: albionId, name: "Albion", value: "90.00" }]);
     });
   });
 
-  describe("profit by category", () => {
+  describe("top categories", () => {
     async function withCategories() {
       const { app } = await ready;
       const f = await createLedgerFixture(app);
@@ -487,11 +492,45 @@ describe("performance", () => {
 
     it("ranks categories by realized profit", async () => {
       const { f, itemId, currencyId } = await withCategories();
-      const rows = await get(f, `/api/performance/profit-by-category?${NOVEMBER}`, z.array(profitByCategorySchema));
+      const rows = await get(f, `/api/performance/top-categories?${NOVEMBER}`, z.array(topCategorySchema));
 
       expect(rows).toEqual([
-        { name: "Item", profit: "100.00", categoryIds: [itemId] },
-        { name: "Currency", profit: "10.00", categoryIds: [currencyId] },
+        { name: "Item", value: "100.00", categoryIds: [itemId] },
+        { name: "Currency", value: "10.00", categoryIds: [currencyId] },
+      ]);
+    });
+
+    it("ranks categories by sales volume", async () => {
+      const { f, itemId, currencyId } = await withCategories();
+      const rows = await get(f, `/api/performance/top-categories?${NOVEMBER}&metric=volume`, topCategorySchema.array());
+
+      expect(rows).toEqual([
+        { name: "Currency", value: "510.00", categoryIds: [currencyId] },
+        { name: "Item", value: "300.00", categoryIds: [itemId] },
+      ]);
+    });
+
+    it("keeps sales at break-even and at a loss in the profit ranking", async () => {
+      const { f, itemId, currencyId } = await withCategories();
+
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "90.00", occurredOn: "2026-11-11T00:00" });
+      await postTransaction(f, {
+        type: "SELL",
+        quantity: 50,
+        total: "50.00",
+        occurredOn: "2026-11-12T00:00",
+        assetId: f.goldId,
+        serverId: undefined,
+      });
+
+      const period = "from=2026-11-11&to=2026-11-12";
+
+      expect(await get(f, `/api/performance/top-categories?${period}`, topCategorySchema.array())).toEqual([
+        { name: "Currency", value: "0.00", categoryIds: [currencyId] },
+        { name: "Item", value: "-10.00", categoryIds: [itemId] },
+      ]);
+      expect(await get(f, `/api/performance/top-games?${period}`, topGameSchema.array())).toEqual([
+        { gameId: f.gameId, name: "Tibia", value: "-10.00" },
       ]);
     });
 
@@ -499,8 +538,8 @@ describe("performance", () => {
       const { f } = await withCategories();
       const rows = await get(
         f,
-        "/api/performance/profit-by-category?from=2025-01-01&to=2025-01-31",
-        z.array(profitByCategorySchema),
+        "/api/performance/top-categories?from=2025-01-01&to=2025-01-31",
+        z.array(topCategorySchema),
       );
 
       expect(rows).toEqual([]);
@@ -510,11 +549,11 @@ describe("performance", () => {
       const { f, currencyId } = await withCategories();
       const rows = await get(
         f,
-        `/api/performance/profit-by-category?${NOVEMBER}&categoryId=${currencyId}`,
-        z.array(profitByCategorySchema),
+        `/api/performance/top-categories?${NOVEMBER}&categoryId=${currencyId}`,
+        z.array(topCategorySchema),
       );
 
-      expect(rows).toEqual([{ name: "Currency", profit: "10.00", categoryIds: [currencyId] }]);
+      expect(rows).toEqual([{ name: "Currency", value: "10.00", categoryIds: [currencyId] }]);
     });
 
     it("sums the same category name across games", async () => {
@@ -547,15 +586,35 @@ describe("performance", () => {
         occurredOn: "2026-11-10T00:00",
       });
 
-      const rows = await get(f, `/api/performance/profit-by-category?${NOVEMBER}`, z.array(profitByCategorySchema));
+      const rows = await get(f, `/api/performance/top-categories?${NOVEMBER}`, z.array(topCategorySchema));
       const currency = rows.find((row) => row.name === "Currency");
 
       expect(currency).toEqual({
         name: "Currency",
-        profit: "40.00",
+        value: "40.00",
         categoryIds: [albionCurrencyId, currencyId].sort(),
       });
+
+      const earlyVolume = await get(
+        f,
+        "/api/performance/top-categories?from=2026-11-01&to=2026-11-08&metric=volume&limit=1",
+        topCategorySchema.array(),
+      );
+
+      expect(earlyVolume).toEqual([
+        { name: "Currency", value: "510.00", categoryIds: [albionCurrencyId, currencyId].sort() },
+      ]);
     });
+  });
+
+  it("returns empty rankings for a purchase-only period and invalidates the retired routes", async () => {
+    const f = await prdScenario();
+    const period = "from=2026-11-01&to=2026-11-05";
+
+    expect(await get(f, `/api/performance/top-games?${period}&metric=volume`, topGameSchema.array())).toEqual([]);
+    expect(await get(f, `/api/performance/top-categories?${period}`, topCategorySchema.array())).toEqual([]);
+    expect((await f.agent.get(`/api/performance/profit-by-game?${period}`)).status).toBe(404);
+    expect((await f.agent.get(`/api/performance/profit-by-category?${period}`)).status).toBe(404);
   });
 
   describe("isolation", () => {
@@ -564,15 +623,14 @@ describe("performance", () => {
       const mine = await createLedgerFixture(app, "mine@mail.com");
 
       await postTransaction(mine, { quantity: 2, total: "200.00", occurredOn: "2026-11-02T00:00" });
+      await postTransaction(mine, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-03T00:00" });
 
       const other = await signUp(app, "other@mail.com");
       const summary = totalsSchema.parse((await other.get(`/api/performance/summary?${NOVEMBER}`)).body);
-      const games = profitByGameSchema
+      const games = topGameSchema.array().parse((await other.get(`/api/performance/top-games?${NOVEMBER}`)).body);
+      const categories = topCategorySchema
         .array()
-        .parse((await other.get(`/api/performance/profit-by-game?${NOVEMBER}`)).body);
-      const categories = profitByCategorySchema
-        .array()
-        .parse((await other.get(`/api/performance/profit-by-category?${NOVEMBER}`)).body);
+        .parse((await other.get(`/api/performance/top-categories?${NOVEMBER}`)).body);
 
       expect(summary.transactions).toBe(0);
       expect(games).toEqual([]);

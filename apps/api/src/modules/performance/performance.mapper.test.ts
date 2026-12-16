@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { Decimal } from "../../shared/money/decimal.js";
-import { toProfitByCategory, toSeries } from "./performance.mapper.js";
+import { toSeries, toTopCategories, toTopGames } from "./performance.mapper.js";
 
 describe("toSeries percents", () => {
   it("computes margin and roi and leaves them empty when the denominator is not positive", () => {
@@ -44,17 +44,45 @@ describe("toSeries percents", () => {
   });
 });
 
-describe("toProfitByCategory", () => {
-  it("sums groups that share a name and keeps every category id", () => {
-    const rows = toProfitByCategory([
-      { categoryId: "c-tibia", name: "Currency", profit: { toString: () => "10.00" } },
-      { categoryId: "c-albion", name: "Currency", profit: { toString: () => "30.00" } },
-      { categoryId: "c-item", name: "Item", profit: { toString: () => "100.00" } },
-    ]);
+describe("toTopGames", () => {
+  it("orders by the exact amount before rounding and breaks ties by name and id", () => {
+    const rows = toTopGames(
+      [
+        { gameId: "1", value: new Decimal("6.001") },
+        { gameId: "4", value: new Decimal("6.002") },
+        { gameId: "3", value: new Decimal("6.002") },
+        { gameId: "2", value: new Decimal("6.002") },
+      ],
+      new Map([
+        ["1", "Aion"],
+        ["2", "Tibia"],
+        ["3", "Tibia"],
+        ["4", "Wakfu"],
+      ]),
+      3,
+    );
 
     expect(rows).toEqual([
-      { name: "Item", profit: "100.00", categoryIds: ["c-item"] },
-      { name: "Currency", profit: "40.00", categoryIds: ["c-albion", "c-tibia"] },
+      { gameId: "2", name: "Tibia", value: "6.00" },
+      { gameId: "3", name: "Tibia", value: "6.00" },
+      { gameId: "4", name: "Wakfu", value: "6.00" },
     ]);
+  });
+});
+
+describe("toTopCategories", () => {
+  it("applies the limit after aggregation and keeps distinct IDs from all matching activity", () => {
+    const rows = toTopCategories(
+      [
+        { categoryId: "c-tibia", name: "Currency", type: "SELL", value: new Decimal("10.00") },
+        { categoryId: "c-tibia", name: "Currency", type: "SELL", value: new Decimal("5.00") },
+        { categoryId: "c-albion", name: "Currency", type: "SELL", value: new Decimal("30.00") },
+        { categoryId: "c-dofus", name: "Currency", type: "BUY", value: new Decimal("1000.00") },
+        { categoryId: "c-item", name: "Item", type: "SELL", value: new Decimal("40.00") },
+      ],
+      1,
+    );
+
+    expect(rows).toEqual([{ name: "Currency", value: "45.00", categoryIds: ["c-albion", "c-dofus", "c-tibia"] }]);
   });
 });

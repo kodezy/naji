@@ -1,3 +1,4 @@
+import { MAX_FILTER_IDS } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -59,12 +60,16 @@ const responses: Record<string, unknown> = {
     { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z" },
     { id: "g2", name: "Albion", createdAt: "2026-11-01T00:00:00Z" },
   ],
+  "/api/accounts": [
+    { id: "a1", gameId: "g1", name: "Knight" },
+    { id: "a2", gameId: "g2", name: "Crafter" },
+  ],
   "/api/performance/top-assets": [
     { assetId: "x1", gameId: "g1", game: "Tibia", name: "Sword", category: "Item", value: "60.00" },
     { assetId: "x2", gameId: "g2", game: "Albion", name: "Sword", category: "Item", value: "30.00" },
   ],
-  "/api/performance/profit-by-game": [{ gameId: "g2", name: "Albion", profit: "90.00" }],
-  "/api/performance/profit-by-category": [{ name: "Item", profit: "90.00", categoryIds: ["c1", "c2"] }],
+  "/api/performance/top-games": [{ gameId: "g2", name: "Albion", value: "90.00" }],
+  "/api/performance/top-categories": [{ name: "Item", value: "90.00", categoryIds: ["c1", "c2"] }],
 };
 
 async function chooseGranularity(name: string) {
@@ -132,8 +137,8 @@ describe("PerformancePage", () => {
     await waitFor(() => expect(callsTo("/api/performance/series")).toHaveLength(1));
     await waitFor(() => expect(callsTo("/api/performance/top-customers")).toHaveLength(1));
     await waitFor(() => expect(callsTo("/api/performance/top-assets")).toHaveLength(1));
-    await waitFor(() => expect(callsTo("/api/performance/profit-by-game")).toHaveLength(1));
-    await waitFor(() => expect(callsTo("/api/performance/profit-by-category")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/top-games")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/top-categories")).toHaveLength(1));
 
     expect(Object.fromEntries(callsTo("/api/performance/series")[0] ?? [])).toEqual({
       from: "2026-11-01",
@@ -142,13 +147,15 @@ describe("PerformancePage", () => {
     });
     expect(callsTo("/api/performance/top-customers")[0]?.get("metric")).toBe("profit");
     expect(callsTo("/api/performance/top-assets")[0]?.get("metric")).toBe("profit");
-    expect(Object.fromEntries(callsTo("/api/performance/profit-by-game")[0] ?? [])).toEqual({
+    expect(Object.fromEntries(callsTo("/api/performance/top-games")[0] ?? [])).toEqual({
       from: "2026-11-01",
       to: "2026-11-30",
+      metric: "profit",
     });
-    expect(Object.fromEntries(callsTo("/api/performance/profit-by-category")[0] ?? [])).toEqual({
+    expect(Object.fromEntries(callsTo("/api/performance/top-categories")[0] ?? [])).toEqual({
       from: "2026-11-01",
       to: "2026-11-30",
+      metric: "profit",
     });
   });
 
@@ -266,18 +273,68 @@ describe("PerformancePage", () => {
   });
 
   it("links a game to the transactions with the period and filters", async () => {
-    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&customerId=cu1");
+    renderPerformance("/performance?granularity=week&customerId=cu1&accountId=a1,a2&gameId=g1,g2");
 
-    const card = (await screen.findByText("Profit by game")).closest("[data-slot=card]") as HTMLElement;
+    const card = (await screen.findByText("Top games")).closest("[data-slot=card]") as HTMLElement;
     const link = await within(card).findByRole("link", { name: /Albion/ });
-    const href = new URL(link.getAttribute("href") ?? "", "http://x");
+    const period = callsTo("/api/performance/top-games")[0];
 
-    expect(href.pathname).toBe("/transactions");
-    expect(Object.fromEntries(href.searchParams)).toEqual({
-      customerId: "cu1",
-      gameId: "g2",
-      from: "2026-11-01",
-      to: "2026-11-30",
+    await waitFor(() => {
+      const href = new URL(link.getAttribute("href") ?? "", "http://x");
+
+      expect(href.pathname).toBe("/transactions");
+      expect(Object.fromEntries(href.searchParams)).toEqual({
+        customerId: "cu1",
+        accountId: "a2",
+        gameId: "g2",
+        from: period?.get("from"),
+        to: period?.get("to"),
+      });
+    });
+  });
+
+  it("switches the game and category metrics independently and waits for the selected metric's rows", async () => {
+    const gamesVolume = Promise.withResolvers<unknown>();
+
+    fetcher.mockImplementation(async (path) => {
+      const [base, raw] = path.split("?");
+      const metric = new URLSearchParams(raw).get("metric");
+
+      if (base === "/api/performance/top-games" && metric === "volume") {
+        return gamesVolume.promise;
+      }
+      if (base === "/api/performance/top-categories" && metric === "volume") {
+        return [];
+      }
+
+      return responses[base ?? ""] ?? [];
+    });
+
+    const router = renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
+    const games = (await screen.findByText("Top games")).closest("[data-slot=card]") as HTMLElement;
+    const categories = (await screen.findByText("Top categories")).closest("[data-slot=card]") as HTMLElement;
+
+    expect(await within(games).findByRole("link", { name: /Albion.*\+\$90\.00/ })).toBeInTheDocument();
+    await userEvent.click(within(games).getByRole("radio", { name: "Volume" }));
+
+    expect(within(games).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(categories).getByRole("radio", { name: "Profit" })).toBeChecked();
+    expect(callsTo("/api/performance/top-categories")).toHaveLength(1);
+
+    gamesVolume.resolve([{ gameId: "g1", name: "Tibia", value: "150.00" }]);
+
+    expect(await within(games).findByRole("link", { name: /^Tibia\s*\$150\.00$/ })).toBeInTheDocument();
+    await userEvent.click(within(categories).getByRole("radio", { name: "Volume" }));
+    expect(await within(categories).findByText("No sales in this period")).toBeInTheDocument();
+    expect(within(games).getByRole("radio", { name: "Volume" })).toBeChecked();
+    expect(router.state.location.search).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+
+    await act(() => router.navigate({ to: "/performance", search: { gameId: "g1" } }));
+
+    await waitFor(() => {
+      expect(callsTo("/api/performance/top-games").at(-1)?.get("gameId")).toBe("g1");
+      expect(callsTo("/api/performance/top-games").at(-1)?.get("metric")).toBe("volume");
+      expect(callsTo("/api/performance/top-categories").at(-1)?.get("metric")).toBe("volume");
     });
   });
 
@@ -325,17 +382,27 @@ describe("PerformancePage", () => {
     expect(search.get("assetId")).toBe("x2");
   });
 
-  it("links a category to the transactions with the period and filters", async () => {
-    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&gameId=g1");
+  it("links all matching category IDs beyond the manual selector limit", async () => {
+    const categoryIds = Array.from({ length: MAX_FILTER_IDS + 1 }, (_, index) => `c${index}`);
 
-    const card = (await screen.findByText("Profit by category")).closest("[data-slot=card]") as HTMLElement;
+    fetcher.mockImplementation(async (path) => {
+      const [base] = path.split("?");
+
+      return base === "/api/performance/top-categories"
+        ? [{ name: "Item", value: "90.00", categoryIds }]
+        : (responses[base ?? ""] ?? []);
+    });
+
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&gameId=g1,g2");
+
+    const card = (await screen.findByText("Top categories")).closest("[data-slot=card]") as HTMLElement;
     const link = await within(card).findByRole("link", { name: /Item/ });
     const href = new URL(link.getAttribute("href") ?? "", "http://x");
 
     expect(href.pathname).toBe("/transactions");
     expect(Object.fromEntries(href.searchParams)).toEqual({
-      gameId: "g1",
-      categoryId: "c1,c2",
+      gameId: "g1,g2",
+      categoryId: categoryIds.join(","),
       from: "2026-11-01",
       to: "2026-11-30",
     });
@@ -370,7 +437,7 @@ describe("PerformancePage", () => {
     expect(text(await card("Transactions"))).toContain("3");
     expect(await screen.findByText("Margin")).toBeInTheDocument();
     expect(await screen.findByText("ROI")).toBeInTheDocument();
-    expect(await screen.findByText("Profit by category")).toBeInTheDocument();
+    expect(await screen.findByText("Top categories")).toBeInTheDocument();
     expect(await screen.findByText("Top assets")).toBeInTheDocument();
   });
 
@@ -404,6 +471,8 @@ describe("PerformancePage", () => {
     expect(await screen.findByRole("heading", { name: "Resultados" })).toBeInTheDocument();
     expect(await screen.findByText("Compras vs vendas")).toBeInTheDocument();
     expect(screen.getByText("Principais ativos")).toBeInTheDocument();
+    expect(screen.getByText("Principais jogos")).toBeInTheDocument();
+    expect(screen.getByText("Principais categorias")).toBeInTheDocument();
   });
 });
 

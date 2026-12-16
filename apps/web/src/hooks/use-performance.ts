@@ -1,10 +1,10 @@
 import {
-  profitByCategorySchema,
-  profitByGameSchema,
   type RankingMetric,
   seriesSchema,
   topAssetSchema,
+  topCategorySchema,
   topCustomerSchema,
+  topGameSchema,
   totalsSchema,
 } from "@naji/schemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -17,11 +17,14 @@ import { periodPresets } from "@/shared/format/date";
 
 type Period = { from: string; to: string };
 
-export function usePerformance(
-  search: PerformanceSearch,
-  customerMetric: RankingMetric = "profit",
-  assetMetric: RankingMetric = "profit",
-) {
+type RankingMetrics = {
+  customers: RankingMetric;
+  assets: RankingMetric;
+  games: RankingMetric;
+  categories: RankingMetric;
+};
+
+export function usePerformance(search: PerformanceSearch, metrics: RankingMetrics) {
   const period = effectivePeriod(search);
   const filters = searchParams(Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]])));
   const withPeriod = new URLSearchParams(filters);
@@ -30,25 +33,36 @@ export function usePerformance(
   withPeriod.set("to", period.to);
 
   const series = new URLSearchParams(withPeriod);
-  const customers = new URLSearchParams(withPeriod);
-  const assets = new URLSearchParams(withPeriod);
 
   if (search.granularity) {
     series.set("granularity", search.granularity);
   }
 
-  customers.set("metric", customerMetric);
-  assets.set("metric", assetMetric);
-
   return {
     period,
     summary: usePerformanceQuery("summary", withPeriod, totalsSchema, true),
     series: usePerformanceQuery("series", series, seriesSchema, true),
-    topCustomers: usePerformanceQuery("top-customers", customers, topCustomerSchema.array()),
-    topAssets: usePerformanceQuery("top-assets", assets, topAssetSchema.array()),
-    profitByGame: usePerformanceQuery("profit-by-game", withPeriod, profitByGameSchema.array()),
-    profitByCategory: usePerformanceQuery("profit-by-category", withPeriod, profitByCategorySchema.array()),
+    topCustomers: usePerformanceQuery(
+      "top-customers",
+      withMetric(withPeriod, metrics.customers),
+      topCustomerSchema.array(),
+    ),
+    topAssets: usePerformanceQuery("top-assets", withMetric(withPeriod, metrics.assets), topAssetSchema.array()),
+    topGames: usePerformanceQuery("top-games", withMetric(withPeriod, metrics.games), topGameSchema.array()),
+    topCategories: usePerformanceQuery(
+      "top-categories",
+      withMetric(withPeriod, metrics.categories),
+      topCategorySchema.array(),
+    ),
   };
+}
+
+function withMetric(withPeriod: URLSearchParams, metric: RankingMetric): URLSearchParams {
+  const params = new URLSearchParams(withPeriod);
+
+  params.set("metric", metric);
+
+  return params;
 }
 
 function effectivePeriod(search: Pick<PerformanceSearch, "from" | "to">, today = new Date()): Period {

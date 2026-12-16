@@ -380,7 +380,7 @@ describe("transactions read path", () => {
     }
   });
 
-  it("lists and locates by the full category set from a performance breakdown", async () => {
+  it("lists and locates by the full category set from Top categories", async () => {
     const f = await fixture();
     const t = transactionSchema.parse((await postTransaction(f)).body);
     const categories = [...Array.from({ length: MAX_FILTER_IDS }, (_, index) => `other-${index}`), f.categoryId].join(
