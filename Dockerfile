@@ -29,4 +29,4 @@ CMD ["node", "dist/main.js"]
 FROM caddy:2-alpine AS web
 
 COPY --from=build /app/apps/web/dist /srv
-COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY docker/caddy/Caddyfile /etc/caddy/Caddyfile
