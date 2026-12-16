@@ -48,7 +48,11 @@ describe("Categories", () => {
   beforeEach(() => {
     fetcher.mockReset();
     fetcher.mockImplementation(async (path, init) =>
-      init?.method ? {} : path === "/api/categories" ? [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }] : [],
+      init?.method
+        ? { id: "c1", gameId: "g1", name: "Item", icon: "package" }
+        : path === "/api/categories"
+          ? [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }]
+          : [],
     );
   });
 
