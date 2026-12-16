@@ -3,7 +3,6 @@
     "week": "Week of {{date}}"
   },
   "granularity": "Granularity",
-  "automaticGranularity": "Automatic",
   "hour": "Hour",
   "day": "Day",
   "week": "Week",

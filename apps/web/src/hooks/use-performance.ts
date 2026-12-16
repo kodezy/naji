@@ -26,6 +26,7 @@ type RankingMetrics = {
 
 export function usePerformance(search: PerformanceSearch, metrics: RankingMetrics) {
   const period = effectivePeriod(search);
+  const granularity = search.granularity ?? "day";
   const filters = searchParams(Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]])));
   const withPeriod = new URLSearchParams(filters);
 
@@ -34,12 +35,11 @@ export function usePerformance(search: PerformanceSearch, metrics: RankingMetric
 
   const series = new URLSearchParams(withPeriod);
 
-  if (search.granularity) {
-    series.set("granularity", search.granularity);
-  }
+  series.set("granularity", granularity);
 
   return {
     period,
+    granularity,
     summary: usePerformanceQuery("summary", withPeriod, totalsSchema, true),
     series: usePerformanceQuery("series", series, seriesSchema, true),
     topCustomers: usePerformanceQuery(
