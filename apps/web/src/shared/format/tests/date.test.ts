@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatDateTime, parseIsoDate, periodPresets, toIsoDate, toIsoDateTime } from "./date";
+import { formatDate, formatDateTime, parseIsoDate, periodPresets, toIsoDate, toIsoDateTime } from "../date";
 
 describe("date helpers", () => {
   it("round-trips a calendar day without shifting it", () => {

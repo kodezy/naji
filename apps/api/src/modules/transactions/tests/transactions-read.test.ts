@@ -14,10 +14,15 @@ import {
 } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { PrismaService } from "../src/shared/prisma/prisma.service.js";
-import { resetDatabase } from "./support/db.js";
-import { testApp } from "./support/http.js";
-import { createLedgerFixture, type LedgerFixture, postTransaction, signUp } from "./support/ledger-fixture.js";
+import { resetDatabase } from "../../../../test/support/db.js";
+import { testApp } from "../../../../test/support/http.js";
+import {
+  createLedgerFixture,
+  type LedgerFixture,
+  postTransaction,
+  signUp,
+} from "../../../../test/support/ledger-fixture.js";
+import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 describe("transactions read path", () => {
   const ready = testApp();

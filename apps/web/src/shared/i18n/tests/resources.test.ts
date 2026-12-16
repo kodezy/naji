@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { NAMESPACES, resources } from "./i18n";
+import { NAMESPACES, resources } from "../i18n";
 
 function keys(value: unknown, prefix = ""): string[] {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {

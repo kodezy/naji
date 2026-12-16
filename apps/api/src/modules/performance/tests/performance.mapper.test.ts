@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { Decimal } from "../../shared/money/decimal.js";
-import { toSeries, toTopCategories, toTopGames } from "./performance.mapper.js";
+import { Decimal } from "../../../shared/money/decimal.js";
+import { toSeries, toTopCategories, toTopGames } from "../performance.mapper.js";
 
 describe("toSeries percents", () => {
   it("computes margin and roi and leaves them empty when the denominator is not positive", () => {

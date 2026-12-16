@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { requestHash } from "./request-hash.js";
+import { requestHash } from "../request-hash.js";
 
 describe("requestHash", () => {
   it("ignores key order, also in nested objects", () => {

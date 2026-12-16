@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 
-import { testApp } from "../../test/support/http.js";
-import { PrismaService } from "../shared/prisma/prisma.service.js";
+import { testApp } from "../../../test/support/http.js";
+import { PrismaService } from "../../shared/prisma/prisma.service.js";
 
 describe("createApp", () => {
   const ready = testApp();

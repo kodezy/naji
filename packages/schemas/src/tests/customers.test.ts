@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createCustomerSchema, updateCustomerSchema } from "./customers.js";
+import { createCustomerSchema, updateCustomerSchema } from "../customers.js";
 
 describe("customer schemas", () => {
   it("trims the name and keeps the phone optional", () => {

@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { processTransactionPhoto } from "./process-photo.js";
+import { processTransactionPhoto } from "../process-photo.js";
 
 async function jpeg(width = 8, height = 4): Promise<Buffer> {
   return sharp({ create: { width, height, channels: 3, background: { r: 200, g: 40, b: 40 } } })

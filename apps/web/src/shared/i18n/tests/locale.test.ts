@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readSavedLocale, resolveLocale, STORAGE_KEY, saveLocale } from "./locale";
+import { readSavedLocale, resolveLocale, STORAGE_KEY, saveLocale } from "../locale";
 
 describe("resolveLocale", () => {
   it.each([

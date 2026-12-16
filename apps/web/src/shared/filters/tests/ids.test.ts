@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { joinIds, parseIds } from "./ids";
+import { joinIds, parseIds } from "../ids";
 
 describe("filter ids", () => {
   it("reads the comma form and a single id", () => {

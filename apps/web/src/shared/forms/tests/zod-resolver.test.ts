@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { zodResolver } from "./zod-resolver";
+import { zodResolver } from "../zod-resolver";
 
 describe("zodResolver", () => {
   it("stores the i18n identifier for a custom schema issue", async () => {

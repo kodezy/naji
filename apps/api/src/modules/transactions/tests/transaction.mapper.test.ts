@@ -1,7 +1,7 @@
 import { Prisma } from "@naji/database";
 import { describe, expect, it } from "vitest";
 
-import { type TransactionWithRelations, toTransactionDto } from "./transaction.mapper.js";
+import { type TransactionWithRelations, toTransactionDto } from "../transaction.mapper.js";
 
 function row(overrides: Partial<TransactionWithRelations> = {}): TransactionWithRelations {
   return {

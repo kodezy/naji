@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { performanceQuerySchema, rankingQuerySchema, seriesQuerySchema, seriesSchema } from "./performance.js";
+import { performanceQuerySchema, rankingQuerySchema, seriesQuerySchema, seriesSchema } from "../performance.js";
 
 const period = { from: "2026-11-01", to: "2026-11-30" };
 

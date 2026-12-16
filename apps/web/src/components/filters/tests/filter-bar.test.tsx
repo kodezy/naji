@@ -11,7 +11,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FilterBar } from "./filter-bar";
+import { FilterBar } from "../filter-bar";
 import { filterSearchSchema } from "@/shared/filters/search";
 import { setLocale } from "@/shared/i18n/store";
 

@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import { apiErrorSchema, transactionSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { PrismaService } from "../src/shared/prisma/prisma.service.js";
-import { resetDatabase } from "./support/db.js";
-import { testApp } from "./support/http.js";
-import { createLedgerFixture, transactionBody } from "./support/ledger-fixture.js";
+import { resetDatabase } from "../../../../test/support/db.js";
+import { testApp } from "../../../../test/support/http.js";
+import { createLedgerFixture, transactionBody } from "../../../../test/support/ledger-fixture.js";
+import { PrismaService } from "../../prisma/prisma.service.js";
 
 describe("duplicate protection", () => {
   const ready = testApp();

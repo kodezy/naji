@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAxisMoney, formatMoney, formatSigned, maskMoneyInput, parseMoneyInput } from "./money";
+import { formatAxisMoney, formatMoney, formatSigned, maskMoneyInput, parseMoneyInput } from "../money";
 
 const plain = (text: string) => text.replaceAll(" ", " ").replaceAll("\u00a0", " ");
 

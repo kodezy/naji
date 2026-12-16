@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { renderWithLocale } from "../../../test/render";
+import { renderWithLocale } from "../../../../test/render";
 import { RowActions } from "@/components/ui/row-actions";
 import { SelectionBar } from "@/components/ui/selection-bar";
 import { TooltipProvider } from "@/components/ui/tooltip";

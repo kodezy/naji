@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { AppError } from "./app-error.js";
-import { ZodValidationPipe } from "./zod-validation.pipe.js";
+import { AppError } from "../app-error.js";
+import { ZodValidationPipe } from "../zod-validation.pipe.js";
 
 describe("ZodValidationPipe", () => {
   const pipe = new ZodValidationPipe(z.object({ name: z.string() }));

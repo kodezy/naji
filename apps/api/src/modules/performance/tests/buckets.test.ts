@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bucketStart, bucketsFor } from "./buckets.js";
+import { bucketStart, bucketsFor } from "../buckets.js";
 
 describe("bucketsFor", () => {
   it("uses one bucket per day up to 31 days", () => {

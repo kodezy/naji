@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { useRowSelection } from "./use-row-selection";
+import { useRowSelection } from "../use-row-selection";
 
 describe("useRowSelection", () => {
   it("toggles rows and reports the tri-state of the page", () => {

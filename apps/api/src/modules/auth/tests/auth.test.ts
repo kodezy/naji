@@ -2,9 +2,9 @@ import { apiErrorSchema, PROFILE_PHOTO_MAX_CHARS, sessionUserSchema } from "@naj
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { PrismaService } from "../src/shared/prisma/prisma.service.js";
-import { resetDatabase } from "./support/db.js";
-import { newAgent, type TestAgent, testApp } from "./support/http.js";
+import { resetDatabase } from "../../../../test/support/db.js";
+import { newAgent, type TestAgent, testApp } from "../../../../test/support/http.js";
+import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 const PASSWORD = "correct-horse-battery";
 

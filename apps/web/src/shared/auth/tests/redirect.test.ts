@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { safeRedirect } from "./redirect";
+import { safeRedirect } from "../redirect";
 
 describe("safeRedirect", () => {
   it("keeps a local path with its query", () => {

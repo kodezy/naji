@@ -12,10 +12,15 @@ import {
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { PrismaService } from "../src/shared/prisma/prisma.service.js";
-import { resetDatabase } from "./support/db.js";
-import { testApp } from "./support/http.js";
-import { createLedgerFixture, type LedgerFixture, postTransaction, signUp } from "./support/ledger-fixture.js";
+import { resetDatabase } from "../../../../test/support/db.js";
+import { testApp } from "../../../../test/support/http.js";
+import {
+  createLedgerFixture,
+  type LedgerFixture,
+  postTransaction,
+  signUp,
+} from "../../../../test/support/ledger-fixture.js";
+import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 const NOVEMBER = "from=2026-11-01&to=2026-11-30";
 
@@ -138,7 +143,7 @@ describe("performance", () => {
 
     it("rejects an unauthenticated request", async () => {
       const { app } = await ready;
-      const response = await (await import("./support/http.js"))
+      const response = await (await import("../../../../test/support/http.js"))
         .newAgent(app)
         .get(`/api/performance/summary?${NOVEMBER}`);
 
