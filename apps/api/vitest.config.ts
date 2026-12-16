@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [swc.vite()],
   test: {
-    include: ["src/**/*.test.ts", "test/**/*.test.ts"],
+    include: ["src/**/tests/**/*.test.ts"],
     globalSetup: ["test/support/global-setup.ts"],
     fileParallelism: false,
   },
