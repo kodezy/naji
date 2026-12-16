@@ -1,8 +1,8 @@
 import type { INestApplication } from "@nestjs/common";
 import supertest from "supertest";
 
-import { type AppConfig, loadConfig } from "../../src/app/config.js";
 import { createApp } from "../../src/app/create-app.js";
+import { type AppConfig, loadConfig } from "../../src/shared/config/config.js";
 import { ensureTestStorageEnv } from "./test-env.js";
 
 const TEST_ORIGIN = "http://localhost:5173";

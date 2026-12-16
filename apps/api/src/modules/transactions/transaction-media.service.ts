@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { MAX_TRANSACTION_PHOTOS, type TransactionMediaDto } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { APP_CONFIG, type AppConfig } from "../../app/config.js";
+import { APP_CONFIG, type AppConfig } from "../../shared/config/config.js";
 import { AppError, invalidMedia, notFound } from "../../shared/http/app-error.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { isUniqueViolation } from "../../shared/prisma/unique-violation.js";

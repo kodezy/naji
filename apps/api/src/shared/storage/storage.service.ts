@@ -7,7 +7,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 
-import { APP_CONFIG, type AppConfig } from "../../app/config.js";
+import { APP_CONFIG, type AppConfig } from "../config/config.js";
 
 @Injectable()
 export class StorageService implements OnModuleInit, OnModuleDestroy {

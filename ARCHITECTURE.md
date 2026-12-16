@@ -24,7 +24,8 @@ Topology: in development Vite proxies `/api` to the API (3000 from 5173), so eve
 
 Implemented:
 
-- `app/`: `AppModule`, a global `ConfigModule` exposing validated env under the `APP_CONFIG` token, `create-app` (shared by `main.ts` and tests).
+- `app/`: `AppModule` and `create-app` (shared by `main.ts` and tests).
+- `shared/config`: `loadConfig`, the `AppConfig` type, and a global `ConfigModule` exposing the validated env under the `APP_CONFIG` token.
 - `seed/`: the `pnpm db:seed` entry, a second process that boots a standalone Nest context and writes the demo account only through the real services (so stock and average cost stay correct). Refuses to run in production and skips users that already have data.
 - `shared/http`: `AppError`, `HttpErrorFilter` (maps errors to `apiErrorSchema`), `ZodValidationPipe`, `OriginGuard`.
 - `shared/prisma`: `PrismaService` and query helpers: `filtersWhere` (the shared filters for performance and inventory), `dateRange`, and `uniqueName`.

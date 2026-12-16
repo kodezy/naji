@@ -5,8 +5,8 @@ import { toNodeHandler } from "better-auth/node";
 import express from "express";
 
 import { AUTH, type Auth } from "../modules/auth/auth.js";
+import { type AppConfig, loadConfig } from "../shared/config/config.js";
 import { AppModule } from "./app.module.js";
-import { type AppConfig, loadConfig } from "./config.js";
 
 export async function createApp(config: AppConfig = loadConfig(process.env)): Promise<INestApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config), { bodyParser: false });

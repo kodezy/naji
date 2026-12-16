@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 
-import { APP_CONFIG, type AppConfig } from "../../app/config.js";
+import { APP_CONFIG, type AppConfig } from "../../shared/config/config.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { AUTH, createAuth } from "./auth.js";
 import { MeController } from "./me.controller.js";
