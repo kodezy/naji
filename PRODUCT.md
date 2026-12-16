@@ -260,5 +260,6 @@ The original PRD left three behaviors open. These are the decisions.
 **Performance chart**
 
 - One bucket per interval with purchases, sales, profit, and cumulative profit (running sum of profit from the start of the period).
-- Granularity is day, week, or month. When not chosen: day up to 31 days, week up to 26 weeks, month beyond. Weeks start on Monday.
-- Every bucket in the period is shown, with zeros where there was no activity.
+- Granularity is hour, day, week, or month. Automatic selection uses day up to 31 days, week up to 26 weeks, and month beyond. Weeks start on Monday.
+- Hourly buckets follow the recorded trade time. Each selected date includes the hours from `00:00` through `23:00`. The series uses `YYYY-MM-DDTHH:00` for hourly bucket starts and `YYYY-MM-DD` for longer intervals.
+- The series includes every bucket in the period, with zeros where there was no activity. Charts display buckets through the current calendar date.

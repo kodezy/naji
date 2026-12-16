@@ -1,4 +1,4 @@
-import { MAX_FILTER_IDS } from "@naji/schemas";
+import { MAX_FILTER_IDS, seriesSchema } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -123,8 +123,13 @@ describe("PerformancePage", () => {
 
       if (base === "/api/performance/series") {
         const granularity = new URLSearchParams(query).get("granularity") ?? "week";
+        const series = seriesSchema.parse(responses[base]);
+        const buckets =
+          granularity === "hour"
+            ? series.buckets.map((bucket) => ({ ...bucket, start: `${bucket.start}T00:00` }))
+            : series.buckets;
 
-        return { ...(responses[base] as object), granularity };
+        return { granularity, buckets };
       }
 
       return responses[base ?? ""] ?? [];
@@ -159,6 +164,29 @@ describe("PerformancePage", () => {
     });
   });
 
+  it("restores the previous granularity on Back and lets the user return to automatic", async () => {
+    const router = renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
+
+    await chooseGranularity("Hour");
+
+    await waitFor(() => expect(callsTo("/api/performance/series").at(-1)?.get("granularity")).toBe("hour"));
+    expect(router.state.location.search.granularity).toBe("hour");
+    expect(screen.getByRole("combobox", { name: "Granularity" })).toHaveTextContent("Hour");
+
+    router.history.back();
+
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Granularity" })).toHaveTextContent("Automatic"));
+    expect(router.state.location.search.granularity).toBeUndefined();
+
+    await chooseGranularity("Day");
+    await waitFor(() => expect(callsTo("/api/performance/series").at(-1)?.get("granularity")).toBe("day"));
+
+    await chooseGranularity("Automatic");
+    await waitFor(() => expect(router.state.location.search.granularity).toBeUndefined());
+    expect(new URLSearchParams(router.state.location.searchStr).has("granularity")).toBe(false);
+    expect(screen.getByRole("combobox", { name: "Granularity" })).toHaveTextContent("Automatic");
+  });
+
   it("puts game before granularity and period", async () => {
     renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
 
@@ -166,7 +194,7 @@ describe("PerformancePage", () => {
     const game = screen.getByRole("combobox", { name: "Game" });
     const period = screen.getByRole("button", { name: "Period" });
 
-    expect(granularity).toHaveTextContent("Day");
+    expect(granularity).toHaveTextContent("Automatic");
     expect(game.compareDocumentPosition(granularity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(granularity.compareDocumentPosition(period) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

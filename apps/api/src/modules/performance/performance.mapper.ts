@@ -10,8 +10,8 @@ import type {
   Totals,
 } from "@naji/schemas";
 
-import { toIsoDate } from "../../shared/date/iso-date.js";
 import { type Amount, Decimal, sumAmounts } from "../../shared/money/decimal.js";
+import { bucketStart } from "./buckets.js";
 
 type TotalsGroup = {
   type: "BUY" | "SELL";
@@ -67,16 +67,11 @@ export function toTotals(groups: TotalsGroup[]): Totals {
   };
 }
 
-export function toSeries(
-  granularity: Granularity,
-  starts: string[],
-  groups: SeriesGroup[],
-  startOf: (date: string) => string,
-): Series {
+export function toSeries(granularity: Granularity, starts: string[], groups: SeriesGroup[]): Series {
   const sums = new Map(starts.map((start) => [start, { purchases: ZERO, sales: ZERO, profit: ZERO }]));
 
   for (const group of groups) {
-    const entry = sums.get(startOf(toIsoDate(group.occurredOn)));
+    const entry = sums.get(bucketStart(group.occurredOn, granularity));
 
     if (!entry) {
       continue;
@@ -93,9 +88,7 @@ export function toSeries(
 
   let cumulative = ZERO;
 
-  const buckets = starts.map((start): Bucket => {
-    const entry = sums.get(start) ?? { purchases: ZERO, sales: ZERO, profit: ZERO };
-
+  const buckets = Array.from(sums, ([start, entry]): Bucket => {
     cumulative = cumulative.plus(entry.profit);
 
     const cost = entry.sales.minus(entry.profit);

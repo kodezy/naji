@@ -63,7 +63,7 @@ describe("bucketsFor", () => {
 
     for (const zone of ["America/Sao_Paulo", "UTC", "Pacific/Auckland"]) {
       process.env.TZ = zone;
-      results.push(bucketsFor("2026-03-01", "2026-12-31").starts, [bucketStart("2026-11-01", "week")]);
+      results.push(bucketsFor("2026-03-01", "2026-12-31").starts, [bucketStart(new Date("2026-11-01T00:00Z"), "week")]);
     }
 
     process.env.TZ = original;

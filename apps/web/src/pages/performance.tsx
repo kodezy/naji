@@ -1,7 +1,7 @@
-import type { Granularity, RankingMetric } from "@naji/schemas";
+import { granularitySchema, type RankingMetric } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { Receipt, ShoppingCart, Tag, TrendingUp } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Reveal } from "@/components/effects/reveal";
@@ -55,12 +55,11 @@ export function PerformancePage() {
     to: period.to,
   };
 
-  const setGranularity = useCallback(
-    (granularity: Granularity) => {
-      navigate({ to: ".", search: (prev) => ({ ...prev, granularity }), replace: true, resetScroll: false });
-    },
-    [navigate],
-  );
+  function setGranularity(value: string) {
+    const granularity = value === "auto" ? undefined : granularitySchema.parse(value);
+
+    navigate({ to: ".", search: (prev) => ({ ...prev, granularity }), resetScroll: false });
+  }
 
   return (
     <>
@@ -71,14 +70,17 @@ export function PerformancePage() {
       <div className="flex flex-col gap-4 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <FilterBar recoverEmpty={empty}>
-            <Select value={search.granularity ?? "day"} onValueChange={(next) => setGranularity(next as Granularity)}>
-              <SelectTrigger aria-label={t("granularity")} className="w-28">
+            <Select value={search.granularity ?? "auto"} onValueChange={setGranularity}>
+              <SelectTrigger aria-label={t("granularity")} className="min-w-28">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper" align="start">
-                <SelectItem value="day">{t("day")}</SelectItem>
-                <SelectItem value="week">{t("week")}</SelectItem>
-                <SelectItem value="month">{t("month")}</SelectItem>
+                <SelectItem value="auto">{t("automaticGranularity")}</SelectItem>
+                {granularitySchema.options.map((granularity) => (
+                  <SelectItem key={granularity} value={granularity}>
+                    {t(granularity)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />

@@ -1,6 +1,6 @@
 import type { Granularity } from "@naji/schemas";
 
-import { formatDate } from "@/shared/format/date";
+import { formatDate, formatDateTime } from "@/shared/format/date";
 import { formatAxisMoney, formatMoney, formatSigned } from "@/shared/format/money";
 import { formatPercent } from "@/shared/format/percent";
 import i18n from "@/shared/i18n/i18n";
@@ -12,7 +12,30 @@ export const CHART_DRAW_STAGGER_MS = 100;
 export const MOBILE_MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
 export const DESKTOP_MARGIN = { top: 8, right: 72, bottom: 0, left: 0 };
 
+const hourlyTickFormatters = {
+  "pt-BR": new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  }),
+  "en-US": new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "UTC",
+  }),
+};
+
 export function formatTick(start: string, granularity: Granularity, locale: Locale): string {
+  if (granularity === "hour") {
+    return hourlyTickFormatters[locale].format(new Date(`${start}:00Z`));
+  }
+
   const [year, month, day] = start.split("-");
 
   if (granularity === "month") {
@@ -23,6 +46,10 @@ export function formatTick(start: string, granularity: Granularity, locale: Loca
 }
 
 export function formatBucketLabel(start: string, granularity: Granularity, locale: Locale): string {
+  if (granularity === "hour") {
+    return formatDateTime(start, locale);
+  }
+
   const [year, month] = start.split("-");
 
   if (granularity === "month") {

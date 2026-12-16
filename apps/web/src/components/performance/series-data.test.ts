@@ -30,6 +30,15 @@ describe("toPoints", () => {
     expect(points.map((item) => item.start)).toEqual(["2026-12-08", "2026-12-09"]);
   });
 
+  it("keeps hourly buckets throughout today and excludes tomorrow", () => {
+    const points = toPoints(
+      [bucket("2026-12-09T00:00"), bucket("2026-12-09T23:00"), bucket("2026-12-10T00:00")],
+      "2026-12-09",
+    );
+
+    expect(points.map((item) => item.start)).toEqual(["2026-12-09T00:00", "2026-12-09T23:00"]);
+  });
+
   it("keeps a past period whole", () => {
     expect(toPoints([bucket("2026-11-01"), bucket("2026-11-30")], "2026-12-09")).toHaveLength(2);
   });
