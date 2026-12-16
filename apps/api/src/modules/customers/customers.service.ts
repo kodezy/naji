@@ -8,23 +8,18 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { inUse, notFound } from "../../shared/http/app-error.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
-import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { toCustomer, toCustomerSummary } from "./customer.mapper.js";
+import { CustomersRepository } from "./customers.repository.js";
 
 const DUPLICATE_CUSTOMER = "A customer with this name already exists";
 
 @Injectable()
 export class CustomersService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(CustomersRepository) private readonly customers: CustomersRepository) {}
 
   async list(userId: string, { q, from, to }: CustomersQuery) {
-    const customers = await this.prisma.customer.findMany({
-      where: { userId, name: q ? { contains: q, mode: "insensitive" } : undefined },
-      orderBy: { name: "asc" },
-    });
-
-    return this.summarize(userId, customers, dateRange(from, to));
+    return this.summarize(userId, await this.customers.list(userId, q), dateRange(from, to));
   }
 
   async get(userId: string, id: string) {
@@ -35,53 +30,38 @@ export class CustomersService {
   }
 
   async create(userId: string, input: CreateCustomerInput) {
-    return toCustomer(
-      await uniqueName(() => this.prisma.customer.create({ data: { userId, ...input } }), DUPLICATE_CUSTOMER),
-    );
+    return toCustomer(await uniqueName(() => this.customers.create(userId, input), DUPLICATE_CUSTOMER));
   }
 
   async update(userId: string, id: string, input: UpdateCustomerInput) {
     await this.find(userId, id);
 
-    return toCustomer(
-      await uniqueName(() => this.prisma.customer.update({ where: { id }, data: input }), DUPLICATE_CUSTOMER),
-    );
+    return toCustomer(await uniqueName(() => this.customers.update(userId, id, input), DUPLICATE_CUSTOMER));
   }
 
   async remove(userId: string, id: string) {
     await this.find(userId, id);
 
-    if ((await this.prisma.transaction.count({ where: { userId, customerId: id } })) > 0) {
+    if (await this.customers.hasTransactions(userId, id)) {
       throw inUse("The customer has transactions");
     }
 
-    await this.prisma.customer.delete({ where: { id } });
+    await this.customers.remove(userId, id);
   }
 
   async removeMany(userId: string, ids: string[]) {
-    await this.prisma.$transaction(async (tx) => {
-      const owned = await tx.customer.count({ where: { userId, id: { in: ids } } });
+    const result = await this.customers.removeMany(userId, ids);
 
-      if (owned !== ids.length) {
-        throw notFound();
-      }
+    if (result.status === "missing") {
+      throw notFound();
+    }
 
-      const used = await tx.transaction.groupBy({
-        by: ["customerId"],
-        where: { userId, customerId: { in: ids } },
-      });
-
-      if (used.length > 0) {
-        throw inUse(
-          "Some customers have transactions",
-          customersInUseDetailsSchema.parse({
-            customerIds: used.flatMap(({ customerId }) => (customerId ? [customerId] : [])),
-          }),
-        );
-      }
-
-      await tx.customer.deleteMany({ where: { userId, id: { in: ids } } });
-    });
+    if (result.status === "in-use") {
+      throw inUse(
+        "Some customers have transactions",
+        customersInUseDetailsSchema.parse({ customerIds: result.customerIds }),
+      );
+    }
   }
 
   private async summarize(
@@ -89,32 +69,24 @@ export class CustomersService {
     customers: { id: string; name: string; phone: string | null }[],
     period?: ReturnType<typeof dateRange>,
   ) {
-    const groups = await this.prisma.transaction.groupBy({
-      by: ["customerId", "type"],
-      where: { userId, customerId: { in: customers.map(({ id }) => id) }, occurredOn: period },
-      _count: { _all: true },
-      _sum: { total: true, profit: true },
-      _max: { occurredOn: true },
-    });
+    const totals = await this.customers.tradeTotals(
+      userId,
+      customers.map(({ id }) => id),
+      period,
+    );
 
     return customers.map((customer) =>
       toCustomerSummary(
         customer,
-        groups
+        totals
           .filter(({ customerId }) => customerId === customer.id)
-          .map((group) => ({
-            type: group.type,
-            count: group._count._all,
-            total: group._sum.total,
-            profit: group._sum.profit,
-            lastOn: group._max.occurredOn,
-          })),
+          .map(({ type, count, total, profit, lastOn }) => ({ type, count, total, profit, lastOn })),
       ),
     );
   }
 
   private async find(userId: string, id: string) {
-    const customer = await this.prisma.customer.findFirst({ where: { id, userId } });
+    const customer = await this.customers.findOwned(userId, id);
 
     if (!customer) {
       throw notFound();
