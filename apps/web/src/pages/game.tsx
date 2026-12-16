@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { Gem, Globe, type LucideIcon, Plus, Tags, UserRound } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -9,7 +8,7 @@ import { AssetsTab } from "@/components/games/assets-tab";
 import { GameTitle } from "@/components/games/game-title";
 import { ServersTab } from "@/components/games/servers-tab";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
+import { CreateButton } from "@/components/ui/create-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGames } from "@/hooks/use-catalog";
@@ -22,12 +21,7 @@ type GamePageProps = {
   onTabChange: (tab: GameTab) => void;
 };
 
-const TABS: { value: GameTab; icon: LucideIcon }[] = [
-  { value: "accounts", icon: UserRound },
-  { value: "servers", icon: Globe },
-  { value: "categories", icon: Tags },
-  { value: "assets", icon: Gem },
-];
+const TABS: GameTab[] = ["accounts", "servers", "categories", "assets"];
 
 const NOUNS: Record<GameTab, "account" | "server" | "category" | "asset"> = {
   accounts: "account",
@@ -48,6 +42,7 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
       <PageHeader
         title={game ? <GameTitle game={game} /> : t("game")}
         parent={{ label: layout("nav.games"), to: "/games" }}
+        action={game && <CreateButton label={t(`kinds.${NOUNS[tab]}.new`)} compact onClick={() => setCreating(true)} />}
       />
       <div className="flex flex-col gap-4 p-4 md:p-6">
         {games.isPending && <Skeleton className="h-16 w-full" />}
@@ -61,13 +56,7 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
         )}
         {game && (
           <Tabs value={tab} onValueChange={(next) => onTabChange(next as GameTab)}>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <GameTabs tab={tab} />
-              <Button className="ml-auto shrink-0" onClick={() => setCreating(true)}>
-                <Plus />
-                {t(`kinds.${NOUNS[tab]}.new`)}
-              </Button>
-            </div>
+            <GameTabs tab={tab} />
             <TabsContent value="accounts" className="pt-2">
               <AccountsTab gameId={game.id} creating={creating && tab === "accounts"} onCreatingChange={setCreating} />
             </TabsContent>
@@ -128,7 +117,7 @@ function GameTabs({ tab }: { tab: GameTab }) {
     <div
       data-overflow-start={canScrollStart || undefined}
       data-overflow-end={canScrollEnd || undefined}
-      className="relative w-full min-w-0 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-3 before:bg-linear-to-r before:from-background before:opacity-0 data-[overflow-start]:before:opacity-100 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-10 after:w-3 after:bg-linear-to-l after:from-background after:opacity-0 data-[overflow-end]:after:opacity-100 md:w-auto md:max-w-full md:flex-auto"
+      className="relative w-full min-w-0 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-3 before:bg-linear-to-r before:from-background before:opacity-0 data-[overflow-start]:before:opacity-100 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-10 after:w-3 after:bg-linear-to-l after:from-background after:opacity-0 data-[overflow-end]:after:opacity-100"
     >
       <div
         ref={stripRef}
@@ -136,7 +125,7 @@ function GameTabs({ tab }: { tab: GameTab }) {
         onScroll={(event) => updateScrollEdges(event.currentTarget)}
       >
         <TabsList ref={listRef} aria-label={t("game")} className="w-max min-w-full">
-          {TABS.map(({ value, icon: Icon }) => (
+          {TABS.map((value) => (
             <TabsTrigger
               key={value}
               value={value}
@@ -146,7 +135,6 @@ function GameTabs({ tab }: { tab: GameTab }) {
                 if (stripRef.current) revealTab(stripRef.current, event.currentTarget);
               }}
             >
-              <Icon aria-hidden className="hidden md:block" />
               {t(value)}
             </TabsTrigger>
           ))}

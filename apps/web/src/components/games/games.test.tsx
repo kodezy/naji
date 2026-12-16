@@ -168,13 +168,13 @@ describe("Games", () => {
     expect(await screen.findByText("Antica")).toBeInTheDocument();
   });
 
-  it("marks each catalog tab with a hidden icon and keeps the label as the name", async () => {
+  it("shows each catalog tab with only its text label", async () => {
     wrap(<GamePage gameId="g1" tab="accounts" onTabChange={vi.fn()} />);
 
     for (const name of ["Accounts", "Servers", "Categories", "Assets"]) {
       const tab = await screen.findByRole("tab", { name });
 
-      expect(tab.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+      expect(tab.querySelector("svg")).toBeNull();
     }
   });
 

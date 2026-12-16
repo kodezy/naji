@@ -1,11 +1,10 @@
-import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { GamesList } from "@/components/games/games-list";
 import { NewGameDialog } from "@/components/games/new-game-dialog";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
+import { CreateButton } from "@/components/ui/create-button";
 
 export function GamesPage({ createOpen = false }: { createOpen?: boolean }) {
   const { t } = useTranslation("layout");
@@ -16,12 +15,7 @@ export function GamesPage({ createOpen = false }: { createOpen?: boolean }) {
     <>
       <PageHeader
         title={t("nav.games")}
-        action={
-          <Button onClick={() => setCreating(true)}>
-            <Plus />
-            {catalog("newGame")}
-          </Button>
-        }
+        action={<CreateButton label={catalog("newGame")} compact onClick={() => setCreating(true)} />}
       />
       <div className="p-4 md:p-6">
         <GamesList onNew={() => setCreating(true)} />
