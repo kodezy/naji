@@ -57,8 +57,8 @@ type TransactionsTableProps = {
   onRetry: () => void;
   onNew: () => void;
   selection: RowSelection;
-  expandedId: string | undefined;
-  expandedDetailsRef?: Ref<HTMLTableRowElement>;
+  openIds: ReadonlySet<string>;
+  linkedDetails?: { id: string; ref: Ref<HTMLTableRowElement> };
   onToggle: (id: string) => void;
   onEdit: (transaction: TransactionDto) => void;
   onDelete: (transaction: TransactionDto) => void;
@@ -146,8 +146,8 @@ export function TransactionsTable(props: TransactionsTableProps) {
                 key={item.id}
                 item={item}
                 gameName={gameNames.get(item.gameId)}
-                open={props.expandedId === item.id}
-                detailsRef={props.expandedDetailsRef}
+                open={!refreshing && props.openIds.has(item.id)}
+                detailsRef={props.linkedDetails?.id === item.id ? props.linkedDetails.ref : undefined}
                 selected={props.selection.isSelected(item.id)}
                 onSelect={props.selection.toggle}
                 onToggle={props.onToggle}

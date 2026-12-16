@@ -77,7 +77,7 @@ const handlers = {
   onSort: vi.fn(),
   onRetry: vi.fn(),
   onNew: vi.fn(),
-  expandedId: undefined,
+  openIds: new Set<string>(),
   onToggle: vi.fn(),
   onEdit: vi.fn(),
   onDelete: vi.fn(),
@@ -319,7 +319,7 @@ describe("TransactionsTable", () => {
   it("explains the profit of an expanded sale and shows its game, location, note, and photos", async () => {
     fetcher.mockResolvedValue([{ id: "g", name: "Tibia" }]);
     renderTable({
-      expandedId: "t1",
+      openIds: new Set(["t1"]),
       data: page([
         transaction({
           description: "Paid in gold",
@@ -348,7 +348,7 @@ describe("TransactionsTable", () => {
 
   it("shows the unit price and total paid for an expanded purchase", () => {
     renderTable({
-      expandedId: "t1",
+      openIds: new Set(["t1"]),
       data: page([transaction({ type: "BUY", costOfSale: null, profit: null, account: null, server: null })]),
     });
 
