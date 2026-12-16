@@ -41,12 +41,15 @@ export function PerformancePage() {
   const [gameMetric, setGameMetric] = useState<RankingMetric>("profit");
   const [categoryMetric, setCategoryMetric] = useState<RankingMetric>("profit");
   const [creating, setCreating] = useState(false);
-  const { period, summary, series, topCustomers, topAssets, topGames, topCategories } = usePerformance(search, {
-    customers: customerMetric,
-    assets: assetMetric,
-    games: gameMetric,
-    categories: categoryMetric,
-  });
+  const { period, granularity, summary, series, topCustomers, topAssets, topGames, topCategories } = usePerformance(
+    search,
+    {
+      customers: customerMetric,
+      assets: assetMetric,
+      games: gameMetric,
+      categories: categoryMetric,
+    },
+  );
   const current = summary.data;
   const empty = !summary.isPlaceholderData && current?.transactions === 0;
   const scope: FilterSearch = {
@@ -56,9 +59,9 @@ export function PerformancePage() {
   };
 
   function setGranularity(value: string) {
-    const granularity = value === "auto" ? undefined : granularitySchema.parse(value);
+    const selected = granularitySchema.parse(value);
 
-    navigate({ to: ".", search: (prev) => ({ ...prev, granularity }), resetScroll: false });
+    navigate({ to: ".", search: (prev) => ({ ...prev, granularity: selected }), resetScroll: false });
   }
 
   return (
@@ -70,15 +73,14 @@ export function PerformancePage() {
       <div className="flex flex-col gap-4 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <FilterBar recoverEmpty={empty}>
-            <Select value={search.granularity ?? "auto"} onValueChange={setGranularity}>
+            <Select value={granularity} onValueChange={setGranularity}>
               <SelectTrigger aria-label={t("granularity")} className="min-w-28">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper" align="start">
-                <SelectItem value="auto">{t("automaticGranularity")}</SelectItem>
-                {granularitySchema.options.map((granularity) => (
-                  <SelectItem key={granularity} value={granularity}>
-                    {t(granularity)}
+                {granularitySchema.options.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {t(option)}
                   </SelectItem>
                 ))}
               </SelectContent>

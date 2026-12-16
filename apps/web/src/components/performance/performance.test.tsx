@@ -122,7 +122,7 @@ describe("PerformancePage", () => {
       const [base, query] = path.split("?");
 
       if (base === "/api/performance/series") {
-        const granularity = new URLSearchParams(query).get("granularity") ?? "week";
+        const granularity = new URLSearchParams(query).get("granularity");
         const series = seriesSchema.parse(responses[base]);
         const buckets =
           granularity === "hour"
@@ -164,10 +164,17 @@ describe("PerformancePage", () => {
     });
   });
 
-  it("restores the previous granularity on Back and lets the user return to automatic", async () => {
-    const router = renderPerformance("/performance?from=2026-11-01&to=2026-11-30");
+  it("defaults to day for long periods and restores it on Back", async () => {
+    const router = renderPerformance("/performance?from=2026-01-01&to=2026-11-30");
 
-    await chooseGranularity("Hour");
+    const selector = await screen.findByRole("combobox", { name: "Granularity" });
+    expect(selector).toHaveTextContent("Day");
+    await waitFor(() => expect(callsTo("/api/performance/series")[0]?.get("granularity")).toBe("day"));
+
+    await userEvent.click(selector);
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["Hour", "Day", "Week", "Month"]);
+    await userEvent.click(screen.getByRole("option", { name: "Hour" }));
 
     await waitFor(() => expect(callsTo("/api/performance/series").at(-1)?.get("granularity")).toBe("hour"));
     expect(router.state.location.search.granularity).toBe("hour");
@@ -175,16 +182,8 @@ describe("PerformancePage", () => {
 
     router.history.back();
 
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Granularity" })).toHaveTextContent("Automatic"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Granularity" })).toHaveTextContent("Day"));
     expect(router.state.location.search.granularity).toBeUndefined();
-
-    await chooseGranularity("Day");
-    await waitFor(() => expect(callsTo("/api/performance/series").at(-1)?.get("granularity")).toBe("day"));
-
-    await chooseGranularity("Automatic");
-    await waitFor(() => expect(router.state.location.search.granularity).toBeUndefined());
-    expect(new URLSearchParams(router.state.location.searchStr).has("granularity")).toBe(false);
-    expect(screen.getByRole("combobox", { name: "Granularity" })).toHaveTextContent("Automatic");
   });
 
   it("puts game before granularity and period", async () => {
@@ -194,7 +193,7 @@ describe("PerformancePage", () => {
     const game = screen.getByRole("combobox", { name: "Game" });
     const period = screen.getByRole("button", { name: "Period" });
 
-    expect(granularity).toHaveTextContent("Automatic");
+    expect(granularity).toHaveTextContent("Day");
     expect(game.compareDocumentPosition(granularity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(granularity.compareDocumentPosition(period) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -234,7 +233,7 @@ describe("PerformancePage", () => {
       const [base, query] = path.split("?");
 
       if (base === "/api/performance/series") {
-        const granularity = new URLSearchParams(query).get("granularity") ?? "week";
+        const granularity = new URLSearchParams(query).get("granularity");
 
         if (granularity === "month") {
           await hold;
