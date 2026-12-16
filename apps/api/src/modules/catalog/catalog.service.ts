@@ -15,9 +15,9 @@ import type {
 import { Inject, Injectable } from "@nestjs/common";
 
 import { inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
-import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { toAccount, toAsset, toCategory, toGame, toServer } from "./catalog.mapper.js";
+import { CatalogRepository } from "./catalog.repository.js";
 
 const DEFAULT_CATEGORIES = [
   { name: "Item", icon: "package" },
@@ -27,10 +27,10 @@ const DEFAULT_CATEGORIES = [
 
 @Injectable()
 export class CatalogService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(CatalogRepository) private readonly catalog: CatalogRepository) {}
 
   async listGames(userId: string) {
-    const games = await this.prisma.game.findMany({ where: { userId }, orderBy: { name: "asc" } });
+    const games = await this.catalog.listGames(userId);
 
     return games.map(toGame);
   }
@@ -40,48 +40,27 @@ export class CatalogService {
   }
 
   async createGame(userId: string, { name }: CreateGameInput) {
-    const game = await uniqueName(() =>
-      this.prisma.$transaction(async (tx) => {
-        const created = await tx.game.create({ data: { userId, name } });
-
-        await tx.category.createMany({
-          data: DEFAULT_CATEGORIES.map((category) => ({ userId, gameId: created.id, ...category })),
-        });
-
-        return created;
-      }),
-    );
-
-    return toGame(game);
+    return toGame(await uniqueName(() => this.catalog.createGame(userId, name, DEFAULT_CATEGORIES)));
   }
 
   async updateGame(userId: string, id: string, input: UpdateGameInput) {
     await this.findGame(userId, id);
 
-    return toGame(await uniqueName(() => this.prisma.game.update({ where: { id }, data: { name: input.name } })));
+    return toGame(await uniqueName(() => this.catalog.updateGame(userId, id, input.name)));
   }
 
   async deleteGame(userId: string, id: string) {
     await this.findGame(userId, id);
 
-    const [accounts, servers, assets] = await Promise.all([
-      this.prisma.account.count({ where: { userId, gameId: id } }),
-      this.prisma.server.count({ where: { userId, gameId: id } }),
-      this.prisma.asset.count({ where: { userId, gameId: id } }),
-    ]);
-
-    if (accounts + servers + assets > 0) {
+    if ((await this.catalog.countGameContents(userId, id)) > 0) {
       throw inUse("The game still has accounts, servers, or assets");
     }
 
-    await this.prisma.game.delete({ where: { id } });
+    await this.catalog.deleteGame(userId, id);
   }
 
   async listAccounts(userId: string, { gameId }: GameScopedQuery) {
-    const accounts = await this.prisma.account.findMany({
-      where: { userId, gameId },
-      orderBy: { name: "asc" },
-    });
+    const accounts = await this.catalog.listAccounts(userId, gameId);
 
     return accounts.map(toAccount);
   }
@@ -93,32 +72,27 @@ export class CatalogService {
   async createAccount(userId: string, input: CreateAccountInput) {
     await this.requireGame(userId, input.gameId);
 
-    return toAccount(
-      await uniqueName(() => this.prisma.account.create({ data: { userId, gameId: input.gameId, name: input.name } })),
-    );
+    return toAccount(await uniqueName(() => this.catalog.createAccount(userId, input)));
   }
 
   async updateAccount(userId: string, id: string, input: UpdateAccountInput) {
     await this.findAccount(userId, id);
 
-    return toAccount(await uniqueName(() => this.prisma.account.update({ where: { id }, data: { name: input.name } })));
+    return toAccount(await uniqueName(() => this.catalog.updateAccount(userId, id, input.name)));
   }
 
   async deleteAccount(userId: string, id: string) {
     await this.findAccount(userId, id);
 
-    if (await this.hasTransactions(userId, { accountId: id })) {
+    if (await this.catalog.hasTransactions(userId, { accountId: id })) {
       throw inUse("The account has transactions");
     }
 
-    await this.prisma.$transaction([
-      this.prisma.stock.deleteMany({ where: { userId, accountId: id } }),
-      this.prisma.account.delete({ where: { id } }),
-    ]);
+    await this.catalog.deleteAccount(userId, id);
   }
 
   async listServers(userId: string, { gameId }: GameScopedQuery) {
-    const servers = await this.prisma.server.findMany({ where: { userId, gameId }, orderBy: { name: "asc" } });
+    const servers = await this.catalog.listServers(userId, gameId);
 
     return servers.map(toServer);
   }
@@ -130,35 +104,27 @@ export class CatalogService {
   async createServer(userId: string, input: CreateServerInput) {
     await this.requireGame(userId, input.gameId);
 
-    return toServer(
-      await uniqueName(() => this.prisma.server.create({ data: { userId, gameId: input.gameId, name: input.name } })),
-    );
+    return toServer(await uniqueName(() => this.catalog.createServer(userId, input)));
   }
 
   async updateServer(userId: string, id: string, input: UpdateServerInput) {
     await this.findServer(userId, id);
 
-    return toServer(await uniqueName(() => this.prisma.server.update({ where: { id }, data: { name: input.name } })));
+    return toServer(await uniqueName(() => this.catalog.updateServer(userId, id, input.name)));
   }
 
   async deleteServer(userId: string, id: string) {
     await this.findServer(userId, id);
 
-    if (await this.hasTransactions(userId, { serverId: id })) {
+    if (await this.catalog.hasTransactions(userId, { serverId: id })) {
       throw inUse("The server has transactions");
     }
 
-    await this.prisma.$transaction([
-      this.prisma.stock.deleteMany({ where: { userId, serverId: id } }),
-      this.prisma.server.delete({ where: { id } }),
-    ]);
+    await this.catalog.deleteServer(userId, id);
   }
 
   async listCategories(userId: string, { gameId }: GameScopedQuery) {
-    const categories = await this.prisma.category.findMany({
-      where: { userId, gameId },
-      orderBy: { name: "asc" },
-    });
+    const categories = await this.catalog.listCategories(userId, gameId);
 
     return categories.map(toCategory);
   }
@@ -170,40 +136,27 @@ export class CatalogService {
   async createCategory(userId: string, input: CreateCategoryInput) {
     await this.requireGame(userId, input.gameId);
 
-    return toCategory(
-      await uniqueName(() =>
-        this.prisma.category.create({
-          data: { userId, gameId: input.gameId, name: input.name, icon: input.icon },
-        }),
-      ),
-    );
+    return toCategory(await uniqueName(() => this.catalog.createCategory(userId, input)));
   }
 
   async updateCategory(userId: string, id: string, input: UpdateCategoryInput) {
     await this.findCategory(userId, id);
 
-    return toCategory(
-      await uniqueName(() =>
-        this.prisma.category.update({ where: { id }, data: { name: input.name, icon: input.icon } }),
-      ),
-    );
+    return toCategory(await uniqueName(() => this.catalog.updateCategory(userId, id, input)));
   }
 
   async deleteCategory(userId: string, id: string) {
     await this.findCategory(userId, id);
 
-    if ((await this.prisma.asset.count({ where: { userId, categoryId: id } })) > 0) {
+    if ((await this.catalog.countCategoryAssets(userId, id)) > 0) {
       throw inUse("The category still has assets");
     }
 
-    await this.prisma.category.delete({ where: { id } });
+    await this.catalog.deleteCategory(userId, id);
   }
 
   async listAssets(userId: string, { gameId, q }: AssetsQuery) {
-    const assets = await this.prisma.asset.findMany({
-      where: { userId, gameId, name: q ? { contains: q, mode: "insensitive" } : undefined },
-      orderBy: { name: "asc" },
-    });
+    const assets = await this.catalog.listAssets(userId, gameId, q);
 
     return assets.map(toAsset);
   }
@@ -216,13 +169,7 @@ export class CatalogService {
     await this.requireGame(userId, input.gameId);
     await this.requireCategory(userId, input.categoryId, input.gameId);
 
-    return toAsset(
-      await uniqueName(() =>
-        this.prisma.asset.create({
-          data: { userId, gameId: input.gameId, categoryId: input.categoryId, name: input.name },
-        }),
-      ),
-    );
+    return toAsset(await uniqueName(() => this.catalog.createAsset(userId, input)));
   }
 
   async updateAsset(userId: string, id: string, input: UpdateAssetInput) {
@@ -232,61 +179,47 @@ export class CatalogService {
       await this.requireCategory(userId, input.categoryId, asset.gameId);
     }
 
-    return toAsset(
-      await uniqueName(() =>
-        this.prisma.asset.update({
-          where: { id },
-          data: { name: input.name, categoryId: input.categoryId },
-        }),
-      ),
-    );
+    return toAsset(await uniqueName(() => this.catalog.updateAsset(userId, id, input)));
   }
 
   async deleteAsset(userId: string, id: string) {
     await this.findAsset(userId, id);
 
-    if (await this.hasTransactions(userId, { assetId: id })) {
+    if (await this.catalog.hasTransactions(userId, { assetId: id })) {
       throw inUse("The asset has transactions");
     }
 
-    await this.prisma.$transaction([
-      this.prisma.stock.deleteMany({ where: { userId, assetId: id } }),
-      this.prisma.asset.delete({ where: { id } }),
-    ]);
-  }
-
-  private async hasTransactions(userId: string, where: { accountId?: string; serverId?: string; assetId?: string }) {
-    return (await this.prisma.transaction.count({ where: { userId, ...where } })) > 0;
+    await this.catalog.deleteAsset(userId, id);
   }
 
   private async findGame(userId: string, id: string) {
-    return orNotFound(await this.prisma.game.findFirst({ where: { id, userId } }));
+    return orNotFound(await this.catalog.findGame(userId, id));
   }
 
   private async findAccount(userId: string, id: string) {
-    return orNotFound(await this.prisma.account.findFirst({ where: { id, userId } }));
+    return orNotFound(await this.catalog.findAccount(userId, id));
   }
 
   private async findServer(userId: string, id: string) {
-    return orNotFound(await this.prisma.server.findFirst({ where: { id, userId } }));
+    return orNotFound(await this.catalog.findServer(userId, id));
   }
 
   private async findCategory(userId: string, id: string) {
-    return orNotFound(await this.prisma.category.findFirst({ where: { id, userId } }));
+    return orNotFound(await this.catalog.findCategory(userId, id));
   }
 
   private async findAsset(userId: string, id: string) {
-    return orNotFound(await this.prisma.asset.findFirst({ where: { id, userId } }));
+    return orNotFound(await this.catalog.findAsset(userId, id));
   }
 
   private async requireGame(userId: string, id: string) {
-    if (!(await this.prisma.game.findFirst({ where: { id, userId }, select: { id: true } }))) {
+    if (!(await this.catalog.gameExists(userId, id))) {
       throw invalidReference("The game does not exist");
     }
   }
 
   private async requireCategory(userId: string, id: string, gameId: string) {
-    if (!(await this.prisma.category.findFirst({ where: { id, userId, gameId }, select: { id: true } }))) {
+    if (!(await this.catalog.categoryInGame(userId, id, gameId))) {
       throw invalidReference("The category does not belong to this game");
     }
   }

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { AccountsController } from "./accounts.controller.js";
 import { AssetsController } from "./assets.controller.js";
+import { CatalogRepository } from "./catalog.repository.js";
 import { CatalogService } from "./catalog.service.js";
 import { CategoriesController } from "./categories.controller.js";
 import { GamesController } from "./games.controller.js";
@@ -9,6 +10,6 @@ import { ServersController } from "./servers.controller.js";
 
 @Module({
   controllers: [GamesController, AccountsController, ServersController, CategoriesController, AssetsController],
-  providers: [CatalogService],
+  providers: [CatalogRepository, CatalogService],
 })
 export class CatalogModule {}
