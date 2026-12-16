@@ -225,10 +225,10 @@ export function CustomersTable(props: CustomersTableProps) {
                             rel="noreferrer"
                             aria-label={t("openWhatsApp", { phone: formattedPhone })}
                             title={t("openWhatsApp", { phone: formattedPhone })}
-                            className="inline-flex min-h-6 max-w-full items-center gap-1 rounded-sm py-1 text-muted-foreground underline underline-offset-2 outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0"
+                            className="inline-flex min-h-6 min-w-0 max-w-full items-center gap-1 rounded-sm py-1 text-muted-foreground underline underline-offset-2 outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0"
                             onClick={(event) => event.stopPropagation()}
                           >
-                            <span className="min-w-0 wrap-break-word whitespace-normal">{formattedPhone}</span>
+                            <span className="min-w-0 truncate">{formattedPhone}</span>
                             <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
                           </a>
                         ) : (
