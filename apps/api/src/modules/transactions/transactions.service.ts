@@ -1,36 +1,32 @@
 import { randomUUID } from "node:crypto";
 
 import type { Prisma } from "@naji/database";
-import {
-  type Balance,
-  type BalanceQuery,
-  type CreateTransactionInput,
-  MAX_TRANSACTION_PHOTOS,
-  type Suggestion,
-  type TransactionDto,
-  type TransactionListQuery,
-  type TransactionLocation,
-  type TransactionLocationQuery,
-  type TransactionMediaDto,
-  type TransactionPage,
-  type UpdateTransactionInput,
+import type {
+  Balance,
+  BalanceQuery,
+  CreateTransactionInput,
+  Suggestion,
+  TransactionDto,
+  TransactionListQuery,
+  TransactionLocation,
+  TransactionLocationQuery,
+  TransactionPage,
+  UpdateTransactionInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { APP_CONFIG, type AppConfig } from "../../app/config.js";
 import { fromIsoDateTime } from "../../shared/date/iso-date.js";
-import { conflict, invalidMedia, invalidReference, mediaLimit, notFound } from "../../shared/http/app-error.js";
+import { conflict, invalidReference, notFound } from "../../shared/http/app-error.js";
 import { Decimal } from "../../shared/money/decimal.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
-import { isUniqueViolation, uniqueName } from "../../shared/prisma/unique-violation.js";
-import { StorageService } from "../../shared/storage/storage.service.js";
+import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { claimKey, completeKey } from "./idempotency/idempotency.js";
 import { requestHash } from "./idempotency/request-hash.js";
 import { isBefore, lockStocks, type Position, rebuildFrom } from "./ledger/writer.js";
-import { processTransactionPhoto } from "./process-photo.js";
 import { TRANSACTION_INCLUDE, toTransactionDto } from "./transaction.mapper.js";
 import { transactionListOrder, transactionListScope } from "./transaction-list.js";
+import { TransactionMediaService } from "./transaction-media.service.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -56,8 +52,7 @@ type TransactionFields = Pick<
 export class TransactionsService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(StorageService) private readonly storage: StorageService,
-    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
   ) {}
 
   async list(userId: string, query: TransactionListQuery): Promise<TransactionPage> {
@@ -229,7 +224,7 @@ export class TransactionsService {
       return media.map(({ storageKey }) => storageKey);
     });
 
-    await Promise.all(keys.map((key) => this.storage.delete(this.config.s3.bucket, key).catch(() => undefined)));
+    await this.media.discard(keys);
   }
 
   async removeMany(userId: string, ids: string[]): Promise<void> {
@@ -269,93 +264,7 @@ export class TransactionsService {
       return media.map(({ storageKey }) => storageKey);
     });
 
-    await Promise.all(keys.map((key) => this.storage.delete(this.config.s3.bucket, key).catch(() => undefined)));
-  }
-
-  async addMedia(
-    userId: string,
-    transactionId: string,
-    file: { buffer: Buffer; mimetype: string; size: number } | undefined,
-  ): Promise<TransactionMediaDto> {
-    if (!file) {
-      throw invalidMedia();
-    }
-
-    const owned = await this.prisma.transaction.findFirst({
-      where: { id: transactionId, userId },
-      select: { id: true },
-    });
-
-    if (!owned) {
-      throw notFound();
-    }
-
-    const taken = await this.prisma.transactionMedia.findMany({
-      where: { transactionId, userId },
-      select: { position: true },
-    });
-
-    if (taken.length >= MAX_TRANSACTION_PHOTOS) {
-      throw mediaLimit();
-    }
-
-    const used = new Set(taken.map(({ position }) => position));
-    const position = PHOTO_SLOTS.find((slot) => !used.has(slot));
-
-    if (position === undefined) {
-      throw mediaLimit();
-    }
-
-    const jpeg = await processTransactionPhoto(file);
-    const id = randomUUID();
-    const storageKey = `${userId}/${transactionId}/${id}.jpg`;
-
-    await this.storage.put(this.config.s3.bucket, storageKey, jpeg, "image/jpeg");
-
-    try {
-      await this.prisma.transactionMedia.create({
-        data: { id, userId, transactionId, position, storageKey },
-      });
-    } catch (error) {
-      await this.storage.delete(this.config.s3.bucket, storageKey).catch(() => undefined);
-
-      if (isUniqueViolation(error)) {
-        throw mediaLimit();
-      }
-
-      throw error;
-    }
-
-    return { id, url: `/api/transactions/${transactionId}/media/${id}` };
-  }
-
-  async getMedia(userId: string, transactionId: string, mediaId: string): Promise<Uint8Array> {
-    const row = await this.prisma.transactionMedia.findFirst({
-      where: { id: mediaId, transactionId, userId },
-    });
-
-    if (!row) {
-      throw notFound();
-    }
-
-    try {
-      return await this.storage.get(this.config.s3.bucket, row.storageKey);
-    } catch {
-      throw notFound();
-    }
-  }
-
-  async removeMedia(userId: string, transactionId: string, mediaId: string): Promise<void> {
-    const row = await this.prisma.transactionMedia.findFirst({
-      where: { id: mediaId, transactionId, userId },
-    });
-
-    if (!row) {
-      throw notFound();
-    }
-
-    await this.storage.delete(this.config.s3.bucket, row.storageKey);
-    await this.prisma.transactionMedia.delete({ where: { id: row.id } });
+    await this.media.discard(keys);
   }
 
   private rowData(input: TransactionFields, references: References) {
@@ -506,5 +415,3 @@ function earliestByStock(rows: { stockId: string; occurredOn: Date; sequence: bi
 
   return earliest;
 }
-
-const PHOTO_SLOTS = Array.from({ length: MAX_TRANSACTION_PHOTOS }, (_, slot) => slot);

@@ -34,11 +34,15 @@ import { memoryStorage } from "multer";
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
 import { IdempotencyKey } from "./idempotency/idempotency-key.decorator.js";
+import { TransactionMediaService } from "./transaction-media.service.js";
 import { TransactionsService } from "./transactions.service.js";
 
 @Controller("transactions")
 export class TransactionsController {
-  constructor(@Inject(TransactionsService) private readonly transactions: TransactionsService) {}
+  constructor(
+    @Inject(TransactionsService) private readonly transactions: TransactionsService,
+    @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
+  ) {}
 
   @Get()
   list(
@@ -60,7 +64,7 @@ export class TransactionsController {
     @Param("mediaId") mediaId: string,
     @Res() response: Response,
   ): Promise<void> {
-    const bytes = await this.transactions.getMedia(user.id, id, mediaId);
+    const bytes = await this.media.getMedia(user.id, id, mediaId);
 
     response.status(200).type("image/jpeg").send(Buffer.from(bytes));
   }
@@ -74,13 +78,13 @@ export class TransactionsController {
     @Param("id") id: string,
     @UploadedFile() file: Express.Multer.File | undefined,
   ) {
-    return this.transactions.addMedia(user.id, id, file);
+    return this.media.addMedia(user.id, id, file);
   }
 
   @Delete(":id/media/:mediaId")
   @HttpCode(204)
   removeMedia(@CurrentUser() user: SessionUser, @Param("id") id: string, @Param("mediaId") mediaId: string) {
-    return this.transactions.removeMedia(user.id, id, mediaId);
+    return this.media.removeMedia(user.id, id, mediaId);
   }
 
   @Post("bulk-delete")
