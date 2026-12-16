@@ -6,6 +6,7 @@ import {
   createTransactionSchema,
   suggestionSchema,
   transactionListQuerySchema,
+  transactionLocationQuerySchema,
   transactionSchema,
   updateTransactionSchema,
 } from "./transactions.js";
@@ -184,15 +185,28 @@ describe("transactionListQuerySchema", () => {
   });
 
   it("accepts every sortable column in both directions", () => {
-    for (const sort of ["occurredOn", "type", "asset", "customer", "quantity", "unitPrice", "total", "profit"]) {
+    for (const sort of [
+      "occurredOn",
+      "type",
+      "asset",
+      "game",
+      "account",
+      "server",
+      "customer",
+      "quantity",
+      "unitPrice",
+      "total",
+      "profit",
+    ]) {
       for (const order of ["asc", "desc"]) {
         expect(transactionListQuerySchema.parse({ sort, order })).toMatchObject({ sort, order });
+        expect(transactionLocationQuerySchema.parse({ sort, order })).toMatchObject({ sort, order });
       }
     }
   });
 
   it("rejects an unknown sort and an unknown order", () => {
-    expect(transactionListQuerySchema.safeParse({ sort: "game" }).success).toBe(false);
+    expect(transactionListQuerySchema.safeParse({ sort: "unknown" }).success).toBe(false);
     expect(transactionListQuerySchema.safeParse({ order: "up" }).success).toBe(false);
   });
 });

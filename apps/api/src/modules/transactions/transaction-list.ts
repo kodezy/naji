@@ -4,15 +4,24 @@ import type { TransactionLocationQuery, TransactionSort } from "@naji/schemas";
 import { dateRange } from "../../shared/prisma/date-range.js";
 
 const SORT_COLUMNS = {
+  account: Prisma.sql`account.name`,
   asset: Prisma.sql`a.name`,
   customer: Prisma.sql`c.name`,
+  game: Prisma.sql`game.name`,
   occurredOn: Prisma.sql`t."occurredOn"`,
   profit: Prisma.sql`t.profit`,
   quantity: Prisma.sql`t.quantity`,
+  server: Prisma.sql`server.name`,
   total: Prisma.sql`t.total`,
   type: Prisma.sql`t.type`,
   unitPrice: Prisma.sql`t.total::numeric(54, 40) / t.quantity`,
 } satisfies Record<TransactionLocationQuery["sort"], Prisma.Sql>;
+
+const CATALOG_SORT_JOINS: Partial<Record<TransactionSort, Prisma.Sql>> = {
+  game: Prisma.sql`LEFT JOIN game ON game.id = t."gameId" AND game."userId" = t."userId"`,
+  account: Prisma.sql`LEFT JOIN account ON account.id = t."accountId" AND account."userId" = t."userId"`,
+  server: Prisma.sql`LEFT JOIN server ON server.id = t."serverId" AND server."userId" = t."userId"`,
+};
 
 export function transactionListScope(
   userId: string,
@@ -52,10 +61,13 @@ export function transactionListScope(
       ? Prisma.sql`LEFT JOIN customer c ON c.id = t."customerId" AND c."userId" = t."userId"`
       : Prisma.empty;
 
+  const catalogJoin = (sort && CATALOG_SORT_JOINS[sort]) || Prisma.empty;
+
   return Prisma.sql`
     FROM "transaction" t
     ${assetJoin}
     ${customerJoin}
+    ${catalogJoin}
     WHERE ${Prisma.join(filters, " AND ")}
   `;
 }

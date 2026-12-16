@@ -1,6 +1,9 @@
 import {
+  accountSchema,
   apiErrorSchema,
+  assetSchema,
   balanceSchema,
+  gameSchema,
   inventoryAssetSchema,
   MAX_FILTER_IDS,
   serverSchema,
@@ -333,6 +336,73 @@ describe("transactions read path", () => {
       expect(new Set(paged.map(({ id }) => id)).size).toBe(4);
     });
 
+    it("sorts and locates filtered catalog names across games and pages", async () => {
+      const f = await fixture();
+      const other = await fixture("catalog-other@mail.com");
+      const { id: gameId } = gameSchema.parse((await f.agent.post("/api/games").send({ name: "Ragnarok" })).body);
+      const { id: categoryId } = (await f.agent.get(`/api/categories?gameId=${gameId}`)).body[0];
+      const asset = assetSchema.parse(
+        (await f.agent.post("/api/assets").send({ name: "Sword", gameId, categoryId })).body,
+      );
+      const account = accountSchema.parse((await f.agent.post("/api/accounts").send({ name: "Main", gameId })).body);
+      const server = serverSchema.parse((await f.agent.post("/api/servers").send({ name: "Antica", gameId })).body);
+      const secura = serverSchema.parse(
+        (await f.agent.post("/api/servers").send({ name: "Secura", gameId: f.gameId })).body,
+      );
+      const matching = { occurredOn: "2026-11-15T00:00", description: "Catalog match" };
+
+      async function create(overrides: Record<string, unknown>) {
+        const result = await postTransaction(f, { ...matching, ...overrides });
+
+        expect(result.status).toBe(201);
+        return transactionSchema.parse(result.body).id;
+      }
+
+      const tibiaMain = await create({});
+      const ragnarokMain = await create({ gameId, assetId: asset.id, accountId: account.id, serverId: server.id });
+      const tibiaAlt = await create({ accountId: f.otherAccountId, serverId: secura.id });
+      const missingOlder = await create({ accountId: undefined, serverId: undefined, occurredOn: "2026-11-14T00:00" });
+      const missingNewer = await create({ accountId: undefined, serverId: undefined });
+      await create({ description: "Excluded by search" });
+      const foreign = transactionSchema.parse((await postTransaction(other, matching)).body);
+
+      for (const [sort, order, expected] of [
+        ["game", "asc", [ragnarokMain, missingNewer, tibiaAlt, tibiaMain, missingOlder]],
+        ["game", "desc", [missingNewer, tibiaAlt, tibiaMain, missingOlder, ragnarokMain]],
+        ["account", "asc", [tibiaAlt, ragnarokMain, tibiaMain, missingNewer, missingOlder]],
+        ["account", "desc", [ragnarokMain, tibiaMain, tibiaAlt, missingNewer, missingOlder]],
+        ["server", "asc", [ragnarokMain, tibiaMain, tibiaAlt, missingNewer, missingOlder]],
+        ["server", "desc", [tibiaAlt, ragnarokMain, tibiaMain, missingNewer, missingOlder]],
+      ] as const) {
+        const query = `?sort=${sort}&order=${order}&q=Catalog&from=2026-11-14&to=2026-11-15&pageSize=2`;
+
+        for (const page of [1, 2, 3]) {
+          const result = await list(f, `${query}&page=${page}`);
+
+          expect(result.total).toBe(expected.length);
+          expect(result.items.map(({ id }) => id)).toEqual(expected.slice((page - 1) * 2, page * 2));
+
+          for (const { id } of result.items) {
+            const location = await f.agent.get(`/api/transactions/${id}/location${query}`);
+
+            expect(location.status).toBe(200);
+            expect(transactionLocationSchema.parse(location.body)).toEqual({ page });
+          }
+        }
+
+        expect((await f.agent.get(`/api/transactions/${foreign.id}/location${query}`)).status).toBe(404);
+      }
+
+      const defaultOrder = await list(f, "?sort=account&q=Catalog");
+      expect(defaultOrder.items.map(({ id }) => id)).toEqual([
+        ragnarokMain,
+        tibiaMain,
+        tibiaAlt,
+        missingNewer,
+        missingOlder,
+      ]);
+    });
+
     it("keeps the default newest first order and rejects an unknown sort", async () => {
       const f = await fixture();
 
@@ -342,7 +412,7 @@ describe("transactions read path", () => {
 
       expect(page.items.map(({ occurredOn }) => occurredOn)[0]).toBe("2026-11-30T00:00");
 
-      const response = await f.agent.get("/api/transactions?sort=game");
+      const response = await f.agent.get("/api/transactions?sort=unknown");
 
       expect(response.status).toBe(400);
       expect(apiErrorSchema.parse(response.body).code).toBe("VALIDATION_ERROR");
