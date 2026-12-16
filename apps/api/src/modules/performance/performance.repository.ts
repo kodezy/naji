@@ -1,0 +1,151 @@
+import type { Prisma } from "@naji/database";
+import type { PerformanceQuery, RankingQuery } from "@naji/schemas";
+import { Inject, Injectable } from "@nestjs/common";
+
+import { dateRange } from "../../shared/prisma/date-range.js";
+import { anyOf, filtersWhere } from "../../shared/prisma/filters.js";
+import { PrismaService } from "../../shared/prisma/prisma.service.js";
+
+@Injectable()
+export class PerformanceRepository {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  async totalsByType(userId: string, query: PerformanceQuery) {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["type"],
+      where: this.where(userId, query),
+      _count: { _all: true },
+      _sum: { total: true, profit: true },
+    });
+
+    return groups.map((group) => ({
+      type: group.type,
+      count: group._count._all,
+      total: group._sum.total,
+      profit: group._sum.profit,
+    }));
+  }
+
+  async totalsByDay(userId: string, query: PerformanceQuery) {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["occurredOn", "type"],
+      where: this.where(userId, query),
+      _sum: { total: true, profit: true },
+    });
+
+    return groups.map((group) => ({
+      occurredOn: group.occurredOn,
+      type: group.type,
+      total: group._sum.total,
+      profit: group._sum.profit,
+    }));
+  }
+
+  async totalsByCustomer(userId: string, query: RankingQuery) {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["customerId"],
+      where: { ...this.where(userId, query), customerId: anyOf(query.customerId) ?? { not: null } },
+      _count: { _all: true },
+      _sum: { total: true, profit: true },
+    });
+
+    return groups.flatMap((group) =>
+      group.customerId
+        ? [
+            {
+              customerId: group.customerId,
+              count: group._count._all,
+              total: group._sum.total,
+              profit: group._sum.profit,
+            },
+          ]
+        : [],
+    );
+  }
+
+  async customerNames(userId: string, ids: string[]) {
+    const customers = await this.prisma.customer.findMany({
+      where: { userId, id: { in: ids } },
+      select: { id: true, name: true },
+    });
+
+    return new Map(customers.map(({ id, name }) => [id, name]));
+  }
+
+  async salesByAsset(userId: string, query: RankingQuery) {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["assetId"],
+      where: { ...this.where(userId, query), type: "SELL" },
+      _sum: { profit: true, total: true },
+    });
+
+    return groups.map((group) => ({ assetId: group.assetId, profit: group._sum.profit, total: group._sum.total }));
+  }
+
+  async assetDetails(userId: string, ids: string[]) {
+    const assets = await this.prisma.asset.findMany({
+      where: { userId, id: { in: ids } },
+      select: {
+        id: true,
+        name: true,
+        gameId: true,
+        game: { select: { name: true } },
+        category: { select: { name: true } },
+      },
+    });
+
+    return new Map(
+      assets.map(({ id, name, gameId, game, category }) => [
+        id,
+        { name, gameId, game: game.name, category: category.name },
+      ]),
+    );
+  }
+
+  async salesByGame(userId: string, query: RankingQuery) {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["gameId"],
+      where: { ...this.where(userId, query), type: "SELL" },
+      _sum: { profit: true, total: true },
+    });
+
+    return groups.map(({ gameId, _sum }) => ({ gameId, profit: _sum.profit, total: _sum.total }));
+  }
+
+  async gameNames(userId: string, ids: string[]) {
+    const games = await this.prisma.game.findMany({
+      where: { userId, id: { in: ids } },
+      select: { id: true, name: true },
+    });
+
+    return new Map(games.map(({ id, name }) => [id, name]));
+  }
+
+  async totalsByAssetAndType(userId: string, query: RankingQuery) {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["assetId", "type"],
+      where: this.where(userId, query),
+      _sum: { profit: true, total: true },
+    });
+
+    return groups.map(({ assetId, type, _sum }) => ({ assetId, type, profit: _sum.profit, total: _sum.total }));
+  }
+
+  async assetCategories(userId: string, ids: string[]) {
+    const assets = await this.prisma.asset.findMany({
+      where: { userId, id: { in: ids } },
+      select: { id: true, categoryId: true, category: { select: { name: true } } },
+    });
+
+    return new Map(assets.map(({ id, categoryId, category }) => [id, { categoryId, name: category.name }]));
+  }
+
+  private where(userId: string, query: PerformanceQuery): Prisma.TransactionWhereInput {
+    return {
+      userId,
+      ...filtersWhere(query),
+      customerId: anyOf(query.customerId),
+      occurredOn: dateRange(query.from, query.to),
+    };
+  }
+}
