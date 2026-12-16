@@ -200,9 +200,9 @@ model Stock {
   createdAt    DateTime      @default(now())
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   game         Game          @relation(fields: [gameId], references: [id], onDelete: Restrict)
-  account      Account?      @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  asset        Asset         @relation(fields: [assetId], references: [id], onDelete: Restrict)
-  server        Server?        @relation(fields: [serverId], references: [id], onDelete: Restrict)
+  account      Account?      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  asset        Asset         @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  server        Server?        @relation(fields: [serverId], references: [id], onDelete: Cascade)
   transactions Transaction[]
 
   @@unique([accountId, assetId, serverId])
