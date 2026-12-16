@@ -1,4 +1,12 @@
-import { assetSchema, categorySchema, gameSchema, type InventoryAsset, inventoryAssetSchema } from "@naji/schemas";
+import {
+  assetSchema,
+  categorySchema,
+  gameSchema,
+  type InventoryAsset,
+  type InventoryStock,
+  inventoryAssetSchema,
+  inventoryBalanceSchema,
+} from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -293,4 +301,106 @@ describe("inventory", () => {
 
     expect((await f.agent.get("/api/performance/inventory")).status).toBe(404);
   });
+
+  describe("stock balance", () => {
+    const fixture = async () => createLedgerFixture((await ready).app);
+
+    it("reports the stock balance", async () => {
+      const f = await fixture();
+      const query = `accountId=${f.accountId}&assetId=${f.swordId}&serverId=${f.serverId}`;
+
+      expect(inventoryBalanceSchema.parse((await f.agent.get(`/api/inventory/balance?${query}`)).body)).toEqual({
+        quantity: 0,
+        cost: "0.00",
+        averageCost: null,
+        stocks: [],
+      });
+
+      await postTransaction(f, { quantity: 2, total: "200.00" });
+
+      expect(inventoryBalanceSchema.parse((await f.agent.get(`/api/inventory/balance?${query}`)).body)).toEqual({
+        quantity: 2,
+        cost: "200.00",
+        averageCost: "100.00",
+        stocks: [stockOf(f, 2, "200.00")],
+      });
+    });
+
+    it("reports a currency balance without a server", async () => {
+      const f = await fixture();
+
+      await postTransaction(f, { assetId: f.goldId, serverId: undefined, quantity: 3000, total: "100.00" });
+
+      const response = await f.agent.get(`/api/inventory/balance?accountId=${f.accountId}&assetId=${f.goldId}`);
+
+      expect(inventoryBalanceSchema.parse(response.body)).toEqual({
+        quantity: 3000,
+        cost: "100.00",
+        averageCost: "0.03",
+        stocks: [stockOf(f, 3000, "100.00", { serverId: null, server: null })],
+      });
+    });
+
+    it("reports the null-identity balance when account and server are omitted", async () => {
+      const f = await fixture();
+
+      await postTransaction(f, { accountId: undefined, serverId: undefined, quantity: 2, total: "200.00" });
+      await postTransaction(f, { quantity: 3, total: "300.00" });
+
+      const none = await f.agent.get(`/api/inventory/balance?assetId=${f.swordId}`);
+      const named = await f.agent.get(
+        `/api/inventory/balance?accountId=${f.accountId}&assetId=${f.swordId}&serverId=${f.serverId}`,
+      );
+
+      expect(inventoryBalanceSchema.parse(none.body)).toEqual({
+        quantity: 2,
+        cost: "200.00",
+        averageCost: "100.00",
+        stocks: [
+          stockOf(f, 2, "200.00", { accountId: null, account: null, serverId: null, server: null }),
+          stockOf(f, 3, "300.00"),
+        ],
+      });
+      expect(inventoryBalanceSchema.parse(named.body)).toEqual({
+        quantity: 3,
+        cost: "300.00",
+        averageCost: "100.00",
+        stocks: [
+          stockOf(f, 2, "200.00", { accountId: null, account: null, serverId: null, server: null }),
+          stockOf(f, 3, "300.00"),
+        ],
+      });
+    });
+
+    it("does not treat a named-account buy as stock without an account", async () => {
+      const f = await fixture();
+
+      await postTransaction(f, { quantity: 1, total: "1.23" });
+
+      const none = inventoryBalanceSchema.parse(
+        (await f.agent.get(`/api/inventory/balance?assetId=${f.swordId}`)).body,
+      );
+
+      expect(none.quantity).toBe(0);
+      expect(none.stocks).toEqual([stockOf(f, 1, "1.23")]);
+    });
+  });
 });
+
+function stockOf(
+  f: LedgerFixture,
+  quantity: number,
+  total: string,
+  overrides: Partial<InventoryStock> = {},
+): InventoryStock {
+  return {
+    accountId: f.accountId,
+    account: "Main",
+    serverId: f.serverId,
+    server: "Antica",
+    quantity,
+    cost: total,
+    averageCost: (Number(total) / quantity).toFixed(2),
+    ...overrides,
+  };
+}

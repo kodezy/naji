@@ -1,7 +1,7 @@
 import { MAX_PHOTO_BYTES, PHOTO_TYPES } from "@naji/schemas";
 import sharp from "sharp";
 
-import { invalidMedia } from "../../shared/http/app-error.js";
+import { invalidMedia } from "../../../shared/http/app-error.js";
 
 const MAX_PHOTO_EDGE = 1920;
 const ALLOWED_TYPES = new Set<string>(PHOTO_TYPES);

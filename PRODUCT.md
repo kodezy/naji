@@ -71,6 +71,7 @@ Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil
 | `Customer`    | Optional counterpart of a transaction: a person you buy from or sell to.                                              |
 | `Transaction` | The record of a purchase (`Buy`) or sale (`Sell`) already made. A transaction may include up to three private photos. |
 | `Inventory`   | Quantity and acquisition cost of the assets that remain in stock.                                                     |
+| `Stock`       | Quantity and acquisition cost of one asset in one game, account, and server combination, also called a stock pile.    |
 
 The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 
@@ -130,7 +131,7 @@ Performance shows operations by period, realized and cumulative profit, margin a
 
 ### Inventory
 
-The `Inventory` page includes each asset with at least one matching position with units available. Quantity is the sum of the available units across those positions. The table groups assets by game when several games are in scope and shows each visible group's total stock cost. Expanding an asset shows the stock per account and server. The page filters by `Game`, `Account`, `Server`, `Category`, and `Asset`, and searches by asset name.
+The `Inventory` page includes each asset with at least one matching stock with units available. Quantity is the sum of the available units across those stocks. The table groups assets by game when several games are in scope and shows each visible group's total stock cost. Expanding an asset shows the stock per account and server. The page filters by `Game`, `Account`, `Server`, `Category`, and `Asset`, and searches by asset name.
 
 `Inventory` is the current balance, with no period. When it consolidates the same asset across accounts or servers, the average unit cost is the sum of matching stock costs divided by the total quantity on hand. Available units with zero cost count toward that denominator. Each sale uses the average cost of its source stock.
 

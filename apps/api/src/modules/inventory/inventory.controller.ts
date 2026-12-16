@@ -1,4 +1,10 @@
-import { type InventoryQuery, inventoryQuerySchema, type SessionUser } from "@naji/schemas";
+import {
+  type InventoryBalanceQuery,
+  type InventoryQuery,
+  inventoryBalanceQuerySchema,
+  inventoryQuerySchema,
+  type SessionUser,
+} from "@naji/schemas";
 import { Controller, Get, Inject, Query } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
@@ -12,5 +18,13 @@ export class InventoryController {
   @Get()
   list(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(inventoryQuerySchema)) query: InventoryQuery) {
     return this.inventory.list(user.id, query);
+  }
+
+  @Get("balance")
+  balance(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(inventoryBalanceQuerySchema)) query: InventoryBalanceQuery,
+  ) {
+    return this.inventory.balance(user.id, query);
   }
 }

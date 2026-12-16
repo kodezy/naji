@@ -238,7 +238,6 @@ model Transaction {
   server           Server?             @relation(fields: [serverId], references: [id], onDelete: Restrict)
   customer        Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   media           TransactionMedia[]
-  idempotencyKeys IdempotencyKey[]
 
   @@index([stockId, occurredOn, sequence])
   @@index([userId, occurredOn])
@@ -265,11 +264,9 @@ model IdempotencyKey {
   userId        String
   key           String
   requestHash   String
-  transactionId String?
   response      Json?
-  createdAt     DateTime     @default(now())
-  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, key])
   @@map("idempotencyKey")

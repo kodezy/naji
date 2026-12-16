@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CATALOG_SCHEMAS, type CatalogItem, type CatalogResource } from "@/hooks/use-catalog";
 import { apiFetch } from "@/shared/api/client";
 
-const RELATED_KEYS = ["transactions", "stocks", "performance", "inventory"] as const;
+const RELATED_KEYS = ["transactions", "performance", "inventory"] as const;
 
 const DEPENDENT_RESOURCES: Partial<Record<CatalogResource, CatalogResource[]>> = {
   games: ["assets", "categories"],
