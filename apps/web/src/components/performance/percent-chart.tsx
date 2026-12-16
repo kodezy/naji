@@ -53,6 +53,7 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
           />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip
+            filterNull={false}
             cursor={{ strokeWidth: 1 }}
             content={
               <ChartTooltipContent
