@@ -15,13 +15,13 @@
   "cumulativeProfit": "Lucro acumulado",
   "topAssets": "Principais ativos",
   "topCustomers": "Principais clientes",
+  "topGames": "Principais jogos",
+  "topCategories": "Principais categorias",
   "noActivity": "Nenhuma atividade neste período",
   "noSales": "Nenhuma venda neste período",
   "noCustomers": "Nenhum cliente com atividade neste período",
   "rankingMetric": "Métrica do ranking",
   "volume": "Volume",
   "margin": "Margem",
-  "roi": "ROI",
-  "profitByGame": "Lucro por jogo",
-  "profitByCategory": "Lucro por categoria"
+  "roi": "ROI"
 }

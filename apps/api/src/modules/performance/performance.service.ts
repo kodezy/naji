@@ -1,14 +1,16 @@
 import type { Prisma } from "@naji/database";
 import type {
   PerformanceQuery,
-  ProfitByCategory,
-  ProfitByGame,
   Series,
   SeriesQuery,
   TopAsset,
   TopAssetsQuery,
+  TopCategoriesQuery,
+  TopCategory,
   TopCustomer,
   TopCustomersQuery,
+  TopGame,
+  TopGamesQuery,
   Totals,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
@@ -17,14 +19,7 @@ import { dateRange } from "../../shared/prisma/date-range.js";
 import { anyOf, filtersWhere } from "../../shared/prisma/filters.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { bucketStart, bucketsFor } from "./buckets.js";
-import {
-  toProfitByCategory,
-  toProfitByGame,
-  toSeries,
-  toTopAssets,
-  toTopCustomers,
-  toTotals,
-} from "./performance.mapper.js";
+import { toSeries, toTopAssets, toTopCategories, toTopCustomers, toTopGames, toTotals } from "./performance.mapper.js";
 
 @Injectable()
 export class PerformanceService {
@@ -130,28 +125,29 @@ export class PerformanceService {
     );
   }
 
-  async profitByGame(userId: string, query: PerformanceQuery): Promise<ProfitByGame[]> {
+  async topGames(userId: string, query: TopGamesQuery): Promise<TopGame[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["gameId"],
-      where: this.where(userId, query),
-      _sum: { profit: true },
+      where: { ...this.where(userId, query), type: "SELL" },
+      _sum: { profit: true, total: true },
     });
     const games = await this.prisma.game.findMany({
       where: { userId, id: { in: groups.map(({ gameId }) => gameId) } },
       select: { id: true, name: true },
     });
 
-    return toProfitByGame(
-      groups.map((group) => ({ gameId: group.gameId, profit: group._sum.profit })),
+    return toTopGames(
+      groups.map(({ gameId, _sum }) => ({ gameId, value: query.metric === "profit" ? _sum.profit : _sum.total })),
       new Map(games.map(({ id, name }) => [id, name])),
+      query.limit,
     );
   }
 
-  async profitByCategory(userId: string, query: PerformanceQuery): Promise<ProfitByCategory[]> {
+  async topCategories(userId: string, query: TopCategoriesQuery): Promise<TopCategory[]> {
     const groups = await this.prisma.transaction.groupBy({
-      by: ["assetId"],
+      by: ["assetId", "type"],
       where: this.where(userId, query),
-      _sum: { profit: true },
+      _sum: { profit: true, total: true },
     });
     const assets = await this.prisma.asset.findMany({
       where: { userId, id: { in: groups.map(({ assetId }) => assetId) } },
@@ -159,12 +155,13 @@ export class PerformanceService {
     });
     const names = new Map(assets.map(({ id, categoryId, category }) => [id, { categoryId, name: category.name }]));
 
-    return toProfitByCategory(
-      groups.flatMap((group) => {
-        const asset = names.get(group.assetId);
+    return toTopCategories(
+      groups.flatMap(({ assetId, type, _sum }) => {
+        const category = names.get(assetId);
 
-        return asset ? [{ categoryId: asset.categoryId, name: asset.name, profit: group._sum.profit }] : [];
+        return category ? [{ ...category, type, value: query.metric === "profit" ? _sum.profit : _sum.total }] : [];
       }),
+      query.limit,
     );
   }
 

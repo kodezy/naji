@@ -5,9 +5,13 @@ import {
   type SessionUser,
   seriesQuerySchema,
   type TopAssetsQuery,
+  type TopCategoriesQuery,
   type TopCustomersQuery,
+  type TopGamesQuery,
   topAssetsQuerySchema,
+  topCategoriesQuerySchema,
   topCustomersQuerySchema,
+  topGamesQuerySchema,
 } from "@naji/schemas";
 import { Controller, Get, Inject, Query } from "@nestjs/common";
 
@@ -48,19 +52,16 @@ export class PerformanceController {
     return this.performance.topAssets(user.id, query);
   }
 
-  @Get("profit-by-game")
-  profitByGame(
-    @CurrentUser() user: SessionUser,
-    @Query(new ZodValidationPipe(performanceQuerySchema)) query: PerformanceQuery,
-  ) {
-    return this.performance.profitByGame(user.id, query);
+  @Get("top-games")
+  topGames(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(topGamesQuerySchema)) query: TopGamesQuery) {
+    return this.performance.topGames(user.id, query);
   }
 
-  @Get("profit-by-category")
-  profitByCategory(
+  @Get("top-categories")
+  topCategories(
     @CurrentUser() user: SessionUser,
-    @Query(new ZodValidationPipe(performanceQuerySchema)) query: PerformanceQuery,
+    @Query(new ZodValidationPipe(topCategoriesQuerySchema)) query: TopCategoriesQuery,
   ) {
-    return this.performance.profitByCategory(user.id, query);
+    return this.performance.topCategories(user.id, query);
   }
 }

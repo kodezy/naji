@@ -15,13 +15,13 @@
   "cumulativeProfit": "Cumulative profit",
   "topAssets": "Top assets",
   "topCustomers": "Top customers",
+  "topGames": "Top games",
+  "topCategories": "Top categories",
   "noActivity": "No activity in this period",
   "noSales": "No sales in this period",
   "noCustomers": "No customers with activity in this period",
   "rankingMetric": "Ranking metric",
   "volume": "Volume",
   "margin": "Margin",
-  "roi": "ROI",
-  "profitByGame": "Profit by game",
-  "profitByCategory": "Profit by category"
+  "roi": "ROI"
 }

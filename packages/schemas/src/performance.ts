@@ -21,6 +21,8 @@ export const seriesQuerySchema = periodSchema
   .refine(validPeriod, periodIssue);
 export const topCustomersQuerySchema = rankingQuerySchema;
 export const topAssetsQuerySchema = rankingQuerySchema;
+export const topGamesQuerySchema = rankingQuerySchema;
+export const topCategoriesQuerySchema = rankingQuerySchema;
 
 export const totalsSchema = z.object({
   totalPurchases: amountSchema,
@@ -57,15 +59,15 @@ export const topAssetSchema = z.object({
   value: amountSchema,
 });
 
-export const profitByGameSchema = z.object({
+export const topGameSchema = z.object({
   gameId: z.string(),
   name: z.string(),
-  profit: amountSchema,
+  value: amountSchema,
 });
 
-export const profitByCategorySchema = z.object({
+export const topCategorySchema = z.object({
   name: z.string(),
-  profit: amountSchema,
+  value: amountSchema,
   categoryIds: z.array(z.string()).min(1),
 });
 
@@ -75,13 +77,15 @@ export type PerformanceQuery = z.infer<typeof performanceQuerySchema>;
 export type SeriesQuery = z.infer<typeof seriesQuerySchema>;
 export type TopCustomersQuery = z.infer<typeof topCustomersQuerySchema>;
 export type TopAssetsQuery = z.infer<typeof topAssetsQuerySchema>;
+export type TopGamesQuery = z.infer<typeof topGamesQuerySchema>;
+export type TopCategoriesQuery = z.infer<typeof topCategoriesQuerySchema>;
 export type Totals = z.infer<typeof totalsSchema>;
 export type Bucket = z.infer<typeof bucketSchema>;
 export type Series = z.infer<typeof seriesSchema>;
 export type TopCustomer = z.infer<typeof topCustomerSchema>;
 export type TopAsset = z.infer<typeof topAssetSchema>;
-export type ProfitByGame = z.infer<typeof profitByGameSchema>;
-export type ProfitByCategory = z.infer<typeof profitByCategorySchema>;
+export type TopGame = z.infer<typeof topGameSchema>;
+export type TopCategory = z.infer<typeof topCategorySchema>;
 
 function validPeriod({ from, to }: { from: string; to: string }): boolean {
   const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;

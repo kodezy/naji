@@ -1,12 +1,12 @@
 import type {
   Bucket,
   Granularity,
-  ProfitByCategory,
-  ProfitByGame,
   RankingMetric,
   Series,
   TopAsset,
+  TopCategory,
   TopCustomer,
+  TopGame,
   Totals,
 } from "@naji/schemas";
 
@@ -42,13 +42,14 @@ type AssetGroup = {
 
 type GameGroup = {
   gameId: string;
-  profit: Amount;
+  value: Amount;
 };
 
 type CategoryGroup = {
   categoryId: string;
   name: string;
-  profit: Amount;
+  type: "BUY" | "SELL";
+  value: Amount;
 };
 
 const ZERO = new Decimal(0);
@@ -158,36 +159,40 @@ export function toTopAssets(
     .map(({ amount, ...row }) => ({ ...row, value: money(amount) }));
 }
 
-export function toProfitByGame(groups: GameGroup[], names: Map<string, string>): ProfitByGame[] {
+export function toTopGames(groups: GameGroup[], names: Map<string, string>, limit: number): TopGame[] {
   return groups
-    .map((group) => ({
-      gameId: group.gameId,
-      name: names.get(group.gameId) ?? "",
-      amount: new Decimal(group.profit?.toString() ?? 0),
-    }))
-    .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
-    .map(({ amount, ...row }) => ({ ...row, profit: money(amount) }));
+    .flatMap(({ gameId, value }) => {
+      const name = names.get(gameId);
+
+      return name === undefined ? [] : [{ gameId, name, amount: new Decimal(value?.toString() ?? 0) }];
+    })
+    .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name) || a.gameId.localeCompare(b.gameId))
+    .slice(0, limit)
+    .map(({ amount, ...row }) => ({ ...row, value: money(amount) }));
 }
 
-export function toProfitByCategory(groups: CategoryGroup[]): ProfitByCategory[] {
-  const totals = new Map<string, { amount: Decimal; categoryIds: Set<string> }>();
+export function toTopCategories(groups: CategoryGroup[], limit: number): TopCategory[] {
+  const totals = new Map<string, { amount: Decimal; hasSales: boolean; categoryIds: Set<string> }>();
 
-  for (const group of groups) {
-    const amount = new Decimal(group.profit?.toString() ?? 0);
-    const current = totals.get(group.name);
+  for (const { name, categoryId, type, value } of groups) {
+    const current = totals.get(name) ?? { amount: ZERO, hasSales: false, categoryIds: new Set<string>() };
 
-    if (current) {
-      current.amount = current.amount.plus(amount);
-      current.categoryIds.add(group.categoryId);
-    } else {
-      totals.set(group.name, { amount, categoryIds: new Set([group.categoryId]) });
+    current.categoryIds.add(categoryId);
+
+    if (type === "SELL") {
+      current.amount = current.amount.plus(value?.toString() ?? 0);
+      current.hasSales = true;
     }
+
+    totals.set(name, current);
   }
 
-  return [...totals.entries()]
-    .map(([name, { amount, categoryIds }]) => ({ name, amount, categoryIds: [...categoryIds].sort() }))
+  return [...totals]
+    .filter(([, { hasSales }]) => hasSales)
+    .map(([name, { amount, categoryIds }]) => ({ name, amount, categoryIds }))
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
-    .map(({ amount, ...row }) => ({ ...row, profit: money(amount) }));
+    .slice(0, limit)
+    .map(({ name, amount, categoryIds }) => ({ name, value: money(amount), categoryIds: [...categoryIds].sort() }));
 }
 
 function percentOf(numerator: Decimal, denominator: Decimal): string | null {
