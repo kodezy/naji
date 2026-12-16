@@ -11,7 +11,7 @@ export const granularitySchema = z.enum(["hour", "day", "week", "month"]);
 const rankingMetricSchema = z.enum(["profit", "volume"]);
 
 const periodSchema = filtersSchema.extend({ from: isoDateSchema, to: isoDateSchema });
-const rankingQuerySchema = periodSchema
+export const rankingQuerySchema = periodSchema
   .extend({ metric: rankingMetricSchema.default("profit"), limit: limitSchema })
   .refine(validPeriod, periodIssue);
 
@@ -19,10 +19,6 @@ export const performanceQuerySchema = periodSchema.refine(validPeriod, periodIss
 export const seriesQuerySchema = periodSchema
   .extend({ granularity: granularitySchema.optional() })
   .refine(validPeriod, periodIssue);
-export const topCustomersQuerySchema = rankingQuerySchema;
-export const topAssetsQuerySchema = rankingQuerySchema;
-export const topGamesQuerySchema = rankingQuerySchema;
-export const topCategoriesQuerySchema = rankingQuerySchema;
 
 export const totalsSchema = z.object({
   totalPurchases: amountSchema,
@@ -82,11 +78,8 @@ export const topCategorySchema = z.object({
 export type Granularity = z.infer<typeof granularitySchema>;
 export type RankingMetric = z.infer<typeof rankingMetricSchema>;
 export type PerformanceQuery = z.infer<typeof performanceQuerySchema>;
+export type RankingQuery = z.infer<typeof rankingQuerySchema>;
 export type SeriesQuery = z.infer<typeof seriesQuerySchema>;
-export type TopCustomersQuery = z.infer<typeof topCustomersQuerySchema>;
-export type TopAssetsQuery = z.infer<typeof topAssetsQuerySchema>;
-export type TopGamesQuery = z.infer<typeof topGamesQuerySchema>;
-export type TopCategoriesQuery = z.infer<typeof topCategoriesQuerySchema>;
 export type Totals = z.infer<typeof totalsSchema>;
 export type Series = z.infer<typeof seriesSchema>;
 export type Bucket = Series["buckets"][number];

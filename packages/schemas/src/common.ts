@@ -43,6 +43,12 @@ export const paginationQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(DEFAULT_PAGE_SIZE),
 });
 
+export const periodOrderIssue = { path: ["to"], message: "to must not be before from" };
+
+export function isPeriodOrdered({ from, to }: { from?: string; to?: string }): boolean {
+  return !from || !to || from <= to;
+}
+
 export const bulkDeleteSchema = z.strictObject({
   ids: z
     .array(idSchema)

@@ -1,16 +1,13 @@
 import type { Prisma } from "@naji/database";
 import type {
   PerformanceQuery,
+  RankingQuery,
   Series,
   SeriesQuery,
   TopAsset,
-  TopAssetsQuery,
-  TopCategoriesQuery,
   TopCategory,
   TopCustomer,
-  TopCustomersQuery,
   TopGame,
-  TopGamesQuery,
   Totals,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
@@ -63,7 +60,7 @@ export class PerformanceService {
     );
   }
 
-  async topCustomers(userId: string, query: TopCustomersQuery): Promise<TopCustomer[]> {
+  async topCustomers(userId: string, query: RankingQuery): Promise<TopCustomer[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["customerId"],
       where: { ...this.where(userId, query), customerId: anyOf(query.customerId) ?? { not: null } },
@@ -94,7 +91,7 @@ export class PerformanceService {
     );
   }
 
-  async topAssets(userId: string, query: TopAssetsQuery): Promise<TopAsset[]> {
+  async topAssets(userId: string, query: RankingQuery): Promise<TopAsset[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId"],
       where: { ...this.where(userId, query), type: "SELL" },
@@ -124,7 +121,7 @@ export class PerformanceService {
     );
   }
 
-  async topGames(userId: string, query: TopGamesQuery): Promise<TopGame[]> {
+  async topGames(userId: string, query: RankingQuery): Promise<TopGame[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["gameId"],
       where: { ...this.where(userId, query), type: "SELL" },
@@ -142,7 +139,7 @@ export class PerformanceService {
     );
   }
 
-  async topCategories(userId: string, query: TopCategoriesQuery): Promise<TopCategory[]> {
+  async topCategories(userId: string, query: RankingQuery): Promise<TopCategory[]> {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId", "type"],
       where: this.where(userId, query),

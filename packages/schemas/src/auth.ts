@@ -59,7 +59,4 @@ export function displayName(firstName: string, lastName: string): string {
 }
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
-export type SignInInput = z.infer<typeof signInSchema>;
-export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
-export type UpdateProfileNameInput = z.infer<typeof updateProfileNameSchema>;
 export type SessionUser = z.infer<typeof sessionUserSchema>;

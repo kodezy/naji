@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  performanceQuerySchema,
-  seriesQuerySchema,
-  seriesSchema,
-  topAssetsQuerySchema,
-  topCategoriesQuerySchema,
-  topCustomersQuerySchema,
-  topGamesQuerySchema,
-} from "./performance.js";
+import { performanceQuerySchema, rankingQuerySchema, seriesQuerySchema, seriesSchema } from "./performance.js";
 
 const period = { from: "2026-11-01", to: "2026-11-30" };
 
@@ -27,12 +19,9 @@ describe("performance queries", () => {
     expect(performanceQuerySchema.safeParse({ from: "2026-11-01", to: "2026-11-01" }).success).toBe(true);
   });
 
-  it.for([
-    { name: "customers", schema: topCustomersQuerySchema },
-    { name: "assets", schema: topAssetsQuerySchema },
-    { name: "games", schema: topGamesQuerySchema },
-    { name: "categories", schema: topCategoriesQuerySchema },
-  ])("validates ranking query for $name", ({ schema }) => {
+  it("validates the ranking query", () => {
+    const schema = rankingQuerySchema;
+
     expect(schema.parse(period)).toMatchObject({ metric: "profit", limit: 5 });
     expect(schema.safeParse({ from: period.from }).success).toBe(false);
     expect(schema.safeParse({ ...period, limit: "0" }).success).toBe(false);
