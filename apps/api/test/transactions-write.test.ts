@@ -170,6 +170,51 @@ describe("transactions write path", () => {
     expect(await stockOf(f)).toEqual({ quantity: 1n, cost: "300.00" });
   });
 
+  describe("catalog deletes and empty stock", () => {
+    it.each([
+      { name: "account", path: (f: Fixture) => `/api/accounts/${f.accountId}` },
+      { name: "server", path: (f: Fixture) => `/api/servers/${f.serverId}` },
+      { name: "asset", path: (f: Fixture) => `/api/assets/${f.swordId}` },
+    ])("rejects deleting the $name when it has transactions", async ({ path }) => {
+      const f = await fixture();
+
+      await post(f);
+
+      const response = await f.agent.delete(path(f));
+
+      expect(response.status).toBe(409);
+      expect(apiErrorSchema.parse(response.body).code).toBe("IN_USE");
+    });
+
+    it.each([
+      { name: "account", path: (f: Fixture) => `/api/accounts/${f.accountId}` },
+      { name: "server", path: (f: Fixture) => `/api/servers/${f.serverId}` },
+      { name: "asset", path: (f: Fixture) => `/api/assets/${f.swordId}` },
+    ])("deletes the $name and its empty stock after its transactions are deleted", async ({ path }) => {
+      const { app } = await ready;
+      const f = await fixture();
+      const created = transactionSchema.parse((await post(f)).body);
+
+      expect((await f.agent.delete(`/api/transactions/${created.id}`)).status).toBe(204);
+      expect(await app.get(PrismaService).stock.count()).toBe(1);
+      expect((await f.agent.delete(path(f))).status).toBe(204);
+      expect(await app.get(PrismaService).stock.count()).toBe(0);
+    });
+
+    it("deletes the old account after its only transaction moves to another account", async () => {
+      const { app } = await ready;
+      const f = await fixture();
+      const created = transactionSchema.parse((await post(f)).body);
+      const moved = await f.agent
+        .patch(`/api/transactions/${created.id}`)
+        .send({ ...body(f, { accountId: f.otherAccountId }), assetId: f.swordId });
+
+      expect(moved.status).toBe(200);
+      expect((await f.agent.delete(`/api/accounts/${f.accountId}`)).status).toBe(204);
+      expect(await app.get(PrismaService).stock.count()).toBe(1);
+    });
+  });
+
   describe("bulk delete", () => {
     const bulk = (f: LedgerFixture, ids: string[]) => f.agent.post("/api/transactions/bulk-delete").send({ ids });
 

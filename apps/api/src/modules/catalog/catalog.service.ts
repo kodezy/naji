@@ -107,11 +107,14 @@ export class CatalogService {
   async deleteAccount(userId: string, id: string) {
     await this.findAccount(userId, id);
 
-    if (await this.hasLedger(userId, { accountId: id })) {
+    if (await this.hasTransactions(userId, { accountId: id })) {
       throw inUse("The account has transactions");
     }
 
-    await this.prisma.account.delete({ where: { id } });
+    await this.prisma.$transaction([
+      this.prisma.stock.deleteMany({ where: { userId, accountId: id } }),
+      this.prisma.account.delete({ where: { id } }),
+    ]);
   }
 
   async listServers(userId: string, { gameId }: GameScopedQuery) {
@@ -141,11 +144,14 @@ export class CatalogService {
   async deleteServer(userId: string, id: string) {
     await this.findServer(userId, id);
 
-    if (await this.hasLedger(userId, { serverId: id })) {
+    if (await this.hasTransactions(userId, { serverId: id })) {
       throw inUse("The server has transactions");
     }
 
-    await this.prisma.server.delete({ where: { id } });
+    await this.prisma.$transaction([
+      this.prisma.stock.deleteMany({ where: { userId, serverId: id } }),
+      this.prisma.server.delete({ where: { id } }),
+    ]);
   }
 
   async listCategories(userId: string, { gameId }: GameScopedQuery) {
@@ -239,21 +245,18 @@ export class CatalogService {
   async deleteAsset(userId: string, id: string) {
     await this.findAsset(userId, id);
 
-    if (await this.hasLedger(userId, { assetId: id })) {
+    if (await this.hasTransactions(userId, { assetId: id })) {
       throw inUse("The asset has transactions");
     }
 
-    await this.prisma.asset.delete({ where: { id } });
+    await this.prisma.$transaction([
+      this.prisma.stock.deleteMany({ where: { userId, assetId: id } }),
+      this.prisma.asset.delete({ where: { id } }),
+    ]);
   }
 
-  private async hasLedger(userId: string, where: { accountId?: string; serverId?: string; assetId?: string }) {
-    const scoped = { userId, ...where };
-    const [transactions, stocks] = await Promise.all([
-      this.prisma.transaction.count({ where: scoped }),
-      this.prisma.stock.count({ where: scoped }),
-    ]);
-
-    return transactions + stocks > 0;
+  private async hasTransactions(userId: string, where: { accountId?: string; serverId?: string; assetId?: string }) {
+    return (await this.prisma.transaction.count({ where: { userId, ...where } })) > 0;
   }
 
   private async findGame(userId: string, id: string) {

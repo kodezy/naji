@@ -246,7 +246,7 @@ The original PRD left three behaviors open. These are the decisions.
 **Registry edit and delete policy**
 
 - Renaming is always allowed.
-- Deleting is rejected when transactions, stocks, or child records are linked.
+- Deleting is rejected when transactions or child records are linked. A stock left empty by deleted or moved transactions does not count; deleting its account, server, or asset removes it.
 - The game of an account, server, or asset cannot change.
 - Changing an asset's category is allowed when the category belongs to the same game, and does not affect inventory.
 - Deleting a customer with transactions is rejected; editing name and phone is free.
