@@ -1,8 +1,10 @@
 import type { Series } from "@naji/schemas";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CumulativeProfitChart } from "@/components/performance/cumulative-profit-chart";
+import { PercentChart } from "@/components/performance/percent-chart";
 import { ProfitChart } from "@/components/performance/profit-chart";
 import { PurchasesSalesChart } from "@/components/performance/purchases-sales-chart";
 
@@ -59,6 +61,30 @@ describe("chart draw", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(SVGElement.prototype, "getTotalLength");
+  });
+
+  it.each([
+    ["margin", "Margin", "50.00%"],
+    ["roi", "ROI", "100.00%"],
+  ] as const)("shows the hourly %s tooltip even when the hour has no percentage", async (dataKey, title, percent) => {
+    mockMotion(true);
+    mockChartSize();
+    const user = userEvent.setup();
+    const hourlySeries: Series = {
+      granularity: "hour",
+      buckets: series.buckets.map((bucket, index) => ({ ...bucket, start: `2026-11-02T0${index}:00` })),
+    };
+
+    render(<PercentChart title={title} dataKey={dataKey} series={hourlySeries} empty={false} />);
+    await user.tab();
+
+    expect(await screen.findByText("11/02/2026 12:00 AM")).toBeVisible();
+    expect(screen.getByText("—")).toBeVisible();
+
+    await user.keyboard("{ArrowRight}");
+
+    expect(await screen.findByText("11/02/2026 1:00 AM")).toBeVisible();
+    expect(screen.getByText(percent, { selector: "span" })).toBeVisible();
   });
 
   it("reveals lines along the stroke", () => {
