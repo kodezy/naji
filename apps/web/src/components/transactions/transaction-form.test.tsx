@@ -116,8 +116,8 @@ describe("TransactionForm", () => {
         return created;
       }
 
-      if (path.startsWith("/api/stocks/balance")) {
-        return { quantity: 12, cost: "600.00", averageCost: "50.00", holdings: [] };
+      if (path.startsWith("/api/inventory/balance")) {
+        return { quantity: 12, cost: "600.00", averageCost: "50.00", stocks: [] };
       }
 
       return catalog[path] ?? [];
@@ -422,16 +422,26 @@ describe("TransactionForm", () => {
         return created;
       }
 
-      if (path.startsWith("/api/stocks/balance")) {
-        const holdings = path.includes("assetId=x1")
-          ? [{ accountId: "a1", accountName: "Main", serverId: "w1", serverName: "Antica", quantity: 1 }]
+      if (path.startsWith("/api/inventory/balance")) {
+        const stocks = path.includes("assetId=x1")
+          ? [
+              {
+                accountId: "a1",
+                account: "Main",
+                serverId: "w1",
+                server: "Antica",
+                quantity: 1,
+                cost: "1.23",
+                averageCost: "1.23",
+              },
+            ]
           : [];
 
         if (path.includes("accountId=a1") && path.includes("assetId=x1")) {
-          return { quantity: 1, cost: "1.23", averageCost: "1.23", holdings };
+          return { quantity: 1, cost: "1.23", averageCost: "1.23", stocks };
         }
 
-        return { quantity: 0, cost: "0.00", averageCost: null, holdings };
+        return { quantity: 0, cost: "0.00", averageCost: null, stocks };
       }
 
       return catalog[path] ?? [];
@@ -455,14 +465,30 @@ describe("TransactionForm", () => {
         return created;
       }
 
-      if (path.startsWith("/api/stocks/balance")) {
+      if (path.startsWith("/api/inventory/balance")) {
         return {
           quantity: 0,
           cost: "0.00",
           averageCost: null,
-          holdings: [
-            { accountId: "a1", accountName: "Main", serverId: "w1", serverName: "Antica", quantity: 1 },
-            { accountId: "a-other", accountName: "Demonic", serverId: null, serverName: null, quantity: 1 },
+          stocks: [
+            {
+              accountId: "a1",
+              account: "Main",
+              serverId: "w1",
+              server: "Antica",
+              quantity: 1,
+              cost: "1.23",
+              averageCost: "1.23",
+            },
+            {
+              accountId: "a-other",
+              account: "Demonic",
+              serverId: null,
+              server: null,
+              quantity: 1,
+              cost: "2.00",
+              averageCost: "2.00",
+            },
           ],
         };
       }

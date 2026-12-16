@@ -2,7 +2,7 @@ import { createParamDecorator, type ExecutionContext } from "@nestjs/common";
 import type { Request } from "express";
 import { z } from "zod";
 
-import { AppError } from "../../../shared/http/app-error.js";
+import { AppError } from "../http/app-error.js";
 
 const keySchema = z.uuid();
 

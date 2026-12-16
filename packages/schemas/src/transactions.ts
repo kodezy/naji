@@ -36,7 +36,7 @@ const transactionFields = {
   description: descriptionSchema.optional(),
 };
 
-export const newAssetSchema = z.strictObject({
+const newAssetSchema = z.strictObject({
   name: nameSchema,
   categoryId: idSchema,
 });
@@ -98,7 +98,7 @@ export const transactionSchema = z.object({
   media: z.array(transactionMediaSchema).max(MAX_TRANSACTION_PHOTOS),
 });
 
-export const transactionSortSchema = z.enum([
+const transactionSortSchema = z.enum([
   "occurredOn",
   "type",
   "asset",
@@ -142,27 +142,6 @@ export const suggestionSchema = z
   .object({ gameId: z.string(), accountId: z.string().nullable(), serverId: z.string().nullable() })
   .nullable();
 
-export const balanceQuerySchema = z.object({
-  accountId: idSchema.optional(),
-  assetId: idSchema,
-  serverId: idSchema.optional(),
-});
-
-export const stockHoldingSchema = z.object({
-  accountId: z.string().nullable(),
-  accountName: z.string().nullable(),
-  serverId: z.string().nullable(),
-  serverName: z.string().nullable(),
-  quantity: quantitySchema,
-});
-
-export const balanceSchema = z.object({
-  quantity: z.number().int().nonnegative(),
-  cost: amountSchema,
-  averageCost: amountSchema.nullable(),
-  holdings: z.array(stockHoldingSchema),
-});
-
 export type TransactionType = z.infer<typeof transactionTypeSchema>;
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
@@ -174,6 +153,3 @@ export type TransactionLocationQuery = z.infer<typeof transactionLocationQuerySc
 export type TransactionLocation = z.infer<typeof transactionLocationSchema>;
 export type TransactionPage = z.infer<typeof transactionPageSchema>;
 export type Suggestion = z.infer<typeof suggestionSchema>;
-export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
-export type StockHolding = z.infer<typeof stockHoldingSchema>;
-export type Balance = z.infer<typeof balanceSchema>;

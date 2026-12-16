@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { categoryIconSchema } from "./catalog.js";
-import { amountSchema, filtersSchema } from "./common.js";
+import { amountSchema, filtersSchema, idSchema } from "./common.js";
 
 export const INVENTORY_COST_SCALE = 10;
 
@@ -30,6 +30,21 @@ export const inventoryAssetSchema = z.object({
   stocks: z.array(inventoryStockSchema),
 });
 
+export const inventoryBalanceQuerySchema = z.object({
+  accountId: idSchema.optional(),
+  assetId: idSchema,
+  serverId: idSchema.optional(),
+});
+
+export const inventoryBalanceSchema = z.object({
+  quantity: z.number().int().nonnegative(),
+  cost: amountSchema,
+  averageCost: amountSchema.nullable(),
+  stocks: z.array(inventoryStockSchema),
+});
+
 export type InventoryQuery = z.infer<typeof inventoryQuerySchema>;
 export type InventoryStock = z.infer<typeof inventoryStockSchema>;
 export type InventoryAsset = z.infer<typeof inventoryAssetSchema>;
+export type InventoryBalanceQuery = z.infer<typeof inventoryBalanceQuerySchema>;
+export type InventoryBalance = z.infer<typeof inventoryBalanceSchema>;

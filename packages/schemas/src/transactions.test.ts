@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  balanceQuerySchema,
-  balanceSchema,
   createTransactionSchema,
   suggestionSchema,
   transactionListQuerySchema,
@@ -146,26 +144,6 @@ describe("suggestionSchema", () => {
       accountId: null,
       serverId: "w",
     });
-  });
-});
-
-describe("balanceQuerySchema", () => {
-  it("accepts an omitted account and server", () => {
-    expect(balanceQuerySchema.parse({ assetId: "x" })).toEqual({ assetId: "x" });
-  });
-});
-
-describe("balanceSchema", () => {
-  it("requires holdings for every pile of the asset", () => {
-    expect(balanceSchema.safeParse({ quantity: 0, cost: "0.00", averageCost: null }).success).toBe(false);
-    expect(
-      balanceSchema.parse({
-        quantity: 0,
-        cost: "0.00",
-        averageCost: null,
-        holdings: [{ accountId: "a", accountName: "Main", serverId: null, serverName: null, quantity: 1 }],
-      }).holdings,
-    ).toEqual([{ accountId: "a", accountName: "Main", serverId: null, serverName: null, quantity: 1 }]);
   });
 });
 

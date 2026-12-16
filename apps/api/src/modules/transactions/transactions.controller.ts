@@ -32,9 +32,9 @@ import type { Response } from "express";
 import { memoryStorage } from "multer";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
+import { IdempotencyKey } from "../../shared/idempotency/idempotency-key.decorator.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
-import { IdempotencyKey } from "./idempotency/idempotency-key.decorator.js";
-import { TransactionMediaService } from "./transaction-media.service.js";
+import { TransactionMediaService } from "./media/media.service.js";
 import { TransactionsService } from "./transactions.service.js";
 
 @Controller("transactions")

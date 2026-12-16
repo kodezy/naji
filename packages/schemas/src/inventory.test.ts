@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inventoryStockSchema } from "./inventory.js";
+import { inventoryBalanceQuerySchema, inventoryBalanceSchema, inventoryStockSchema } from "./inventory.js";
 
 const pile = {
   accountId: "a1",
@@ -18,5 +18,20 @@ describe("inventoryStockSchema", () => {
     expect(
       inventoryStockSchema.parse({ ...pile, accountId: null, account: null, serverId: null, server: null }),
     ).toMatchObject({ accountId: null, account: null });
+  });
+});
+
+describe("inventoryBalanceQuerySchema", () => {
+  it("accepts an omitted account and server", () => {
+    expect(inventoryBalanceQuerySchema.parse({ assetId: "x" })).toEqual({ assetId: "x" });
+  });
+});
+
+describe("inventoryBalanceSchema", () => {
+  it("requires the stocks of the asset", () => {
+    expect(inventoryBalanceSchema.safeParse({ quantity: 0, cost: "0.00", averageCost: null }).success).toBe(false);
+    expect(
+      inventoryBalanceSchema.parse({ quantity: 0, cost: "0.00", averageCost: null, stocks: [pile] }).stocks,
+    ).toEqual([pile]);
   });
 });

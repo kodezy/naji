@@ -2,7 +2,6 @@ import {
   accountSchema,
   apiErrorSchema,
   assetSchema,
-  balanceSchema,
   gameSchema,
   inventoryAssetSchema,
   MAX_FILTER_IDS,
@@ -513,42 +512,6 @@ describe("transactions read path", () => {
     );
   });
 
-  it("reports the stock balance", async () => {
-    const f = await fixture();
-    const query = `accountId=${f.accountId}&assetId=${f.swordId}&serverId=${f.serverId}`;
-
-    expect(balanceSchema.parse((await f.agent.get(`/api/stocks/balance?${query}`)).body)).toEqual({
-      quantity: 0,
-      cost: "0.00",
-      averageCost: null,
-      holdings: [],
-    });
-
-    await postTransaction(f, { quantity: 2, total: "200.00" });
-
-    expect(balanceSchema.parse((await f.agent.get(`/api/stocks/balance?${query}`)).body)).toEqual({
-      quantity: 2,
-      cost: "200.00",
-      averageCost: "100.00",
-      holdings: [holding(f, 2)],
-    });
-  });
-
-  it("reports a currency balance without a server", async () => {
-    const f = await fixture();
-
-    await postTransaction(f, { assetId: f.goldId, serverId: undefined, quantity: 3000, total: "100.00" });
-
-    const response = await f.agent.get(`/api/stocks/balance?accountId=${f.accountId}&assetId=${f.goldId}`);
-
-    expect(balanceSchema.parse(response.body)).toEqual({
-      quantity: 3000,
-      cost: "100.00",
-      averageCost: "0.03",
-      holdings: [holding(f, 3000, { serverId: null, serverName: null })],
-    });
-  });
-
   it("lists a null account and excludes it from an account filter", async () => {
     const f = await fixture();
 
@@ -576,66 +539,4 @@ describe("transactions read path", () => {
       serverId: f.serverId,
     });
   });
-
-  it("reports the null-identity balance when account and server are omitted", async () => {
-    const f = await fixture();
-
-    await postTransaction(f, { accountId: undefined, serverId: undefined, quantity: 2, total: "200.00" });
-    await postTransaction(f, { quantity: 3, total: "300.00" });
-
-    const none = await f.agent.get(`/api/stocks/balance?assetId=${f.swordId}`);
-    const named = await f.agent.get(
-      `/api/stocks/balance?accountId=${f.accountId}&assetId=${f.swordId}&serverId=${f.serverId}`,
-    );
-
-    expect(balanceSchema.parse(none.body)).toEqual({
-      quantity: 2,
-      cost: "200.00",
-      averageCost: "100.00",
-      holdings: expect.arrayContaining([
-        holding(f, 2, { accountId: null, accountName: null, serverId: null, serverName: null }),
-        holding(f, 3),
-      ]),
-    });
-    expect(balanceSchema.parse(named.body)).toEqual({
-      quantity: 3,
-      cost: "300.00",
-      averageCost: "100.00",
-      holdings: expect.arrayContaining([
-        holding(f, 2, { accountId: null, accountName: null, serverId: null, serverName: null }),
-        holding(f, 3),
-      ]),
-    });
-  });
-
-  it("does not treat a named-account buy as stock without an account", async () => {
-    const f = await fixture();
-
-    await postTransaction(f, { quantity: 1, total: "1.23" });
-
-    const none = balanceSchema.parse((await f.agent.get(`/api/stocks/balance?assetId=${f.swordId}`)).body);
-
-    expect(none.quantity).toBe(0);
-    expect(none.holdings).toEqual([holding(f, 1)]);
-  });
 });
-
-function holding(
-  f: LedgerFixture,
-  quantity: number,
-  overrides: Partial<{
-    accountId: string | null;
-    accountName: string | null;
-    serverId: string | null;
-    serverName: string | null;
-  }> = {},
-) {
-  return {
-    accountId: f.accountId,
-    accountName: "Main",
-    serverId: f.serverId,
-    serverName: "Antica",
-    quantity,
-    ...overrides,
-  };
-}

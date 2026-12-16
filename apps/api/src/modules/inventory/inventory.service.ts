@@ -1,31 +1,28 @@
-import type { InventoryAsset, InventoryQuery } from "@naji/schemas";
+import type { InventoryAsset, InventoryBalance, InventoryBalanceQuery, InventoryQuery } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { filtersWhere } from "../../shared/prisma/filters.js";
-import { PrismaService } from "../../shared/prisma/prisma.service.js";
-import { toInventory } from "./inventory.mapper.js";
+import { byLocation, toInventory, toInventoryStock } from "./inventory.mapper.js";
+import { InventoryRepository } from "./inventory.repository.js";
 
 @Injectable()
 export class InventoryService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(InventoryRepository) private readonly inventory: InventoryRepository) {}
 
   async list(userId: string, query: InventoryQuery): Promise<InventoryAsset[]> {
-    const stocks = await this.prisma.stock.findMany({
-      where: { userId, quantity: { gt: 0n }, ...filtersWhere(query) },
-      select: {
-        assetId: true,
-        gameId: true,
-        accountId: true,
-        serverId: true,
-        quantity: true,
-        cost: true,
-        account: { select: { name: true } },
-        server: { select: { name: true } },
-        game: { select: { name: true } },
-        asset: { select: { name: true, category: { select: { name: true, icon: true } } } },
-      },
-    });
+    return toInventory(await this.inventory.stocksInHand(userId, query));
+  }
 
-    return toInventory(stocks);
+  async balance(userId: string, { accountId, assetId, serverId }: InventoryBalanceQuery): Promise<InventoryBalance> {
+    const rows = await this.inventory.assetStocksInHand(userId, assetId);
+    const stocks = rows.map(toInventoryStock).sort(byLocation);
+    const selected = stocks.find(
+      (stock) => stock.accountId === (accountId ?? null) && stock.serverId === (serverId ?? null),
+    );
+
+    if (!selected) {
+      return { quantity: 0, cost: "0.00", averageCost: null, stocks };
+    }
+
+    return { quantity: selected.quantity, cost: selected.cost, averageCost: selected.averageCost, stocks };
   }
 }

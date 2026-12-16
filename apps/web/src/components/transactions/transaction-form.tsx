@@ -1,4 +1,4 @@
-import type { StockHolding, TransactionDto, TransactionType } from "@naji/schemas";
+import type { InventoryStock, TransactionDto, TransactionType } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -29,7 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAccounts, useAssets, useCategories, useCustomers, useGames, useServers } from "@/hooks/use-catalog";
 import { useCreateTransaction } from "@/hooks/use-create-transaction";
-import { useStockBalance } from "@/hooks/use-stock-balance";
+import { useInventoryBalance } from "@/hooks/use-inventory-balance";
 import { useUpdateTransaction } from "@/hooks/use-update-transaction";
 import { ApiRequestError } from "@/shared/api/client";
 import { isDuplicateName } from "@/shared/api/describe-error";
@@ -78,7 +78,7 @@ export function TransactionForm({
   const idempotencyKey = useRef(randomUuid());
   const focused = useRef(false);
   const pastePending = useRef(false);
-  const filledHoldingForAsset = useRef<string | undefined>(undefined);
+  const filledStockForAsset = useRef<string | undefined>(undefined);
   const [photos, setPhotos] = useState<FormPhoto[]>(() => formPhotosFromMedia(transaction?.media ?? []));
   const [photoError, setPhotoError] = useState<string>();
   const photosRef = useRef(photos);
@@ -97,7 +97,7 @@ export function TransactionForm({
     control,
     name: ["type", "gameId", "accountId", "serverId", "assetId", "newAssetName", "newCustomerName"],
   });
-  const balance = useStockBalance({
+  const balance = useInventoryBalance({
     accountId: type === "SELL" ? accountId || undefined : undefined,
     assetId: type === "SELL" ? assetId || undefined : undefined,
     serverId: type === "SELL" ? serverId || undefined : undefined,
@@ -105,20 +105,20 @@ export function TransactionForm({
 
   useEffect(() => {
     if (isEdit || type !== "SELL") {
-      filledHoldingForAsset.current = undefined;
+      filledStockForAsset.current = undefined;
 
       return;
     }
 
-    const holding = soleHolding(balance.data?.quantity, balance.data?.holdings);
+    const stock = soleStock(balance.data?.quantity, balance.data?.stocks);
 
-    if (!holding || !assetId || filledHoldingForAsset.current === assetId) {
+    if (!stock || !assetId || filledStockForAsset.current === assetId) {
       return;
     }
 
-    filledHoldingForAsset.current = assetId;
-    setValue("accountId", holding.accountId ?? "", { shouldDirty: false });
-    setValue("serverId", holding.serverId ?? "", { shouldDirty: false });
+    filledStockForAsset.current = assetId;
+    setValue("accountId", stock.accountId ?? "", { shouldDirty: false });
+    setValue("serverId", stock.serverId ?? "", { shouldDirty: false });
   }, [isEdit, type, assetId, balance.data, setValue]);
 
   useEffect(() => {
@@ -539,12 +539,12 @@ function isAssetField(details: unknown): boolean {
   return typeof details === "object" && details !== null && "field" in details && details.field === "assetId";
 }
 
-function soleHolding(quantity: number | undefined, holdings: StockHolding[] | undefined) {
-  if (quantity !== 0 || holdings?.length !== 1) {
+function soleStock(quantity: number | undefined, stocks: InventoryStock[] | undefined) {
+  if (quantity !== 0 || stocks?.length !== 1) {
     return undefined;
   }
 
-  return holdings[0];
+  return stocks[0];
 }
 
 function typeToggleClass(value: TransactionType) {

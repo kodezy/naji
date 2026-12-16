@@ -29,12 +29,13 @@ Implemented:
 - `seed/`: the `pnpm db:seed` entry, a second process that boots a standalone Nest context and writes the demo account only through the real services (so stock and average cost stay correct). Refuses to run in production and skips users that already have data.
 - `shared/http`: `AppError`, `HttpErrorFilter` (maps errors to `apiErrorSchema`), `ZodValidationPipe`, `OriginGuard`.
 - `shared/prisma`: `PrismaService` and query helpers: `filtersWhere` (the shared filters for performance and inventory), `dateRange`, and `uniqueName`.
+- `shared/idempotency`: `idempotent(tx, { userId, key, body }, work)` claims the `Idempotency-Key` inside the caller's database transaction, replays the stored response for the same body, and refuses a different body with `422 IDEMPOTENCY_KEY_REUSED`; the `IdempotencyKey` decorator reads the header. An endpoint opts in by wrapping its write with it.
 - `shared/money`: Decimal precision and quantity conversion for the ledger and mappers.
 - `shared/date`: calendar dates as `YYYY-MM-DD`, and trade timestamps to the minute as `YYYY-MM-DDTHH:mm`.
 - `shared/storage` owns the S3 client. `StorageModule` exports `StorageService` with `put`, `get`, `delete`, and `ensureBucket`. Startup creates the configured bucket in development and tests with a custom endpoint. Production startup skips bucket creation so the API can run without CreateBucket permission. Transactions own attachment keys, metadata, and lifecycle.
 - Build uses SWC through the Nest CLI. Unit tests are colocated (`*.test.ts`); integration helpers live in `apps/api/test/support` (database, global setup, HTTP).
 
-`src/modules/` holds `auth`, `catalog` (games, accounts, servers, categories, assets), `customers` (with per-customer summaries), `transactions` (list, linked row location, suggestion, create, update, delete, stock balance, media, `ledger`, and `idempotency`), `performance` (summary, series, top customers, top assets, top games, and top categories; read only), and `inventory` (stock per asset with its account and server breakdown; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`; no repository layer, services use `PrismaService`.
+`src/modules/` holds `auth`, `catalog` (games, accounts, servers, categories, assets), `customers` (with per-customer summaries), `transactions` (list, linked row location, suggestion, create, update, delete, and the `media` and `ledger` folders), `performance` (summary, series, top customers, top assets, top games, and top categories; read only), and `inventory` (stock per asset with its account and server breakdown, and the per-asset stock balance at `GET /api/inventory/balance`; read only). Each Nest module holds `*.module.ts`, `*.controller.ts`, `*.service.ts`, and `*.repository.ts`. A repository owns the module's Prisma queries and takes `userId` first; the service decides, maps rows to contracts, and raises `AppError`. `transactions` has two (`transactions.repository.ts` and `media/media.repository.ts`). Its repository exposes `transact` and takes the transaction client as the first argument of the methods that run inside the ledger write; the `ledger/` helpers and `shared/idempotency` still use that client directly, and `auth` keeps the BetterAuth Prisma adapter.
 
 Performance read endpoints share the `/api/performance/` prefix.
 
@@ -51,7 +52,7 @@ The authenticated web root leads to `/performance`. Routes in `routes/` only dec
 
 - `catalog` writes games, accounts, servers, categories, assets.
 - `customers` writes customers.
-- `transactions` is the only writer of `Transaction`, `Stock`, `IdempotencyKey`, and `TransactionMedia`. Creating a purchase may also insert a new asset or customer in the same ledger transaction so stock stays consistent. Photos are follow-up writes to the bucket after the ledger JSON commit.
+- `transactions` is the only writer of `Transaction`, `Stock`, and `TransactionMedia`. Deleting an account, server, or asset removes its empty stocks through the database (`ON DELETE CASCADE`); a transaction blocks the delete first. `shared/idempotency` is the only writer of `IdempotencyKey`. Creating a purchase may also insert a new asset or customer in the same ledger transaction so stock stays consistent. Photos are follow-up writes to the bucket after the ledger JSON commit.
 - `performance`, `inventory`, and the customer summary only read.
 
 Every domain table carries `userId` and every query filters by it; another user's resource answers 404.
@@ -60,7 +61,7 @@ Every domain table carries `userId` and every query filters by it; another user'
 
 Lives in `modules/transactions/ledger/`. A pure `replay` function computes balances per stock; `writer.ts` locks and applies it. The `NULLS NOT DISTINCT` unique on stock is hand-written in the `transactions` migration. PostgreSQL enforces case-insensitive name uniqueness with expression indexes on `(userId, lower(name))` for games and `(gameId, lower(name))` for assets. Catalog writes and inline asset creation map a uniqueness violation to `409 DUPLICATE_NAME`.
 
-- Stock identity: user, game, account (nullable), asset, server (nullable). Every asset, including one in the Currency category, may omit the server. Null keys are a distinct pile (`NULLS NOT DISTINCT`). `GET /api/stocks/balance` returns quantity and cost for that identity (omitted account/server is the null pile) and `holdings` of every pile of the asset with quantity above zero.
+- Stock identity: user, game, account (nullable), asset, server (nullable). Every asset, including one in the Currency category, may omit the server. Null keys are a distinct stock (`NULLS NOT DISTINCT`). `GET /api/inventory/balance` returns quantity and cost for that identity (omitted account/server is the null stock) and `stocks`, every stock of the asset with quantity above zero, in the same shape the Inventory list uses.
 - Order: `(occurredOn, sequence)`; `sequence` is registration order and breaks ties.
 - Writes run in one interactive `prisma.$transaction` at `READ COMMITTED`: validate, resolve affected stocks, lock them with `SELECT ... FOR UPDATE` ordered by id, apply the change, replay from the earliest affected point, save derived fields. A sale always records the full quantity traded. The ledger consumes up to the quantity on hand and assigns zero cost to the excess. A purchase adds its full quantity and cost.
 - Precision: `total` has 2 decimals; cost, cost of sale, and profit have 10 (`ROUND_HALF_EVEN`). Display rounds to 2 decimals.
@@ -86,7 +87,7 @@ All request and response shapes are Zod schemas in `packages/schemas`; the API v
 
 ## Key decisions
 
-- **Modular monolith** with no repository layer: the domain is small and one process keeps the ledger transactional.
+- **Modular monolith** with one repository per module for its queries, kept out of the services so they read as rules. One process keeps the ledger transactional, so the transaction client passes through the repository and the ledger helpers instead of hiding behind an interface.
 - **Recalc-on-write ledger** over derived reads: balances are stored per transaction so listing and Performance queries stay cheap.
 - **BetterAuth** over hand-rolled sessions: tested credential and session handling inside the same API.
 - **Inventory as its own read module** over a Performance section: Inventory needs the per-account breakdown and its own filters, and Performance stays about periods.

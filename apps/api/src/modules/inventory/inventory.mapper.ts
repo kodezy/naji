@@ -9,15 +9,18 @@ import {
 import { type Amount, Decimal } from "../../shared/money/decimal.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
 
-export type StockRow = {
-  assetId: string;
-  gameId: string;
+type StockPileRow = {
   accountId: string | null;
   serverId: string | null;
   quantity: bigint;
   cost: Amount;
   account: { name: string } | null;
   server: { name: string } | null;
+};
+
+export type StockRow = StockPileRow & {
+  assetId: string;
+  gameId: string;
   game: { name: string };
   asset: { name: string; category: { name: string; icon: string } };
 };
@@ -37,7 +40,6 @@ export function toInventory(stocks: StockRow[]): InventoryAsset[] {
   const byAsset = new Map<string, AssetEntry>();
 
   for (const stock of stocks) {
-    const cost = new Decimal(stock.cost?.toString() ?? 0);
     const entry = byAsset.get(stock.assetId) ?? {
       name: stock.asset.name,
       category: stock.asset.category.name,
@@ -50,16 +52,8 @@ export function toInventory(stocks: StockRow[]): InventoryAsset[] {
     };
 
     entry.quantity += stock.quantity;
-    entry.cost = entry.cost.plus(cost);
-    entry.stocks.push({
-      accountId: stock.accountId,
-      account: stock.account?.name ?? null,
-      serverId: stock.serverId,
-      server: stock.server?.name ?? null,
-      quantity: toSafeInteger(stock.quantity),
-      cost: money(cost),
-      averageCost: averageCost(cost, stock.quantity),
-    });
+    entry.cost = entry.cost.plus(costOf(stock));
+    entry.stocks.push(toInventoryStock(stock));
     byAsset.set(stock.assetId, entry);
   }
 
@@ -75,12 +69,30 @@ export function toInventory(stocks: StockRow[]): InventoryAsset[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function averageCost(cost: Decimal, quantity: bigint): string {
-  return money(cost.dividedBy(quantity.toString()));
+export function toInventoryStock(stock: StockPileRow): InventoryStock {
+  const cost = costOf(stock);
+
+  return {
+    accountId: stock.accountId,
+    account: stock.account?.name ?? null,
+    serverId: stock.serverId,
+    server: stock.server?.name ?? null,
+    quantity: toSafeInteger(stock.quantity),
+    cost: money(cost),
+    averageCost: averageCost(cost, stock.quantity),
+  };
 }
 
-function byLocation(a: InventoryStock, b: InventoryStock): number {
+export function byLocation(a: InventoryStock, b: InventoryStock): number {
   return (a.account ?? "").localeCompare(b.account ?? "") || (a.server ?? "").localeCompare(b.server ?? "");
+}
+
+function costOf(stock: StockPileRow): Decimal {
+  return new Decimal(stock.cost?.toString() ?? 0);
+}
+
+function averageCost(cost: Decimal, quantity: bigint): string {
+  return money(cost.dividedBy(quantity.toString()));
 }
 
 function money(value: Decimal): string {
