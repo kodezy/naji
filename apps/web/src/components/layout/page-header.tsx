@@ -1,5 +1,5 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { NAV_ITEMS } from "@/components/layout/nav-items";
@@ -13,11 +13,23 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, parent, action }: PageHeaderProps) {
   const { t } = useTranslation("layout");
+  const [isScrolled, setIsScrolled] = useState(false);
   const heading = parent?.label ?? (typeof title === "string" ? title : undefined);
   const Icon = NAV_ITEMS.find((item) => t(item.labelKey) === heading)?.icon;
 
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 0);
+
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
+  }, []);
+
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 md:px-6">
+    <header
+      data-scrolled={isScrolled}
+      className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-4 transition-colors duration-150 motion-reduce:transition-none md:px-6 data-[scrolled=true]:border-input"
+    >
       <SidebarTrigger className="-ml-2" />
       {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
       {parent && (
