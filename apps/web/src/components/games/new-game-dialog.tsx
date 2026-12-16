@@ -1,4 +1,3 @@
-import { gameSchema } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,7 +33,7 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
     }
 
     try {
-      const game = gameSchema.parse(await create.mutateAsync({ name: name.trim() }));
+      const game = await create.mutateAsync({ name: name.trim() });
 
       change(false);
       notifySuccess(t("gameCreated"));

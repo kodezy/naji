@@ -131,7 +131,7 @@ describe("Customers", () => {
     fetcher.mockReset();
     fetcher.mockImplementation(async (path, init) => {
       if (init?.method) {
-        return {};
+        return { id: "cu1", name: "Ana", phone: null };
       }
 
       if (path === "/api/games") {

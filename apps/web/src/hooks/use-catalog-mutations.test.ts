@@ -1,0 +1,54 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { apiFetch } from "@/shared/api/client";
+
+vi.mock("@/shared/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/api/client")>()),
+  apiFetch: vi.fn(),
+}));
+
+const fetcher = vi.mocked(apiFetch);
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
+  return createElement(QueryClientProvider, { client }, children);
+}
+
+describe("catalog mutations", () => {
+  beforeEach(() => {
+    fetcher.mockReset();
+  });
+
+  it("returns the created item parsed with its schema", async () => {
+    fetcher.mockResolvedValue({ id: "g1", name: "Tibia" });
+
+    const { result } = renderHook(() => useCreateCatalogItem("games"), { wrapper });
+    const game = await result.current.mutateAsync({ name: "Tibia" });
+
+    expect(game).toEqual({ id: "g1", name: "Tibia" });
+    expect(fetcher).toHaveBeenCalledWith("/api/games", { method: "POST", body: JSON.stringify({ name: "Tibia" }) });
+  });
+
+  it("rejects a created item that does not match its schema", async () => {
+    fetcher.mockResolvedValue({ id: "g1" });
+
+    const { result } = renderHook(() => useCreateCatalogItem("games"), { wrapper });
+
+    await expect(result.current.mutateAsync({ name: "Tibia" })).rejects.toThrow();
+  });
+
+  it("rejects an updated item that does not match its schema", async () => {
+    fetcher.mockResolvedValue({});
+
+    const { result } = renderHook(() => useUpdateCatalogItem("accounts"), { wrapper });
+
+    result.current.mutate({ id: "a1", body: { name: "Main" } });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});

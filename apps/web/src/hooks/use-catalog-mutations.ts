@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { CATALOG_SCHEMAS, type CatalogItem, type CatalogResource } from "@/hooks/use-catalog";
 import { apiFetch } from "@/shared/api/client";
-
-type CatalogResource = "games" | "accounts" | "servers" | "categories" | "assets" | "customers";
 
 const RELATED_KEYS = ["transactions", "stocks", "performance", "inventory"] as const;
 
@@ -10,22 +9,25 @@ const DEPENDENT_RESOURCES: Partial<Record<CatalogResource, CatalogResource[]>> =
   games: ["assets", "categories"],
 };
 
-export function useCreateCatalogItem(resource: CatalogResource) {
+export function useCreateCatalogItem<R extends CatalogResource>(resource: R) {
   const invalidate = useInvalidateCatalog(resource);
 
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
-      apiFetch<unknown>(`/api/${resource}`, { method: "POST", body: JSON.stringify(body) }),
+    mutationFn: async (body: Record<string, unknown>) =>
+      parseItem(resource, await apiFetch<unknown>(`/api/${resource}`, { method: "POST", body: JSON.stringify(body) })),
     onSuccess: invalidate,
   });
 }
 
-export function useUpdateCatalogItem(resource: CatalogResource) {
+export function useUpdateCatalogItem<R extends CatalogResource>(resource: R) {
   const invalidate = useInvalidateCatalog(resource);
 
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: Record<string, string | null> }) =>
-      apiFetch<unknown>(`/api/${resource}/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    mutationFn: async ({ id, body }: { id: string; body: Record<string, string | null> }) =>
+      parseItem(
+        resource,
+        await apiFetch<unknown>(`/api/${resource}/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+      ),
     onSuccess: invalidate,
   });
 }
@@ -37,6 +39,10 @@ export function useDeleteCatalogItem(resource: CatalogResource) {
     mutationFn: (id: string) => apiFetch<undefined>(`/api/${resource}/${id}`, { method: "DELETE" }),
     onSuccess: invalidate,
   });
+}
+
+function parseItem<R extends CatalogResource>(resource: R, body: unknown): CatalogItem<R> {
+  return CATALOG_SCHEMAS[resource].parse(body) as CatalogItem<R>;
 }
 
 function useInvalidateCatalog(resource: CatalogResource) {

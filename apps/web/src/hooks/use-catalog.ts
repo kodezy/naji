@@ -19,17 +19,31 @@ import { apiFetch } from "@/shared/api/client";
 
 const STALE_TIME_MS = 60_000;
 
-export const useGames = (): UseQueryResult<Game[]> => useCollection("games", gameSchema);
-export const useAccounts = (): UseQueryResult<Account[]> => useCollection("accounts", accountSchema);
-export const useServers = (): UseQueryResult<Server[]> => useCollection("servers", serverSchema);
-export const useCategories = (): UseQueryResult<Category[]> => useCollection("categories", categorySchema);
-export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets", assetSchema);
-export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers", customerSchema);
+export const CATALOG_SCHEMAS = {
+  games: gameSchema,
+  accounts: accountSchema,
+  servers: serverSchema,
+  categories: categorySchema,
+  assets: assetSchema,
+  customers: customerSchema,
+};
 
-function useCollection<T>(key: string, schema: z.ZodType<T>): UseQueryResult<T[]> {
+export type CatalogResource = keyof typeof CATALOG_SCHEMAS;
+
+export type CatalogItem<R extends CatalogResource> = z.infer<(typeof CATALOG_SCHEMAS)[R]>;
+
+export const useGames = (): UseQueryResult<Game[]> => useCollection("games");
+export const useAccounts = (): UseQueryResult<Account[]> => useCollection("accounts");
+export const useServers = (): UseQueryResult<Server[]> => useCollection("servers");
+export const useCategories = (): UseQueryResult<Category[]> => useCollection("categories");
+export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets");
+export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers");
+
+function useCollection<R extends CatalogResource>(resource: R): UseQueryResult<CatalogItem<R>[]> {
   return useQuery({
-    queryKey: [key],
-    queryFn: async () => schema.array().parse(await apiFetch<unknown>(`/api/${key}`)),
+    queryKey: [resource],
+    queryFn: async () =>
+      CATALOG_SCHEMAS[resource].array().parse(await apiFetch<unknown>(`/api/${resource}`)) as CatalogItem<R>[],
     staleTime: STALE_TIME_MS,
   });
 }
