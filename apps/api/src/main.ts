@@ -1,6 +1,7 @@
 import "reflect-metadata";
-import { loadConfig } from "./app/config.js";
+
 import { createApp } from "./app/create-app.js";
+import { loadConfig } from "./shared/config/config.js";
 
 async function bootstrap(): Promise<void> {
   const config = loadConfig(process.env);

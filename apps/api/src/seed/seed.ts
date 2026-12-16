@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "../app/app.module.js";
-import { loadConfig } from "../app/config.js";
+import { loadConfig } from "../shared/config/config.js";
 import { seedDemo } from "./demo.js";
 
 const DEFAULT_EMAIL = "demo@naji.dev";

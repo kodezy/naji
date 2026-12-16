@@ -9,12 +9,12 @@ import { CustomersModule } from "../modules/customers/customers.module.js";
 import { InventoryModule } from "../modules/inventory/inventory.module.js";
 import { PerformanceModule } from "../modules/performance/performance.module.js";
 import { TransactionsModule } from "../modules/transactions/transactions.module.js";
+import type { AppConfig } from "../shared/config/config.js";
+import { ConfigModule } from "../shared/config/config.module.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
 import { OriginGuard } from "../shared/http/origin.guard.js";
 import { PrismaModule } from "../shared/prisma/prisma.module.js";
 import { StorageModule } from "../shared/storage/storage.module.js";
-import type { AppConfig } from "./config.js";
-import { ConfigModule } from "./config.module.js";
 
 @Module({
   imports: [

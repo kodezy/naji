@@ -2,7 +2,7 @@ import { PrismaClient } from "@naji/database";
 import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { PrismaPg } from "@prisma/adapter-pg";
 
-import { APP_CONFIG, type AppConfig } from "../../app/config.js";
+import { APP_CONFIG, type AppConfig } from "../config/config.js";
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {

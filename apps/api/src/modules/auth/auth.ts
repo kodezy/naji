@@ -6,7 +6,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import type { z } from "zod";
 
-import type { AppConfig } from "../../app/config.js";
+import type { AppConfig } from "../../shared/config/config.js";
 
 export const AUTH = Symbol("AUTH");
 

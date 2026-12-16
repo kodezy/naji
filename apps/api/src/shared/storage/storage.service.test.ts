@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { loadConfig } from "../../app/config.js";
+import { loadConfig } from "../config/config.js";
 import { StorageService } from "./storage.service.js";
 
 const testBucket = process.env.S3_BUCKET_TEST;
