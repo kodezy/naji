@@ -181,6 +181,36 @@ describe("performance", () => {
       expect(buckets[29]?.cumulativeProfit).toBe("60.00");
     });
 
+    it("groups recorded times into hours and includes empty hours across midnight", async () => {
+      const { app } = await ready;
+      const f = await createLedgerFixture(app);
+
+      await postTransaction(f, { quantity: 1, total: "100.00", occurredOn: "2026-11-29T23:00" });
+      await postTransaction(f, { quantity: 1, total: "100.00", occurredOn: "2026-11-29T23:59" });
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-30T00:01" });
+      await postTransaction(f, { quantity: 1, total: "80.00", occurredOn: "2026-12-01T00:00" });
+
+      const { granularity, buckets } = await get(
+        f,
+        "/api/performance/series?from=2026-11-29&to=2026-11-30&granularity=hour",
+        seriesSchema,
+      );
+
+      expect(granularity).toBe("hour");
+      expect(buckets).toHaveLength(48);
+      expect(buckets[0]).toMatchObject({ start: "2026-11-29T00:00", purchases: "0.00", cumulativeProfit: "0.00" });
+      expect(buckets[23]).toMatchObject({ start: "2026-11-29T23:00", purchases: "200.00" });
+      expect(buckets[24]).toMatchObject({
+        start: "2026-11-30T00:00",
+        sales: "150.00",
+        profit: "50.00",
+        cumulativeProfit: "50.00",
+        margin: "33.33",
+        roi: "50.00",
+      });
+      expect(buckets[47]).toMatchObject({ start: "2026-11-30T23:00", purchases: "0.00", cumulativeProfit: "50.00" });
+    });
+
     it("groups by week starting on Monday", async () => {
       const f = await prdScenario();
       const { granularity, buckets } = await get(

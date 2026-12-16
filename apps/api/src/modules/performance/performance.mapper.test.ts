@@ -34,7 +34,6 @@ describe("toSeries percents", () => {
           profit: new Decimal("-60.00"),
         },
       ],
-      (date) => date,
     );
 
     expect(buckets[0]).toMatchObject({ margin: null, roi: null });

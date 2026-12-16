@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   performanceQuerySchema,
   seriesQuerySchema,
+  seriesSchema,
   topAssetsQuerySchema,
   topCategoriesQuerySchema,
   topCustomersQuerySchema,
@@ -44,6 +45,29 @@ describe("performance queries", () => {
   it("accepts an optional granularity", () => {
     expect(seriesQuerySchema.parse(period).granularity).toBeUndefined();
     expect(seriesQuerySchema.parse({ ...period, granularity: "week" }).granularity).toBe("week");
+    expect(seriesQuerySchema.parse({ ...period, granularity: "hour" }).granularity).toBe("hour");
     expect(seriesQuerySchema.safeParse({ ...period, granularity: "year" }).success).toBe(false);
+  });
+});
+
+describe("performance series", () => {
+  it.each([
+    ["hour", "2026-11-01T13:00", true],
+    ["hour", "2026-11-01T13:30", false],
+    ["hour", "2026-11-01", false],
+    ["day", "2026-11-01", true],
+    ["day", "2026-11-01T13:00", false],
+  ] as const)("validates %s bucket starting at %s", (granularity, start, valid) => {
+    const bucket = {
+      start,
+      purchases: "0.00",
+      sales: "0.00",
+      profit: "0.00",
+      cumulativeProfit: "0.00",
+      margin: null,
+      roi: null,
+    };
+
+    expect(seriesSchema.safeParse({ granularity, buckets: [bucket] }).success).toBe(valid);
   });
 });

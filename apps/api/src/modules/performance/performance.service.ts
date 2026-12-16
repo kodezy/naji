@@ -18,7 +18,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { anyOf, filtersWhere } from "../../shared/prisma/filters.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
-import { bucketStart, bucketsFor } from "./buckets.js";
+import { bucketsFor } from "./buckets.js";
 import { toSeries, toTopAssets, toTopCategories, toTopCustomers, toTopGames, toTotals } from "./performance.mapper.js";
 
 @Injectable()
@@ -60,7 +60,6 @@ export class PerformanceService {
         total: group._sum.total,
         profit: group._sum.profit,
       })),
-      (date) => bucketStart(date, granularity),
     );
   }
 

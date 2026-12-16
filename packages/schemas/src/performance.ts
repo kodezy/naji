@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-import { amountSchema, filtersSchema, isoDateSchema } from "./common.js";
+import { amountSchema, filtersSchema, isoDateSchema, isoDateTimeSchema } from "./common.js";
 
 const DAY_MS = 86_400_000;
 const MAX_SPAN_DAYS = 3660;
 const limitSchema = z.coerce.number().int().min(1).max(20).default(5);
 const periodIssue = { path: ["to"], message: "to must not be before from and the period must be under ten years" };
 
-export const granularitySchema = z.enum(["day", "week", "month"]);
+export const granularitySchema = z.enum(["hour", "day", "week", "month"]);
 const rankingMetricSchema = z.enum(["profit", "volume"]);
 
 const periodSchema = filtersSchema.extend({ from: isoDateSchema, to: isoDateSchema });
@@ -32,7 +32,6 @@ export const totalsSchema = z.object({
 });
 
 const bucketSchema = z.object({
-  start: isoDateSchema,
   purchases: amountSchema,
   sales: amountSchema,
   profit: amountSchema,
@@ -41,7 +40,16 @@ const bucketSchema = z.object({
   roi: amountSchema.nullable(),
 });
 
-export const seriesSchema = z.object({ granularity: granularitySchema, buckets: z.array(bucketSchema) });
+export const seriesSchema = z.discriminatedUnion("granularity", [
+  z.object({
+    granularity: z.literal("hour"),
+    buckets: z.array(bucketSchema.extend({ start: isoDateTimeSchema.endsWith(":00") })),
+  }),
+  z.object({
+    granularity: granularitySchema.exclude(["hour"]),
+    buckets: z.array(bucketSchema.extend({ start: isoDateSchema })),
+  }),
+]);
 
 export const topCustomerSchema = z.object({
   customerId: z.string(),
@@ -80,8 +88,8 @@ export type TopAssetsQuery = z.infer<typeof topAssetsQuerySchema>;
 export type TopGamesQuery = z.infer<typeof topGamesQuerySchema>;
 export type TopCategoriesQuery = z.infer<typeof topCategoriesQuerySchema>;
 export type Totals = z.infer<typeof totalsSchema>;
-export type Bucket = z.infer<typeof bucketSchema>;
 export type Series = z.infer<typeof seriesSchema>;
+export type Bucket = Series["buckets"][number];
 export type TopCustomer = z.infer<typeof topCustomerSchema>;
 export type TopAsset = z.infer<typeof topAssetSchema>;
 export type TopGame = z.infer<typeof topGameSchema>;

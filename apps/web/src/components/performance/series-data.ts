@@ -17,7 +17,7 @@ export type SeriesPoint = {
 
 export function toPoints(buckets: Bucket[], today = toIsoDate(new Date())): SeriesPoint[] {
   return buckets
-    .filter((bucket) => bucket.start <= today)
+    .filter((bucket) => bucket.start.slice(0, 10) <= today)
     .map((bucket) => ({
       start: bucket.start,
       purchases: Number(bucket.purchases),
@@ -31,7 +31,7 @@ export function toPoints(buckets: Bucket[], today = toIsoDate(new Date())): Seri
 
 export function endLabelsFit(points: SeriesPoint[]): boolean {
   const last = points.at(-1);
-  const max = Math.max(...points.flatMap((point) => [point.purchases, point.sales]), 0);
+  const max = points.reduce((highest, point) => Math.max(highest, point.purchases, point.sales), 0);
 
   if (!last || max === 0) {
     return true;

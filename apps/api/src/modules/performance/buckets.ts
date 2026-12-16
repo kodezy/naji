@@ -1,39 +1,64 @@
 import type { Granularity } from "@naji/schemas";
 
-import { fromIsoDate, toIsoDate } from "../../shared/date/iso-date.js";
+import { endOfIsoDate, fromIsoDate, toIsoDate, toIsoDateTime } from "../../shared/date/iso-date.js";
 
-const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 const MAX_DAILY_DAYS = 31;
 const MAX_WEEKLY_DAYS = 26 * 7;
+const INTERVAL_MS = { hour: HOUR_MS, day: DAY_MS, week: 7 * DAY_MS };
 
 type Buckets = { granularity: Granularity; starts: string[] };
 
 export function bucketsFor(from: string, to: string, granularity?: Granularity): Buckets {
   const chosen = granularity ?? automaticGranularity(from, to);
   const starts: string[] = [];
-  const last = bucketStart(to, chosen);
+  const last = endOfIsoDate(to).getTime();
+  const current = startOfBucket(fromIsoDate(from), chosen);
 
-  for (let current = bucketStart(from, chosen); current <= last; current = nextStart(current, chosen)) {
-    starts.push(current);
+  while (current.getTime() <= last) {
+    starts.push(formatStart(current, chosen));
+
+    if (chosen === "month") {
+      current.setUTCMonth(current.getUTCMonth() + 1);
+    } else {
+      current.setTime(current.getTime() + INTERVAL_MS[chosen]);
+    }
   }
 
   return { granularity: chosen, starts };
 }
 
-export function bucketStart(date: string, granularity: Granularity): string {
-  const value = fromIsoDate(date);
+export function bucketStart(date: Date, granularity: Granularity): string {
+  return formatStart(startOfBucket(date, granularity), granularity);
+}
+
+function startOfBucket(date: Date, granularity: Granularity): Date {
+  const start = new Date(date);
+
+  if (granularity === "hour") {
+    start.setUTCMinutes(0, 0, 0);
+
+    return start;
+  }
+
+  start.setUTCHours(0, 0, 0, 0);
 
   if (granularity === "month") {
-    return toIsoDate(new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), 1)));
+    start.setUTCDate(1);
   }
 
   if (granularity === "week") {
-    const sinceMonday = (value.getUTCDay() + 6) % 7;
+    const sinceMonday = (start.getUTCDay() + 6) % 7;
 
-    return toIsoDate(new Date(value.getTime() - sinceMonday * DAY_MS));
+    start.setUTCDate(start.getUTCDate() - sinceMonday);
   }
 
-  return date;
+  return start;
+}
+
+function formatStart(date: Date, granularity: Granularity): string {
+  return granularity === "hour" ? toIsoDateTime(date) : toIsoDate(date);
 }
 
 function automaticGranularity(from: string, to: string): Granularity {
@@ -44,14 +69,4 @@ function automaticGranularity(from: string, to: string): Granularity {
   }
 
   return days <= MAX_WEEKLY_DAYS ? "week" : "month";
-}
-
-function nextStart(start: string, granularity: Granularity): string {
-  const value = fromIsoDate(start);
-
-  if (granularity === "month") {
-    return toIsoDate(new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 1)));
-  }
-
-  return toIsoDate(new Date(value.getTime() + (granularity === "week" ? 7 : 1) * DAY_MS));
 }

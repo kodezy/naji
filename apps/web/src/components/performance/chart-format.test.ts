@@ -20,6 +20,16 @@ describe("chart ticks", () => {
   });
 
   it.each([
+    ["pt-BR", "09/12, 18:00", "09/12/2026 18:00"],
+    ["en-US", "12/09, 6:00 PM", "12/09/2026 6:00 PM"],
+  ] as const)("formats an hourly tick and tooltip in %s", (locale, tick, label) => {
+    const start = "2026-12-09T18:00";
+
+    expect(formatTick(start, "hour", locale)).toBe(tick);
+    expect(formatBucketLabel(start, "hour", locale)).toBe(label);
+  });
+
+  it.each([
     ["pt-BR", "day", "09/12/2026"],
     ["en-US", "day", "12/09/2026"],
     ["pt-BR", "week", "Semana de 09/12/2026"],
