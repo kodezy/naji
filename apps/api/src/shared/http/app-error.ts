@@ -1,5 +1,3 @@
-import { MAX_TRANSACTION_PHOTOS } from "@naji/schemas";
-
 export class AppError extends Error {
   constructor(
     readonly status: number,
@@ -30,10 +28,6 @@ export function invalidReference(message: string): AppError {
 
 export function invalidMedia(): AppError {
   return new AppError(422, "INVALID_MEDIA", "The file is not a valid photo");
-}
-
-export function mediaLimit(): AppError {
-  return new AppError(422, "MEDIA_LIMIT", `A transaction can have at most ${MAX_TRANSACTION_PHOTOS} photos`);
 }
 
 export function rateLimited(): AppError {

@@ -14,6 +14,10 @@ export const TRANSACTION_INCLUDE = {
 
 export type TransactionWithRelations = Prisma.TransactionGetPayload<{ include: typeof TRANSACTION_INCLUDE }>;
 
+export function mediaUrl(transactionId: string, mediaId: string): string {
+  return `/api/transactions/${transactionId}/media/${mediaId}`;
+}
+
 export function toTransactionDto(row: TransactionWithRelations): TransactionDto {
   const quantity = toSafeInteger(row.quantity);
 
@@ -37,6 +41,6 @@ export function toTransactionDto(row: TransactionWithRelations): TransactionDto 
     account: row.account,
     server: row.server,
     customer: row.customer,
-    media: row.media.map(({ id }) => ({ id, url: `/api/transactions/${row.id}/media/${id}` })),
+    media: row.media.map(({ id }) => ({ id, url: mediaUrl(row.id, id) })),
   };
 }
