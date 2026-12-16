@@ -188,7 +188,7 @@ export function InventoryTable(props: InventoryTableProps) {
                     onClick={toggle}
                   >
                     {toggle && (
-                      <TableCell className="pr-0">
+                      <TableCell className="px-0 text-center">
                         <RowExpander
                           open={open}
                           label={group.game}
@@ -216,7 +216,7 @@ export function InventoryTable(props: InventoryTableProps) {
                     <InventoryAssetRow
                       key={row.id}
                       asset={row.original}
-                      grouped={grouped}
+                      indented={collapsible}
                       open={row.getIsExpanded()}
                       onToggle={() => row.toggleExpanded()}
                     />
@@ -231,12 +231,12 @@ export function InventoryTable(props: InventoryTableProps) {
 
 function InventoryAssetRow({
   asset,
-  grouped,
+  indented,
   open,
   onToggle,
 }: {
   asset: InventoryAsset;
-  grouped: boolean;
+  indented: boolean;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -246,7 +246,7 @@ function InventoryAssetRow({
   return (
     <>
       <TableRow id={`inventory-asset-${asset.assetId}`} className="cursor-pointer" onClick={onToggle}>
-        <TableCell className={cn("pr-0", grouped && "pl-5")}>
+        <TableCell className="px-0 text-center">
           <RowExpander
             open={open}
             label={t("stockOf", { name: asset.name })}
@@ -254,7 +254,7 @@ function InventoryAssetRow({
             onToggle={onToggle}
           />
         </TableCell>
-        <TableCell className={cn(grouped && "pl-5")}>
+        <TableCell className={cn(indented && "pl-4")}>
           <span className="flex min-w-0 items-center gap-2">
             <CategoryIcon icon={asset.categoryIcon} />
             <span className="truncate font-medium">{asset.name}</span>
@@ -278,7 +278,7 @@ function InventoryAssetRow({
             className="bg-muted/20 text-muted-foreground hover:bg-muted/20"
           >
             <TableCell />
-            <TableCell className={grouped ? "pl-15" : "pl-12"}>
+            <TableCell className={indented ? "pl-10" : "pl-8"}>
               <span className="block wrap-anywhere whitespace-normal md:truncate">
                 {stockPlace(stock, t("noAccount"))}
               </span>

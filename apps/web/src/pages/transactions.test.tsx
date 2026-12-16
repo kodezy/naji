@@ -129,7 +129,7 @@ describe("TransactionsPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Hide details of Sell Magic Sword" }));
 
-    await waitFor(() => expect(router.state.location.search).not.toHaveProperty("expanded"));
+    expect(router.state.location.search).toMatchObject({ expanded: "t1" });
     expect(screen.queryByText("Paid in gold")).not.toBeInTheDocument();
     expect(transactionCalls().every((path) => !path.includes("expanded"))).toBe(true);
   });
@@ -157,6 +157,143 @@ describe("TransactionsPage", () => {
       customer: { id: "cu1", name: "Ana" },
       media: [],
     };
+
+    function mockRows() {
+      fetcher.mockImplementation(async (path) => {
+        if (!path.startsWith("/api/transactions?")) {
+          return [];
+        }
+
+        const params = new URLSearchParams(path.split("?")[1]);
+        return {
+          items: [item, { ...item, id: "second", asset: { id: "y", name: "Bow" }, description: "Second shipment" }],
+          page: Number(params.get("page")),
+          pageSize: Number(params.get("pageSize")),
+          total: 32,
+        };
+      });
+    }
+
+    it.each([
+      ["Game", "game"],
+      ["Account", "account"],
+      ["Server", "server"],
+    ])("cycles %s and clears the page, selection, and details while retaining filters", async (name, key) => {
+      mockRows();
+      const filters = "customerId=cu1&from=2026-11-01&to=2026-11-30&q=shipment&pageSize=10";
+      const router = renderPage(`/?${filters}&page=2&expanded=older`);
+
+      await screen.findByText("Original shipment");
+      await userEvent.click(screen.getByRole("checkbox", { name: /Buy Sword/ }));
+      expect(screen.getByRole("checkbox", { name: /Buy Sword/ })).toBeChecked();
+
+      const header = screen.getByRole("columnheader", { name });
+      const sortButton = within(header).getByRole("button");
+
+      for (const [index, order] of ["asc", "desc", undefined].entries()) {
+        await userEvent.click(sortButton);
+        await waitFor(() => expect(transactionCalls()).toHaveLength(index + 2));
+        expect(router.state.location.search).toEqual({
+          ...Object.fromEntries(new URLSearchParams(filters)),
+          pageSize: 10,
+          ...(order ? { sort: key, order } : {}),
+        });
+        expect(Object.fromEntries(new URLSearchParams(transactionCalls().at(-1)?.split("?")[1]))).toEqual({
+          ...Object.fromEntries(new URLSearchParams(filters)),
+          page: "1",
+          ...(order ? { sort: key, order } : {}),
+        });
+        expect(header).toHaveAttribute(
+          "aria-sort",
+          order === "asc" ? "ascending" : order === "desc" ? "descending" : "none",
+        );
+        expect(screen.getByRole("checkbox", { name: /Buy Sword/ })).not.toBeChecked();
+        expect(screen.queryByText("Original shipment")).not.toBeInTheDocument();
+      }
+
+      expect(screen.getByRole("columnheader", { name: "Date" })).toHaveAttribute("aria-sort", "descending");
+    });
+
+    it("uses the natural order of a shared text sort for the header, list, and locator", async () => {
+      mockLocation(async () => ({ page: 2 }));
+      renderPage("/?expanded=older&sort=account&pageSize=10");
+
+      await screen.findByText("Original shipment");
+      expect(screen.getByRole("columnheader", { name: "Account" })).toHaveAttribute("aria-sort", "ascending");
+      const calls = transactionCalls();
+
+      expect(calls).toHaveLength(3);
+      expect(calls.some((path) => path.includes("/location?"))).toBe(true);
+      for (const path of calls) {
+        const params = new URLSearchParams(path.split("?")[1]);
+
+        expect(params.get("sort")).toBe("account");
+        expect(params.get("order")).toBe("asc");
+      }
+    });
+
+    it("toggles rows independently with the keyboard and pointer without changing the URL or selection", async () => {
+      using scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+      mockRows();
+      const router = renderPage("/?page=1&pageSize=10");
+      const sword = await screen.findByRole("button", { name: "Show details of Buy Sword" });
+      const checkbox = screen.getByRole("checkbox", { name: /Buy Sword/ });
+
+      await userEvent.click(checkbox);
+      sword.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(sword).toHaveFocus();
+      expect(sword).toHaveAttribute("aria-expanded", "true");
+
+      await userEvent.click(screen.getByText("Bow"));
+      expect(screen.getByText("Original shipment")).toBeInTheDocument();
+      expect(screen.getByText("Second shipment")).toBeInTheDocument();
+      expect(router.state.location.search).toEqual({ page: 1, pageSize: 10 });
+
+      sword.focus();
+      await userEvent.keyboard(" ");
+      expect(sword).toHaveFocus();
+      expect(screen.queryByText("Original shipment")).not.toBeInTheDocument();
+      expect(screen.getByText("Second shipment")).toBeInTheDocument();
+      expect(checkbox).toBeChecked();
+
+      await userEvent.click(screen.getByRole("button", { name: "Hide details of Buy Bow" }));
+      expect(router.state.location.search).toEqual({ page: 1, pageSize: 10 });
+      expect(router.history.length).toBe(1);
+      expect(transactionCalls()).toHaveLength(1);
+      expect(scroll).not.toHaveBeenCalled();
+
+      await userEvent.click(sword);
+      await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+      await waitFor(() => expect(router.state.location.search).toEqual({ page: 2, pageSize: 10 }));
+      expect(screen.queryByText("Original shipment")).not.toBeInTheDocument();
+
+      router.history.back();
+      await waitFor(() => expect(router.state.location.search).toEqual({ page: 1, pageSize: 10 }));
+      expect(screen.queryByText("Original shipment")).not.toBeInTheDocument();
+    });
+
+    it("opens matching rows from a multi-row link and keeps manual changes local", async () => {
+      using scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+      mockRows();
+      const router = renderPage("/?page=2&pageSize=10&expanded=second,,absent,older,second");
+
+      expect(await screen.findAllByRole("button", { name: /Hide details of Buy/ })).toEqual([
+        screen.getByRole("button", { name: "Hide details of Buy Sword" }),
+        screen.getByRole("button", { name: "Hide details of Buy Bow" }),
+      ]);
+      expect(scroll).not.toHaveBeenCalled();
+      expect(transactionCalls()).toHaveLength(1);
+
+      await userEvent.click(screen.getByRole("button", { name: "Hide details of Buy Bow" }));
+      expect(screen.queryByText("Second shipment")).not.toBeInTheDocument();
+      expect(screen.getByText("Original shipment")).toBeInTheDocument();
+      expect(router.state.location.search).toEqual({ page: 2, pageSize: 10, expanded: "second,,absent,older,second" });
+
+      await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+      await waitFor(() => expect(router.state.location.search).toEqual({ page: 3, pageSize: 10 }));
+      expect(screen.queryByText("Original shipment")).not.toBeInTheDocument();
+    });
 
     function mockLocation(locate: () => Promise<{ page: number }>) {
       fetcher.mockImplementation(async (path) => {

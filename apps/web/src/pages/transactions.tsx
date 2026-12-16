@@ -18,6 +18,7 @@ import { useFilters } from "@/hooks/use-filters";
 import { useRowSelection } from "@/hooks/use-row-selection";
 import { useTableSort } from "@/hooks/use-table-sort";
 import { useTransactionLocation, useTransactions } from "@/hooks/use-transactions";
+import { parseIds } from "@/shared/filters/ids";
 
 type Panel = { open: boolean; transaction?: TransactionDto };
 
@@ -26,23 +27,37 @@ export function TransactionsPage() {
   const { t: filters } = useTranslation("filters");
   const { t: trade } = useTranslation("transactions");
   const { search, hasFilters, hasSecondaryFilters, resetView, setPage, setPageSize } = useFilters();
-  const transactions = useTransactions(search);
   const { effectiveGameId, gameCatalog } = useGameScope();
   const navigate = useNavigate();
   const { sort, toggle } = useTableSort(TRANSACTION_SORT_ORDERS, DEFAULT_TRANSACTION_SORT, true);
+  const requestSearch = sort?.key === search.sort ? { ...search, order: sort?.order } : search;
+  const transactions = useTransactions(requestSearch);
   const router = useRouter();
   const href = useLocation({ select: (location) => location.href });
-  const expandedId = search.expanded;
-  const expandedDetails = useRef<HTMLTableRowElement>(null);
+  const [disclosure, setDisclosure] = useState<{ href: string; ids?: ReadonlySet<string> }>({ href });
+  const manualIds = disclosure.href === href ? disclosure.ids : undefined;
+  const linkedIds = parseIds(search.expanded);
+  const linkedId = manualIds === undefined && linkedIds.length === 1 ? linkedIds[0] : undefined;
+  const openIds = manualIds ?? new Set(linkedIds);
+
+  if (disclosure.href !== href) {
+    setDisclosure({ href });
+  }
+
+  const linkedDetails = useRef<HTMLTableRowElement>(null);
   const revealedId = useRef<string>(undefined);
   const expandedOnPage =
     transactions.isSuccess &&
     !transactions.isPlaceholderData &&
-    transactions.data.items.some(({ id }) => id === expandedId);
+    transactions.data.items.some(({ id }) => id === linkedId);
   const missingExpanded =
-    transactions.isSuccess && !transactions.isFetching && expandedId !== undefined && !expandedOnPage;
-  const locatingId = missingExpanded && search.page === undefined ? expandedId : undefined;
-  const location = useTransactionLocation(search, locatingId);
+    transactions.isSuccess &&
+    !transactions.isFetching &&
+    linkedId !== undefined &&
+    revealedId.current !== linkedId &&
+    !expandedOnPage;
+  const locatingId = missingExpanded && search.page === undefined ? linkedId : undefined;
+  const location = useTransactionLocation(requestSearch, locatingId);
   const locationReady = location.isSuccess && !location.isFetching;
   const locatedPage = locationReady ? location.data?.page : undefined;
   const linkUnavailable =
@@ -60,18 +75,18 @@ export function TransactionsPage() {
     }
   }, [href, locatedPage, locatingId, navigate, router]);
   useEffect(() => {
-    if (!expandedId) {
+    if (!linkedId) {
       revealedId.current = undefined;
 
       return;
     }
 
-    const details = expandedDetails.current;
-    if (expandedOnPage && details && revealedId.current !== expandedId) {
-      revealedId.current = expandedId;
+    const details = linkedDetails.current;
+    if (expandedOnPage && details && revealedId.current !== linkedId) {
+      revealedId.current = linkedId;
       details.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-  }, [expandedId, expandedOnPage]);
+  }, [linkedId, expandedOnPage]);
 
   const [panel, setPanel] = useState<Panel>({ open: false });
   const [deleting, setDeleting] = useState<TransactionDto>();
@@ -82,13 +97,19 @@ export function TransactionsPage() {
   );
 
   function toggleExpanded(id: string) {
-    revealedId.current = id;
+    if (transactions.isPlaceholderData) {
+      return;
+    }
 
-    navigate({
-      to: ".",
-      search: (previous) => ({ ...previous, expanded: previous.expanded === id ? undefined : id }),
-      replace: true,
-      resetScroll: false,
+    setDisclosure((current) => {
+      const ids = new Set(current.ids ?? linkedIds);
+      if (ids.has(id)) {
+        ids.delete(id);
+      } else {
+        ids.add(id);
+      }
+
+      return { href, ids };
     });
   }
 
@@ -133,8 +154,8 @@ export function TransactionsPage() {
           hasGames={(gameCatalog.data?.length ?? 1) > 0}
           onRetry={() => transactions.refetch()}
           onNew={openNew}
-          expandedId={expandedId}
-          expandedDetailsRef={expandedDetails}
+          openIds={openIds}
+          linkedDetails={linkedId ? { id: linkedId, ref: linkedDetails } : undefined}
           onToggle={toggleExpanded}
           onEdit={(transaction) => setPanel({ open: true, transaction })}
           onDelete={setDeleting}
