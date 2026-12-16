@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Globe, LogOut, UserRound } from "lucide-react";
-import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccountDialog } from "@/components/account/account-dialog";
@@ -41,13 +42,25 @@ export function AppSidebar() {
   const { data: session } = useQuery(sessionQueryOptions);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const reducedMotion = useReducedMotion();
   const gameId = useLocation({
     select: ({ pathname, search }) =>
       isGameScopedPath(pathname) && typeof search.gameId === "string" ? search.gameId : undefined,
   });
   const [accountOpen, setAccountOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const user = session?.user;
+
+  useEffect(() => {
+    if (isMobile) return;
+
+    const updateScrolled = () => setIsScrolled(window.scrollY > 0);
+
+    updateScrolled();
+    window.addEventListener("scroll", updateScrolled, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrolled);
+  }, [isMobile]);
 
   async function signOut() {
     await authClient.signOut();
@@ -56,7 +69,11 @@ export function AppSidebar() {
   }
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar
+      collapsible="icon"
+      data-scrolled={isScrolled || undefined}
+      className="after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-2 after:bg-linear-to-r after:from-black/20 after:to-transparent after:opacity-0 after:transition-opacity after:duration-150 data-[scrolled=true]:after:opacity-100"
+    >
       <SidebarHeader className="h-14 justify-center">
         <Link
           to="/performance"
@@ -75,28 +92,48 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => {
-                const label = t(labelKey);
+            <motion.div layoutRoot={!isMobile}>
+              <SidebarMenu className="isolate">
+                {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => {
+                  const label = t(labelKey);
 
-                return (
-                  <SidebarMenuItem key={to}>
-                    <SidebarMenuButton asChild tooltip={label}>
-                      <Link
-                        to={to}
-                        search={isGameScopedPath(to) ? { gameId } : {}}
-                        onClick={() => setOpenMobile(false)}
-                        activeOptions={{ includeSearch: false }}
-                        activeProps={{ "data-active": true, className: "font-medium" }}
+                  return (
+                    <SidebarMenuItem key={to}>
+                      <SidebarMenuButton
+                        asChild
+                        tooltip={label}
+                        className="md:overflow-visible md:data-[active=true]:bg-transparent"
                       >
-                        <Icon className="[[data-active=true]_&]:text-sidebar-primary" />
-                        <span>{label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
+                        <Link
+                          to={to}
+                          search={isGameScopedPath(to) ? { gameId } : {}}
+                          onClick={() => setOpenMobile(false)}
+                          activeOptions={{ includeSearch: false }}
+                          activeProps={{ "data-active": true, className: "font-medium" }}
+                        >
+                          {({ isActive }) => (
+                            <>
+                              {isActive && !isMobile && (
+                                <motion.span
+                                  aria-hidden="true"
+                                  data-slot="sidebar-active-highlight"
+                                  layoutId={reducedMotion ? undefined : "sidebar-active-highlight"}
+                                  layout="position"
+                                  transition={{ layout: { duration: reducedMotion ? 0 : 0.2, ease: "easeOut" } }}
+                                  className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-sidebar-accent"
+                                />
+                              )}
+                              <Icon className="[[data-active=true]_&]:text-sidebar-primary" />
+                              <span>{label}</span>
+                            </>
+                          )}
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </motion.div>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
