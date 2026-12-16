@@ -2,10 +2,10 @@ import { apiErrorSchema, customerSchema, customersInUseDetailsSchema } from "@na
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { PrismaService } from "../src/shared/prisma/prisma.service.js";
-import { resetDatabase } from "./support/db.js";
-import { newAgent, type TestAgent, testApp } from "./support/http.js";
-import { createLedgerFixture, postTransaction } from "./support/ledger-fixture.js";
+import { resetDatabase } from "../../../../test/support/db.js";
+import { newAgent, type TestAgent, testApp } from "../../../../test/support/http.js";
+import { createLedgerFixture, postTransaction } from "../../../../test/support/ledger-fixture.js";
+import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 describe("customers", () => {
   const ready = testApp();

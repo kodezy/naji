@@ -7,7 +7,7 @@ import {
   transactionLocationQuerySchema,
   transactionSchema,
   updateTransactionSchema,
-} from "./transactions.js";
+} from "../transactions.js";
 
 const base = {
   gameId: "g",

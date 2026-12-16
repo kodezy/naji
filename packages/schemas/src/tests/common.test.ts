@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filtersSchema, isoDateSchema, MAX_FILTER_IDS, moneySchema, paginationQuerySchema } from "./common.js";
+import { filtersSchema, isoDateSchema, MAX_FILTER_IDS, moneySchema, paginationQuerySchema } from "../common.js";
 
 describe("moneySchema", () => {
   it.each(["200.00", "0.01", "160"])("accepts %s", (value) => {

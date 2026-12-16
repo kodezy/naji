@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPercent } from "./percent";
+import { formatPercent } from "../percent";
 
 describe("formatPercent", () => {
   it.each([

@@ -4,17 +4,17 @@ import { apiErrorSchema, transactionMediaSchema, transactionSchema } from "@naji
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PrismaService } from "../src/shared/prisma/prisma.service.js";
-import { StorageService } from "../src/shared/storage/storage.service.js";
-import { resetDatabase } from "./support/db.js";
-import { attach, getBytes, testApp } from "./support/http.js";
+import { resetDatabase } from "../../../../test/support/db.js";
+import { attach, getBytes, testApp } from "../../../../test/support/http.js";
 import {
   createLedgerFixture,
   type LedgerFixture,
   postTransaction,
   signUp,
   transactionBody,
-} from "./support/ledger-fixture.js";
+} from "../../../../test/support/ledger-fixture.js";
+import { PrismaService } from "../../../shared/prisma/prisma.service.js";
+import { StorageService } from "../../../shared/storage/storage.service.js";
 
 const testBucket = process.env.S3_BUCKET_TEST;
 

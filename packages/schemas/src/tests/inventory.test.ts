@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inventoryBalanceQuerySchema, inventoryBalanceSchema, inventoryStockSchema } from "./inventory.js";
+import { inventoryBalanceQuerySchema, inventoryBalanceSchema, inventoryStockSchema } from "../inventory.js";
 
 const pile = {
   accountId: "a1",

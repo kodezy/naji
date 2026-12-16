@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const tokensCss = readFileSync(path.join(import.meta.dirname, "tokens.css"), "utf8");
+const tokensCss = readFileSync(path.join(import.meta.dirname, "..", "tokens.css"), "utf8");
 
 const requiredTokens = [
   "background",

@@ -1,7 +1,7 @@
 import type { Bucket } from "@naji/schemas";
 import { describe, expect, it } from "vitest";
 
-import { endLabelsFit, type SeriesPoint, toPoints } from "./series-data";
+import { endLabelsFit, type SeriesPoint, toPoints } from "../series-data";
 
 const bucket = (start: string): Bucket => ({
   start,

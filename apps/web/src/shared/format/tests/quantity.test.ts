@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatQuantity } from "./quantity";
+import { formatQuantity } from "../quantity";
 
 describe("formatQuantity", () => {
   it.each([

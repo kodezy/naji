@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { Decimal } from "../../../shared/money/decimal.js";
-import { type LedgerEntry, replay } from "./replay.js";
+import { Decimal } from "../../../../shared/money/decimal.js";
+import { type LedgerEntry, replay } from "../replay.js";
 
 const ZERO = { quantity: 0n, cost: new Decimal(0) };
 

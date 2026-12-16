@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPhone, phoneDefaultCountry } from "./phone";
+import { formatPhone, phoneDefaultCountry } from "../phone";
 
 describe("formatPhone", () => {
   it("formats BR and US numbers nationally", () => {

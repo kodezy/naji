@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Sidebar, SidebarProvider, SidebarRail, SidebarTrigger } from "./sidebar";
-import { SIDEBAR_WIDTH_STORAGE_KEY } from "./sidebar-width";
+import { Sidebar, SidebarProvider, SidebarRail, SidebarTrigger } from "../sidebar";
+import { SIDEBAR_WIDTH_STORAGE_KEY } from "../sidebar-width";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 vi.mock("@/hooks/use-mobile", () => ({

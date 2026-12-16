@@ -11,7 +11,7 @@ import {
   SIDEBAR_WIDTH_MIN_PX,
   SIDEBAR_WIDTH_STORAGE_KEY,
   sidebarWidthCss,
-} from "./sidebar-width";
+} from "../sidebar-width";
 
 describe("parseStoredSidebarWidth", () => {
   it("defaults when empty or garbage", () => {

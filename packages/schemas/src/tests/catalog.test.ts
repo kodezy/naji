@@ -6,7 +6,7 @@ import {
   updateAssetSchema,
   updateCategorySchema,
   updateGameSchema,
-} from "./catalog.js";
+} from "../catalog.js";
 
 describe("catalog schemas", () => {
   it("trims names and rejects empty ones", () => {

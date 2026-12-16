@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { setLocale, useLocale } from "./store";
+import { setLocale, useLocale } from "../store";
 
 function Probe() {
   const locale = useLocale();

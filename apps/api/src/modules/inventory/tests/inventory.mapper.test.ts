@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type StockRow, toInventory } from "./inventory.mapper.js";
+import { type StockRow, toInventory } from "../inventory.mapper.js";
 
 function pile(overrides: Partial<StockRow> & Pick<StockRow, "assetId" | "quantity">): StockRow {
   return {

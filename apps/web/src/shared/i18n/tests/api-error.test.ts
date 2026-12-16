@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { apiErrorMessage } from "./api-error";
-import { setLocale } from "./store";
+import { apiErrorMessage } from "../api-error";
+import { setLocale } from "../store";
 
 describe("apiErrorMessage", () => {
   it("translates a known code in both languages", () => {

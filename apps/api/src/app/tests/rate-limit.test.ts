@@ -4,11 +4,11 @@ import { apiErrorSchema } from "@naji/schemas";
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createApp } from "../src/app/create-app.js";
-import { PrismaService } from "../src/shared/prisma/prisma.service.js";
-import { resetDatabase } from "./support/db.js";
-import { loadTestConfig, newAgent, type TestAgent, testApp } from "./support/http.js";
-import { signUp } from "./support/ledger-fixture.js";
+import { resetDatabase } from "../../../test/support/db.js";
+import { loadTestConfig, newAgent, type TestAgent, testApp } from "../../../test/support/http.js";
+import { signUp } from "../../../test/support/ledger-fixture.js";
+import { PrismaService } from "../../shared/prisma/prisma.service.js";
+import { createApp } from "../create-app.js";
 
 let nextOctet = 1;
 

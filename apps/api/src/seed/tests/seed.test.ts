@@ -1,9 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { seedDemo } from "../src/seed/demo.js";
-import { PrismaService } from "../src/shared/prisma/prisma.service.js";
-import { resetDatabase } from "./support/db.js";
-import { testApp } from "./support/http.js";
+import { resetDatabase } from "../../../test/support/db.js";
+import { testApp } from "../../../test/support/http.js";
+import { PrismaService } from "../../shared/prisma/prisma.service.js";
+import { seedDemo } from "../demo.js";
 
 const CREDENTIALS = { email: "demo@naji.dev", password: "naji-demo-123" };
 

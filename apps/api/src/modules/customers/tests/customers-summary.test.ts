@@ -2,10 +2,10 @@ import { customerSummarySchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { PrismaService } from "../src/shared/prisma/prisma.service.js";
-import { resetDatabase } from "./support/db.js";
-import { testApp } from "./support/http.js";
-import { createLedgerFixture, postTransaction, signUp } from "./support/ledger-fixture.js";
+import { resetDatabase } from "../../../../test/support/db.js";
+import { testApp } from "../../../../test/support/http.js";
+import { createLedgerFixture, postTransaction, signUp } from "../../../../test/support/ledger-fixture.js";
+import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 describe("customer summaries", () => {
   const ready = testApp();

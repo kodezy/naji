@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { changePasswordSchema, displayName, signInSchema, signUpSchema } from "./auth.js";
+import { changePasswordSchema, displayName, signInSchema, signUpSchema } from "../auth.js";
 
 describe("auth schemas", () => {
   it("trims and lowercases the email", () => {

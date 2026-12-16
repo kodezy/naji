@@ -1,8 +1,8 @@
 import { type ArgumentsHost, HttpException, Logger, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 
-import { AppError, rateLimited } from "./app-error.js";
-import { HttpErrorFilter } from "./http-error.filter.js";
+import { AppError, rateLimited } from "../app-error.js";
+import { HttpErrorFilter } from "../http-error.filter.js";
 
 function run(exception: unknown) {
   const json = vi.fn();

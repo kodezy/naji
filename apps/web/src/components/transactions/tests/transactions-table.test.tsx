@@ -4,8 +4,8 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_TRANSACTION_SORT } from "./transaction-sort";
-import { TransactionsTable } from "./transactions-table";
+import { DEFAULT_TRANSACTION_SORT } from "../transaction-sort";
+import { TransactionsTable } from "../transactions-table";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { apiFetch } from "@/shared/api/client";
 import { setLocale } from "@/shared/i18n/store";

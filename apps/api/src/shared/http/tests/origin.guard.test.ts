@@ -1,9 +1,9 @@
 import type { ExecutionContext } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
 
-import { loadConfig } from "../config/config.js";
-import { AppError } from "./app-error.js";
-import { OriginGuard } from "./origin.guard.js";
+import { loadConfig } from "../../config/config.js";
+import { AppError } from "../app-error.js";
+import { OriginGuard } from "../origin.guard.js";
 
 const config = loadConfig({
   DATABASE_URL: "postgresql://u:p@localhost:5432/db",

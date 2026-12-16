@@ -6,7 +6,7 @@ import {
   markLogoSplashSeen,
   resetLogoSplashPlay,
   shouldPlayLogoSplash,
-} from "./logo-splash-session";
+} from "../logo-splash-session";
 
 describe("logo-splash-session", () => {
   beforeEach(() => {

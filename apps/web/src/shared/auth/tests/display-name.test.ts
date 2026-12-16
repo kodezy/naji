@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { initialsFromName, splitDisplayName } from "./display-name";
+import { initialsFromName, splitDisplayName } from "../display-name";
 
 describe("splitDisplayName", () => {
   it("splits on the first space", () => {
