@@ -1,5 +1,4 @@
 import type { CustomerSummary } from "@naji/schemas";
-import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,7 +10,7 @@ import { DeleteCustomerDialog } from "@/components/customers/delete-customer-dia
 import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { SearchBox } from "@/components/filters/search-box";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
+import { CreateButton } from "@/components/ui/create-button";
 import { SelectionBar } from "@/components/ui/selection-bar";
 import { useCustomerSummaries } from "@/hooks/use-customers";
 import { useFilters } from "@/hooks/use-filters";
@@ -39,12 +38,7 @@ export function CustomersPage() {
     <>
       <PageHeader
         title={t("nav.customers")}
-        action={
-          <Button onClick={() => setEditing({})}>
-            <Plus />
-            {copy("new")}
-          </Button>
-        }
+        action={<CreateButton label={copy("new")} compact onClick={() => setEditing({})} />}
       />
       <div className="flex flex-col gap-3 p-4 md:p-6">
         {selection.selected.length > 0 ? (
