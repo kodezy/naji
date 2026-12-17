@@ -6,6 +6,7 @@ import enAccount from "./resources/en-US/account.json";
 import enAuth from "./resources/en-US/auth.json";
 import enCatalog from "./resources/en-US/catalog.json";
 import enCommon from "./resources/en-US/common.json";
+import enCommunities from "./resources/en-US/communities.json";
 import enCustomers from "./resources/en-US/customers.json";
 import enErrors from "./resources/en-US/errors.json";
 import enFilters from "./resources/en-US/filters.json";
@@ -17,6 +18,7 @@ import ptAccount from "./resources/pt-BR/account.json";
 import ptAuth from "./resources/pt-BR/auth.json";
 import ptCatalog from "./resources/pt-BR/catalog.json";
 import ptCommon from "./resources/pt-BR/common.json";
+import ptCommunities from "./resources/pt-BR/communities.json";
 import ptCustomers from "./resources/pt-BR/customers.json";
 import ptErrors from "./resources/pt-BR/errors.json";
 import ptFilters from "./resources/pt-BR/filters.json";
@@ -35,6 +37,7 @@ export const NAMESPACES = [
   "inventory",
   "transactions",
   "customers",
+  "communities",
   "catalog",
   "errors",
 ] as const;
@@ -50,6 +53,7 @@ const resources = {
     inventory: enInventory,
     transactions: enTransactions,
     customers: enCustomers,
+    communities: enCommunities,
     catalog: enCatalog,
     errors: enErrors,
   },
@@ -63,6 +67,7 @@ const resources = {
     inventory: ptInventory,
     transactions: ptTransactions,
     customers: ptCustomers,
+    communities: ptCommunities,
     catalog: ptCatalog,
     errors: ptErrors,
   },

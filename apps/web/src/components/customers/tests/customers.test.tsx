@@ -37,6 +37,7 @@ const ana = {
   id: "cu1",
   name: "Ana Souza",
   phone: "+5511999990000",
+  communities: [],
   totalBought: "1234.50",
   totalSold: "2000.00",
   transactions: 7,
@@ -131,7 +132,7 @@ describe("Customers", () => {
     fetcher.mockReset();
     fetcher.mockImplementation(async (path, init) => {
       if (init?.method) {
-        return { id: "cu1", name: "Ana", phone: null };
+        return { id: "cu1", name: "Ana", phone: null, communities: [] };
       }
 
       if (path === "/api/games") {
@@ -421,6 +422,111 @@ describe("Customers", () => {
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
     expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Carla", phone: "+5511999990000" });
+  });
+
+  describe("communities", () => {
+    const guild = { id: "m1", name: "Guild", network: "DISCORD", icon: "headset", link: null, note: null };
+    const forum = { id: "m2", name: "Forum", network: "WEBSITE", icon: "globe", link: null, note: null };
+
+    function withCommunities(communities: unknown[]) {
+      const base = fetcher.getMockImplementation();
+
+      fetcher.mockImplementation(async (path, init) =>
+        path === "/api/communities" ? communities : (base?.(path, init) ?? []),
+      );
+    }
+
+    it("creates a customer linked to the chosen communities", async () => {
+      withCommunities([guild, forum]);
+      renderPage();
+
+      await userEvent.click(await screen.findByRole("button", { name: "New customer" }));
+      await userEvent.type(screen.getByLabelText("Name"), "Carla");
+      await userEvent.click(await screen.findByRole("combobox", { name: "Communities" }));
+      await userEvent.click(await screen.findByRole("option", { name: "Guild" }));
+      await userEvent.keyboard("{Escape}");
+      await userEvent.click(screen.getByRole("button", { name: "Create customer" }));
+
+      await waitFor(() => expect(mutations()).toHaveLength(1));
+
+      expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Carla", communityIds: ["m1"] });
+    });
+
+    it("starts from the customer's communities and sends the full set only when it changed", async () => {
+      withCommunities([guild, forum]);
+
+      const base = fetcher.getMockImplementation();
+
+      fetcher.mockImplementation(async (path, init) =>
+        path.startsWith("/api/customers?")
+          ? [{ ...ana, communities: [{ id: "m1", name: "Guild", icon: "headset" }] }, bruno]
+          : (base?.(path, init) ?? []),
+      );
+      renderPage();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Edit Ana Souza" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Remove Guild" }));
+      await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+      await waitFor(() => expect(mutations()).toHaveLength(1));
+
+      expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Ana Souza", communityIds: [] });
+    });
+
+    it("leaves the communities out of the update when they did not change", async () => {
+      withCommunities([guild]);
+      renderPage();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Edit Ana Souza" }));
+      await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+      await waitFor(() => expect(mutations()).toHaveLength(1));
+
+      expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Ana Souza" });
+    });
+
+    it("points to the Communities page when none exist", async () => {
+      withCommunities([]);
+      renderPage();
+
+      await userEvent.click(await screen.findByRole("button", { name: "New customer" }));
+
+      expect(await screen.findByText(/No communities yet/)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Add one" })).toHaveAttribute("href", "/communities");
+      expect(screen.getByRole("link", { name: "Add one" })).toHaveAttribute("target", "_blank");
+    });
+
+    it("lists a community created in another tab when the window regains focus", async () => {
+      withCommunities([]);
+      renderPage();
+
+      await userEvent.click(await screen.findByRole("button", { name: "New customer" }));
+      await screen.findByText(/No communities yet/);
+      withCommunities([guild]);
+      window.dispatchEvent(new Event("focus"));
+
+      expect(await screen.findByRole("combobox", { name: "Communities" })).toBeInTheDocument();
+      expect(screen.queryByText(/No communities yet/)).not.toBeInTheDocument();
+    });
+
+    it("shows the communities of each customer in the list, collapsing past three", async () => {
+      const many = ["Guild", "Forum", "Clan", "Raid"].map((name, index) => ({ id: `m${index}`, name, icon: "globe" }));
+      const base = fetcher.getMockImplementation();
+
+      fetcher.mockImplementation(async (path, init) =>
+        path.startsWith("/api/customers?") ? [{ ...ana, communities: many }, bruno] : (base?.(path, init) ?? []),
+      );
+      renderPage();
+
+      const row = await rowOf("Ana Souza");
+
+      expect(
+        within(row)
+          .getAllByRole("img")
+          .map((icon) => icon.getAttribute("aria-label")),
+      ).toEqual(["Guild", "Forum", "Clan"]);
+      expect(within(row).getByText("+1")).toBeInTheDocument();
+    });
   });
 
   it("edits a customer and requires the name too", async () => {

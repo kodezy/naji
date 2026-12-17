@@ -5,6 +5,7 @@ import {
   seriesSchema,
   topAssetSchema,
   topCategorySchema,
+  topCommunitySchema,
   topCustomerSchema,
   topGameSchema,
   totalsSchema,
@@ -332,6 +333,93 @@ describe("performance", () => {
 
       expect(rows).toHaveLength(1);
       expect((await f.agent.get(`/api/performance/top-customers?${NOVEMBER}&limit=21`)).status).toBe(400);
+    });
+
+    async function withCommunities() {
+      const { f, ana, bruno } = await withCustomers();
+      const guild = (await f.agent.post("/api/communities").send({ name: "Guild", network: "DISCORD" })).body
+        .id as string;
+      const forum = (await f.agent.post("/api/communities").send({ name: "Forum", network: "WEBSITE" })).body
+        .id as string;
+      const suppliers = (await f.agent.post("/api/communities").send({ name: "Suppliers", network: "OTHER" })).body
+        .id as string;
+      const dana = (await f.agent.post("/api/customers").send({ name: "Dana", communityIds: [suppliers] })).body
+        .id as string;
+
+      await f.agent.patch(`/api/customers/${ana}`).send({ communityIds: [guild] });
+      await f.agent.patch(`/api/customers/${bruno}`).send({ communityIds: [guild, forum] });
+      await f.agent.post("/api/communities").send({ name: "Idle", network: "OTHER" });
+      await postTransaction(f, { quantity: 1, total: "50.00", occurredOn: "2026-11-08T00:00", customerId: dana });
+
+      return { f, guild, forum, suppliers };
+    }
+
+    it("ranks communities by realized profit and omits those without a sale", async () => {
+      const { f, guild, forum } = await withCommunities();
+      const rows = await get(f, `/api/performance/top-communities?${NOVEMBER}`, z.array(topCommunitySchema));
+
+      expect(rows).toEqual([
+        { communityId: guild, name: "Guild", value: "110.00", transactions: 3 },
+        { communityId: forum, name: "Forum", value: "10.00", transactions: 2 },
+      ]);
+    });
+
+    it("ranks communities by volume, counting purchases and sales, and a shared customer in each", async () => {
+      const { f, guild, forum, suppliers } = await withCommunities();
+      const rows = await get(
+        f,
+        `/api/performance/top-communities?${NOVEMBER}&metric=volume`,
+        z.array(topCommunitySchema),
+      );
+
+      expect(rows).toEqual([
+        { communityId: guild, name: "Guild", value: "1410.00", transactions: 3 },
+        { communityId: forum, name: "Forum", value: "1110.00", transactions: 2 },
+        { communityId: suppliers, name: "Suppliers", value: "50.00", transactions: 1 },
+      ]);
+    });
+
+    it("breaks ties by name, honors the limit, and shows only the filtered communities", async () => {
+      const { f, guild, forum } = await withCommunities();
+      const tied = await f.agent.post("/api/communities").send({ name: "Aaa", network: "OTHER" });
+      const customer = (await f.agent.post("/api/customers").send({ name: "Eli", communityIds: [tied.body.id] })).body
+        .id;
+
+      await postTransaction(f, {
+        type: "SELL",
+        quantity: 1,
+        total: "110.00",
+        occurredOn: "2026-11-09T00:00",
+        customerId: customer,
+      });
+
+      const all = await get(
+        f,
+        `/api/performance/top-communities?${NOVEMBER}&metric=volume`,
+        z.array(topCommunitySchema),
+      );
+      const limited = await get(f, `/api/performance/top-communities?${NOVEMBER}&limit=1`, z.array(topCommunitySchema));
+      const scoped = await get(
+        f,
+        `/api/performance/top-communities?${NOVEMBER}&communityId=${forum}`,
+        z.array(topCommunitySchema),
+      );
+
+      expect(all.map(({ name }) => name)).toEqual(["Guild", "Forum", "Aaa", "Suppliers"]);
+      expect(limited.map(({ communityId }) => communityId)).toEqual([guild]);
+      expect(scoped.map(({ communityId }) => communityId)).toEqual([forum]);
+      expect((await f.agent.get(`/api/performance/top-communities?${NOVEMBER}&limit=21`)).status).toBe(400);
+    });
+
+    it("returns nothing when no community has trades in the period", async () => {
+      const { f } = await withCommunities();
+      const rows = await get(
+        f,
+        "/api/performance/top-communities?from=2025-01-01&to=2025-01-31",
+        z.array(topCommunitySchema),
+      );
+
+      expect(rows).toEqual([]);
     });
 
     async function withAssets() {

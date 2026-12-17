@@ -3,6 +3,7 @@ import {
   seriesSchema,
   topAssetSchema,
   topCategorySchema,
+  topCommunitySchema,
   topCustomerSchema,
   topGameSchema,
   totalsSchema,
@@ -19,6 +20,7 @@ type Period = { from: string; to: string };
 
 type RankingMetrics = {
   customers: RankingMetric;
+  communities: RankingMetric;
   assets: RankingMetric;
   games: RankingMetric;
   categories: RankingMetric;
@@ -46,6 +48,11 @@ export function usePerformance(search: PerformanceSearch, metrics: RankingMetric
       "top-customers",
       withMetric(withPeriod, metrics.customers),
       topCustomerSchema.array(),
+    ),
+    topCommunities: usePerformanceQuery(
+      "top-communities",
+      withMetric(withPeriod, metrics.communities),
+      topCommunitySchema.array(),
     ),
     topAssets: usePerformanceQuery("top-assets", withMetric(withPeriod, metrics.assets), topAssetSchema.array()),
     topGames: usePerformanceQuery("top-games", withMetric(withPeriod, metrics.games), topGameSchema.array()),

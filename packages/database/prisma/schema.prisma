@@ -23,6 +23,8 @@ model User {
   categories       Category[]
   assets           Asset[]
   customers        Customer[]
+  communities      Community[]
+  customerCommunities CustomerCommunity[]
   stocks           Stock[]
   transactions     Transaction[]
   transactionMedia TransactionMedia[]
@@ -178,9 +180,49 @@ model Customer {
   updatedAt    DateTime      @updatedAt
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
+  communities  CustomerCommunity[]
 
   @@unique([userId, name])
   @@map("customer")
+}
+
+enum CommunityNetwork {
+  WHATSAPP
+  DISCORD
+  TELEGRAM
+  WEBSITE
+  OTHER
+}
+
+model Community {
+  id        String              @id @default(uuid())
+  userId    String
+  name      String
+  network   CommunityNetwork
+  icon      String
+  link      String?
+  note      String?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  members   CustomerCommunity[]
+
+  @@unique([userId, name])
+  @@map("community")
+}
+
+model CustomerCommunity {
+  userId      String
+  customerId  String
+  communityId String
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@id([customerId, communityId])
+  @@index([userId, communityId])
+  @@map("customerCommunity")
 }
 
 enum TransactionType {

@@ -7,6 +7,8 @@ const RELATED_KEYS = ["transactions", "performance", "inventory"] as const;
 
 const DEPENDENT_RESOURCES: Partial<Record<CatalogResource, CatalogResource[]>> = {
   games: ["assets", "categories"],
+  customers: ["communities"],
+  communities: ["customers"],
 };
 
 export function useCreateCatalogItem<R extends CatalogResource>(resource: R) {
@@ -23,7 +25,7 @@ export function useUpdateCatalogItem<R extends CatalogResource>(resource: R) {
   const invalidate = useInvalidateCatalog(resource);
 
   return useMutation({
-    mutationFn: async ({ id, body }: { id: string; body: Record<string, string | null> }) =>
+    mutationFn: async ({ id, body }: { id: string; body: Record<string, unknown> }) =>
       parseItem(
         resource,
         await apiFetch<unknown>(`/api/${resource}/${id}`, { method: "PATCH", body: JSON.stringify(body) }),

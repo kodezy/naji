@@ -5,7 +5,7 @@ import { amountSchema, filtersSchema, idSchema } from "./common.js";
 
 export const INVENTORY_COST_SCALE = 10;
 
-export const inventoryQuerySchema = filtersSchema.omit({ customerId: true });
+export const inventoryQuerySchema = filtersSchema.omit({ customerId: true, communityId: true });
 
 export const inventoryStockSchema = z.object({
   accountId: z.string().nullable(),

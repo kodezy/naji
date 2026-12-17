@@ -5,6 +5,7 @@ import type {
   Series,
   TopAsset,
   TopCategory,
+  TopCommunity,
   TopCustomer,
   TopGame,
   Totals,
@@ -120,6 +121,36 @@ export function toTopCustomers(
       name: names.get(group.customerId) ?? "",
       amount: new Decimal((metric === "profit" ? group.profit : group.total)?.toString() ?? 0),
       transactions: group.count,
+    }))
+    .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
+    .slice(0, limit)
+    .map(({ amount, ...row }) => ({ ...row, value: money(amount) }));
+}
+
+export function toTopCommunities(
+  groups: CustomerGroup[],
+  memberships: { customerId: string; communityId: string; name: string }[],
+  metric: RankingMetric,
+  limit: number,
+): TopCommunity[] {
+  const byCustomer = new Map(groups.map((group) => [group.customerId, group]));
+  const communities = new Map<string, { name: string; groups: CustomerGroup[] }>();
+
+  for (const { customerId, communityId, name } of memberships) {
+    const group = byCustomer.get(customerId);
+
+    if (group) {
+      communities.set(communityId, { name, groups: [...(communities.get(communityId)?.groups ?? []), group] });
+    }
+  }
+
+  return [...communities]
+    .filter(([, { groups }]) => metric === "volume" || groups.some(({ profit }) => profit !== null))
+    .map(([communityId, { name, groups }]) => ({
+      communityId,
+      name,
+      amount: sumAmounts(groups.map(({ profit, total }) => (metric === "profit" ? profit : total))),
+      transactions: groups.reduce((count, { count: groupCount }) => count + groupCount, 0),
     }))
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
     .slice(0, limit)

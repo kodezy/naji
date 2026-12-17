@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AuthModule } from "../modules/auth/auth.module.js";
 import { SessionGuard } from "../modules/auth/session.guard.js";
 import { CatalogModule } from "../modules/catalog/catalog.module.js";
+import { CommunitiesModule } from "../modules/communities/communities.module.js";
 import { CustomersModule } from "../modules/customers/customers.module.js";
 import { InventoryModule } from "../modules/inventory/inventory.module.js";
 import { PerformanceModule } from "../modules/performance/performance.module.js";
@@ -23,6 +24,7 @@ import { StorageModule } from "../shared/storage/storage.module.js";
     AuthModule,
     CatalogModule,
     CustomersModule,
+    CommunitiesModule,
     PerformanceModule,
     InventoryModule,
     TransactionsModule,

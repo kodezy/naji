@@ -6,13 +6,14 @@ import {
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { inUse, notFound } from "../../shared/http/app-error.js";
+import { inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { toCustomer, toCustomerSummary } from "./customer.mapper.js";
 import { CustomersRepository } from "./customers.repository.js";
 
 const DUPLICATE_CUSTOMER = "A customer with this name already exists";
+const MISSING_COMMUNITY = "A community does not exist";
 
 @Injectable()
 export class CustomersService {
@@ -30,13 +31,25 @@ export class CustomersService {
   }
 
   async create(userId: string, input: CreateCustomerInput) {
-    return toCustomer(await uniqueName(() => this.customers.create(userId, input), DUPLICATE_CUSTOMER));
+    const customer = await uniqueName(() => this.customers.create(userId, input), DUPLICATE_CUSTOMER);
+
+    if (!customer) {
+      throw invalidReference(MISSING_COMMUNITY);
+    }
+
+    return toCustomer(customer);
   }
 
   async update(userId: string, id: string, input: UpdateCustomerInput) {
     await this.find(userId, id);
 
-    return toCustomer(await uniqueName(() => this.customers.update(userId, id, input), DUPLICATE_CUSTOMER));
+    const customer = await uniqueName(() => this.customers.update(userId, id, input), DUPLICATE_CUSTOMER);
+
+    if (!customer) {
+      throw invalidReference(MISSING_COMMUNITY);
+    }
+
+    return toCustomer(customer);
   }
 
   async remove(userId: string, id: string) {
@@ -66,7 +79,7 @@ export class CustomersService {
 
   private async summarize(
     userId: string,
-    customers: { id: string; name: string; phone: string | null }[],
+    customers: Parameters<typeof toCustomerSummary>[0][],
     period?: ReturnType<typeof dateRange>,
   ) {
     const totals = await this.customers.tradeTotals(

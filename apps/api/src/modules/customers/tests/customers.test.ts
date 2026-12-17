@@ -62,7 +62,12 @@ describe("customers", () => {
     const response = await agent.patch(`/api/customers/${ana.id}`).send({ name: "Ana Maria", phone: null });
 
     expect(response.status).toBe(200);
-    expect(customerSchema.parse(response.body)).toEqual({ id: ana.id, name: "Ana Maria", phone: null });
+    expect(customerSchema.parse(response.body)).toEqual({
+      id: ana.id,
+      name: "Ana Maria",
+      phone: null,
+      communities: [],
+    });
   });
 
   it("rejects a phone that is not E.164", async () => {
@@ -137,6 +142,118 @@ describe("customers", () => {
       for (const ids of [[], ["a", "a"], Array.from({ length: 101 }, (_, index) => `id${index}`)]) {
         expect((await agent.post("/api/customers/bulk-delete").send({ ids })).status).toBe(400);
       }
+    });
+  });
+
+  describe("communities", () => {
+    async function createCommunity(agent: TestAgent, name: string) {
+      const response = await agent.post("/api/communities").send({ name, network: "DISCORD" });
+
+      return response.body.id as string;
+    }
+
+    it("links a customer to communities on create, ordered by name", async () => {
+      const agent = await signedUp();
+      const guild = await createCommunity(agent, "Guild");
+      const alpha = await createCommunity(agent, "Alpha");
+      const response = await agent.post("/api/customers").send({ name: "Ana", communityIds: [guild, alpha] });
+
+      expect(response.status).toBe(201);
+      expect(customerSchema.parse(response.body).communities).toEqual([
+        { id: alpha, name: "Alpha", icon: "discord" },
+        { id: guild, name: "Guild", icon: "discord" },
+      ]);
+    });
+
+    it("replaces the set on update, keeps it when omitted, and clears it with an empty list", async () => {
+      const agent = await signedUp();
+      const guild = await createCommunity(agent, "Guild");
+      const alpha = await createCommunity(agent, "Alpha");
+      const ana = await createCustomer(agent, { name: "Ana" });
+
+      await agent.patch(`/api/customers/${ana.id}`).send({ communityIds: [guild, alpha] });
+
+      const replaced = await agent.patch(`/api/customers/${ana.id}`).send({ communityIds: [alpha] });
+
+      expect(customerSchema.parse(replaced.body).communities.map(({ id }) => id)).toEqual([alpha]);
+
+      const renamed = await agent.patch(`/api/customers/${ana.id}`).send({ name: "Ana Maria" });
+
+      expect(customerSchema.parse(renamed.body).communities.map(({ id }) => id)).toEqual([alpha]);
+
+      const cleared = await agent.patch(`/api/customers/${ana.id}`).send({ communityIds: [] });
+
+      expect(customerSchema.parse(cleared.body).communities).toEqual([]);
+    });
+
+    it("lists the communities on the list and the detail", async () => {
+      const agent = await signedUp();
+      const guild = await createCommunity(agent, "Guild");
+      const ana = (await agent.post("/api/customers").send({ name: "Ana", communityIds: [guild] })).body.id;
+      const list = await agent.get("/api/customers");
+      const detail = await agent.get(`/api/customers/${ana}`);
+
+      expect(list.body[0].communities).toEqual([{ id: guild, name: "Guild", icon: "discord" }]);
+      expect(detail.body.communities).toEqual([{ id: guild, name: "Guild", icon: "discord" }]);
+    });
+
+    it("refuses an unknown or foreign community and writes nothing", async () => {
+      const agent = await signedUp();
+      const other = await signedUp("other@mail.com");
+      const foreign = await createCommunity(other, "Theirs");
+      const mine = await createCommunity(agent, "Mine");
+      const ana = await createCustomer(agent, { name: "Ana" });
+
+      await agent.patch(`/api/customers/${ana.id}`).send({ communityIds: [mine] });
+
+      const created = await agent.post("/api/customers").send({ name: "Bruno", communityIds: [mine, foreign] });
+      const updated = await agent.patch(`/api/customers/${ana.id}`).send({ name: "Changed", communityIds: [foreign] });
+      const unknown = await agent.patch(`/api/customers/${ana.id}`).send({ communityIds: ["nope"] });
+
+      expect(created.status).toBe(422);
+      expect(apiErrorSchema.parse(created.body).code).toBe("INVALID_REFERENCE");
+      expect(updated.status).toBe(422);
+      expect(unknown.status).toBe(422);
+
+      const customers = z.array(customerSchema).parse((await agent.get("/api/customers")).body);
+
+      expect(customers.map(({ name }) => name)).toEqual(["Ana"]);
+      expect(customers[0]?.communities.map(({ id }) => id)).toEqual([mine]);
+    });
+
+    it("rejects duplicate ids and more than 50 ids", async () => {
+      const agent = await signedUp();
+      const guild = await createCommunity(agent, "Guild");
+
+      expect((await agent.post("/api/customers").send({ name: "Ana", communityIds: [guild, guild] })).status).toBe(400);
+      expect(
+        (
+          await agent
+            .post("/api/customers")
+            .send({ name: "Ana", communityIds: Array.from({ length: 51 }, (_, index) => `id-${index}`) })
+        ).status,
+      ).toBe(400);
+    });
+
+    it("removes the memberships when the customer is deleted", async () => {
+      const { app } = await ready;
+      const agent = await signedUp();
+      const guild = await createCommunity(agent, "Guild");
+      const ana = (await agent.post("/api/customers").send({ name: "Ana", communityIds: [guild] })).body.id;
+
+      await agent.delete(`/api/customers/${ana}`);
+
+      expect(await app.get(PrismaService).customerCommunity.count()).toBe(0);
+      expect((await agent.get("/api/communities")).body[0].members).toEqual([]);
+    });
+
+    it("does not accept communityIds on a customer created inside a transaction", async () => {
+      const { app } = await ready;
+      const f = await createLedgerFixture(app);
+      const guild = await createCommunity(f.agent, "Guild");
+      const response = await postTransaction(f, { newCustomer: { name: "Ana", communityIds: [guild] } });
+
+      expect(response.status).toBe(400);
     });
   });
 

@@ -72,6 +72,19 @@ export class PerformanceRepository {
     return new Map(customers.map(({ id, name }) => [id, name]));
   }
 
+  async communityMemberships(userId: string, customerIds: string[], communityIds: string[] | undefined) {
+    const memberships = await this.prisma.customerCommunity.findMany({
+      where: { userId, customerId: { in: customerIds }, communityId: anyOf(communityIds) },
+      select: { customerId: true, community: { select: { id: true, name: true } } },
+    });
+
+    return memberships.map(({ customerId, community }) => ({
+      customerId,
+      communityId: community.id,
+      name: community.name,
+    }));
+  }
+
   async salesByAsset(userId: string, query: RankingQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId"],
@@ -145,6 +158,7 @@ export class PerformanceRepository {
       userId,
       ...filtersWhere(query),
       customerId: anyOf(query.customerId),
+      customer: query.communityId ? { communities: { some: { communityId: anyOf(query.communityId) } } } : undefined,
       occurredOn: dateRange(query.from, query.to),
     };
   }

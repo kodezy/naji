@@ -49,6 +49,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 | **Inventory**        | See the current stock of each asset, and where it sits, with its average cost.                            |
 | **Categories**       | Each game has its own categories, each with an icon. Accounts, servers, and assets live on that game too. |
 | **Customers**        | Register the people you trade with and see a summary per customer.                                        |
+| **Communities**      | Register where you trade, link customers to those places, and see figures per community.                  |
 
 The interface is in Portuguese (Brazil) and English (United States). All financial values are in BRL. Naji records trades already made; it does not buy or sell inside the games.
 
@@ -69,6 +70,7 @@ Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil
 | `Category`    | A classification of a game's assets, such as `Item`, `Character`, or `Currency`. A new game starts with those three.  |
 | `Asset`       | A traded asset in a game: an item, a character, or a currency. A currency is an asset in the `Currency` category.     |
 | `Customer`    | Optional counterpart of a transaction: a person you buy from or sell to.                                              |
+| `Community`   | A place where trades are negotiated, such as a WhatsApp group or a Discord server. Customers can belong to several.   |
 | `Transaction` | The record of a purchase (`Buy`) or sale (`Sell`) already made. A transaction may include up to three private photos. |
 | `Inventory`   | Quantity and acquisition cost of the assets that remain in stock.                                                     |
 | `Stock`       | Quantity and acquisition cost of one asset in one game, account, and server combination, also called a stock pile.    |
@@ -125,7 +127,7 @@ For the selected period and filters:
 | `Profit`       | Sum of the realized profits and losses on sales. |
 | `Transactions` | Number of purchases and sales registered.        |
 
-Performance shows operations by period, realized and cumulative profit, margin and ROI by the same buckets (day, week, or month), and rankings for games, categories, customers, and assets. Each ranking offers realized profit and volume. Top games and Top categories rank up to five groups with sales, and their volume is the sum of sale totals. Assets in separate games rank separately even when their names match. With multiple games in scope, each ranked asset shows its game. A ranking link opens Transactions with the effective dates, compatible filters, and the selected row's narrower filter. Top categories groups categories with the same name across games into one row. Opening that row filters transactions by every category with that name that had activity in the selected scope.
+Performance shows operations by period, realized and cumulative profit, margin and ROI by the same buckets (day, week, or month), and rankings for games, categories, customers, communities, and assets. Each ranking offers realized profit and volume. Top games and Top categories rank up to five groups with sales, and their volume is the sum of sale totals. Assets in separate games rank separately even when their names match. With multiple games in scope, each ranked asset shows its game. A ranking link opens Transactions with the effective dates, compatible filters, and the selected row's narrower filter. Top categories groups categories with the same name across games into one row. Opening that row filters transactions by every category with that name that had activity in the selected scope.
 
 `Margin` is realized profit divided by sales for that bucket, as a percentage, and is absent when the bucket has no sales. `ROI` is realized profit divided by the cost of those sales (sales minus profit), as a percentage, and is absent when that cost is not positive.
 
@@ -147,15 +149,26 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - The customer list shows, per customer: total bought from them, total sold to them, number of transactions, realized profit on sales to them, and the date and time of the last transaction, optionally for a period.
 - A customer detail shows the same summary over all time and their recent transactions with game names. A recent transaction link opens its exact row in that game's history for the selected period. View all opens the same period across all games.
 - A customer is optional on a transaction. Transactions without a customer are left out of customer rankings.
+- A customer can belong to communities, set in the customer form or in the community form. The customer list shows their icons after the phone.
+
+### Communities
+
+- Register communities with a name, a network (`WhatsApp`, `Discord`, `Telegram`, `Website`, or `Other`), an icon, an optional link, and an optional note. The network sets the starting icon: WhatsApp, Discord, and Telegram start with their own logo, Website with a globe, and Other with a generic icon. The icon can always be changed to another from a curated set of those logos and Lucide icons. The logos only identify the network. The link opens in a new tab and must start with `http://` or `https://`.
+- A community name is unique per user regardless of letter case. Communities are global, like customers: they do not belong to a game and do not follow the Game filter.
+- A customer belongs to zero or more communities. Members are chosen in the customer form or in the community form, which lists the customers to pick from.
+- Deleting a community is always allowed. It leaves its customers in place and never touches transactions.
+- The community list shows, per community: members, total bought, total sold, number of transactions, realized profit, and the date and time of the last transaction, optionally for a period.
+- A transaction counts for a community through its customer's **current** memberships. Adding or removing a customer from a community changes its past figures. A customer in two communities counts in both, so community figures can add up to more than the Performance totals. Transactions without a customer never count.
+- Top communities ranks by realized profit or by volume (purchases plus sales) and opens Transactions filtered by that community and the period.
 
 ### Filters
 
-`Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, and `Customer`; `Inventory` filters by the same, without `Customer` and without a period.
+`Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, and `Community`; `Inventory` filters by the same, without `Customer`, without `Community`, and without a period.
 
 - A specific `Account` or `Server` includes only operations with that id, not transactions with no account or server.
 - The `All servers` view also includes transactions with no server.
 - In Performance, the period limits the indicators and the chart. `Inventory` has no period.
-- The Game selector sets the operating scope shared by Performance, Transactions, and Inventory. With no game specified in the URL, the view includes all games, including future registrations. An explicit list includes the games named by those IDs. Sidebar navigation between those three screens carries game scope. Customers and Games are global.
+- The Game selector sets the operating scope shared by Performance, Transactions, and Inventory. With no game specified in the URL, the view includes all games, including future registrations. An explicit list includes the games named by those IDs. Sidebar navigation between those three screens carries game scope. Customers, Communities, and Games are global.
 - Account, Server, Category, and Asset options follow the selected games. With multiple games in scope, options show their game. Narrowing drops selections known to belong to excluded games. Clearing Game keeps other selections. Unavailable linked IDs stay restrictive and can be cleared.
 - Clear filters clears secondary filters and period. Game has its own clear action.
 

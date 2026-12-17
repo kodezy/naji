@@ -14,6 +14,7 @@ import { ExternalLink, SearchX, TriangleAlert, Users } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CommunityIcon } from "@/components/communities/community-icon";
 import type { CustomerSortKey } from "@/components/customers/customer-sort";
 import { CustomerTransactions } from "@/components/customers/customer-transactions";
 import { EmptyFrame } from "@/components/layout/empty-frame";
@@ -24,6 +25,7 @@ import { RowExpander } from "@/components/ui/row-expander";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
@@ -236,6 +238,7 @@ export function CustomersTable(props: CustomersTableProps) {
                             <span className="max-w-full truncate text-muted-foreground">{formattedPhone}</span>
                           )
                         )}
+                        <CustomerCommunities communities={customer.communities} />
                       </div>
                     </TableCell>
                     <TableCell className={cn("text-right", WIDE_ONLY)}>
@@ -329,5 +332,33 @@ function EmptyState({ kind, onNew, onClearFilters, onRetry }: EmptyStateProps) {
       description={t("emptyHint")}
       action={<Button onClick={onNew}>{t("new")}</Button>}
     />
+  );
+}
+
+const VISIBLE_COMMUNITIES = 3;
+
+function CustomerCommunities({ communities }: { communities: CustomerSummary["communities"] }) {
+  if (communities.length === 0) {
+    return null;
+  }
+
+  const hidden = communities.length - VISIBLE_COMMUNITIES;
+
+  return (
+    <ul className="flex items-center gap-1.5">
+      {communities.slice(0, VISIBLE_COMMUNITIES).map(({ id, name, icon }) => (
+        <li key={id}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span role="img" aria-label={name} className="inline-flex">
+                <CommunityIcon icon={icon} />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{name}</TooltipContent>
+          </Tooltip>
+        </li>
+      ))}
+      {hidden > 0 && <li className="text-xs text-muted-foreground">+{hidden}</li>}
+    </ul>
   );
 }

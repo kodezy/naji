@@ -33,7 +33,8 @@ const CATALOGS = {
     { id: "x1", gameId: "g1", categoryId: "c1", name: "Sword" },
     { id: "x2", gameId: "g2", categoryId: "c2", name: "Sword" },
   ],
-  customers: [{ id: "u1", name: "Ana", phone: null }],
+  customers: [{ id: "u1", name: "Ana", phone: null, communities: [] }],
+  communities: [{ id: "m1", name: "Guild", network: "DISCORD", icon: "headset", link: null, note: null }],
 };
 
 type BarOptions = {
@@ -269,9 +270,22 @@ describe("FilterBar", () => {
     expect(screen.queryByRole("option", { name: /Main|Bank · Ragnarok/ })).not.toBeInTheDocument();
   });
 
+  it("filters by community with the communities of the user, whatever the game", async () => {
+    const user = userEvent.setup();
+    const router = renderBar("/?gameId=g1&communityId=m1");
+
+    expect(await screen.findByRole("list", { name: "Active filters" })).toHaveTextContent("CommunityGuild");
+
+    await user.click(screen.getByRole("button", { name: "Remove Community Guild" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1" }));
+  });
+
   it("clears secondary controls and the period while preserving the game and search text", async () => {
     const user = userEvent.setup();
-    const router = renderBar("/?gameId=g1&accountId=a1&customerId=u1&from=2026-11-01&to=2026-11-30&q=sword&page=2");
+    const router = renderBar(
+      "/?gameId=g1&accountId=a1&customerId=u1&communityId=m1&from=2026-11-01&to=2026-11-30&q=sword&page=2",
+    );
 
     await user.click(await screen.findByRole("button", { name: "Clear filters" }));
 

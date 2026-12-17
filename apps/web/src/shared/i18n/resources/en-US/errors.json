@@ -30,5 +30,6 @@
   "enterAmountAboveZero": "Enter an amount above zero, like 1,234.56",
   "enterName": "Enter a name",
   "nameTooLong": "Use at most 100 characters",
+  "enterValidLink": "Enter a link that starts with http:// or https://",
   "noteTooLong": "Use at most 500 characters"
 }

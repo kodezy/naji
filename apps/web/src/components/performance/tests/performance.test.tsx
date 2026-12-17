@@ -56,6 +56,7 @@ const responses: Record<string, unknown> = {
     ],
   },
   "/api/performance/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00", transactions: 2 }],
+  "/api/performance/top-communities": [{ communityId: "m1", name: "Guild", value: "70.00", transactions: 3 }],
   "/api/games": [
     { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z" },
     { id: "g2", name: "Albion", createdAt: "2026-11-01T00:00:00Z" },
@@ -318,6 +319,43 @@ describe("PerformancePage", () => {
         to: period?.get("to"),
       });
     });
+  });
+
+  it("links a community to the transactions with the period and the current filters", async () => {
+    renderPerformance("/performance?customerId=cu1&accountId=a1");
+
+    const card = (await screen.findByText("Top communities")).closest("[data-slot=card]") as HTMLElement;
+    const link = await within(card).findByRole("link", { name: /Guild/ });
+    const period = callsTo("/api/performance/top-communities")[0];
+
+    await waitFor(() => {
+      const href = new URL(link.getAttribute("href") ?? "", "http://x");
+
+      expect(href.pathname).toBe("/transactions");
+      expect(Object.fromEntries(href.searchParams)).toEqual({
+        customerId: "cu1",
+        accountId: "a1",
+        communityId: "m1",
+        from: period?.get("from"),
+        to: period?.get("to"),
+      });
+    });
+  });
+
+  it("sends the community filter to the ranking and toggles its metric on its own", async () => {
+    renderPerformance("/performance?communityId=m1,m2&from=2026-11-01&to=2026-11-30");
+
+    await waitFor(() => expect(callsTo("/api/performance/top-communities")).toHaveLength(1));
+
+    expect(callsTo("/api/performance/top-communities")[0]?.get("communityId")).toBe("m1,m2");
+    expect(callsTo("/api/performance/top-communities")[0]?.get("metric")).toBe("profit");
+
+    const card = (await screen.findByText("Top communities")).closest("[data-slot=card]") as HTMLElement;
+
+    await userEvent.click(within(card).getByRole("radio", { name: "Volume" }));
+
+    await waitFor(() => expect(callsTo("/api/performance/top-communities").at(-1)?.get("metric")).toBe("volume"));
+    expect(callsTo("/api/performance/top-customers").at(-1)?.get("metric")).toBe("profit");
   });
 
   it("switches the game and category metrics independently and waits for the selected metric's rows", async () => {

@@ -1,3 +1,4 @@
+import type { Prisma } from "@naji/database";
 import type { CreateCustomerInput, UpdateCustomerInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -6,6 +7,10 @@ import { PrismaService } from "../../shared/prisma/prisma.service.js";
 
 type RemoveManyResult = { status: "removed" } | { status: "missing" } | { status: "in-use"; customerIds: string[] };
 
+const WITH_COMMUNITIES = {
+  communities: { select: { community: { select: { id: true, name: true, icon: true } } } },
+} as const;
+
 @Injectable()
 export class CustomersRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -13,20 +18,43 @@ export class CustomersRepository {
   list(userId: string, search?: string) {
     return this.prisma.customer.findMany({
       where: { userId, name: search ? { contains: search, mode: "insensitive" } : undefined },
+      include: WITH_COMMUNITIES,
       orderBy: { name: "asc" },
     });
   }
 
   findOwned(userId: string, id: string) {
-    return this.prisma.customer.findFirst({ where: { id, userId } });
+    return this.prisma.customer.findFirst({ where: { id, userId }, include: WITH_COMMUNITIES });
   }
 
-  create(userId: string, input: CreateCustomerInput) {
-    return this.prisma.customer.create({ data: { userId, ...input } });
+  create(userId: string, { communityIds, ...data }: CreateCustomerInput) {
+    return this.prisma.$transaction(async (tx) => {
+      if (communityIds && !(await this.ownsCommunities(tx, userId, communityIds))) {
+        return null;
+      }
+
+      return tx.customer.create({
+        data: { userId, ...data, communities: { create: memberships(userId, communityIds) } },
+        include: WITH_COMMUNITIES,
+      });
+    });
   }
 
-  update(userId: string, id: string, input: UpdateCustomerInput) {
-    return this.prisma.customer.update({ where: { id, userId }, data: input });
+  update(userId: string, id: string, { communityIds, ...data }: UpdateCustomerInput) {
+    return this.prisma.$transaction(async (tx) => {
+      if (communityIds && !(await this.ownsCommunities(tx, userId, communityIds))) {
+        return null;
+      }
+
+      return tx.customer.update({
+        where: { id, userId },
+        data: {
+          ...data,
+          communities: communityIds ? { deleteMany: {}, create: memberships(userId, communityIds) } : undefined,
+        },
+        include: WITH_COMMUNITIES,
+      });
+    });
   }
 
   async remove(userId: string, id: string) {
@@ -56,6 +84,10 @@ export class CustomersRepository {
     }));
   }
 
+  private async ownsCommunities(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
+    return (await tx.community.count({ where: { userId, id: { in: ids } } })) === ids.length;
+  }
+
   removeMany(userId: string, ids: string[]): Promise<RemoveManyResult> {
     return this.prisma.$transaction(async (tx) => {
       if ((await tx.customer.count({ where: { userId, id: { in: ids } } })) !== ids.length) {
@@ -76,4 +108,8 @@ export class CustomersRepository {
       return { status: "removed" };
     });
   }
+}
+
+function memberships(userId: string, communityIds: string[] = []) {
+  return communityIds.map((communityId) => ({ userId, communityId }));
 }

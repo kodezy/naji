@@ -8,17 +8,24 @@ import {
   nameSchema,
   periodOrderIssue,
   searchSchema,
+  uniqueIdsSchema,
 } from "./common.js";
+import { communityIconSchema } from "./communities.js";
 
 export const phoneSchema = z
   .string()
   .trim()
   .regex(/^\+[1-9]\d{1,14}$/, "Enter a valid phone number");
 
-export const createCustomerSchema = z.strictObject({ name: nameSchema, phone: phoneSchema.optional() });
+export const newCustomerSchema = z.strictObject({ name: nameSchema, phone: phoneSchema.optional() });
+export const createCustomerSchema = z.strictObject({
+  ...newCustomerSchema.shape,
+  communityIds: uniqueIdsSchema.optional(),
+});
 export const updateCustomerSchema = z.strictObject({
   name: nameSchema.optional(),
   phone: phoneSchema.nullable().optional(),
+  communityIds: uniqueIdsSchema.optional(),
 });
 export const customersQuerySchema = z
   .object({
@@ -28,7 +35,14 @@ export const customersQuerySchema = z
   })
   .refine(isPeriodOrdered, periodOrderIssue);
 
-export const customerSchema = z.object({ id: z.string(), name: z.string(), phone: z.string().nullable() });
+export const customerCommunitySchema = z.object({ id: z.string(), name: z.string(), icon: communityIconSchema });
+
+export const customerSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  phone: z.string().nullable(),
+  communities: z.array(customerCommunitySchema),
+});
 
 export const customerSummarySchema = customerSchema.extend({
   totalBought: amountSchema,
