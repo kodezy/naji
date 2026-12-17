@@ -1,18 +1,22 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
+  Outlet,
   RouterProvider,
+  redirect,
 } from "@tanstack/react-router";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { PageTransition } from "@/components/layout/page-transition";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { SESSION_QUERY_KEY } from "@/shared/auth/session";
+import { authClient } from "@/shared/auth/client";
+import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
 import { filterSearchSchema, performanceSearchSchema } from "@/shared/filters/search";
 
 vi.mock("@/shared/auth/client", () => ({
@@ -61,7 +65,71 @@ async function renderSidebar(url = "/performance") {
   return { router, ...view };
 }
 
+const fetchGames = vi.fn().mockResolvedValue([]);
+
+function Page() {
+  useQuery({ queryKey: ["games"], queryFn: fetchGames });
+
+  return <p>Page</p>;
+}
+
 describe("AppSidebar", () => {
+  it("does not refetch the protected page while sign in is loading after sign out", async () => {
+    vi.mocked(authClient.signOut).mockResolvedValue({ data: { success: true }, error: null } as never);
+    const sessionCheck = Promise.withResolvers<void>();
+    vi.mocked(authClient.getSession).mockImplementationOnce(async () => {
+      await sessionCheck.promise;
+      return { data: null, error: null } as never;
+    });
+    const client = seededClient();
+    fetchGames.mockClear();
+    const root = createRootRoute({
+      component: () => (
+        <QueryClientProvider client={client}>
+          <SidebarProvider>
+            <AppSidebar />
+            <PageTransition>
+              <Outlet />
+            </PageTransition>
+          </SidebarProvider>
+        </QueryClientProvider>
+      ),
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([
+        createRoute({
+          getParentRoute: () => root,
+          path: "/performance",
+          validateSearch: performanceSearchSchema,
+          component: Page,
+        }),
+        createRoute({
+          getParentRoute: () => root,
+          path: "/login",
+          validateSearch: filterSearchSchema,
+          beforeLoad: async () => {
+            if (await client.fetchQuery(sessionQueryOptions)) {
+              throw redirect({ to: "/performance" });
+            }
+          },
+          component: () => <p>Login</p>,
+        }),
+      ]),
+      history: createMemoryHistory({ initialEntries: ["/performance"] }),
+    });
+    render(<RouterProvider router={router} />);
+    await screen.findByText("Page");
+    await waitFor(() => expect(fetchGames).toHaveBeenCalledTimes(1));
+
+    await userEvent.click(screen.getByRole("button", { name: /Jonathan Viebrantz/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await waitFor(() => expect(authClient.getSession).toHaveBeenCalled());
+    sessionCheck.resolve();
+
+    expect(await screen.findByText("Login")).toBeInTheDocument();
+    expect(fetchGames).toHaveBeenCalledTimes(1);
+  });
+
   it("shows initials and opens the account dialog", async () => {
     await renderSidebar();
 

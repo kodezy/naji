@@ -33,7 +33,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { authClient } from "@/shared/auth/client";
-import { sessionQueryOptions } from "@/shared/auth/session";
+import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
 import { isGameScopedPath } from "@/shared/filters/search";
 
 export function AppSidebar() {
@@ -51,8 +51,9 @@ export function AppSidebar() {
 
   async function signOut() {
     await authClient.signOut();
-    queryClient.clear();
+    queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
     await navigate({ to: "/login", search: { redirect: undefined } });
+    queryClient.clear();
   }
 
   return (

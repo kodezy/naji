@@ -39,7 +39,7 @@ describe("endSession", () => {
     await endSession(router, queryClient);
 
     expect(queryClient.getQueryData(["inventory"])).toBeUndefined();
-    expect(queryClient.getQueryData(["session"])).toBeNull();
+    expect(queryClient.getQueryData(["session"])).toBeUndefined();
     expect(router.state.location.pathname).toBe("/login");
     expect(router.state.location.search).toEqual({ redirect: "/inventory?tab=low" });
   });
