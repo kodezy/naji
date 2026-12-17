@@ -81,6 +81,6 @@ export function createAuth(prisma: PrismaClient, config: AppConfig) {
 
 function assertProfile(schema: z.ZodType, body: unknown): void {
   if (!schema.safeParse(body).success) {
-    throw new APIError("BAD_REQUEST", { message: "Invalid name or photo" });
+    throw new APIError("BAD_REQUEST", { code: "INVALID_PROFILE", message: "Invalid name or photo" });
   }
 }

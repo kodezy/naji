@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authClient } from "@/shared/auth/client";
 import { splitDisplayName } from "@/shared/auth/display-name";
+import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
 import { SESSION_QUERY_KEY } from "@/shared/auth/session";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
@@ -144,7 +145,7 @@ function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
     });
 
     if (error) {
-      notifyError(t("profileNotSaved", { reason: error.message ?? t("tryAgain") }));
+      notifyError(t("profileNotSaved", { reason: authClientErrorMessage(error, t("tryAgain")) }));
 
       return;
     }

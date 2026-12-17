@@ -86,7 +86,10 @@ describe("SignUpPage", () => {
   });
 
   it("toasts a duplicate email, stays on the page, and focuses the email", async () => {
-    signUp.mockResolvedValue({ data: null, error: { message: "User already exists" } } as never);
+    signUp.mockResolvedValue({
+      data: null,
+      error: { code: "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", message: "User already exists. Use another email." },
+    } as never);
     const onSignedUp = vi.fn();
     render(
       <>
@@ -102,10 +105,11 @@ describe("SignUpPage", () => {
     await userEvent.type(screen.getByLabelText("Confirm password"), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect((await screen.findByText("User already exists")).closest("[data-sonner-toast]")).toHaveAttribute(
-      "data-type",
-      "error",
-    );
+    expect(
+      (await screen.findByText("An account with this email already exists. Use another email.")).closest(
+        "[data-sonner-toast]",
+      ),
+    ).toHaveAttribute("data-type", "error");
     expect(onSignedUp).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus());
   });
