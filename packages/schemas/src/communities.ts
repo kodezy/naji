@@ -11,8 +11,6 @@ import {
   uniqueIdsSchema,
 } from "./common.js";
 
-export const COMMUNITY_NETWORKS = ["WHATSAPP", "DISCORD", "TELEGRAM", "WEBSITE", "OTHER"] as const;
-
 export const COMMUNITY_ICON_KEYS = [
   "whatsapp",
   "discord",
@@ -39,19 +37,11 @@ export const COMMUNITY_ICON_KEYS = [
   "link",
 ] as const;
 
-export const communityNetworkSchema = z.enum(COMMUNITY_NETWORKS);
 export const communityIconSchema = z.enum(COMMUNITY_ICON_KEYS);
 
-export type CommunityNetwork = z.infer<typeof communityNetworkSchema>;
 export type CommunityIcon = z.infer<typeof communityIconSchema>;
 
-export const COMMUNITY_NETWORK_ICONS: Record<CommunityNetwork, CommunityIcon> = {
-  WHATSAPP: "whatsapp",
-  DISCORD: "discord",
-  TELEGRAM: "telegram",
-  WEBSITE: "globe",
-  OTHER: "users-round",
-};
+export const DEFAULT_COMMUNITY_ICON: CommunityIcon = "users-round";
 
 export const LINK_MAX_LENGTH = 2048;
 export const NOTE_MAX_LENGTH = 500;
@@ -66,8 +56,7 @@ const noteSchema = z.string().trim().max(NOTE_MAX_LENGTH);
 
 export const createCommunitySchema = z.strictObject({
   name: nameSchema,
-  network: communityNetworkSchema,
-  icon: communityIconSchema.optional(),
+  icon: communityIconSchema.default(DEFAULT_COMMUNITY_ICON),
   link: linkSchema.optional(),
   note: noteSchema.optional(),
   customerIds: uniqueIdsSchema.optional(),
@@ -76,7 +65,6 @@ export const createCommunitySchema = z.strictObject({
 export const updateCommunitySchema = z
   .strictObject({
     name: nameSchema.optional(),
-    network: communityNetworkSchema.optional(),
     icon: communityIconSchema.optional(),
     link: linkSchema.nullable().optional(),
     note: noteSchema.nullable().optional(),
@@ -95,7 +83,6 @@ export const communitiesQuerySchema = z
 export const communitySchema = z.object({
   id: z.string(),
   name: z.string(),
-  network: communityNetworkSchema,
   icon: communityIconSchema,
   link: z.string().nullable(),
   note: z.string().nullable(),

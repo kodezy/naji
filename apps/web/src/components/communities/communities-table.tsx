@@ -132,23 +132,20 @@ export function CommunitiesTable(props: CommunitiesTableProps) {
                     <TableCell className="overflow-hidden">
                       <div className="flex min-w-0 items-center gap-2">
                         <CommunityIcon icon={community.icon} />
-                        <div className="flex min-w-0 flex-col items-start gap-x-2 md:flex-row md:flex-wrap md:items-baseline">
-                          <span className="max-w-full truncate font-medium">{community.name}</span>
-                          <span className="text-muted-foreground">{t(`networks.${community.network}`)}</span>
-                          {community.link && (
-                            <a
-                              href={community.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={t("openLink", { name: community.name })}
-                              title={t("openLink", { name: community.name })}
-                              className="inline-flex min-h-6 items-center rounded-sm py-1 text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0"
-                              onClick={(event) => event.stopPropagation()}
-                            >
-                              <ExternalLink className="size-3.5" aria-hidden="true" />
-                            </a>
-                          )}
-                        </div>
+                        <span className="min-w-0 truncate font-medium">{community.name}</span>
+                        {community.link && (
+                          <a
+                            href={community.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={t("openLink", { name: community.name })}
+                            title={t("openLink", { name: community.name })}
+                            className="inline-flex min-h-6 shrink-0 items-center rounded-sm py-1 text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <ExternalLink className="size-3.5" aria-hidden="true" />
+                          </a>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell className={cn("text-right", WIDE_ONLY)}>

@@ -36,7 +36,6 @@ const fetcher = vi.mocked(apiFetch);
 const guild = {
   id: "m1",
   name: "Guild",
-  network: "DISCORD",
   icon: "headset",
   link: "https://discord.gg/abc",
   note: null,
@@ -55,7 +54,6 @@ const forum = {
   ...guild,
   id: "m2",
   name: "Forum",
-  network: "WEBSITE",
   icon: "globe",
   link: null,
   members: [],
@@ -125,12 +123,12 @@ describe("Communities", () => {
     });
   });
 
-  it("lists each community with its network, members, and figures", async () => {
+  it("lists each community with its members, figures, and optional link", async () => {
     renderPage();
 
     const row = (await screen.findByText("Guild")).closest("tr") as HTMLElement;
 
-    expect(within(row).getByText("Discord")).toBeInTheDocument();
+    expect(within(row).queryByText("Discord")).not.toBeInTheDocument();
     expect(within(row).getByText("2")).toBeInTheDocument();
     expect(row).toHaveTextContent("$1,234.50");
     expect(row).toHaveTextContent("$415.25");
@@ -186,37 +184,36 @@ describe("Communities", () => {
     expect(screen.getByRole("button", { name: "Clear filters" })).toBeInTheDocument();
   });
 
-  it("creates a community with the network's icon and an optional link", async () => {
+  it("creates a community with a brand icon and an optional link", async () => {
     renderPage();
 
     await userEvent.click((await screen.findAllByRole("button", { name: "New community" }))[0] as HTMLElement);
     await userEvent.type(screen.getByLabelText("Name"), "Traders");
-    await userEvent.click(screen.getByRole("combobox", { name: "Network" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Telegram" }));
+    expect(screen.queryByRole("combobox", { name: "Network" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Icon" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Telegram" }));
     await userEvent.type(screen.getByLabelText("Link"), "https://t.me/traders");
     await userEvent.click(screen.getByRole("button", { name: "Create community" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
     expect(mutations()[0]?.[0]).toBe("/api/communities");
-    expect(body()).toEqual({ name: "Traders", network: "TELEGRAM", icon: "telegram", link: "https://t.me/traders" });
+    expect(body()).toEqual({ name: "Traders", icon: "telegram", link: "https://t.me/traders" });
     expect(await screen.findByText("Community created")).toBeInTheDocument();
   });
 
-  it("keeps a hand-picked icon when the network changes", async () => {
+  it("creates a community with a hand-picked generic icon", async () => {
     renderPage();
 
     await userEvent.click((await screen.findAllByRole("button", { name: "New community" }))[0] as HTMLElement);
     await userEvent.type(screen.getByLabelText("Name"), "Traders");
     await userEvent.click(screen.getByRole("button", { name: "Icon" }));
     await userEvent.click(await screen.findByRole("button", { name: "Crown" }));
-    await userEvent.click(screen.getByRole("combobox", { name: "Network" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Discord" }));
     await userEvent.click(screen.getByRole("button", { name: "Create community" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
-    expect(body()).toEqual({ name: "Traders", network: "DISCORD", icon: "crown" });
+    expect(body()).toEqual({ name: "Traders", icon: "crown" });
   });
 
   it("requires a name and a link that starts with http or https", async () => {
@@ -241,7 +238,7 @@ describe("Communities", () => {
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
     expect(mutations()[0]?.[0]).toBe("/api/communities/m1");
-    expect(body()).toEqual({ name: "Guild", network: "DISCORD", icon: "headset", link: null, note: null });
+    expect(body()).toEqual({ name: "Guild", icon: "headset", link: null, note: null });
   });
 
   it("creates a community with the customers picked in the form", async () => {
@@ -257,7 +254,7 @@ describe("Communities", () => {
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
-    expect(body()).toEqual({ name: "Traders", network: "WHATSAPP", icon: "whatsapp", customerIds: ["cu1", "cu3"] });
+    expect(body()).toEqual({ name: "Traders", icon: "users-round", customerIds: ["cu1", "cu3"] });
   });
 
   it("points to the Customers page in a new tab when there are none to pick", async () => {
@@ -289,7 +286,6 @@ describe("Communities", () => {
 
     expect(body()).toEqual({
       name: "Guild",
-      network: "DISCORD",
       icon: "headset",
       link: "https://discord.gg/abc",
       note: null,

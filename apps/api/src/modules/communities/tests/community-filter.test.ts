@@ -27,10 +27,8 @@ describe("community filter", () => {
   async function seeded() {
     const { app } = await ready;
     const f = await createLedgerFixture(app);
-    const guild = (await f.agent.post("/api/communities").send({ name: "Guild", network: "DISCORD" })).body
-      .id as string;
-    const forum = (await f.agent.post("/api/communities").send({ name: "Forum", network: "WEBSITE" })).body
-      .id as string;
+    const guild = (await f.agent.post("/api/communities").send({ name: "Guild" })).body.id as string;
+    const forum = (await f.agent.post("/api/communities").send({ name: "Forum" })).body.id as string;
     const ana = (await f.agent.post("/api/customers").send({ name: "Ana", communityIds: [guild] })).body.id as string;
     const bruno = (await f.agent.post("/api/customers").send({ name: "Bruno", communityIds: [forum] })).body
       .id as string;

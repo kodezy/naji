@@ -1,9 +1,4 @@
-import {
-  COMMUNITY_NETWORK_ICONS,
-  type CommunitiesQuery,
-  type CreateCommunityInput,
-  type UpdateCommunityInput,
-} from "@naji/schemas";
+import type { CommunitiesQuery, CreateCommunityInput, UpdateCommunityInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { invalidReference, notFound } from "../../shared/http/app-error.js";
@@ -28,9 +23,7 @@ export class CommunitiesService {
   }
 
   async create(userId: string, input: CreateCommunityInput) {
-    const icon = input.icon ?? COMMUNITY_NETWORK_ICONS[input.network];
-
-    const community = await uniqueName(() => this.communities.create(userId, { ...input, icon }), DUPLICATE_COMMUNITY);
+    const community = await uniqueName(() => this.communities.create(userId, input), DUPLICATE_COMMUNITY);
 
     if (!community) {
       throw invalidReference(MISSING_CUSTOMER);

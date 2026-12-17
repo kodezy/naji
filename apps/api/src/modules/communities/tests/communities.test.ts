@@ -49,20 +49,20 @@ describe("communities", () => {
     expect(response.body).toEqual([]);
   });
 
-  it("uses the network icon when none is sent and keeps a chosen one", async () => {
+  it("uses the default icon when none is sent and keeps a chosen one", async () => {
     const agent = await signedUp();
-    const discord = await createCommunity(agent, { name: "Guild", network: "DISCORD" });
-    const custom = await createCommunity(agent, { name: "Forum", network: "WEBSITE", icon: "crown" });
+    const guild = await agent.post("/api/communities").send({ name: "Guild" });
+    const custom = await createCommunity(agent, { name: "Forum", icon: "discord" });
 
-    expect(discord).toMatchObject({ network: "DISCORD", icon: "discord", link: null, note: null });
-    expect(custom.icon).toBe("crown");
+    expect(guild.status).toBe(201);
+    expect(guild.body).toEqual({ id: expect.any(String), name: "Guild", icon: "users-round", link: null, note: null });
+    expect(custom.icon).toBe("discord");
   });
 
   it("stores a link and a note, trimmed", async () => {
     const agent = await signedUp();
     const community = await createCommunity(agent, {
       name: " Guild ",
-      network: "DISCORD",
       link: " https://discord.gg/abc ",
       note: " Trades on weekends ",
     });
@@ -74,61 +74,65 @@ describe("communities", () => {
     "rejects %s as a link",
     async (link) => {
       const agent = await signedUp();
-      const response = await agent.post("/api/communities").send({ name: "Guild", network: "DISCORD", link });
+      const response = await agent.post("/api/communities").send({ name: "Guild", link });
 
       expect(response.status).toBe(400);
     },
   );
 
-  it("rejects an unknown network and an unknown icon", async () => {
+  it("rejects removed fields on writes and unknown icons", async () => {
     const agent = await signedUp();
+    const community = await createCommunity(agent, { name: "Guild" });
 
-    expect((await agent.post("/api/communities").send({ name: "A", network: "SLACK" })).status).toBe(400);
-    expect((await agent.post("/api/communities").send({ name: "A", network: "OTHER", icon: "rocket" })).status).toBe(
+    expect((await agent.post("/api/communities").send({ name: "A", network: "DISCORD" })).status).toBe(400);
+    expect((await agent.patch(`/api/communities/${community.id}`).send({ name: "A", network: "DISCORD" })).status).toBe(
       400,
     );
+    expect((await agent.post("/api/communities").send({ name: "A", icon: "rocket" })).status).toBe(400);
   });
 
   it("rejects a duplicate name in any letter case, per user", async () => {
     const agent = await signedUp();
 
-    await createCommunity(agent, { name: "Guild", network: "DISCORD" });
+    await createCommunity(agent, { name: "Guild" });
 
-    const duplicate = await agent.post("/api/communities").send({ name: "gUILD", network: "TELEGRAM" });
+    const duplicate = await agent.post("/api/communities").send({ name: "gUILD" });
 
     expect(duplicate.status).toBe(409);
     expect(apiErrorSchema.parse(duplicate.body).code).toBe("DUPLICATE_NAME");
 
     const other = await signedUp("other@mail.com");
 
-    await createCommunity(other, { name: "Guild", network: "DISCORD" });
+    await createCommunity(other, { name: "Guild" });
   });
 
   it("updates fields, clears the link and the note, and rejects an empty update", async () => {
     const agent = await signedUp();
     const community = await createCommunity(agent, {
       name: "Guild",
-      network: "DISCORD",
+      icon: "discord",
       link: "https://discord.gg/abc",
       note: "Hi",
     });
-    const renamed = await agent.patch(`/api/communities/${community.id}`).send({ name: "Clan", network: "TELEGRAM" });
+    const renamed = await agent.patch(`/api/communities/${community.id}`).send({ name: "Clan" });
 
     expect(renamed.status).toBe(200);
-    expect(communitySchema.parse(renamed.body)).toMatchObject({ name: "Clan", network: "TELEGRAM", icon: "discord" });
+    expect(communitySchema.parse(renamed.body)).toMatchObject({ name: "Clan", icon: "discord" });
 
-    const cleared = await agent.patch(`/api/communities/${community.id}`).send({ link: null, note: null });
+    const cleared = await agent
+      .patch(`/api/communities/${community.id}`)
+      .send({ icon: "crown", link: null, note: null });
 
-    expect(communitySchema.parse(cleared.body)).toMatchObject({ link: null, note: null });
+    expect(communitySchema.parse(cleared.body)).toMatchObject({ icon: "crown", link: null, note: null });
     expect((await agent.patch(`/api/communities/${community.id}`).send({})).status).toBe(400);
   });
 
   it("rejects renaming onto another community's name", async () => {
     const agent = await signedUp();
 
-    await createCommunity(agent, { name: "Guild", network: "DISCORD" });
+    await createCommunity(agent, { name: "Guild" });
 
-    const clan = await createCommunity(agent, { name: "Clan", network: "DISCORD" });
+    const clan = await createCommunity(agent, { name: "Clan" });
     const response = await agent.patch(`/api/communities/${clan.id}`).send({ name: "GUILD" });
 
     expect(response.status).toBe(409);
@@ -137,7 +141,7 @@ describe("communities", () => {
   it("answers 404 for another user's community on update and delete", async () => {
     const agent = await signedUp();
     const other = await signedUp("other@mail.com");
-    const community = await createCommunity(agent, { name: "Guild", network: "DISCORD" });
+    const community = await createCommunity(agent, { name: "Guild" });
 
     expect((await other.patch(`/api/communities/${community.id}`).send({ name: "Mine" })).status).toBe(404);
     expect((await other.delete(`/api/communities/${community.id}`)).status).toBe(404);
@@ -146,7 +150,7 @@ describe("communities", () => {
 
   it("deletes a community with members and leaves the customers", async () => {
     const agent = await signedUp();
-    const community = await createCommunity(agent, { name: "Guild", network: "DISCORD" });
+    const community = await createCommunity(agent, { name: "Guild" });
     const customer = (await agent.post("/api/customers").send({ name: "Ana", communityIds: [community.id] })).body.id;
 
     expect((await agent.delete(`/api/communities/${community.id}`)).status).toBe(204);
@@ -160,9 +164,9 @@ describe("communities", () => {
 
   it("lists communities by name with their members and searches by name", async () => {
     const agent = await signedUp();
-    const guild = await createCommunity(agent, { name: "Guild", network: "DISCORD" });
+    const guild = await createCommunity(agent, { name: "Guild" });
 
-    await createCommunity(agent, { name: "Alpha", network: "WHATSAPP" });
+    await createCommunity(agent, { name: "Alpha" });
     await agent.post("/api/customers").send({ name: "Bruno", communityIds: [guild.id] });
     await agent.post("/api/customers").send({ name: "Ana", communityIds: [guild.id] });
 
@@ -196,7 +200,7 @@ describe("communities", () => {
       const agent = await signedUp();
       const ana = await createCustomer(agent, "Ana");
       const bruno = await createCustomer(agent, "Bruno");
-      const community = await createCommunity(agent, { name: "Guild", network: "DISCORD", customerIds: [bruno, ana] });
+      const community = await createCommunity(agent, { name: "Guild", customerIds: [bruno, ana] });
 
       expect(await membersOf(agent, community.id)).toEqual(["Ana", "Bruno"]);
     });
@@ -205,7 +209,7 @@ describe("communities", () => {
       const agent = await signedUp();
       const ana = await createCustomer(agent, "Ana");
       const bruno = await createCustomer(agent, "Bruno");
-      const community = await createCommunity(agent, { name: "Guild", network: "DISCORD", customerIds: [ana] });
+      const community = await createCommunity(agent, { name: "Guild", customerIds: [ana] });
 
       await agent.patch(`/api/communities/${community.id}`).send({ note: "x" });
 
@@ -225,11 +229,9 @@ describe("communities", () => {
       const agent = await signedUp();
       const other = await signedUp("other@mail.com");
       const foreign = await createCustomer(other, "Zed");
-      const community = await createCommunity(agent, { name: "Guild", network: "DISCORD" });
+      const community = await createCommunity(agent, { name: "Guild" });
 
-      const created = await agent
-        .post("/api/communities")
-        .send({ name: "Clan", network: "DISCORD", customerIds: [foreign] });
+      const created = await agent.post("/api/communities").send({ name: "Clan", customerIds: [foreign] });
       const updated = await agent.patch(`/api/communities/${community.id}`).send({ customerIds: [foreign] });
 
       expect(created.status).toBe(422);
@@ -241,9 +243,7 @@ describe("communities", () => {
     it("rejects repeated customer ids", async () => {
       const agent = await signedUp();
       const ana = await createCustomer(agent, "Ana");
-      const response = await agent
-        .post("/api/communities")
-        .send({ name: "Guild", network: "DISCORD", customerIds: [ana, ana] });
+      const response = await agent.post("/api/communities").send({ name: "Guild", customerIds: [ana, ana] });
 
       expect(response.status).toBe(400);
     });

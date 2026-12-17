@@ -25,10 +25,8 @@ describe("community summaries", () => {
   async function seeded() {
     const { app } = await ready;
     const f = await createLedgerFixture(app);
-    const guild = (await f.agent.post("/api/communities").send({ name: "Guild", network: "DISCORD" })).body
-      .id as string;
-    const forum = (await f.agent.post("/api/communities").send({ name: "Forum", network: "WEBSITE" })).body
-      .id as string;
+    const guild = (await f.agent.post("/api/communities").send({ name: "Guild" })).body.id as string;
+    const forum = (await f.agent.post("/api/communities").send({ name: "Forum" })).body.id as string;
     const ana = (await f.agent.post("/api/customers").send({ name: "Ana", communityIds: [guild, forum] })).body.id;
     const bruno = (await f.agent.post("/api/customers").send({ name: "Bruno", communityIds: [guild] })).body.id;
 
@@ -99,7 +97,7 @@ describe("community summaries", () => {
   it("returns zeros and no last date for a community without trades", async () => {
     const { f } = await seeded();
 
-    await f.agent.post("/api/communities").send({ name: "Empty", network: "OTHER" });
+    await f.agent.post("/api/communities").send({ name: "Empty" });
 
     const empty = (await summaries(f)).find(({ name }) => name === "Empty");
 
