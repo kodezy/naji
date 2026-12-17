@@ -1,6 +1,7 @@
-import type { InventoryQuery } from "@naji/schemas";
+import type { InventoryBalanceQuery, InventoryQuery } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
+import { fromIsoDateTime } from "../../shared/date/iso-date.js";
 import { filtersWhere } from "../../shared/prisma/filters.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 
@@ -24,6 +25,20 @@ export class InventoryRepository {
         asset: { select: { name: true, category: { select: { name: true, icon: true } } } },
       },
     });
+  }
+
+  async quantityAtDate(userId: string, { accountId, assetId, serverId }: InventoryBalanceQuery, occurredOn: string) {
+    const entry = await this.prisma.transaction.findFirst({
+      where: {
+        userId,
+        occurredOn: { lte: fromIsoDateTime(occurredOn) },
+        stock: { userId, assetId, accountId: accountId ?? null, serverId: serverId ?? null },
+      },
+      orderBy: [{ occurredOn: "desc" }, { sequence: "desc" }],
+      select: { balanceQuantity: true },
+    });
+
+    return entry?.balanceQuantity ?? 0n;
   }
 
   assetStocksInHand(userId: string, assetId: string) {
