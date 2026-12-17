@@ -12,15 +12,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { useFilters } from "@/hooks/use-filters";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { type FilterKey, SECONDARY_FILTER_KEYS } from "@/shared/filters/search";
+import {
+  BASE_FILTER_KEYS,
+  type FilterKey,
+  SECONDARY_FILTER_KEYS,
+  type SecondaryFilterKey,
+} from "@/shared/filters/search";
 
 export function FilterBar({
   children,
-  keys = SECONDARY_FILTER_KEYS,
+  keys = BASE_FILTER_KEYS,
   recoverEmpty = false,
 }: {
   children?: ReactNode;
-  keys?: readonly FilterKey[];
+  keys?: readonly (FilterKey | SecondaryFilterKey)[];
   recoverEmpty?: boolean;
 }) {
   const { t } = useTranslation("filters");

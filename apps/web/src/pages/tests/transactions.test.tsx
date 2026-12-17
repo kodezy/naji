@@ -202,7 +202,6 @@ describe("TransactionsPage", () => {
         });
         expect(Object.fromEntries(new URLSearchParams(transactionCalls().at(-1)?.split("?")[1]))).toEqual({
           ...Object.fromEntries(new URLSearchParams(filters)),
-          recordKind: "ASSET",
           page: "1",
           ...(order ? { sort: key, order } : {}),
         });
@@ -337,7 +336,6 @@ describe("TransactionsPage", () => {
         gameId: "g1",
         from: "2026-11-01",
         pageSize: "10",
-        recordKind: "ASSET",
       });
 
       scrollIntoView.mockClear();
@@ -486,7 +484,6 @@ describe("TransactionsPage", () => {
     const params = new URLSearchParams(transactionCalls()[0]?.split("?")[1]);
 
     expect(Object.fromEntries(params)).toEqual({
-      recordKind: "ASSET",
       page: "2",
       pageSize: "25",
       q: "sword",
@@ -517,5 +514,87 @@ describe("TransactionsPage", () => {
 
     await waitFor(() => expect(router.state.location.search).toEqual({}));
     expect(await screen.findByText("No transactions yet")).toBeInTheDocument();
+  });
+});
+
+describe("TransactionsPage with services", () => {
+  const hunt = {
+    id: "svc1",
+    recordKind: "SERVICE",
+    gameId: "g1",
+    accountId: null,
+    serverId: null,
+    customerId: null,
+    serviceTypeId: "st1",
+    serviceType: { id: "st1", name: "Hunt" },
+    status: "COMPLETED",
+    pricing: "FIXED",
+    price: "80.00",
+    billableMinutes: null,
+    startedAt: "2026-11-30T22:00",
+    completedAt: "2026-12-01T01:00",
+    occurredOn: "2026-12-01T01:00",
+    calculatedTotal: "80.00",
+    total: "80.00",
+    profit: "80.00",
+    description: "Night run",
+    createdAt: "2026-12-01T10:00:00.000Z",
+    account: null,
+    server: null,
+    customer: null,
+    media: [],
+  };
+
+  beforeEach(() => {
+    fetcher.mockReset();
+    fetcher.mockImplementation(async (path) =>
+      path.startsWith("/api/transactions") ? { items: [hunt], page: 1, pageSize: 25, total: 1 } : [],
+    );
+  });
+
+  it("asks for both kinds by default and shows a service among the rows", async () => {
+    renderPage("/");
+
+    expect(await screen.findByText("Hunt")).toBeInTheDocument();
+    expect(new URLSearchParams(transactionCalls()[0]?.split("?")[1]).has("recordKind")).toBe(false);
+  });
+
+  it("sends the kind from the URL", async () => {
+    renderPage("/?recordKind=SERVICE");
+
+    await screen.findByText("Hunt");
+
+    expect(new URLSearchParams(transactionCalls()[0]?.split("?")[1]).get("recordKind")).toBe("SERVICE");
+  });
+
+  it("filters by kind through the secondary filters, resets the page and shows a chip", async () => {
+    const router = renderPage("/?page=2");
+
+    await userEvent.click(await screen.findByRole("button", { name: /Filters/ }));
+    await userEvent.click(await screen.findByRole("combobox", { name: "Type" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Services" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ recordKind: "SERVICE" }));
+    await waitFor(() =>
+      expect(new URLSearchParams(transactionCalls().at(-1)?.split("?")[1]).get("recordKind")).toBe("SERVICE"),
+    );
+    expect(new URLSearchParams(transactionCalls().at(-1)?.split("?")[1]).get("page")).toBe("1");
+    expect(screen.getByRole("button", { name: "Remove Type Services" })).toBeInTheDocument();
+  });
+
+  it("clears the kind with Clear filters", async () => {
+    const router = renderPage("/?recordKind=SERVICE&from=2026-11-01");
+
+    await screen.findByText("Hunt");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+  });
+
+  it("expands a linked service with its details", async () => {
+    renderPage("/?expanded=svc1");
+
+    expect(await screen.findByText("Night run")).toBeInTheDocument();
+    expect(screen.getByText("Pricing", { selector: "dt" })).toBeInTheDocument();
   });
 });

@@ -4,6 +4,9 @@ import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { SearchBox } from "@/components/filters/search-box";
 import { useFilters } from "@/hooks/use-filters";
+import { BASE_FILTER_KEYS } from "@/shared/filters/search";
+
+const KEYS = [...BASE_FILTER_KEYS, "recordKind"] as const;
 
 export function TransactionsToolbar() {
   const { t } = useTranslation("transactions");
@@ -12,7 +15,7 @@ export function TransactionsToolbar() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SearchBox label={t("search")} placeholder={t("searchPlaceholder")} />
-      <FilterBar>
+      <FilterBar keys={KEYS}>
         <DateRangePicker from={search.from} to={search.to} clearable onChange={({ from, to }) => setPeriod(from, to)} />
       </FilterBar>
     </div>

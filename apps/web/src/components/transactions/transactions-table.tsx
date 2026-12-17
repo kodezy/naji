@@ -1,8 +1,9 @@
-import type { AssetTransactionDto, AssetTransactionPage, TransactionSort } from "@naji/schemas";
+import type { TransactionDto, TransactionPage, TransactionSort } from "@naji/schemas";
 import { ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 
+import { recordDisplay } from "@/components/transactions/record-display";
 import { TransactionDetails } from "@/components/transactions/transaction-details";
 import { TRANSACTION_SORT_ORDERS } from "@/components/transactions/transaction-sort";
 import { type EmptyKind, TransactionsEmpty } from "@/components/transactions/transactions-empty";
@@ -33,7 +34,7 @@ const COLUMNS = [
   { key: "occurredOn", labelKey: "date", width: "w-40", align: "left" },
   { key: "type", labelKey: "type", width: "w-24", align: "left" },
   { key: "game", labelKey: "game", width: "w-36", align: "left" },
-  { key: "asset", labelKey: "asset", width: "w-40", align: "left" },
+  { key: "asset", labelKey: "assetOrService", width: "w-56", align: "left" },
   { key: "account", labelKey: "account", width: "w-36", align: "left" },
   { key: "server", labelKey: "server", width: "w-32", align: "left" },
   { key: "customer", labelKey: "customer", width: "w-36", align: "left" },
@@ -47,7 +48,7 @@ const COLUMNS = [
 type TransactionsTableProps = {
   sort: SortState<TransactionSort> | undefined;
   onSort: (key: TransactionSort) => void;
-  data: AssetTransactionPage | undefined;
+  data: TransactionPage | undefined;
   loading: boolean;
   refreshing: boolean;
   failed: boolean;
@@ -60,8 +61,8 @@ type TransactionsTableProps = {
   openIds: ReadonlySet<string>;
   linkedDetails?: { id: string; ref: Ref<HTMLTableRowElement> };
   onToggle: (id: string) => void;
-  onEdit: (transaction: AssetTransactionDto) => void;
-  onDelete: (transaction: AssetTransactionDto) => void;
+  onEdit: (transaction: TransactionDto) => void;
+  onDelete: (transaction: TransactionDto) => void;
   clearFiltersLabel?: string;
   onClearFilters: () => void;
   onPageChange: (page: number) => void;
@@ -87,7 +88,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed", !emptyKind && "min-w-[1568px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed", !emptyKind && "min-w-[1664px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width }) => (
             <col key={key} className={width} />
@@ -193,16 +194,20 @@ function SkeletonRows({ count }: { count: number }) {
 }
 
 type TransactionRowProps = {
-  item: AssetTransactionDto;
+  item: TransactionDto;
   gameName: string | undefined;
   open: boolean;
   detailsRef?: Ref<HTMLTableRowElement>;
   selected: boolean;
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
-  onEdit: (transaction: AssetTransactionDto) => void;
-  onDelete: (transaction: AssetTransactionDto) => void;
+  onEdit: (transaction: TransactionDto) => void;
+  onDelete: (transaction: TransactionDto) => void;
 };
+
+function Empty() {
+  return <span className="tabular text-muted-foreground">—</span>;
+}
 
 function NameCell({ value }: { value: string | undefined }) {
   return <TableCell className="truncate">{value ?? <span className="text-muted-foreground">—</span>}</TableCell>;
@@ -222,7 +227,11 @@ function TransactionRow({
   const { t } = useTranslation("transactions");
   const { dateTime } = useFormat();
   const detailId = `transaction-${item.id}-details`;
-  const label = t(item.type === "BUY" ? "buyAsset" : "sellAsset", { name: item.asset.name });
+  const { name } = recordDisplay(item);
+  const label =
+    item.recordKind === "SERVICE"
+      ? t("serviceLabel", { name })
+      : t(item.type === "BUY" ? "buyAsset" : "sellAsset", { name });
 
   return (
     <>
@@ -248,12 +257,15 @@ function TransactionRow({
         </TableCell>
         <TableCell className="tabular">{dateTime(item.occurredOn)}</TableCell>
         <TableCell>
-          <TypeBadge type={item.type} />
+          <TypeBadge type={item.recordKind === "SERVICE" ? "SERVICE" : item.type} />
         </TableCell>
         <NameCell value={gameName} />
         <TableCell className="overflow-hidden">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-medium">{item.asset.name}</span>
+            <span className="truncate font-medium">{name}</span>
+            {item.recordKind === "SERVICE" && (
+              <span className="shrink-0 text-xs text-muted-foreground">{t(`statuses.${item.status}`)}</span>
+            )}
             {item.media.length > 0 && (
               <span
                 role="img"
@@ -271,14 +283,12 @@ function TransactionRow({
           {item.customer?.name ?? <span className="text-muted-foreground">—</span>}
         </TableCell>
         <TableCell className="text-right">
-          <Quantity value={item.quantity} />
+          {item.recordKind === "SERVICE" ? <Empty /> : <Quantity value={item.quantity} />}
         </TableCell>
         <TableCell className="text-right">
-          <Money value={item.unitPrice} />
+          {item.recordKind === "SERVICE" ? <Empty /> : <Money value={item.unitPrice} />}
         </TableCell>
-        <TableCell className="text-right">
-          <Money value={item.total} />
-        </TableCell>
+        <TableCell className="text-right">{item.total === null ? <Empty /> : <Money value={item.total} />}</TableCell>
         <TableCell className="text-right">
           <SignedAmount value={item.profit} />
         </TableCell>

@@ -59,5 +59,11 @@
   "retryGameChange": "Retry loading filters",
   "cancelGameChange": "Cancel game change",
   "optionSelected": "Selected",
-  "selectionLimit": "Select up to {{count}} options."
+  "selectionLimit": "Select up to {{count}} options.",
+  "recordKind": "Type",
+  "allKinds": "All types",
+  "searchKind": "Search type",
+  "clearKind": "Clear type",
+  "kindAsset": "Assets",
+  "kindService": "Services"
 }

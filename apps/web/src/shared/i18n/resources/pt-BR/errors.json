@@ -36,5 +36,13 @@
   "enterName": "Informe um nome",
   "nameTooLong": "Use no máximo 100 caracteres",
   "enterValidLink": "Informe um link que comece com http:// ou https://",
-  "noteTooLong": "Use no máximo 500 caracteres"
+  "noteTooLong": "Use no máximo 500 caracteres",
+  "chooseStart": "Escolha quando o trabalho começou",
+  "enterDuration": "Informe o tempo cobrado para concluir este serviço",
+  "durationInvalid": "Use horas inteiras e minutos de 0 a 59",
+  "durationTooLong": "O tempo cobrado é longo demais",
+  "chooseCompletion": "Escolha quando o trabalho foi concluído",
+  "completionBeforeStart": "A conclusão não pode ser antes do início",
+  "amountTooLarge": "O valor é grande demais",
+  "totalRoundsToZero": "Com essa taxa e esse tempo, o total arredonda para zero"
 }

@@ -12,7 +12,9 @@ import {
   type Game,
   gameSchema,
   type Server,
+  type ServiceType,
   serverSchema,
+  serviceTypeSchema,
 } from "@naji/schemas";
 import { queryOptions, type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -30,6 +32,18 @@ export const CATALOG_SCHEMAS = {
   assets: assetSchema,
   customers: customerSchema,
   communities: communitySchema,
+  serviceTypes: serviceTypeSchema,
+};
+
+export const CATALOG_PATHS: Record<CatalogResource, string> = {
+  games: "games",
+  accounts: "accounts",
+  servers: "servers",
+  categories: "categories",
+  assets: "assets",
+  customers: "customers",
+  communities: "communities",
+  serviceTypes: "service-types",
 };
 
 export type CatalogResource = keyof typeof CATALOG_SCHEMAS;
@@ -41,6 +55,7 @@ export const useAccounts = (): UseQueryResult<Account[]> => useCollection("accou
 export const useServers = (): UseQueryResult<Server[]> => useCollection("servers");
 export const useCategories = (): UseQueryResult<Category[]> => useCollection("categories");
 export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets");
+export const useServiceTypes = (): UseQueryResult<ServiceType[]> => useCollection("serviceTypes");
 export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers");
 export const useCommunities = (): UseQueryResult<Community[]> => useCollection("communities");
 
@@ -62,7 +77,9 @@ function collectionOptions<R extends CatalogResource>(resource: R) {
   return queryOptions({
     queryKey: [resource],
     queryFn: async () =>
-      CATALOG_SCHEMAS[resource].array().parse(await apiFetch<unknown>(`/api/${resource}`)) as CatalogItem<R>[],
+      CATALOG_SCHEMAS[resource]
+        .array()
+        .parse(await apiFetch<unknown>(`/api/${CATALOG_PATHS[resource]}`)) as CatalogItem<R>[],
     staleTime: STALE_TIME_MS,
   });
 }

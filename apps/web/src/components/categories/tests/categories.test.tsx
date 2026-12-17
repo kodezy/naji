@@ -68,7 +68,7 @@ describe("Categories", () => {
 
     await screen.findByText("Item");
     await userEvent.click(screen.getByRole("button", { name: "New category" }));
-    const dialog = await screen.findByRole("dialog", { name: "New category" });
+    const dialog = await screen.findByRole("dialog", { name: "New asset category" });
 
     const name = within(dialog).getByLabelText("Name");
     const picker = within(dialog).getByRole("button", { name: "Icon for the new category" });

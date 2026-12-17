@@ -2,6 +2,7 @@ import { MAX_FILTER_IDS } from "@naji/schemas";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   useAccounts,
@@ -10,6 +11,7 @@ import {
   useCommunities,
   useCustomers,
   useGames,
+  useServiceTypes,
   useServers,
 } from "@/hooks/use-catalog";
 import { useFilters } from "@/hooks/use-filters";
@@ -54,6 +56,7 @@ export function useGameScope() {
 }
 
 export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boolean } = {}) {
+  const { t } = useTranslation("filters");
   const { search, activeKeys, setFilters } = useFilters();
   const href = useLocation({ select: (location) => location.href });
   const scope = useGameScope();
@@ -62,6 +65,7 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
     serverId: useServers(),
     categoryId: useCategories(),
     assetId: useAssets(),
+    serviceTypeId: useServiceTypes(),
   };
   const customers = useCustomers();
   const communities = useCommunities();
@@ -72,14 +76,16 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
   const servers = currentData(catalogs.serverId);
   const categories = currentData(catalogs.categoryId);
   const assets = currentData(catalogs.assetId);
+  const serviceTypes = currentData(catalogs.serviceTypeId);
   const ownership = useMemo(
     () => ({
       accountId: byGame(accounts),
       serverId: byGame(servers),
       categoryId: byGame(categories),
       assetId: byGame(assets),
+      serviceTypeId: byGame(serviceTypes),
     }),
-    [accounts, servers, categories, assets],
+    [accounts, servers, categories, assets, serviceTypes],
   );
   const unresolved = GAME_BOUND_FILTER_KEYS.filter((key) => search[key] !== undefined && !ownership[key]);
   const waitingForOwnership = unresolved.length > 0;
@@ -142,6 +148,13 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
   }, [reconcileUrl, deferred, pending, waitingForOwnership, setFilters, search, ownership]);
 
   function options(key: SecondaryFilterKey) {
+    if (key === "recordKind") {
+      return [
+        { id: "ASSET", name: t("kindAsset") },
+        { id: "SERVICE", name: t("kindService") },
+      ];
+    }
+
     if (key === "customerId") {
       return (customers.data ?? []).map(({ id, name }) => ({ id, name }));
     }

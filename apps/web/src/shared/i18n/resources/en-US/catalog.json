@@ -51,7 +51,8 @@
       "loadFailed": "Could not load the account list",
       "rename": "Rename account",
       "empty": "No accounts yet",
-      "emptyHint": "A character or bank that holds stock."
+      "emptyHint": "A character or bank that holds stock.",
+      "title": "New account"
     },
     "server": {
       "new": "New server",
@@ -65,7 +66,8 @@
       "loadFailed": "Could not load the server list",
       "rename": "Rename server",
       "empty": "No servers yet",
-      "emptyHint": "A server or realm."
+      "emptyHint": "A server or realm.",
+      "title": "New server"
     },
     "asset": {
       "new": "New asset",
@@ -79,7 +81,8 @@
       "loadFailed": "Could not load the asset list",
       "rename": "Rename asset",
       "empty": "No assets yet",
-      "emptyHint": "Items, characters, or currency you trade."
+      "emptyHint": "Items, characters, or currency you trade.",
+      "title": "New asset"
     },
     "category": {
       "new": "New category",
@@ -93,7 +96,23 @@
       "loadFailed": "Could not load the category list",
       "rename": "Rename category",
       "empty": "No categories yet",
-      "emptyHint": "Groups for this game's assets."
+      "emptyHint": "Groups for this game's assets.",
+      "title": "New asset category"
+    },
+    "serviceCategory": {
+      "new": "New category",
+      "title": "New service category",
+      "create": "Create category",
+      "created": "Category created",
+      "deleted": "Category deleted",
+      "notDeleted": "Category not deleted: {{reason}}",
+      "deleteTitle": "Delete {{name}}?",
+      "fallbackName": "category",
+      "deleteDescription": "If a service uses it, it is kept.",
+      "loadFailed": "Could not load the service categories",
+      "rename": "Rename service category",
+      "empty": "No service categories yet",
+      "emptyHint": "The kind of work you do, like Hunt or Quest."
     }
   },
   "icons": {
@@ -133,5 +152,7 @@
     "gift": "Gift",
     "tag": "Tag"
   },
-  "nameDescription": "Enter a name."
+  "nameDescription": "Enter a name.",
+  "assetCategories": "Assets",
+  "serviceCategories": "Services"
 }

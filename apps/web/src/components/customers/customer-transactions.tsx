@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { recordDisplay } from "@/components/transactions/record-display";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Money } from "@/components/values/money";
@@ -22,6 +23,7 @@ type CustomerTransactionsProps = {
 
 export function CustomerTransactions({ customer, period }: CustomerTransactionsProps) {
   const { t } = useTranslation("customers");
+  const { t: status } = useTranslation("transactions");
   const { dateTime } = useFormat();
   const [page, setPage] = useState(1);
   const transactions = useTransactions({ customerId: customer.id, ...period, page, pageSize: PAGE_SIZE });
@@ -68,16 +70,25 @@ export function CustomerTransactions({ customer, period }: CustomerTransactionsP
               >
                 <span className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
                   <span className="tabular text-muted-foreground sm:w-36">{dateTime(item.occurredOn)}</span>
-                  <TypeBadge type={item.type} />
+                  <TypeBadge type={item.recordKind === "SERVICE" ? "SERVICE" : item.type} />
                 </span>
                 <span className="col-start-1 row-start-2 flex min-w-0 flex-1 flex-col">
-                  <span className="truncate">{item.asset.name}</span>
+                  <span className="truncate">
+                    {recordDisplay(item).name}
+                    {item.recordKind === "SERVICE" && (
+                      <span className="ml-2 text-xs text-muted-foreground">{status(`statuses.${item.status}`)}</span>
+                    )}
+                  </span>
                   {gameNames.has(item.gameId) && (
                     <span className="truncate text-xs text-muted-foreground">{gameNames.get(item.gameId)}</span>
                   )}
                 </span>
                 <span className="col-start-2 row-span-2 row-start-1 text-right">
-                  <Money value={item.total} />
+                  {item.total === null ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <Money value={item.total} />
+                  )}
                 </span>
               </Link>
             </li>

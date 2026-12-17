@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { CATALOG_SCHEMAS, type CatalogItem, type CatalogResource } from "@/hooks/use-catalog";
+import { CATALOG_PATHS, CATALOG_SCHEMAS, type CatalogItem, type CatalogResource } from "@/hooks/use-catalog";
 import { apiFetch } from "@/shared/api/client";
 
 const RELATED_KEYS = ["transactions", "performance", "inventory"] as const;
 
 const DEPENDENT_RESOURCES: Partial<Record<CatalogResource, CatalogResource[]>> = {
-  games: ["assets", "categories"],
+  games: ["assets", "categories", "serviceTypes"],
   customers: ["communities"],
   communities: ["customers"],
 };
@@ -16,7 +16,10 @@ export function useCreateCatalogItem<R extends CatalogResource>(resource: R) {
 
   return useMutation({
     mutationFn: async (body: Record<string, unknown>) =>
-      parseItem(resource, await apiFetch<unknown>(`/api/${resource}`, { method: "POST", body: JSON.stringify(body) })),
+      parseItem(
+        resource,
+        await apiFetch<unknown>(`/api/${CATALOG_PATHS[resource]}`, { method: "POST", body: JSON.stringify(body) }),
+      ),
     onSuccess: invalidate,
   });
 }
@@ -28,7 +31,10 @@ export function useUpdateCatalogItem<R extends CatalogResource>(resource: R) {
     mutationFn: async ({ id, body }: { id: string; body: Record<string, unknown> }) =>
       parseItem(
         resource,
-        await apiFetch<unknown>(`/api/${resource}/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+        await apiFetch<unknown>(`/api/${CATALOG_PATHS[resource]}/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(body),
+        }),
       ),
     onSuccess: invalidate,
   });
@@ -38,7 +44,7 @@ export function useDeleteCatalogItem(resource: CatalogResource) {
   const invalidate = useInvalidateCatalog(resource);
 
   return useMutation({
-    mutationFn: (id: string) => apiFetch<undefined>(`/api/${resource}/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) => apiFetch<undefined>(`/api/${CATALOG_PATHS[resource]}/${id}`, { method: "DELETE" }),
     onSuccess: invalidate,
   });
 }

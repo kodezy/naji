@@ -59,5 +59,11 @@
   "retryGameChange": "Tentar carregar filtros novamente",
   "cancelGameChange": "Cancelar mudança de jogo",
   "optionSelected": "Selecionado",
-  "selectionLimit": "Selecione até {{count}} opções."
+  "selectionLimit": "Selecione até {{count}} opções.",
+  "recordKind": "Tipo",
+  "allKinds": "Todos os tipos",
+  "searchKind": "Buscar tipo",
+  "clearKind": "Limpar tipo",
+  "kindAsset": "Ativos",
+  "kindService": "Serviços"
 }

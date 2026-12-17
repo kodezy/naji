@@ -107,5 +107,37 @@
     "cap": "{{name}}: limite de {{max}} arquivos atingido"
   },
   "rowAttachments_one": "{{count}} anexo",
-  "rowAttachments_other": "{{count}} anexos"
+  "rowAttachments_other": "{{count}} anexos",
+  "recordKind": "Registro",
+  "kindAsset": "Ativo",
+  "kindService": "Serviço",
+  "serviceCategory": "Categoria",
+  "noServiceCategories": "Este jogo ainda não tem categorias de serviço. Adicione uma na aba Categorias do jogo.",
+  "startedAt": "Iniciado em",
+  "status": "Situação",
+  "statuses": {
+    "IN_PROGRESS": "Em andamento",
+    "COMPLETED": "Concluído",
+    "CANCELED": "Cancelado"
+  },
+  "pricing": "Cobrança",
+  "pricings": {
+    "FIXED": "Preço fixo",
+    "HOURLY": "Valor por hora"
+  },
+  "price": "Preço",
+  "hourlyRate": "Valor por hora",
+  "billableDuration": "Tempo cobrado",
+  "hours": "Horas",
+  "minutes": "Minutos",
+  "durationOptional": "Opcional até concluir o serviço.",
+  "durationRequired": "Obrigatório para concluir um serviço por hora.",
+  "estimatedTotal": "Total estimado",
+  "calculatedTotal": "Total",
+  "completedAt": "Concluído em",
+  "service": "Serviço",
+  "serviceLabel": "serviço {{name}}",
+  "assetOrService": "Ativo ou serviço",
+  "perHour": "{{value}} por hora",
+  "durationValue": "{{hours}}h {{minutes}}min"
 }

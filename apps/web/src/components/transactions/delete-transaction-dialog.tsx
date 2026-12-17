@@ -1,13 +1,14 @@
-import type { AssetTransactionDto } from "@naji/schemas";
+import type { TransactionDto } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
+import { recordDisplay } from "@/components/transactions/record-display";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDeleteTransaction } from "@/hooks/use-delete-transaction";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useFormat } from "@/shared/i18n/use-format";
 
 type DeleteTransactionDialogProps = {
-  transaction: AssetTransactionDto | undefined;
+  transaction: TransactionDto | undefined;
   onClose: () => void;
 };
 
@@ -39,8 +40,13 @@ export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransact
       description={
         transaction
           ? t("deleteDescription", {
-              kind: transaction.type === "BUY" ? t("purchase") : t("sale"),
-              name: transaction.asset.name,
+              kind:
+                transaction.recordKind === "SERVICE"
+                  ? t("service")
+                  : transaction.type === "BUY"
+                    ? t("purchase")
+                    : t("sale"),
+              name: recordDisplay(transaction).name,
               when: dateTime(transaction.occurredOn),
             })
           : ""

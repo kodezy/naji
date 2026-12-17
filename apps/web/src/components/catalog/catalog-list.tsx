@@ -4,6 +4,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { useTranslation } from "react-i18next";
 
 import { CatalogCreateDialog } from "@/components/catalog/catalog-create-dialog";
+import type { CatalogNoun } from "@/components/catalog/catalog-noun";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -15,8 +16,6 @@ import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { sameFoldedName } from "@/shared/format/name";
 
 type Item = { id: string; name: string };
-
-type CatalogNoun = "account" | "server" | "asset" | "category";
 
 type CatalogListProps<T extends Item> = {
   noun: CatalogNoun;

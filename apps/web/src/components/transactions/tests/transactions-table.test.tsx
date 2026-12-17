@@ -1,4 +1,4 @@
-import type { AssetTransactionDto, AssetTransactionPage } from "@naji/schemas";
+import type { AssetTransactionDto, ServiceTransactionDto, TransactionDto, TransactionPage } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -59,7 +59,37 @@ function transaction(overrides: Partial<AssetTransactionDto> = {}): AssetTransac
   };
 }
 
-function page(items: AssetTransactionDto[], total = items.length): AssetTransactionPage {
+function service(overrides: Partial<ServiceTransactionDto> = {}): ServiceTransactionDto {
+  return {
+    id: "s1",
+    recordKind: "SERVICE",
+    gameId: "g",
+    accountId: null,
+    serverId: null,
+    customerId: null,
+    serviceTypeId: "st",
+    serviceType: { id: "st", name: "Hunt" },
+    status: "IN_PROGRESS",
+    pricing: "FIXED",
+    price: "80.00",
+    billableMinutes: null,
+    startedAt: "2026-11-30T22:00",
+    completedAt: null,
+    occurredOn: "2026-11-30T22:00",
+    calculatedTotal: null,
+    total: null,
+    profit: null,
+    description: null,
+    createdAt: "2026-12-01T10:00:00.000Z",
+    account: null,
+    server: null,
+    customer: null,
+    media: [],
+    ...overrides,
+  };
+}
+
+function page(items: TransactionDto[], total = items.length): TransactionPage {
   return { items, page: 1, pageSize: 25, total };
 }
 
@@ -380,7 +410,103 @@ describe("TransactionsTable", () => {
     });
 
     expect(await screen.findByRole("columnheader", { name: "Data" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Ativo" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Ativo ou serviço" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Selecionar Venda Magic Sword" })).toBeInTheDocument();
+  });
+
+  describe("service rows", () => {
+    it("shows the service name with its status, a Service type and empty numeric cells until completion", () => {
+      renderTable({ data: page([service()]) });
+
+      const row = screen.getByRole("row", { name: /Hunt/ });
+      const cells = within(row).getAllByRole("cell");
+
+      expect(within(row).getByText("Service")).toBeInTheDocument();
+      expect(within(row).getByText("Hunt")).toBeInTheDocument();
+      expect(within(row).getByText("In progress")).toBeInTheDocument();
+      expect(cells.filter((cell) => cell.textContent === "—").length).toBeGreaterThanOrEqual(6);
+      expect(within(row).queryByText("$80.00")).not.toBeInTheDocument();
+    });
+
+    it("shows the recognized total and profit of a completed service", () => {
+      renderTable({
+        data: page([
+          service({
+            status: "COMPLETED",
+            completedAt: "2026-12-01T01:00",
+            occurredOn: "2026-12-01T01:00",
+            total: "120.00",
+            profit: "120.00",
+            calculatedTotal: "120.00",
+          }),
+        ]),
+      });
+
+      const row = screen.getByRole("row", { name: /Hunt/ });
+
+      expect(within(row).getByText("Completed")).toBeInTheDocument();
+      expect(within(row).getByText("12/01/2026 1:00 AM")).toBeInTheDocument();
+      expect(within(row).getByText("$120.00")).toBeInTheDocument();
+      expect(within(row).getByText("+$120.00")).toBeInTheDocument();
+    });
+
+    it("labels the row actions and selection with the service name", async () => {
+      const onEdit = vi.fn();
+      const item = service();
+
+      renderTable({ data: page([item]), onEdit });
+      await userEvent.click(screen.getByRole("button", { name: "Edit service Hunt" }));
+
+      expect(screen.getByRole("checkbox", { name: "Select service Hunt" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Delete service Hunt" })).toBeInTheDocument();
+      expect(onEdit).toHaveBeenCalledWith(item);
+    });
+
+    it("expands to the service details with pricing, times, related records, note and attachments", () => {
+      renderTable({
+        openIds: new Set(["s1"]),
+        data: page([
+          service({
+            pricing: "HOURLY",
+            price: "80.00",
+            billableMinutes: 90,
+            calculatedTotal: "120.00",
+            description: "Night run",
+            account: { id: "a", name: "Main" },
+            media: [
+              {
+                id: "m1",
+                url: "/api/transactions/s1/media/m1",
+                filename: "log.txt",
+                mediaType: "text/plain; charset=utf-8",
+                byteSize: 2048,
+              },
+            ],
+          }),
+        ]),
+      });
+
+      const details = document.getElementById("transaction-s1-details") as HTMLElement;
+
+      expect(within(details).getByText("$80.00 per hour")).toBeInTheDocument();
+      expect(within(details).getByText("1h 30min")).toBeInTheDocument();
+      expect(within(details).getByText("Estimated total")).toBeInTheDocument();
+      expect(within(details).getByText("$120.00")).toBeInTheDocument();
+      expect(within(details).getByText("Night run")).toBeInTheDocument();
+      expect(within(details).getByText("Main")).toBeInTheDocument();
+      expect(within(details).getByText("log.txt")).toBeInTheDocument();
+      expect(within(details).getByRole("link", { name: "Download log.txt" })).toHaveAttribute(
+        "href",
+        "/api/transactions/s1/media/m1?download=1",
+      );
+    });
+
+    it("keeps assets and services in one list", () => {
+      renderTable({ data: page([transaction(), service()]) });
+
+      expect(screen.getByRole("columnheader", { name: "Asset or service" })).toBeInTheDocument();
+      expect(screen.getByText("Magic Sword")).toBeInTheDocument();
+      expect(screen.getByText("Hunt")).toBeInTheDocument();
+    });
   });
 });

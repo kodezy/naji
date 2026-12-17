@@ -1,4 +1,11 @@
-import { filtersSchema, granularitySchema, isoDateSchema, sortOrderSchema } from "@naji/schemas";
+import {
+  filtersSchema,
+  granularitySchema,
+  isoDateSchema,
+  recordKindSchema,
+  serviceStatusSchema,
+  sortOrderSchema,
+} from "@naji/schemas";
 import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 import { z } from "zod";
 
@@ -12,11 +19,15 @@ export const FILTER_KEYS = filtersSchema.keyof().options;
 
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
-export const SECONDARY_FILTER_KEYS = FILTER_KEYS.filter((key) => key !== "gameId");
+export const BASE_FILTER_KEYS = FILTER_KEYS.filter((key) => key !== "gameId");
+
+export const RECORD_FILTER_KEYS = ["recordKind", "serviceTypeId"] as const;
+
+export const SECONDARY_FILTER_KEYS = [...BASE_FILTER_KEYS, ...RECORD_FILTER_KEYS] as const;
 
 export type SecondaryFilterKey = (typeof SECONDARY_FILTER_KEYS)[number];
 
-export const GAME_BOUND_FILTER_KEYS = ["accountId", "serverId", "categoryId", "assetId"] as const;
+export const GAME_BOUND_FILTER_KEYS = ["accountId", "serverId", "categoryId", "assetId", "serviceTypeId"] as const;
 
 const GAME_SCOPED_PATHS = ["/performance", "/transactions", "/inventory"] as const;
 
@@ -34,6 +45,9 @@ export const filterSearchSchema = z.object({
   assetId: text,
   customerId: text,
   communityId: text,
+  recordKind: recordKindSchema.optional().catch(undefined),
+  serviceTypeId: text,
+  status: serviceStatusSchema.optional().catch(undefined),
   from: day,
   to: day,
   q: text,

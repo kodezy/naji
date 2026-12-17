@@ -1,4 +1,4 @@
-import { type AssetTransactionDto, DEFAULT_PAGE_SIZE } from "@naji/schemas";
+import { DEFAULT_PAGE_SIZE, type RecordKind, type TransactionDto } from "@naji/schemas";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,7 +20,7 @@ import { useTableSort } from "@/hooks/use-table-sort";
 import { useTransactionLocation, useTransactions } from "@/hooks/use-transactions";
 import { parseIds } from "@/shared/filters/ids";
 
-type Panel = { open: boolean; transaction?: AssetTransactionDto };
+type Panel = { open: boolean; transaction?: TransactionDto; kind?: RecordKind };
 
 export function TransactionsPage() {
   const { t } = useTranslation("layout");
@@ -89,7 +89,7 @@ export function TransactionsPage() {
   }, [linkedId, expandedOnPage]);
 
   const [panel, setPanel] = useState<Panel>({ open: false });
-  const [deleting, setDeleting] = useState<AssetTransactionDto>();
+  const [deleting, setDeleting] = useState<TransactionDto>();
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const selection = useRowSelection(
     transactions.data?.items.map(({ id }) => id) ?? [],
@@ -168,6 +168,7 @@ export function TransactionsPage() {
       <TransactionDialog
         mode={panel.transaction ? "edit" : "create"}
         transaction={panel.transaction}
+        initialKind={panel.kind}
         contextGameId={effectiveGameId}
         open={panel.open}
         onOpenChange={(open) => setPanel((current) => ({ ...current, open }))}

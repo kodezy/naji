@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { CatalogNoun } from "@/components/catalog/catalog-noun";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,7 @@ import { cn } from "@/shared/cn";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type CatalogCreateDialogProps = {
-  noun: "account" | "server" | "asset" | "category";
+  noun: CatalogNoun;
   open: boolean;
   createPrefix?: ReactNode;
   createExtra?: ReactNode;
@@ -73,7 +74,7 @@ export function CatalogCreateDialog({
     <FormDialog
       open={open}
       dirty={name.trim() !== ""}
-      title={t(`kinds.${noun}.new`)}
+      title={t(`kinds.${noun}.title`)}
       description={t("nameDescription")}
       hideDescription
       onOpenChange={change}

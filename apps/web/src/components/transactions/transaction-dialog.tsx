@@ -1,4 +1,4 @@
-import type { AssetTransactionDto } from "@naji/schemas";
+import type { RecordKind, TransactionDto } from "@naji/schemas";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,13 +10,23 @@ import { useSuggestion } from "@/hooks/use-transactions";
 
 type TransactionDialogProps = {
   mode: "create" | "edit";
-  transaction?: AssetTransactionDto;
+  transaction?: TransactionDto;
+  initialKind?: RecordKind;
+  completing?: boolean;
   contextGameId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
-export function TransactionDialog({ mode, transaction, contextGameId, open, onOpenChange }: TransactionDialogProps) {
+export function TransactionDialog({
+  mode,
+  transaction,
+  initialKind,
+  completing,
+  contextGameId,
+  open,
+  onOpenChange,
+}: TransactionDialogProps) {
   const { t } = useTranslation("transactions");
   const [dirty, setDirty] = useState(false);
   const opener = useRef<Element | null>(null);
@@ -56,11 +66,17 @@ export function TransactionDialog({ mode, transaction, contextGameId, open, onOp
             key={transaction?.id}
             mode="edit"
             transaction={transaction}
+            completing={completing}
             onDirtyChange={setDirty}
             onDone={closeNow}
           />
         ) : (
-          <CreateTransactionForm contextGameId={contextGameId} onDirtyChange={setDirty} onDone={closeNow} />
+          <CreateTransactionForm
+            contextGameId={contextGameId}
+            initialKind={initialKind}
+            onDirtyChange={setDirty}
+            onDone={closeNow}
+          />
         ))}
     </FormDialog>
   );
@@ -68,10 +84,12 @@ export function TransactionDialog({ mode, transaction, contextGameId, open, onOp
 
 function CreateTransactionForm({
   contextGameId,
+  initialKind,
   onDirtyChange,
   onDone,
 }: {
   contextGameId?: string;
+  initialKind?: RecordKind;
   onDirtyChange: (dirty: boolean) => void;
   onDone: () => void;
 }) {
@@ -98,5 +116,13 @@ function CreateTransactionForm({
     );
   }
 
-  return <TransactionForm mode="create" initialGameId={initialGameId} onDirtyChange={onDirtyChange} onDone={onDone} />;
+  return (
+    <TransactionForm
+      mode="create"
+      initialGameId={initialGameId}
+      initialKind={initialKind}
+      onDirtyChange={onDirtyChange}
+      onDone={onDone}
+    />
+  );
 }

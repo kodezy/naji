@@ -107,5 +107,37 @@
     "cap": "{{name}}: limit of {{max}} files reached"
   },
   "rowAttachments_one": "{{count}} attachment",
-  "rowAttachments_other": "{{count}} attachments"
+  "rowAttachments_other": "{{count}} attachments",
+  "recordKind": "Record",
+  "kindAsset": "Asset",
+  "kindService": "Service",
+  "serviceCategory": "Category",
+  "noServiceCategories": "This game has no service categories yet. Add one in the game's Categories tab.",
+  "startedAt": "Started at",
+  "status": "Status",
+  "statuses": {
+    "IN_PROGRESS": "In progress",
+    "COMPLETED": "Completed",
+    "CANCELED": "Canceled"
+  },
+  "pricing": "Pricing",
+  "pricings": {
+    "FIXED": "Fixed price",
+    "HOURLY": "Hourly rate"
+  },
+  "price": "Price",
+  "hourlyRate": "Hourly rate",
+  "billableDuration": "Billable duration",
+  "hours": "Hours",
+  "minutes": "Minutes",
+  "durationOptional": "Optional until you complete the service.",
+  "durationRequired": "Required to complete an hourly service.",
+  "estimatedTotal": "Estimated total",
+  "calculatedTotal": "Total",
+  "completedAt": "Completed at",
+  "service": "Service",
+  "serviceLabel": "service {{name}}",
+  "assetOrService": "Asset or service",
+  "perHour": "{{value}} per hour",
+  "durationValue": "{{hours}}h {{minutes}}min"
 }

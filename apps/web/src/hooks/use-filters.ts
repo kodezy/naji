@@ -3,7 +3,12 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback } from "react";
 
 import { joinIds } from "@/shared/filters/ids";
-import { type FilterKey, type FilterSearch, SECONDARY_FILTER_KEYS } from "@/shared/filters/search";
+import {
+  type FilterKey,
+  type FilterSearch,
+  SECONDARY_FILTER_KEYS,
+  type SecondaryFilterKey,
+} from "@/shared/filters/search";
 
 const CLEARED: Partial<FilterSearch> = {
   ...Object.fromEntries(SECONDARY_FILTER_KEYS.map((key) => [key, undefined])),
@@ -32,7 +37,7 @@ export function useFilters() {
   );
 
   const setFilters = useCallback(
-    (changes: Partial<Record<FilterKey, string[] | string | undefined>>, replace = false) => {
+    (changes: Partial<Record<FilterKey | SecondaryFilterKey, string[] | string | undefined>>, replace = false) => {
       const values = Object.fromEntries(
         Object.entries(changes).map(([key, value]) => [key, Array.isArray(value) ? joinIds(value) : value]),
       );
@@ -76,7 +81,7 @@ export function useFilters() {
     return update({ gameId: undefined });
   }
 
-  const activeKeys = SECONDARY_FILTER_KEYS.filter((key) => search[key] !== undefined);
+  const activeKeys: SecondaryFilterKey[] = SECONDARY_FILTER_KEYS.filter((key) => search[key] !== undefined);
   const hasPeriod = search.from !== undefined || search.to !== undefined;
   const hasSecondaryFilters = activeKeys.length > 0 || hasPeriod || search.q !== undefined;
 

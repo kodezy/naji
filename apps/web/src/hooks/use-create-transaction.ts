@@ -1,18 +1,18 @@
-import { assetTransactionSchema, type CreateAssetTransactionInput } from "@naji/schemas";
+import { type CreateTransactionInput, transactionSchema } from "@naji/schemas";
 import { useMutation } from "@tanstack/react-query";
 
 import { type StagedUpload, syncTransactionMedia } from "@/hooks/transaction-media";
 import { useInvalidateLedger } from "@/hooks/use-transactions";
 import { apiFetch } from "@/shared/api/client";
 
-type CreateVariables = { input: CreateAssetTransactionInput; key: string; add?: StagedUpload[] };
+type CreateVariables = { input: CreateTransactionInput; key: string; add?: StagedUpload[] };
 
 export function useCreateTransaction() {
   const invalidate = useInvalidateLedger();
 
   return useMutation({
     mutationFn: async ({ input, key, add = [] }: CreateVariables) => {
-      const transaction = assetTransactionSchema.parse(
+      const transaction = transactionSchema.parse(
         await apiFetch<unknown>("/api/transactions", {
           method: "POST",
           headers: { "Idempotency-Key": key },

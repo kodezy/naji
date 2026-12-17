@@ -12,6 +12,8 @@ const COPY = {
   assetId: { label: "asset", all: "allAssets", search: "searchAsset", clear: "clearAsset" },
   customerId: { label: "customer", all: "allCustomers", search: "searchCustomer", clear: "clearCustomer" },
   communityId: { label: "community", all: "allCommunities", search: "searchCommunity", clear: "clearCommunity" },
+  recordKind: { label: "recordKind", all: "allKinds", search: "searchKind", clear: "clearKind" },
+  serviceTypeId: { label: "category", all: "allCategories", search: "searchCategory", clear: "clearCategory" },
 } as const;
 
 type SecondaryFilters = Pick<ReturnType<typeof useCatalogFilters>, "search" | "options" | "setFilters">;
@@ -37,7 +39,7 @@ export function FilterControls({ keys, filters }: { keys: SecondaryFilterKey[]; 
         clearLabel={t(copy.clear)}
         values={values}
         options={[...rows, ...unavailable]}
-        onChange={(ids) => setFilters({ [key]: ids })}
+        onChange={(ids) => setFilters({ [key]: key === "recordKind" && ids.length > 1 ? undefined : ids })}
       />
     );
   });

@@ -51,7 +51,8 @@
       "loadFailed": "Não foi possível carregar a lista de contas",
       "rename": "Renomear conta",
       "empty": "Nenhuma conta ainda",
-      "emptyHint": "Um personagem ou banco que guarda estoque."
+      "emptyHint": "Um personagem ou banco que guarda estoque.",
+      "title": "Nova conta"
     },
     "server": {
       "new": "Novo servidor",
@@ -65,7 +66,8 @@
       "loadFailed": "Não foi possível carregar a lista de servidores",
       "rename": "Renomear servidor",
       "empty": "Nenhum servidor ainda",
-      "emptyHint": "Um servidor ou reino."
+      "emptyHint": "Um servidor ou reino.",
+      "title": "Novo servidor"
     },
     "asset": {
       "new": "Novo ativo",
@@ -79,7 +81,8 @@
       "loadFailed": "Não foi possível carregar a lista de ativos",
       "rename": "Renomear ativo",
       "empty": "Nenhum ativo ainda",
-      "emptyHint": "Itens, personagens ou moeda que você negocia."
+      "emptyHint": "Itens, personagens ou moeda que você negocia.",
+      "title": "Novo ativo"
     },
     "category": {
       "new": "Nova categoria",
@@ -93,7 +96,23 @@
       "loadFailed": "Não foi possível carregar a lista de categorias",
       "rename": "Renomear categoria",
       "empty": "Nenhuma categoria ainda",
-      "emptyHint": "Grupos para os ativos deste jogo."
+      "emptyHint": "Grupos para os ativos deste jogo.",
+      "title": "Nova categoria de ativo"
+    },
+    "serviceCategory": {
+      "new": "Nova categoria",
+      "title": "Nova categoria de serviço",
+      "create": "Criar categoria",
+      "created": "Categoria criada",
+      "deleted": "Categoria excluída",
+      "notDeleted": "Categoria não excluída: {{reason}}",
+      "deleteTitle": "Excluir {{name}}?",
+      "fallbackName": "categoria",
+      "deleteDescription": "Se algum serviço a usa, ela é mantida.",
+      "loadFailed": "Não foi possível carregar as categorias de serviço",
+      "rename": "Renomear categoria de serviço",
+      "empty": "Nenhuma categoria de serviço ainda",
+      "emptyHint": "O tipo de trabalho que você faz, como Hunt ou Quest."
     }
   },
   "icons": {
@@ -133,5 +152,7 @@
     "gift": "Presente",
     "tag": "Etiqueta"
   },
-  "nameDescription": "Informe um nome."
+  "nameDescription": "Informe um nome.",
+  "assetCategories": "Ativos",
+  "serviceCategories": "Serviços"
 }
