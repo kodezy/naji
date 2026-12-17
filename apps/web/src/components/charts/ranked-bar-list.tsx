@@ -12,17 +12,19 @@ type RankedItem = {
   search: FilterSearch;
 };
 
-export function RankedBarList({ items }: { items: RankedItem[] }) {
+export function RankedBarList({ items, refreshing }: { items: RankedItem[]; refreshing?: boolean }) {
   const max = Math.max(...items.map((item) => Math.abs(item.value)), 0);
 
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="flex flex-col gap-1 data-[refreshing]:opacity-60" data-refreshing={refreshing || undefined}>
       {items.map((item) => (
         <li key={item.id}>
           <Link
             to="/transactions"
             search={item.search}
-            className="group flex flex-col gap-1 rounded-md px-2 py-1.5 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            disabled={refreshing}
+            role={refreshing ? "link" : undefined}
+            className="group flex flex-col gap-1 rounded-md px-2 py-1.5 hover:bg-muted/40 aria-disabled:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span

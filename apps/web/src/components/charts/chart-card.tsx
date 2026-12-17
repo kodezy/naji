@@ -9,12 +9,13 @@ type ChartCardProps = {
   title: string;
   legend?: LegendItem[];
   actions?: ReactNode;
+  status?: ReactNode;
   state: "loading" | "empty" | "ready";
   emptyText: string;
   children: ReactNode;
 };
 
-export function ChartCard({ title, legend, actions, state, emptyText, children }: ChartCardProps) {
+export function ChartCard({ title, legend, actions, status, state, emptyText, children }: ChartCardProps) {
   return (
     <Card className="gap-3 py-4">
       <CardHeader className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4">
@@ -32,6 +33,7 @@ export function ChartCard({ title, legend, actions, state, emptyText, children }
         {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </CardHeader>
       <CardContent className="px-4">
+        {status}
         {state === "loading" && <Skeleton className="h-64 w-full" />}
         {state === "empty" && (
           <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">{emptyText}</div>

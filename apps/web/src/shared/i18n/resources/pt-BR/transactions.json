@@ -20,6 +20,7 @@
   "availableStock_zero": "{{value}} disponíveis",
   "availableStock_one": "{{value}} disponível",
   "availableStock_other": "{{value}} disponíveis",
+  "checkingStock": "Consultando saldo…",
   "stockWarning": "Aviso de estoque",
   "stockExceeded_one": "{{value}} unidade acima do saldo. O excedente será registrado com custo zero.",
   "stockExceeded_other": "{{value}} unidades acima do saldo. O excedente será registrado com custo zero.",

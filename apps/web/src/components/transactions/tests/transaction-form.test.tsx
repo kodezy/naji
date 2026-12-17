@@ -476,6 +476,37 @@ describe("TransactionForm", () => {
     expect(JSON.parse(String(postCalls()[0]?.[1]?.body))).toMatchObject({ type: "SELL", quantity: 15 });
   });
 
+  it("keeps the stock status visible while loading the selected sale location", async () => {
+    const mainBalance = Promise.withResolvers<unknown>();
+    fetcher.mockImplementation(async (path) => {
+      if (path.startsWith("/api/inventory/balance")) {
+        if (path.includes("accountId=a1")) {
+          return mainBalance.promise;
+        }
+
+        return { quantity: 3, quantityAtDate: 3, cost: "30.00", averageCost: "10.00", stocks: [] };
+      }
+
+      return catalog[path] ?? [];
+    });
+
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole("radio", { name: "Sell" }));
+    await pickAsset("Magic Sword");
+    const status = await screen.findByText("3 available");
+
+    await user.click(screen.getByRole("combobox", { name: "Account" }));
+    await user.click(await screen.findByRole("option", { name: "Main" }));
+
+    expect(await screen.findByText("Checking stock…")).toBe(status);
+    expect(screen.getByRole("status")).toBe(status);
+    expect(screen.queryByText("3 available")).not.toBeInTheDocument();
+
+    mainBalance.resolve({ quantity: 12, quantityAtDate: 12, cost: "120.00", averageCost: "10.00", stocks: [] });
+    expect(await screen.findByText("12 available")).toBe(status);
+  });
+
   it.each([
     { choice: "the default location", chosen: false, account: "Main", server: "Antica", balance: "1 available" },
     { choice: "a manual location", chosen: true, account: "No account", server: "No server", balance: "0 available" },

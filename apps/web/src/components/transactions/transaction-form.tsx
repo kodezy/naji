@@ -112,10 +112,11 @@ export function TransactionForm({
     ],
   });
   const inventory = useInventory({ gameId }, !isEdit && Boolean(gameId));
-  const saleDate = !isEdit && type === "SELL" ? isoDateTimeSchema.safeParse(occurredOn).data : undefined;
+  const isNewSale = !isEdit && type === "SELL";
+  const saleDate = isNewSale ? isoDateTimeSchema.safeParse(occurredOn).data : undefined;
   const balance = useInventoryBalance({
     accountId: type === "SELL" ? accountId || undefined : undefined,
-    assetId: type === "SELL" && !isEdit ? assetId || undefined : undefined,
+    assetId: isNewSale ? assetId || undefined : undefined,
     occurredOn: saleDate,
     serverId: type === "SELL" ? serverId || undefined : undefined,
   });
@@ -446,9 +447,13 @@ export function TransactionForm({
                 {...form.register("quantity")}
               />
             </FieldControl>
-            {available !== undefined && (
+            {isNewSale && (
               <div className="flex min-h-6 items-center gap-1 text-xs text-muted-foreground">
-                {t("availableStock", { count: available, value: formatQuantity(available) })}
+                <span role="status">
+                  {balance.isLoading && t("checkingStock")}
+                  {available !== undefined &&
+                    t("availableStock", { count: available, value: formatQuantity(available) })}
+                </span>
                 {excess > 0 && (
                   <SaleStockWarning
                     label={t("stockWarning")}

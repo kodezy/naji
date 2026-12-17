@@ -20,6 +20,7 @@
   "availableStock_zero": "{{value}} available",
   "availableStock_one": "{{value}} available",
   "availableStock_other": "{{value}} available",
+  "checkingStock": "Checking stock…",
   "stockWarning": "Stock warning",
   "stockExceeded_one": "{{value}} unit above available stock. The excess will be recorded at zero cost.",
   "stockExceeded_other": "{{value}} units above available stock. The excess will be recorded at zero cost.",

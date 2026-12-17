@@ -358,7 +358,7 @@ describe("PerformancePage", () => {
     expect(callsTo("/api/performance/top-customers").at(-1)?.get("metric")).toBe("profit");
   });
 
-  it("switches the game and category metrics independently and waits for the selected metric's rows", async () => {
+  it("keeps the prior ranking and metric visible while an uncached metric loads", async () => {
     const gamesVolume = Promise.withResolvers<unknown>();
 
     fetcher.mockImplementation(async (path) => {
@@ -382,7 +382,10 @@ describe("PerformancePage", () => {
     expect(await within(games).findByRole("link", { name: /Albion.*\+\$90\.00/ })).toBeInTheDocument();
     await userEvent.click(within(games).getByRole("radio", { name: "Volume" }));
 
-    expect(within(games).queryByRole("link")).not.toBeInTheDocument();
+    const previous = within(games).getByRole("link", { name: /Albion.*\+\$90\.00/ });
+    expect(previous).toHaveAttribute("aria-disabled", "true");
+    expect(within(games).getByRole("status")).toHaveTextContent("Showing Profit while updating");
+    expect(games.querySelector("[data-slot=skeleton]")).not.toBeInTheDocument();
     expect(within(categories).getByRole("radio", { name: "Profit" })).toBeChecked();
     expect(callsTo("/api/performance/top-categories")).toHaveLength(1);
 
@@ -403,6 +406,28 @@ describe("PerformancePage", () => {
     });
   });
 
+  it("offers a retry if a ranking fails to update", async () => {
+    fetcher.mockImplementation(async (path) => {
+      const [base, raw] = path.split("?");
+      if (base === "/api/performance/top-games" && new URLSearchParams(raw).get("metric") === "volume") {
+        throw new Error("Ranking unavailable");
+      }
+
+      return responses[base ?? ""] ?? [];
+    });
+
+    renderPerformance("/performance");
+    const card = (await screen.findByText("Top games")).closest("[data-slot=card]") as HTMLElement;
+    await within(card).findByRole("link", { name: /Albion/ });
+    await userEvent.click(within(card).getByRole("radio", { name: "Volume" }));
+
+    expect(await within(card).findByRole("alert")).toHaveTextContent("Could not load this ranking");
+    fetcher.mockResolvedValueOnce([{ gameId: "g1", name: "Tibia", value: "150.00" }]);
+    await userEvent.click(within(card).getByRole("button", { name: "Try again" }));
+
+    expect(await within(card).findByRole("link", { name: /^Tibia\s*\$150\.00$/ })).toBeInTheDocument();
+  });
+
   it("distinguishes equal asset names and keeps the selected game scope on the asset link", async () => {
     renderPerformance("/performance?gameId=g1,g2&from=2026-11-01&to=2026-11-30&granularity=week&customerId=cu1");
 
@@ -421,9 +446,13 @@ describe("PerformancePage", () => {
 
   it("only offers asset drilldowns from the selected scope while rankings refresh", async () => {
     const request = Promise.withResolvers<unknown>();
+    const games = Promise.withResolvers<unknown>();
     fetcher.mockImplementation(async (path) => {
       const [base, raw] = path.split("?");
 
+      if (base === "/api/games") {
+        return games.promise;
+      }
       if (base === "/api/performance/top-assets" && new URLSearchParams(raw).get("gameId") === "g2") {
         return request.promise;
       }
@@ -437,9 +466,14 @@ describe("PerformancePage", () => {
 
     await act(() => router.navigate({ to: "/performance", search: { gameId: "g2" } }));
 
-    expect(within(card).queryByRole("link")).not.toBeInTheDocument();
-    expect(card.querySelector("[data-slot=skeleton]")).toBeInTheDocument();
+    const previous = within(card).getByRole("link", { name: /Sword\s*Tibia/ });
+    expect(previous).toHaveAttribute("aria-disabled", "true");
+    expect(previous).not.toHaveAttribute("href");
+    await userEvent.click(previous);
+    expect(router.state.location.pathname).toBe("/performance");
+    expect(card.querySelector("[data-slot=skeleton]")).not.toBeInTheDocument();
 
+    games.resolve(responses["/api/games"]);
     request.resolve([{ assetId: "x2", gameId: "g2", game: "Albion", name: "Sword", category: "Item", value: "30.00" }]);
     const link = await within(card).findByRole("link", { name: /Sword/ });
     const search = new URL(link.getAttribute("href") ?? "", "http://x").searchParams;
