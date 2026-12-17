@@ -5,6 +5,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { anyOf, filtersWhere } from "../../shared/prisma/filters.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
+import { assetTrades, recognizedRecords, recognizedSales, recordType } from "../../shared/prisma/recognized.js";
 
 @Injectable()
 export class PerformanceRepository {
@@ -13,36 +14,38 @@ export class PerformanceRepository {
   async totalsByType(userId: string, query: PerformanceQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["type"],
-      where: this.where(userId, query),
+      where: this.where(userId, query, recognizedRecords),
       _count: { _all: true },
       _sum: { total: true, profit: true },
     });
 
-    return groups.flatMap((group) =>
-      group.type
-        ? [{ type: group.type, count: group._count._all, total: group._sum.total, profit: group._sum.profit }]
-        : [],
-    );
+    return groups.map((group) => ({
+      type: recordType(group.type),
+      count: group._count._all,
+      total: group._sum.total,
+      profit: group._sum.profit,
+    }));
   }
 
   async totalsByDay(userId: string, query: PerformanceQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["occurredOn", "type"],
-      where: this.where(userId, query),
+      where: this.where(userId, query, recognizedRecords),
       _sum: { total: true, profit: true },
     });
 
-    return groups.flatMap((group) =>
-      group.type
-        ? [{ occurredOn: group.occurredOn, type: group.type, total: group._sum.total, profit: group._sum.profit }]
-        : [],
-    );
+    return groups.map((group) => ({
+      occurredOn: group.occurredOn,
+      type: recordType(group.type),
+      total: group._sum.total,
+      profit: group._sum.profit,
+    }));
   }
 
   async totalsByCustomer(userId: string, query: RankingQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["customerId"],
-      where: { ...this.where(userId, query), customerId: anyOf(query.customerId) ?? { not: null } },
+      where: { ...this.where(userId, query, recognizedRecords), customerId: anyOf(query.customerId) ?? { not: null } },
       _count: { _all: true },
       _sum: { total: true, profit: true },
     });
@@ -86,7 +89,7 @@ export class PerformanceRepository {
   async salesByAsset(userId: string, query: RankingQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId"],
-      where: { ...this.where(userId, query), type: "SELL" },
+      where: { ...this.where(userId, query, assetTrades), type: "SELL" },
       _sum: { profit: true, total: true },
     });
 
@@ -118,7 +121,7 @@ export class PerformanceRepository {
   async salesByGame(userId: string, query: RankingQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["gameId"],
-      where: { ...this.where(userId, query), type: "SELL" },
+      where: this.where(userId, query, recognizedSales),
       _sum: { profit: true, total: true },
     });
 
@@ -137,7 +140,7 @@ export class PerformanceRepository {
   async totalsByAssetAndType(userId: string, query: RankingQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId", "type"],
-      where: this.where(userId, query),
+      where: this.where(userId, query, assetTrades),
       _sum: { profit: true, total: true },
     });
 
@@ -155,10 +158,14 @@ export class PerformanceRepository {
     return new Map(assets.map(({ id, categoryId, category }) => [id, { categoryId, name: category.name }]));
   }
 
-  private where(userId: string, query: PerformanceQuery): Prisma.TransactionWhereInput {
+  private where(
+    userId: string,
+    query: PerformanceQuery,
+    scope: Prisma.TransactionWhereInput,
+  ): Prisma.TransactionWhereInput {
     return {
       userId,
-      recordKind: "ASSET",
+      AND: [scope],
       ...filtersWhere(query),
       customerId: anyOf(query.customerId),
       customer: query.communityId ? { communities: { some: { communityId: anyOf(query.communityId) } } } : undefined,

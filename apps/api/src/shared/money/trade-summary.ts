@@ -1,8 +1,9 @@
 import { toIsoDateTime } from "../date/iso-date.js";
+import type { RecordType } from "../prisma/recognized.js";
 import { type Amount, sumAmounts } from "./decimal.js";
 
 export type TradeGroup = {
-  type: "BUY" | "SELL";
+  type: RecordType;
   count: number;
   total: Amount;
   profit: Amount;
@@ -11,7 +12,7 @@ export type TradeGroup = {
 
 export function summarizeTrades(groups: TradeGroup[]) {
   const bought = sumAmounts(groups.filter(({ type }) => type === "BUY").map(({ total }) => total));
-  const sold = sumAmounts(groups.filter(({ type }) => type === "SELL").map(({ total }) => total));
+  const sold = sumAmounts(groups.filter(({ type }) => type !== "BUY").map(({ total }) => total));
   const profit = sumAmounts(groups.map(({ profit }) => profit));
   const last = groups.flatMap(({ lastOn }) => (lastOn ? [lastOn] : [])).sort((a, b) => b.getTime() - a.getTime())[0];
 
