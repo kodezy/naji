@@ -12,7 +12,7 @@ Centralize the record of trades already made, so the user can follow stock, aver
 
 The MVP works when a user can create a login, register a purchase, sell part of the lot, and see the remaining balance and the realized profit in Performance.
 
-The first audience is resellers who trade mainly MMORPG items in BRL and need to track stock and profit by game, account, and server.
+The first audience is resellers who trade mainly MMORPG items and need to track stock and profit by game, account, and server.
 
 <!-- impeccable:product-schema 1 -->
 
@@ -22,7 +22,7 @@ web
 
 ## Users
 
-A solo reseller trading in BRL who records trades right after making them. Desktop is the main setting, but logging and checking stock from a phone is a real use, so the web app must work well on small screens.
+A solo reseller who records trades right after making them. Desktop is the main setting, but logging and checking stock from a phone is a real use, so the web app must work well on small screens.
 
 ## Positioning
 
@@ -30,14 +30,14 @@ Naji speaks the vocabulary of MMORPG trading: games, accounts, servers, items, c
 
 ## Operating Context
 
-Trades happen in the games and in chats with customers; Naji only records them afterwards. All values are in BRL, the interface is in Portuguese (Brazil) or English (United States), and a single user owns each ledger.
+Trades happen in the games and in chats with customers; Naji only records them afterwards. Values are plain amounts with no currency attached, the interface is in Portuguese (Brazil) or English (United States), and a single user owns each ledger.
 
 ## Product Principles
 
 - The ledger is the truth: stock, average cost, and realized profit always follow from the recorded transactions.
 - Speak the trader's vocabulary: game, account, server, and category, never generic finance jargon.
 - Fast to record, easy to scan: logging a trade is the most frequent task and must stay short on desktop and phone.
-- Money is exact and legible: `R$ 1.234,56` or `$1,234.56` following the language, with precise BRL values kept internally.
+- Money is exact and legible: `R$ 1.234,56` or `$1,234.56` following the language, with precise values kept internally.
 
 ## MVP scope
 
@@ -50,13 +50,13 @@ Trades happen in the games and in chats with customers; Naji only records them a
 | **Categories**       | Each game has its own categories, each with an icon. Accounts, servers, and assets live on that game too. |
 | **Customers**        | Register the people you trade with and see a summary per customer.                                        |
 
-The interface is in Portuguese (Brazil) and English (United States). All financial values are in BRL. Naji records trades already made; it does not buy or sell inside the games.
+The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades already made; it does not buy or sell inside the games.
 
 Out of scope: initial stock entry, transfers between accounts, swaps between assets, fees on operations, and email confirmation at sign-up.
 
 ## Money format
 
-Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil) and `$1,234.56` in English (United States). The dollar sign is a display symbol over the same BRL number; there is no exchange rate. Money inputs accept and show the active format. Internally, totals keep 2 decimals and cost, cost of sale, and profit keep 10; indicator sums use the precise values and are rounded only for display.
+Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil) and `$1,234.56` in English (United States). The symbol is only formatting over the same number; there is no currency field and no exchange rate. Money inputs accept and show the active format. Internally, totals keep 2 decimals and cost, cost of sale, and profit keep 10; indicator sums use the precise values and are rounded only for display.
 
 ## Concepts
 
@@ -98,19 +98,19 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 
 Transaction fields, in form order:
 
-| Field      | Requirement                                                                                                                                                                                                                      |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Type`     | `Buy` or `Sell`.                                                                                                                                                                                                                 |
-| `Game`     | Required. Determines the options for `Account`, `Server`, `Category`, and `Asset`.                                                                                                                                               |
-| `Date`     | The date and time the trade took place, to the minute.                                                                                                                                                                           |
-| `Asset`    | The traded asset. After its first registration, it is picked from existing assets.                                                                                                                                               |
-| `Quantity` | Positive integer. New entries start at `1`. Clearing it is invalid on Save.                                                                                                                                                      |
-| `Total`    | Total paid on a purchase or received on a sale, in BRL. Must be positive. The unit value is `Total` divided by `Quantity`. Money inputs mask as `R$ 1.234,56` or `$1,234.56` while typing; the stored value is a decimal string. |
-| `Customer` | Optional. Can be created inline in the form.                                                                                                                                                                                     |
-| `Account`  | Optional, including on `Sell`. When set, must belong to the selected game. Omitted account is a separate stock pile, not a sale from any named account.                                                                          |
-| `Server`   | Optional for every asset, including currencies. Omitted server is a separate stock pile.                                                                                                                                         |
-| `Note`     | Optional text.                                                                                                                                                                                                                   |
-| `Photos`   | Optional, 0–3 private images. Stored as JPEG and served only to the owner.                                                                                                                                                       |
+| Field      | Requirement                                                                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Type`     | `Buy` or `Sell`.                                                                                                                                                                                                         |
+| `Game`     | Required. Determines the options for `Account`, `Server`, `Category`, and `Asset`.                                                                                                                                       |
+| `Date`     | The date and time the trade took place, to the minute.                                                                                                                                                                   |
+| `Asset`    | The traded asset. After its first registration, it is picked from existing assets.                                                                                                                                       |
+| `Quantity` | Positive integer. New entries start at `1`. Clearing it is invalid on Save.                                                                                                                                              |
+| `Total`    | Total paid on a purchase or received on a sale. Must be positive. The unit value is `Total` divided by `Quantity`. Money inputs mask as `R$ 1.234,56` or `$1,234.56` while typing; the stored value is a decimal string. |
+| `Customer` | Optional. Can be created inline in the form.                                                                                                                                                                             |
+| `Account`  | Optional, including on `Sell`. When set, must belong to the selected game. Omitted account is a separate stock pile, not a sale from any named account.                                                                  |
+| `Server`   | Optional for every asset, including currencies. Omitted server is a separate stock pile.                                                                                                                                 |
+| `Note`     | Optional text.                                                                                                                                                                                                           |
+| `Photos`   | Optional, 0–3 private images. Stored as JPEG and served only to the owner.                                                                                                                                               |
 
 ### Performance
 
