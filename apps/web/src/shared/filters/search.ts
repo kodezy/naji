@@ -29,7 +29,7 @@ export type SecondaryFilterKey = (typeof SECONDARY_FILTER_KEYS)[number];
 
 export const GAME_BOUND_FILTER_KEYS = ["accountId", "serverId", "categoryId", "assetId", "serviceTypeId"] as const;
 
-const GAME_SCOPED_PATHS = ["/performance", "/transactions", "/inventory"] as const;
+const GAME_SCOPED_PATHS = ["/performance", "/transactions", "/services", "/inventory"] as const;
 
 export function isGameScopedPath(path: string): boolean {
   const pathname = path.replace(/\/$/, "");
@@ -47,7 +47,10 @@ export const filterSearchSchema = z.object({
   communityId: text,
   recordKind: recordKindSchema.optional().catch(undefined),
   serviceTypeId: text,
-  status: serviceStatusSchema.optional().catch(undefined),
+  status: z
+    .enum([...serviceStatusSchema.options, "ALL"])
+    .optional()
+    .catch(undefined),
   from: day,
   to: day,
   q: text,

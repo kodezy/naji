@@ -5,7 +5,8 @@
     "inventory": "Inventory",
     "customers": "Customers",
     "communities": "Communities",
-    "games": "Games"
+    "games": "Games",
+    "services": "Services"
   },
   "account": "Account",
   "language": "Language",

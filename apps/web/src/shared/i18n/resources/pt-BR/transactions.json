@@ -139,5 +139,24 @@
   "serviceLabel": "serviço {{name}}",
   "assetOrService": "Ativo ou serviço",
   "perHour": "{{value}} por hora",
-  "durationValue": "{{hours}}h {{minutes}}min"
+  "durationValue": "{{hours}}h {{minutes}}min",
+  "priceOrRate": "Preço ou valor",
+  "complete": "Concluir",
+  "completeLabel": "Concluir {{name}}",
+  "searchServices": "Buscar serviços",
+  "searchServicesPlaceholder": "Buscar serviço, cliente, nota",
+  "newService": "Novo serviço",
+  "views": "Visões de serviços",
+  "viewInProgress": "Em andamento",
+  "viewCompleted": "Concluídos",
+  "viewCanceled": "Cancelados",
+  "viewAll": "Todos",
+  "emptyServices": {
+    "IN_PROGRESS": "Nenhum serviço em andamento",
+    "COMPLETED": "Nenhum serviço concluído",
+    "CANCELED": "Nenhum serviço cancelado",
+    "ALL": "Nenhum serviço ainda"
+  },
+  "emptyServicesHint": "Registre o trabalho que você faz para outros jogadores.",
+  "noMatchesServices": "Nenhum serviço encontrado"
 }

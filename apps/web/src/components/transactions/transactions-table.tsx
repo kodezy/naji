@@ -1,12 +1,12 @@
-import type { TransactionDto, TransactionPage, TransactionSort } from "@naji/schemas";
-import { ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
+import type { ServiceTransactionDto, TransactionDto, TransactionPage, TransactionSort } from "@naji/schemas";
+import { Check, ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { recordDisplay } from "@/components/transactions/record-display";
 import { TransactionDetails } from "@/components/transactions/transaction-details";
 import { TRANSACTION_SORT_ORDERS } from "@/components/transactions/transaction-sort";
-import { type EmptyKind, TransactionsEmpty } from "@/components/transactions/transactions-empty";
+import { type EmptyCopy, type EmptyKind, TransactionsEmpty } from "@/components/transactions/transactions-empty";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RowActions } from "@/components/ui/row-actions";
@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
@@ -45,7 +46,32 @@ const COLUMNS = [
   { key: "actions", labelKey: "actions", width: "w-20", align: "left" },
 ] as const;
 
+const SERVICE_COLUMNS = [
+  { key: "select", labelKey: undefined, width: "w-10", align: "left" },
+  { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
+  { key: "startedAt", labelKey: "startedAt", width: "w-40", align: "left" },
+  { key: "completedAt", labelKey: "completedAt", width: "w-40", align: "left" },
+  { key: "asset", labelKey: "service", width: "w-44", align: "left" },
+  { key: "status", labelKey: "status", width: "w-32", align: "left" },
+  { key: "customer", labelKey: "customer", width: "w-36", align: "left" },
+  { key: "game", labelKey: "game", width: "w-36", align: "left" },
+  { key: "price", labelKey: "priceOrRate", width: "w-32", align: "right" },
+  { key: "total", labelKey: "total", width: "w-28", align: "right" },
+  { key: "actions", labelKey: "actions", width: "w-28", align: "left" },
+] as const;
+
+export type TableLayout = "transactions" | "services";
+
+type Column = {
+  key: string;
+  labelKey: (typeof COLUMNS)[number]["labelKey"] | (typeof SERVICE_COLUMNS)[number]["labelKey"];
+  width: string;
+  align: "left" | "right";
+};
+
 type TransactionsTableProps = {
+  layout?: TableLayout;
+  emptyCopy?: EmptyCopy;
   sort: SortState<TransactionSort> | undefined;
   onSort: (key: TransactionSort) => void;
   data: TransactionPage | undefined;
@@ -62,6 +88,7 @@ type TransactionsTableProps = {
   linkedDetails?: { id: string; ref: Ref<HTMLTableRowElement> };
   onToggle: (id: string) => void;
   onEdit: (transaction: TransactionDto) => void;
+  onComplete?: (transaction: TransactionDto) => void;
   onDelete: (transaction: TransactionDto) => void;
   clearFiltersLabel?: string;
   onClearFilters: () => void;
@@ -73,6 +100,8 @@ export function TransactionsTable(props: TransactionsTableProps) {
   const { t } = useTranslation("transactions");
   const { data, loading, refreshing, pageSize, sort } = props;
   const items = data?.items ?? [];
+  const services = props.layout === "services";
+  const columns: readonly Column[] = services ? SERVICE_COLUMNS : COLUMNS;
   const emptyKind = emptyStateKind(props);
   const games = useGames().data ?? [];
   const gameNames = new Map(games.map((game) => [game.id, game.name]));
@@ -88,15 +117,21 @@ export function TransactionsTable(props: TransactionsTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed", !emptyKind && "min-w-[1664px]", refreshing && "opacity-60")}>
+      <Table
+        className={cn(
+          "table-fixed",
+          !emptyKind && (services ? "min-w-[1344px]" : "min-w-[1664px]"),
+          refreshing && "opacity-60",
+        )}
+      >
         <colgroup>
-          {COLUMNS.map(({ key, width }) => (
+          {columns.map(({ key, width }) => (
             <col key={key} className={width} />
           ))}
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            {COLUMNS.map(({ key, labelKey, align }) =>
+            {columns.map(({ key, labelKey, align }) =>
               key === "select" ? (
                 <TableHead key={key} className="pr-0">
                   <Checkbox
@@ -123,12 +158,13 @@ export function TransactionsTable(props: TransactionsTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {loading && <SkeletonRows count={pageSize} />}
+          {loading && <SkeletonRows count={pageSize} columns={columns} />}
           {!loading && emptyKind && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={COLUMNS.length} className="p-0" style={{ height: EMPTY_ROWS * ROW_HEIGHT_PX }}>
+              <TableCell colSpan={columns.length} className="p-0" style={{ height: EMPTY_ROWS * ROW_HEIGHT_PX }}>
                 <div className="sticky left-0 h-full w-[calc(100cqw-2px)] max-w-full">
                   <TransactionsEmpty
+                    copy={props.emptyCopy}
                     kind={emptyKind}
                     hasGames={props.hasGames}
                     clearFiltersLabel={props.clearFiltersLabel}
@@ -146,6 +182,8 @@ export function TransactionsTable(props: TransactionsTableProps) {
               <TransactionRow
                 key={item.id}
                 item={item}
+                columnCount={columns.length}
+                services={services}
                 gameName={gameNames.get(item.gameId)}
                 open={!refreshing && props.openIds.has(item.id)}
                 detailsRef={props.linkedDetails?.id === item.id ? props.linkedDetails.ref : undefined}
@@ -153,6 +191,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
                 onSelect={props.selection.toggle}
                 onToggle={props.onToggle}
                 onEdit={props.onEdit}
+                onComplete={props.onComplete}
                 onDelete={props.onDelete}
               />
             ))}
@@ -181,10 +220,10 @@ function emptyStateKind({ data, failed, hasFilters }: TransactionsTableProps): E
   return null;
 }
 
-function SkeletonRows({ count }: { count: number }) {
+function SkeletonRows({ count, columns }: { count: number; columns: readonly Column[] }) {
   return Array.from({ length: count }, (_, row) => `skeleton-${row}`).map((id) => (
     <TableRow key={id} data-slot="skeleton-row" className="hover:bg-transparent">
-      {COLUMNS.map(({ key }) => (
+      {columns.map(({ key }) => (
         <TableCell key={key}>
           <Skeleton className="h-4 w-full" />
         </TableCell>
@@ -195,6 +234,8 @@ function SkeletonRows({ count }: { count: number }) {
 
 type TransactionRowProps = {
   item: TransactionDto;
+  columnCount: number;
+  services: boolean;
   gameName: string | undefined;
   open: boolean;
   detailsRef?: Ref<HTMLTableRowElement>;
@@ -202,6 +243,7 @@ type TransactionRowProps = {
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
   onEdit: (transaction: TransactionDto) => void;
+  onComplete?: (transaction: TransactionDto) => void;
   onDelete: (transaction: TransactionDto) => void;
 };
 
@@ -215,6 +257,8 @@ function NameCell({ value }: { value: string | undefined }) {
 
 function TransactionRow({
   item,
+  columnCount,
+  services,
   gameName,
   open,
   detailsRef,
@@ -222,6 +266,7 @@ function TransactionRow({
   onSelect,
   onToggle,
   onEdit,
+  onComplete,
   onDelete,
 }: TransactionRowProps) {
   const { t } = useTranslation("transactions");
@@ -255,54 +300,127 @@ function TransactionRow({
             onToggle={() => onToggle(item.id)}
           />
         </TableCell>
-        <TableCell className="tabular">{dateTime(item.occurredOn)}</TableCell>
+        {services && item.recordKind === "SERVICE" ? (
+          <ServiceCells item={item} gameName={gameName} />
+        ) : (
+          <>
+            <TableCell className="tabular">{dateTime(item.occurredOn)}</TableCell>
+            <TableCell>
+              <TypeBadge type={item.recordKind === "SERVICE" ? "SERVICE" : item.type} />
+            </TableCell>
+            <NameCell value={gameName} />
+            <TableCell className="overflow-hidden">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate font-medium">{name}</span>
+                {item.recordKind === "SERVICE" && (
+                  <span className="shrink-0 text-xs text-muted-foreground">{t(`statuses.${item.status}`)}</span>
+                )}
+                {item.media.length > 0 && (
+                  <span
+                    role="img"
+                    aria-label={t("rowAttachments", { count: item.media.length })}
+                    className="inline-flex shrink-0 text-muted-foreground"
+                  >
+                    <Paperclip aria-hidden className="size-3.5" />
+                  </span>
+                )}
+              </div>
+            </TableCell>
+            <NameCell value={item.account?.name} />
+            <NameCell value={item.server?.name} />
+            <TableCell className="truncate">
+              {item.customer?.name ?? <span className="text-muted-foreground">—</span>}
+            </TableCell>
+            <TableCell className="text-right">
+              {item.recordKind === "SERVICE" ? <Empty /> : <Quantity value={item.quantity} />}
+            </TableCell>
+            <TableCell className="text-right">
+              {item.recordKind === "SERVICE" ? <Empty /> : <Money value={item.unitPrice} />}
+            </TableCell>
+            <TableCell className="text-right">
+              {item.total === null ? <Empty /> : <Money value={item.total} />}
+            </TableCell>
+            <TableCell className="text-right">
+              <SignedAmount value={item.profit} />
+            </TableCell>
+          </>
+        )}
         <TableCell>
-          <TypeBadge type={item.recordKind === "SERVICE" ? "SERVICE" : item.type} />
-        </TableCell>
-        <NameCell value={gameName} />
-        <TableCell className="overflow-hidden">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-medium">{name}</span>
-            {item.recordKind === "SERVICE" && (
-              <span className="shrink-0 text-xs text-muted-foreground">{t(`statuses.${item.status}`)}</span>
-            )}
-            {item.media.length > 0 && (
-              <span
-                role="img"
-                aria-label={t("rowAttachments", { count: item.media.length })}
-                className="inline-flex shrink-0 text-muted-foreground"
-              >
-                <Paperclip aria-hidden className="size-3.5" />
-              </span>
-            )}
-          </div>
-        </TableCell>
-        <NameCell value={item.account?.name} />
-        <NameCell value={item.server?.name} />
-        <TableCell className="truncate">
-          {item.customer?.name ?? <span className="text-muted-foreground">—</span>}
-        </TableCell>
-        <TableCell className="text-right">
-          {item.recordKind === "SERVICE" ? <Empty /> : <Quantity value={item.quantity} />}
-        </TableCell>
-        <TableCell className="text-right">
-          {item.recordKind === "SERVICE" ? <Empty /> : <Money value={item.unitPrice} />}
-        </TableCell>
-        <TableCell className="text-right">{item.total === null ? <Empty /> : <Money value={item.total} />}</TableCell>
-        <TableCell className="text-right">
-          <SignedAmount value={item.profit} />
-        </TableCell>
-        <TableCell>
-          <RowActions name={label} onEdit={() => onEdit(item)} onDelete={() => onDelete(item)} />
+          <RowActions
+            name={label}
+            leading={
+              services && item.recordKind === "SERVICE" && item.status === "IN_PROGRESS" && onComplete ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("completeLabel", { name: label })}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onComplete(item);
+                      }}
+                    >
+                      <Check />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("complete")}</TooltipContent>
+                </Tooltip>
+              ) : undefined
+            }
+            onEdit={() => onEdit(item)}
+            onDelete={() => onDelete(item)}
+          />
         </TableCell>
       </TableRow>
       {open && (
         <TableRow id={detailId} ref={detailsRef} className="bg-muted/20 hover:bg-muted/20">
-          <TableCell colSpan={COLUMNS.length} className="h-auto whitespace-normal p-0">
+          <TableCell colSpan={columnCount} className="h-auto whitespace-normal p-0">
             <TransactionDetails transaction={item} />
           </TableCell>
         </TableRow>
       )}
+    </>
+  );
+}
+
+function ServiceCells({ item, gameName }: { item: ServiceTransactionDto; gameName: string | undefined }) {
+  const { t } = useTranslation("transactions");
+  const { dateTime, money } = useFormat();
+
+  return (
+    <>
+      <TableCell className="tabular">{dateTime(item.startedAt)}</TableCell>
+      <TableCell className="tabular">
+        {item.completedAt ? dateTime(item.completedAt) : <span className="text-muted-foreground">—</span>}
+      </TableCell>
+      <TableCell className="overflow-hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-medium">{item.serviceType.name}</span>
+          {item.media.length > 0 && (
+            <span
+              role="img"
+              aria-label={t("rowAttachments", { count: item.media.length })}
+              className="inline-flex shrink-0 text-muted-foreground"
+            >
+              <Paperclip aria-hidden className="size-3.5" />
+            </span>
+          )}
+        </div>
+      </TableCell>
+      <TableCell className={item.status === "CANCELED" ? "text-muted-foreground" : undefined}>
+        {t(`statuses.${item.status}`)}
+      </TableCell>
+      <TableCell className="truncate">
+        {item.customer?.name ?? <span className="text-muted-foreground">—</span>}
+      </TableCell>
+      <NameCell value={gameName} />
+      <TableCell className="text-right tabular">
+        {item.pricing === "HOURLY" ? t("perHour", { value: money(item.price) }) : <Money value={item.price} />}
+      </TableCell>
+      <TableCell className="text-right">
+        {item.status === "COMPLETED" && item.total !== null ? <Money value={item.total} /> : <Empty />}
+      </TableCell>
     </>
   );
 }

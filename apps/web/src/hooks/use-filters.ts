@@ -1,4 +1,4 @@
-import { DEFAULT_PAGE_SIZE } from "@naji/schemas";
+import { DEFAULT_PAGE_SIZE, type ServiceStatus } from "@naji/schemas";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback } from "react";
 
@@ -46,6 +46,10 @@ export function useFilters() {
     },
     [update],
   );
+
+  function setStatus(status: ServiceStatus | "ALL" | undefined) {
+    return update({ status });
+  }
 
   function setPeriod(from: string | undefined, to: string | undefined) {
     return update({ from, to });
@@ -100,6 +104,7 @@ export function useFilters() {
     setPageSize,
     setPeriod,
     setQuery,
+    setStatus,
     clear,
     reset,
     resetView,

@@ -139,5 +139,24 @@
   "serviceLabel": "service {{name}}",
   "assetOrService": "Asset or service",
   "perHour": "{{value}} per hour",
-  "durationValue": "{{hours}}h {{minutes}}min"
+  "durationValue": "{{hours}}h {{minutes}}min",
+  "priceOrRate": "Price or rate",
+  "complete": "Complete",
+  "completeLabel": "Complete {{name}}",
+  "searchServices": "Search services",
+  "searchServicesPlaceholder": "Search service, customer, note",
+  "newService": "New service",
+  "views": "Service views",
+  "viewInProgress": "In progress",
+  "viewCompleted": "Completed",
+  "viewCanceled": "Canceled",
+  "viewAll": "All",
+  "emptyServices": {
+    "IN_PROGRESS": "No services in progress",
+    "COMPLETED": "No completed services",
+    "CANCELED": "No canceled services",
+    "ALL": "No services yet"
+  },
+  "emptyServicesHint": "Record the work you do for other players.",
+  "noMatchesServices": "No services match"
 }
