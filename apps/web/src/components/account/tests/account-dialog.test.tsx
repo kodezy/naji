@@ -130,6 +130,19 @@ describe("AccountDialog", () => {
     expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
+  it("translates a known profile error code", async () => {
+    updateUser.mockResolvedValue({
+      data: null,
+      error: { code: "INVALID_PROFILE", message: "Invalid name or photo" },
+    } as never);
+    renderDialog();
+
+    await userEvent.type(screen.getByLabelText("First name"), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Profile not saved: Check your name and photo and try again.")).toBeInTheDocument();
+  });
+
   it("switches to Security and keeps one primary action per tab", async () => {
     renderDialog();
 
