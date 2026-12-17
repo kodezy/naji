@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import type { dateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
+import { recognizedRecords, recordType } from "../../shared/prisma/recognized.js";
 
 const WITH_MEMBERS = {
   members: { select: { customer: { select: { id: true, name: true } } } },
@@ -66,7 +67,7 @@ export class CommunitiesRepository {
   async tradeTotals(userId: string, customerIds: string[], period?: ReturnType<typeof dateRange>) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["customerId", "type"],
-      where: { userId, customerId: { in: customerIds }, occurredOn: period },
+      where: { userId, AND: [recognizedRecords], customerId: { in: customerIds }, occurredOn: period },
       _count: { _all: true },
       _sum: { total: true, profit: true },
       _max: { occurredOn: true },
@@ -74,7 +75,7 @@ export class CommunitiesRepository {
 
     return groups.map((group) => ({
       customerId: group.customerId,
-      type: group.type,
+      type: recordType(group.type),
       count: group._count._all,
       total: group._sum.total,
       profit: group._sum.profit,

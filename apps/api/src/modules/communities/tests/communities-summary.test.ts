@@ -4,7 +4,12 @@ import { z } from "zod";
 
 import { resetDatabase } from "../../../../test/support/db.js";
 import { testApp } from "../../../../test/support/http.js";
-import { createLedgerFixture, type LedgerFixture, postTransaction } from "../../../../test/support/ledger-fixture.js";
+import {
+  createLedgerFixture,
+  type LedgerFixture,
+  postService,
+  postTransaction,
+} from "../../../../test/support/ledger-fixture.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 describe("community summaries", () => {
@@ -84,6 +89,28 @@ describe("community summaries", () => {
     expect(forum?.totalSold).toBe("150.00");
     expect(guild?.totalSold).toBe("230.00");
     expect(Number(forum?.totalSold) + Number(guild?.totalSold)).toBeGreaterThan(230);
+  });
+
+  it("counts completed services as sales and ignores the unfinished ones", async () => {
+    const { f, bruno } = await seeded();
+
+    await postService(f, {
+      customerId: bruno,
+      status: "COMPLETED",
+      startedAt: "2026-11-21T09:00",
+      completedAt: "2026-11-21T10:00",
+    });
+    await postService(f, { customerId: bruno, startedAt: "2026-11-22T09:00" });
+    await postService(f, { customerId: bruno, status: "CANCELED", startedAt: "2026-11-23T09:00" });
+
+    const [, guild] = await summaries(f);
+
+    expect(guild).toMatchObject({
+      totalBought: "400.00",
+      totalSold: "350.00",
+      transactions: 4,
+      realizedProfit: "150.00",
+    });
   });
 
   it("limits money and counts to a period but not the members", async () => {

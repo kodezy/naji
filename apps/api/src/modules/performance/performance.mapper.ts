@@ -12,10 +12,11 @@ import type {
 } from "@naji/schemas";
 
 import { type Amount, Decimal, sumAmounts } from "../../shared/money/decimal.js";
+import type { RecordType } from "../../shared/prisma/recognized.js";
 import { bucketStart } from "./buckets.js";
 
 type TotalsGroup = {
-  type: "BUY" | "SELL";
+  type: RecordType;
   count: number;
   total: Amount;
   profit: Amount;
@@ -23,7 +24,7 @@ type TotalsGroup = {
 
 type SeriesGroup = {
   occurredOn: Date;
-  type: "BUY" | "SELL";
+  type: RecordType;
   total: Amount;
   profit: Amount;
 };
@@ -57,7 +58,7 @@ const ZERO = new Decimal(0);
 
 export function toTotals(groups: TotalsGroup[]): Totals {
   const totalPurchases = sumAmounts(groups.filter(({ type }) => type === "BUY").map(({ total }) => total));
-  const totalSales = sumAmounts(groups.filter(({ type }) => type === "SELL").map(({ total }) => total));
+  const totalSales = sumAmounts(groups.filter(({ type }) => type !== "BUY").map(({ total }) => total));
   const realizedProfit = sumAmounts(groups.map(({ profit }) => profit));
 
   return {
