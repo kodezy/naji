@@ -257,7 +257,7 @@ function TransactionRow({
             {item.media.length > 0 && (
               <span
                 role="img"
-                aria-label={t("photoCount", { count: item.media.length })}
+                aria-label={t("rowAttachments", { count: item.media.length })}
                 className="inline-flex shrink-0 text-muted-foreground"
               >
                 <Paperclip aria-hidden className="size-3.5" />

@@ -3,7 +3,7 @@ import {
   bulkDeleteSchema,
   type CreateTransactionInput,
   createTransactionSchema,
-  MAX_PHOTO_BYTES,
+  MAX_ATTACHMENT_BYTES,
   type SessionUser,
   type TransactionListQuery,
   type TransactionLocationQuery,
@@ -62,23 +62,29 @@ export class TransactionsController {
     @CurrentUser() user: SessionUser,
     @Param("id") id: string,
     @Param("mediaId") mediaId: string,
+    @Query("download") download: string | undefined,
     @Res() response: Response,
   ): Promise<void> {
-    const bytes = await this.media.getMedia(user.id, id, mediaId);
+    const file = await this.media.getMedia(user.id, id, mediaId, download === "1");
 
-    response.status(200).type("image/jpeg").send(Buffer.from(bytes));
+    response
+      .status(200)
+      .type(file.mediaType)
+      .set({ "Content-Disposition": file.disposition, "X-Content-Type-Options": "nosniff" })
+      .send(Buffer.from(file.bytes));
   }
 
   @Post(":id/media")
   @UseInterceptors(
-    FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: MAX_PHOTO_BYTES, files: 1 } }),
+    FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: MAX_ATTACHMENT_BYTES, files: 1 } }),
   )
   addMedia(
     @CurrentUser() user: SessionUser,
     @Param("id") id: string,
     @UploadedFile() file: Express.Multer.File | undefined,
+    @Body("operationId") operationId: string | undefined,
   ) {
-    return this.media.addMedia(user.id, id, file);
+    return this.media.addMedia(user.id, id, file, operationId);
   }
 
   @Delete(":id/media/:mediaId")

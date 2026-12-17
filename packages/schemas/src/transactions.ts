@@ -19,7 +19,10 @@ import {
 import { newCustomerSchema } from "./customers.js";
 
 export const DESCRIPTION_MAX_LENGTH = 500;
-export const MAX_TRANSACTION_PHOTOS = 3;
+export const MAX_TRANSACTION_ATTACHMENTS = 5;
+export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+export const ATTACHMENT_EXTENSIONS = ["txt", "yaml", "yml", "json", "jpg", "jpeg", "png", "webp"] as const;
+export const ATTACHMENT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 const quantitySchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const descriptionSchema = z.string().trim().max(DESCRIPTION_MAX_LENGTH);
@@ -174,7 +177,13 @@ export const updateTransactionSchema = z.discriminatedUnion("recordKind", [
   updateServiceTransactionSchema,
 ]);
 
-export const transactionMediaSchema = z.object({ id: z.string(), url: z.string() });
+export const transactionMediaSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+  filename: z.string().nullable().default(null),
+  mediaType: z.string().nullable().default(null),
+  byteSize: z.number().int().nullable().default(null),
+});
 
 const relationSchema = z.object({ id: z.string(), name: z.string() });
 
@@ -199,7 +208,7 @@ export const assetTransactionSchema = z.object({
   account: relationSchema.nullable(),
   server: relationSchema.nullable(),
   customer: relationSchema.nullable(),
-  media: z.array(transactionMediaSchema).max(MAX_TRANSACTION_PHOTOS),
+  media: z.array(transactionMediaSchema).max(MAX_TRANSACTION_ATTACHMENTS),
 });
 
 export const serviceTransactionSchema = z.object({
@@ -226,7 +235,7 @@ export const serviceTransactionSchema = z.object({
   account: relationSchema.nullable(),
   server: relationSchema.nullable(),
   customer: relationSchema.nullable(),
-  media: z.array(transactionMediaSchema).max(MAX_TRANSACTION_PHOTOS),
+  media: z.array(transactionMediaSchema).max(MAX_TRANSACTION_ATTACHMENTS),
 });
 
 export const transactionSchema = z.discriminatedUnion("recordKind", [assetTransactionSchema, serviceTransactionSchema]);

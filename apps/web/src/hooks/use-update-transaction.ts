@@ -1,11 +1,11 @@
 import { assetTransactionSchema, type UpdateAssetTransactionInput } from "@naji/schemas";
 import { useMutation } from "@tanstack/react-query";
 
-import { syncTransactionMedia } from "@/hooks/transaction-media";
+import { type StagedUpload, syncTransactionMedia } from "@/hooks/transaction-media";
 import { useInvalidateLedger } from "@/hooks/use-transactions";
 import { apiFetch } from "@/shared/api/client";
 
-type UpdateVariables = { id: string; input: UpdateAssetTransactionInput; add?: File[]; remove?: string[] };
+type UpdateVariables = { id: string; input: UpdateAssetTransactionInput; add?: StagedUpload[]; remove?: string[] };
 
 export function useUpdateTransaction() {
   const invalidate = useInvalidateLedger();

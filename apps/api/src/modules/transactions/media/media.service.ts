@@ -1,17 +1,22 @@
 import { randomUUID } from "node:crypto";
 
-import { MAX_TRANSACTION_PHOTOS, type TransactionMediaDto } from "@naji/schemas";
+import { MAX_TRANSACTION_ATTACHMENTS, type TransactionMediaDto } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { APP_CONFIG, type AppConfig } from "../../../shared/config/config.js";
-import { AppError, invalidMedia, notFound } from "../../../shared/http/app-error.js";
-import { isUniqueViolation } from "../../../shared/prisma/unique-violation.js";
+import { AppError, fieldError, invalidMedia, notFound } from "../../../shared/http/app-error.js";
 import { StorageService } from "../../../shared/storage/storage.service.js";
-import { mediaUrl } from "../transaction.mapper.js";
+import { toMediaDto } from "../transaction.mapper.js";
+import { type Attachment, contentDisposition, downloadName, validateAttachment } from "./attachment.js";
 import { TransactionMediaRepository } from "./media.repository.js";
-import { processTransactionPhoto } from "./process-photo.js";
 
-const PHOTO_SLOTS = Array.from({ length: MAX_TRANSACTION_PHOTOS }, (_, slot) => slot);
+const OPERATION_ID = /^[A-Za-z0-9-]{8,64}$/;
+
+const SLOTS = Array.from({ length: MAX_TRANSACTION_ATTACHMENTS }, (_, slot) => slot);
+
+type Upload = { buffer: Buffer; originalname: string; size: number };
+
+export type MediaFile = { bytes: Uint8Array; mediaType: string; disposition: string };
 
 @Injectable()
 export class TransactionMediaService {
@@ -24,59 +29,64 @@ export class TransactionMediaService {
   async addMedia(
     userId: string,
     transactionId: string,
-    file: { buffer: Buffer; mimetype: string; size: number } | undefined,
+    file: Upload | undefined,
+    operationId: string | undefined,
   ): Promise<TransactionMediaDto> {
     if (!file) {
-      throw invalidMedia();
+      throw invalidMedia("empty");
+    }
+
+    if (operationId !== undefined && !OPERATION_ID.test(operationId)) {
+      throw fieldError("operationId", "The upload operation id is not valid");
     }
 
     if (!(await this.media.transactionExists(userId, transactionId))) {
       throw notFound();
     }
 
-    const taken = await this.media.takenPositions(userId, transactionId);
-
-    if (taken.length >= MAX_TRANSACTION_PHOTOS) {
-      throw mediaLimit();
-    }
-
-    const used = new Set(taken);
-    const position = PHOTO_SLOTS.find((slot) => !used.has(slot));
-
-    if (position === undefined) {
-      throw mediaLimit();
-    }
-
-    const jpeg = await processTransactionPhoto(file);
+    const attachment = await validateAttachment(file);
     const id = randomUUID();
-    const storageKey = `${userId}/${transactionId}/${id}.jpg`;
+    const storageKey = `${userId}/${transactionId}/${id}.${attachment.extension}`;
 
-    await this.storage.put(this.bucket, storageKey, jpeg, "image/jpeg");
+    await this.storage.put(this.bucket, storageKey, attachment.bytes, attachment.mediaType);
 
     try {
-      await this.media.create({ id, userId, transactionId, position, storageKey });
-    } catch (error) {
-      await this.storage.delete(this.bucket, storageKey).catch(() => undefined);
+      const saved = await this.media.transact((tx) =>
+        this.save(tx, { userId, transactionId, id, storageKey, attachment, operationId: operationId ?? null }),
+      );
 
-      if (isUniqueViolation(error)) {
-        throw mediaLimit();
+      if (saved.id !== id) {
+        await this.discard([storageKey]);
       }
+
+      return toMediaDto(transactionId, saved);
+    } catch (error) {
+      await this.discard([storageKey]);
 
       throw error;
     }
-
-    return { id, url: mediaUrl(transactionId, id) };
   }
 
-  async getMedia(userId: string, transactionId: string, mediaId: string): Promise<Uint8Array> {
+  async getMedia(userId: string, transactionId: string, mediaId: string, download: boolean): Promise<MediaFile> {
     const row = await this.media.find(userId, transactionId, mediaId);
 
     if (!row) {
       throw notFound();
     }
 
+    const mediaType = row.mediaType ?? "image/jpeg";
+    const isImage = mediaType.startsWith("image/");
+    const extension = row.storageKey.split(".").pop() ?? "jpg";
+    const name = downloadName(row.filename, row.position, extension);
+
     try {
-      return await this.storage.get(this.bucket, row.storageKey);
+      const bytes = await this.storage.get(this.bucket, row.storageKey);
+
+      return {
+        bytes,
+        mediaType,
+        disposition: contentDisposition(isImage && !download ? "inline" : "attachment", name),
+      };
     } catch {
       throw notFound();
     }
@@ -97,11 +107,56 @@ export class TransactionMediaService {
     await Promise.all(storageKeys.map((key) => this.storage.delete(this.bucket, key).catch(() => undefined)));
   }
 
+  private async save(
+    tx: Parameters<Parameters<TransactionMediaRepository["transact"]>[0]>[0],
+    input: {
+      userId: string;
+      transactionId: string;
+      id: string;
+      storageKey: string;
+      attachment: Attachment;
+      operationId: string | null;
+    },
+  ) {
+    const { userId, transactionId, id, storageKey, attachment, operationId } = input;
+
+    if (!(await this.media.lockTransaction(tx, userId, transactionId))) {
+      throw notFound();
+    }
+
+    if (operationId) {
+      const replay = await this.media.findByOperation(tx, userId, transactionId, operationId);
+
+      if (replay) {
+        return replay;
+      }
+    }
+
+    const used = new Set(await this.media.takenPositions(tx, userId, transactionId));
+    const position = SLOTS.find((slot) => !used.has(slot));
+
+    if (position === undefined) {
+      throw mediaLimit();
+    }
+
+    return this.media.create(tx, {
+      id,
+      userId,
+      transactionId,
+      position,
+      storageKey,
+      filename: attachment.filename,
+      mediaType: attachment.mediaType,
+      byteSize: attachment.bytes.length,
+      uploadOperationId: operationId,
+    });
+  }
+
   private get bucket(): string {
     return this.config.s3.bucket;
   }
 }
 
 function mediaLimit(): AppError {
-  return new AppError(422, "MEDIA_LIMIT", `A transaction can have at most ${MAX_TRANSACTION_PHOTOS} photos`);
+  return new AppError(422, "MEDIA_LIMIT", `A transaction can have at most ${MAX_TRANSACTION_ATTACHMENTS} attachments`);
 }

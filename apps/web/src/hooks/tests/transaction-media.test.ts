@@ -18,7 +18,7 @@ describe("syncTransactionMedia", () => {
   it("keeps a photo and reports it when DELETE fails", async () => {
     fetcher.mockRejectedValue(new Error("s3 unavailable"));
 
-    const kept = { id: "m1", url: "/api/transactions/t1/media/m1" };
+    const kept = { id: "m1", url: "/api/transactions/t1/media/m1", filename: null, mediaType: null, byteSize: null };
     const result = await syncTransactionMedia({
       transactionId: "t1",
       media: [kept],

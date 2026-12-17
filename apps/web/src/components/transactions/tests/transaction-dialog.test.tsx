@@ -252,7 +252,7 @@ describe("TransactionDialog", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "New transaction" })).not.toBeInTheDocument());
   });
 
-  it("asks before discarding when only photos changed", async () => {
+  it("asks before discarding when only attachments changed", async () => {
     await openPanel();
     await screen.findByLabelText("Choose files");
 
@@ -265,7 +265,7 @@ describe("TransactionDialog", () => {
     expect(await screen.findByRole("alertdialog", { name: "Discard changes?" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-    expect(screen.getByRole("button", { name: "View photo 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Preview shot.jpg" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await userEvent.click(await screen.findByRole("button", { name: "Discard" }));

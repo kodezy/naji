@@ -59,15 +59,18 @@ export function attach(
   agent: TestAgent,
   url: string,
   file: Buffer,
-  options: { filename?: string; contentType?: string } = {},
+  options: { filename?: string; contentType?: string; operationId?: string } = {},
 ) {
-  return agent
-    .post(url)
-    .unset("Content-Type")
-    .attach("file", file, {
-      filename: options.filename ?? "photo.jpg",
-      contentType: options.contentType ?? "image/jpeg",
-    });
+  const request = agent.post(url).unset("Content-Type");
+
+  if (options.operationId) {
+    request.field("operationId", options.operationId);
+  }
+
+  return request.attach("file", file, {
+    filename: options.filename ?? "photo.jpg",
+    contentType: options.contentType ?? "image/jpeg",
+  });
 }
 
 export function getBytes(agent: TestAgent, url: string) {

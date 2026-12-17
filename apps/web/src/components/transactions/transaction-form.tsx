@@ -1,18 +1,26 @@
-import { type AssetTransactionDto, type InventoryStock, isoDateTimeSchema, type TransactionType } from "@naji/schemas";
+import {
+  type AssetTransactionDto,
+  type InventoryStock,
+  isoDateTimeSchema,
+  type TransactionMediaDto,
+  type TransactionType,
+} from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
 import {
-  type FormPhoto,
-  formPhotosFromMedia,
-  photosAreDirty,
-  revokePhotoUrls,
-  TransactionPhotos,
-} from "@/components/transactions/transaction-photos";
+  attachmentsAreDirty,
+  attachmentsFromMedia,
+  type FormAttachment,
+  type Rejection,
+  revokePreviews,
+  stagedAttachment,
+} from "@/components/transactions/attachments";
+import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
+import { TransactionAttachments } from "@/components/transactions/transaction-attachments";
 import {
   buildFormSchema,
   createDefaults,
@@ -29,10 +37,12 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { StagedUpload } from "@/hooks/transaction-media";
 import { useAccounts, useAssets, useCategories, useCustomers, useGames, useServers } from "@/hooks/use-catalog";
 import { useCreateTransaction } from "@/hooks/use-create-transaction";
 import { useInventory } from "@/hooks/use-inventory";
 import { useInventoryBalance } from "@/hooks/use-inventory-balance";
+import { useSyncAttachments } from "@/hooks/use-sync-attachments";
 import { useUpdateTransaction } from "@/hooks/use-update-transaction";
 import { ApiRequestError } from "@/shared/api/client";
 import { isDuplicateName } from "@/shared/api/describe-error";
@@ -78,15 +88,20 @@ export function TransactionForm({
   const customers = useCustomers().data ?? [];
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
+  const syncAttachments = useSyncAttachments();
   const idempotencyKey = useRef(randomUuid());
   const focused = useRef(false);
   const pastePending = useRef(false);
   const stockLocationSelected = useRef(false);
   const filledStockForAsset = useRef<string | undefined>(undefined);
-  const [photos, setPhotos] = useState<FormPhoto[]>(() => formPhotosFromMedia(transaction?.media ?? []));
-  const [photoError, setPhotoError] = useState<string>();
-  const photosRef = useRef(photos);
-  const baselineIds = transaction?.media.map((item) => item.id) ?? [];
+  const [attachments, setAttachments] = useState<FormAttachment[]>(() =>
+    attachmentsFromMedia(transaction?.media ?? []),
+  );
+  const [rejections, setRejections] = useState<Rejection[]>([]);
+  const attachmentsRef = useRef(attachments);
+  const committed = useRef<{ id: string; media: TransactionMediaDto[] }>(undefined);
+  const savedMedia = committed.current?.media ?? transaction?.media ?? [];
+  const baselineIds = savedMedia.map((item) => item.id);
   const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
     defaultValues: isEdit
@@ -96,7 +111,7 @@ export function TransactionForm({
   const { control, setValue, setFocus, setError, clearErrors, getValues, formState } = form;
   const { errors, dirtyFields, isSubmitting } = formState;
   const edited = Object.keys(dirtyFields).length > 0;
-  const photosDirty = photosAreDirty(photos, baselineIds);
+  const attachmentsDirty = attachmentsAreDirty(attachments, baselineIds);
   const [type, gameId, accountId, serverId, assetId, newAssetName, newCustomerName, occurredOn, quantity] = useWatch({
     control,
     name: [
@@ -162,16 +177,16 @@ export function TransactionForm({
   }, [locale, getValues, setValue, formState.isSubmitted, money]);
 
   useEffect(() => {
-    photosRef.current = photos;
-  }, [photos]);
+    attachmentsRef.current = attachments;
+  }, [attachments]);
 
   useEffect(() => {
-    onDirtyChange(edited || photosDirty);
+    onDirtyChange(edited || attachmentsDirty);
 
     return () => onDirtyChange(false);
-  }, [edited, photosDirty, onDirtyChange]);
+  }, [edited, attachmentsDirty, onDirtyChange]);
 
-  useEffect(() => () => revokePhotoUrls(photosRef.current), []);
+  useEffect(() => () => revokePreviews(attachmentsRef.current), []);
 
   useEffect(() => {
     if (focused.current || gamesQuery.isPending) {
@@ -250,43 +265,50 @@ export function TransactionForm({
   }
 
   async function submit(values: TransactionFormValues) {
-    const add = photos.flatMap((photo) => (photo.file ? [photo.file] : []));
-    const keepIds = new Set(photos.flatMap((photo) => (photo.id && !photo.file ? [photo.id] : [])));
+    const add = attachments.flatMap((attachment) =>
+      attachment.file && attachment.operationId ? [{ file: attachment.file, operationId: attachment.operationId }] : [],
+    );
+    const keepIds = new Set(
+      attachments.flatMap((attachment) => (attachment.id && !attachment.file ? [attachment.id] : [])),
+    );
     const remove = baselineIds.filter((id) => !keepIds.has(id));
+    const recordId = committed.current?.id ?? (isEdit ? transaction.id : undefined);
 
     try {
-      const result = isEdit
-        ? await update.mutateAsync({ id: transaction.id, input: toUpdateInput(values, locale), add, remove })
-        : await create.mutateAsync({ input: toCreateInput(values, locale), key: idempotencyKey.current, add });
+      const result = !recordId
+        ? await create.mutateAsync({ input: toCreateInput(values, locale), key: idempotencyKey.current, add })
+        : edited || !committed.current
+          ? await update.mutateAsync({ id: recordId, input: toUpdateInput(values, locale), add, remove })
+          : await retryAttachments(recordId, add, remove);
 
       if (result.failedUploads.length > 0 || result.failedDeletes.length > 0) {
-        const failedKeys = new Map(photos.filter((photo) => photo.file).map((photo) => [photo.file, photo]));
+        const staged = new Map(attachments.flatMap((item) => (item.file ? [[item.file, item] as const] : [])));
 
-        setPhotos([
-          ...formPhotosFromMedia(result.transaction.media),
-          ...result.failedUploads.map((file) => {
-            const previous = failedKeys.get(file);
+        committed.current = { id: result.transaction.id, media: result.transaction.media };
+        form.reset(values);
+        setAttachments([
+          ...attachmentsFromMedia(result.transaction.media),
+          ...result.failedUploads.map(({ file, operationId }) => {
+            const previous = staged.get(file);
 
             return {
-              key: previous?.key ?? randomUuid(),
-              url: previous?.url ?? URL.createObjectURL(file),
+              ...(previous ?? stagedAttachment(file, operationId)),
               failed: true,
-              file,
             };
           }),
         ]);
         notifyError(
           result.failedUploads.length > 0 && result.failedDeletes.length > 0
-            ? t("photosNotUpdated")
+            ? t("attachmentsNotUpdated")
             : result.failedDeletes.length > 0
-              ? t("photosNotRemoved")
-              : t("photosNotUploaded"),
+              ? t("attachmentsNotRemoved")
+              : t("attachmentsNotUploaded"),
         );
 
         return;
       }
 
-      notifySuccess(isEdit ? t("changesSaved") : t("created"));
+      notifySuccess(isEdit || committed.current ? t("changesSaved") : t("created"));
       onDone();
     } catch (error) {
       if (isDuplicateName(error) && isAssetField(error.details)) {
@@ -301,6 +323,13 @@ export function TransactionForm({
 
       notifyError(error instanceof ApiRequestError ? error.message : t("saveFailed"));
     }
+  }
+
+  async function retryAttachments(id: string, add: StagedUpload[], remove: string[]) {
+    const media = committed.current?.media ?? [];
+    const synced = await syncAttachments.mutateAsync({ id, media, add, remove });
+
+    return { transaction: { id, media: synced.media }, ...synced };
   }
 
   if (gamesQuery.isSuccess && games.length === 0) {
@@ -587,7 +616,12 @@ export function TransactionForm({
             <Input id="tx-note" autoComplete="off" placeholder={t("optional")} {...form.register("description")} />
           </FieldControl>
         </Field>
-        <TransactionPhotos photos={photos} error={photoError} onChange={setPhotos} onError={setPhotoError} />
+        <TransactionAttachments
+          attachments={attachments}
+          rejections={rejections}
+          onChange={setAttachments}
+          onReject={setRejections}
+        />
       </FormDialogBody>
       <FormDialogFooter submitting={isSubmitting} submitLabel={isEdit ? t("saveChanges") : t("create")} />
     </form>

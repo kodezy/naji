@@ -170,7 +170,7 @@ describe("TransactionForm", () => {
       screen.getByRole("combobox", { name: "Server" }),
       screen.getByRole("combobox", { name: "Customer" }),
       screen.getByLabelText("Note"),
-      screen.getByRole("group", { name: "Photos" }),
+      screen.getByRole("group", { name: /Attachments/ }),
     ];
 
     for (let index = 1; index < order.length; index += 1) {
@@ -850,116 +850,144 @@ describe("TransactionForm", () => {
     expect(new Headers(patch?.[1]?.headers).has("Idempotency-Key")).toBe(false);
   });
 
-  it("centers the empty Photos drop zone without a tile", async () => {
+  it("shows the empty Attachments field with its limits", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
-    const photos = screen.getByRole("group", { name: "Photos" });
+    const region = screen.getByRole("group", { name: /Attachments/ });
 
-    expect(photos).toHaveTextContent("Up to 3 photos.");
-    expect(photos.querySelector(".size-20")).toBeNull();
-
-    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("one.jpg"));
-
-    expect(screen.getByRole("button", { name: "View photo 1" }).closest(".size-20")).not.toBeNull();
+    expect(region).toHaveTextContent("Up to 5 files of 5 MB each: JPG, PNG, WebP, TXT, YAML or JSON.");
+    expect(region).toHaveTextContent("0 of 5 files");
   });
 
-  it("adds and removes a photo from the picker", async () => {
+  it("adds an image and a text file, shows their names and sizes, and removes one", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
-    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("shot.jpg"));
+    await userEvent.upload(screen.getByLabelText("Choose files"), [jpegFile("shot.jpg"), textFile("notes.txt")]);
 
-    expect(screen.getByRole("button", { name: "View photo 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Preview shot.jpg" })).toBeInTheDocument();
+    expect(screen.getByText("notes.txt")).toBeInTheDocument();
+    expect(screen.getByText("4 byte")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove shot.jpg" }));
 
-    expect(screen.queryByRole("button", { name: "View photo 1" })).not.toBeInTheDocument();
+    expect(screen.queryByText("shot.jpg")).not.toBeInTheDocument();
+    expect(screen.getByText("notes.txt")).toBeInTheDocument();
   });
 
-  it("refuses a fourth photo from the picker", async () => {
+  it("refuses a sixth file from the picker and names it", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
-    await userEvent.upload(screen.getByLabelText("Choose files"), [
-      jpegFile("one.jpg"),
-      jpegFile("two.jpg"),
-      jpegFile("three.jpg"),
-      jpegFile("four.jpg"),
-    ]);
-
-    expect(screen.getAllByRole("button", { name: /View photo/ })).toHaveLength(3);
-    expect(screen.queryByText("Choose files")).not.toBeInTheDocument();
-    expect(screen.getByText("You can attach up to 3 photos")).toBeInTheDocument();
-  });
-
-  it("rejects a non-image and keeps other photos", async () => {
-    renderForm();
-    await screen.findByRole("combobox", { name: "Game" });
-
-    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("keep.jpg"));
-    dropFiles(photosRegion(), [new File(["nope"], "notes.gif", { type: "image/gif" })]);
-
-    expect(screen.getByRole("button", { name: "View photo 1" })).toBeInTheDocument();
-    expect(screen.getByText("Use a JPEG, PNG, or WebP image")).toBeInTheDocument();
-  });
-
-  it("rejects a file over 5 MB and keeps other photos", async () => {
-    renderForm();
-    await screen.findByRole("combobox", { name: "Game" });
-
-    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("keep.jpg"));
     await userEvent.upload(
       screen.getByLabelText("Choose files"),
-      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "huge.jpg", { type: "image/jpeg" }),
+      ["a", "b", "c", "d", "e", "f"].map((name) => textFile(`${name}.txt`)),
     );
 
-    expect(screen.getByRole("button", { name: "View photo 1" })).toBeInTheDocument();
-    expect(screen.getByText("Each photo must be 5 MB or smaller")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Attachments/ })).toHaveTextContent("5 of 5 files");
+    expect(screen.getByText("f.txt: limit of 5 files reached")).toBeInTheDocument();
   });
 
-  it("attaches a dropped image on the Photos region", async () => {
+  it("rejects an unsupported type and keeps the other files", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
-    dropFiles(photosRegion(), [jpegFile("dropped.jpg")]);
+    await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("keep.jpg"));
+    dropFiles(attachmentsRegion(), [new File(["nope"], "notes.gif", { type: "image/gif" })]);
 
-    expect(screen.getByRole("button", { name: "View photo 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Preview keep.jpg" })).toBeInTheDocument();
+    expect(screen.getByText("notes.gif: use JPG, PNG, WebP, TXT, YAML or JSON")).toBeInTheDocument();
   });
 
-  it("refuses a fourth dropped photo with the cap message", async () => {
+  it("accepts exactly 5 MB and rejects one byte more", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
-    await userEvent.upload(screen.getByLabelText("Choose files"), [
-      jpegFile("one.jpg"),
-      jpegFile("two.jpg"),
-      jpegFile("three.jpg"),
+    dropFiles(attachmentsRegion(), [
+      new File([new Uint8Array(5 * 1024 * 1024)], "exact.yaml", { type: "" }),
+      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "huge.json", { type: "application/json" }),
+      new File([], "empty.txt", { type: "text/plain" }),
     ]);
-    dropFiles(photosRegion(), [jpegFile("four.jpg")]);
 
-    expect(screen.getAllByRole("button", { name: /View photo/ })).toHaveLength(3);
-    expect(screen.getByText("You can attach up to 3 photos")).toBeInTheDocument();
+    expect(screen.getByText("exact.yaml")).toBeInTheDocument();
+    expect(screen.getByText("huge.json: larger than 5 MB")).toBeInTheDocument();
+    expect(screen.getByText("empty.txt: the file is empty")).toBeInTheDocument();
   });
 
-  it("fills remaining slots from a drop and refuses the extra", async () => {
+  it("attaches files dropped on the Attachments region and fills only the free slots", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
     await userEvent.upload(screen.getByLabelText("Choose files"), jpegFile("one.jpg"));
-    dropFiles(photosRegion(), [jpegFile("two.jpg"), jpegFile("three.jpg"), jpegFile("four.jpg")]);
+    dropFiles(
+      attachmentsRegion(),
+      ["a", "b", "c", "d", "e"].map((name) => textFile(`${name}.txt`)),
+    );
 
-    expect(screen.getAllByRole("button", { name: /View photo/ })).toHaveLength(3);
-    expect(screen.getByText("You can attach up to 3 photos")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Attachments/ })).toHaveTextContent("5 of 5 files");
+    expect(screen.getByText("e.txt: limit of 5 files reached")).toBeInTheDocument();
   });
 
-  it("does not attach a file dropped outside Photos", async () => {
+  it("retries only the failed attachment on the saved transaction without creating it again", async () => {
+    let uploads = 0;
+
+    fetcher.mockImplementation(async (path, init) => {
+      if (path === "/api/transactions" && init?.method === "POST") {
+        return created;
+      }
+
+      if (path === "/api/transactions/t1/media" && init?.method === "POST") {
+        uploads += 1;
+
+        if (uploads === 1) {
+          throw new Error("storage unavailable");
+        }
+
+        const operationId = init.body instanceof FormData ? init.body.get("operationId") : null;
+
+        return {
+          id: "m1",
+          url: "/api/transactions/t1/media/m1",
+          filename: "notes.txt",
+          mediaType: "text/plain; charset=utf-8",
+          byteSize: 4,
+          operationId,
+        };
+      }
+
+      return catalog[path] ?? [];
+    });
+
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+    await userEvent.upload(screen.getByLabelText("Choose files"), textFile("notes.txt"));
+    await fillAndSave();
+
+    expect(await screen.findByText("Upload failed. It will retry on save.")).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+
+    const posts = postCalls().map(([path]) => path);
+    const operationIds = postCalls().flatMap(([, init]) =>
+      init?.body instanceof FormData ? [init.body.get("operationId")] : [],
+    );
+
+    expect(posts.filter((path) => path === "/api/transactions")).toHaveLength(1);
+    expect(posts.filter((path) => path === "/api/transactions/t1/media")).toHaveLength(2);
+    expect(operationIds[0]).toBeTruthy();
+    expect(operationIds[1]).toBe(operationIds[0]);
+  });
+
+  it("does not attach a file dropped outside Attachments", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
 
     dropFiles(screen.getByLabelText("Note"), [jpegFile("outside.jpg")]);
 
-    expect(screen.queryByRole("button", { name: "View photo 1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Preview outside.jpg" })).not.toBeInTheDocument();
   });
 });
 
@@ -967,11 +995,15 @@ function jpegFile(name: string) {
   return new File(["img"], name, { type: "image/jpeg" });
 }
 
-function photosRegion() {
-  const region = document.querySelector("[data-slot=transaction-photos]");
+function textFile(name: string) {
+  return new File(["text"], name, { type: "text/plain" });
+}
+
+function attachmentsRegion() {
+  const region = document.querySelector("[data-slot=transaction-attachments]");
 
   if (!(region instanceof HTMLElement)) {
-    throw new Error("Photos region missing");
+    throw new Error("Attachments region missing");
   }
 
   return region;

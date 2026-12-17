@@ -255,18 +255,18 @@ describe("TransactionsTable", () => {
       data: page([
         transaction({
           media: [
-            { id: "m1", url: "/api/transactions/t1/media/m1" },
-            { id: "m2", url: "/api/transactions/t1/media/m2" },
-            { id: "m3", url: "/api/transactions/t1/media/m3" },
+            { id: "m1", url: "/api/transactions/t1/media/m1", filename: null, mediaType: null, byteSize: null },
+            { id: "m2", url: "/api/transactions/t1/media/m2", filename: null, mediaType: null, byteSize: null },
+            { id: "m3", url: "/api/transactions/t1/media/m3", filename: null, mediaType: null, byteSize: null },
           ],
         }),
         transaction({ id: "t2" }),
       ]),
     });
 
-    expect(screen.getByRole("img", { name: "3 photos" })).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: "0 photos" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: "1 photo" })).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "3 attachments" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "0 attachments" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "1 attachment" })).not.toBeInTheDocument();
   });
 
   it("edits and deletes from the inline buttons without toggling the row", async () => {
@@ -324,7 +324,7 @@ describe("TransactionsTable", () => {
       data: page([
         transaction({
           description: "Paid in gold",
-          media: [{ id: "m1", url: "/api/transactions/t1/media/m1" }],
+          media: [{ id: "m1", url: "/api/transactions/t1/media/m1", filename: null, mediaType: null, byteSize: null }],
         }),
       ]),
     });
@@ -344,7 +344,7 @@ describe("TransactionsTable", () => {
     expect(within(details).getByText("Main")).toBeInTheDocument();
     expect(within(details).getByText("Antica")).toBeInTheDocument();
     expect(await within(details).findByText("Tibia")).toBeInTheDocument();
-    expect(within(details).getByRole("button", { name: "View attachment 1" })).toBeInTheDocument();
+    expect(within(details).getByRole("button", { name: "Preview Photo 1" })).toBeInTheDocument();
   });
 
   it("shows the unit price and total paid for an expanded purchase", () => {
@@ -360,7 +360,7 @@ describe("TransactionsTable", () => {
     expect(within(details).getByText("Total paid")).toBeInTheDocument();
     expect(within(details).getByText("Account").nextElementSibling).toHaveTextContent("—");
     expect(within(details).getByText("Server").nextElementSibling).toHaveTextContent("—");
-    expect(within(details).queryByRole("list", { name: "Photos" })).not.toBeInTheDocument();
+    expect(within(details).queryByRole("list", { name: "Attachments" })).not.toBeInTheDocument();
   });
 
   it("keeps the previous rows while refreshing", () => {
