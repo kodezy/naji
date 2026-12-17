@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/sonner";
@@ -82,6 +83,12 @@ function wrap(node: React.ReactNode) {
       <Toaster />
     </QueryClientProvider>,
   );
+}
+
+function GameWithTabs() {
+  const [tab, setTab] = useState<React.ComponentProps<typeof GamePage>["tab"]>("accounts");
+
+  return <GamePage gameId="g1" tab={tab} onTabChange={setTab} />;
 }
 
 describe("Games", () => {
@@ -166,6 +173,28 @@ describe("Games", () => {
 
     expect(await screen.findByRole("tab", { name: "Servers" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("Antica")).toBeInTheDocument();
+  });
+
+  it("starts loading the other catalog tabs before they are selected", async () => {
+    const servers = Promise.withResolvers<unknown>();
+
+    fetcher.mockImplementation(async (path) => (path === "/api/servers" ? servers.promise : (data[path] ?? [])));
+
+    wrap(<GameWithTabs />);
+
+    const accounts = await screen.findByRole("tabpanel", { name: "Accounts" });
+    expect(await within(accounts).findByText("Main")).toBeInTheDocument();
+    expect(fetcher).toHaveBeenCalledWith("/api/servers");
+
+    await userEvent.click(screen.getByRole("tab", { name: "Servers" }));
+
+    const serversPanel = screen.getByRole("tabpanel", { name: "Servers" });
+    expect(within(serversPanel).queryByText("Main")).not.toBeInTheDocument();
+
+    servers.resolve(data["/api/servers"]);
+
+    expect(await within(serversPanel).findByText("Antica")).toBeInTheDocument();
+    expect(fetcher.mock.calls.filter(([path]) => path === "/api/servers")).toHaveLength(1);
   });
 
   it("shows each catalog tab with only its text label", async () => {

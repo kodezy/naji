@@ -24,6 +24,9 @@
   "noCustomers": "No customers with activity in this period",
   "noCommunities": "No communities with activity in this period",
   "rankingMetric": "Ranking metric",
+  "rankingUpdating": "Showing {{metric}} while updating",
+  "rankingLoadFailed": "Could not load this ranking",
+  "retryRanking": "Try again",
   "volume": "Volume",
   "margin": "Margin",
   "roi": "ROI"

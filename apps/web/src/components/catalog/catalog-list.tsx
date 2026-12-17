@@ -126,7 +126,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-34 flex-col gap-3 md:min-h-31" aria-busy={loading}>
       {loading ? (
         <div className="flex flex-col gap-2" data-slot="catalog-loading">
           {["a", "b", "c"].map((id) => (

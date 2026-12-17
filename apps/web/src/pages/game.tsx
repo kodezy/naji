@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { CreateButton } from "@/components/ui/create-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useGames } from "@/hooks/use-catalog";
+import { useGames, usePrefetchGameCatalog } from "@/hooks/use-catalog";
 
 type GameTab = "accounts" | "servers" | "categories" | "assets";
 
@@ -82,6 +82,8 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
 
 function GameTabs({ tab }: { tab: GameTab }) {
   const { t } = useTranslation("catalog");
+  usePrefetchGameCatalog();
+
   const stripRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [canScrollStart, setCanScrollStart] = useState(false);

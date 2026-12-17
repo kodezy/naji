@@ -32,7 +32,7 @@ export function PerformancePage() {
   const { search: filterSearch, setPeriod } = useFilters();
   const search = filterSearch as PerformanceSearch;
   const {
-    scope: { effectiveGameId, showGameContext },
+    scope: { effectiveGameId, showGameContext, showGameContextFor },
     reconcileGame,
   } = useCatalogFilters();
   const navigate = useNavigate();
@@ -50,6 +50,7 @@ export function PerformancePage() {
       games: gameMetric,
       categories: categoryMetric,
     });
+  const assetGameContext = topAssets.isPlaceholderData ? showGameContextFor(topAssets.data?.gameId) : showGameContext;
   const current = summary.data;
   const empty = !summary.isPlaceholderData && current?.transactions === 0;
   const scope: FilterSearch = {
@@ -129,31 +130,33 @@ export function PerformancePage() {
           <RankingCard
             title={t("topGames")}
             emptyText={t("noSales")}
-            rows={topGames.data?.map(({ gameId, name, value }) => ({
+            ranking={topGames}
+            toRow={({ gameId, name, value }) => ({
               id: gameId,
               label: name,
               value,
               search: reconcileGame(scope, gameId),
-            }))}
+            })}
             metric={gameMetric}
             onMetricChange={setGameMetric}
           />
           <RankingCard
             title={t("topCategories")}
             emptyText={t("noSales")}
-            rows={topCategories.data?.map(({ categoryIds, name, value }) => ({
+            ranking={topCategories}
+            toRow={({ categoryIds, name, value }) => ({
               id: name,
               label: name,
               value,
               search: { ...scope, categoryId: categoryIds.join(",") },
-            }))}
+            })}
             metric={categoryMetric}
             onMetricChange={setCategoryMetric}
           />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <TopCustomers
-            customers={topCustomers.data}
+            ranking={topCustomers}
             metric={customerMetric}
             scope={scope}
             onMetricChange={setCustomerMetric}
@@ -161,20 +164,21 @@ export function PerformancePage() {
           <RankingCard
             title={t("topCommunities")}
             emptyText={t("noCommunities")}
-            rows={topCommunities.data?.map(({ communityId, name, value }) => ({
+            ranking={topCommunities}
+            toRow={({ communityId, name, value }) => ({
               id: communityId,
               label: name,
               value,
               search: { ...scope, communityId },
-            }))}
+            })}
             metric={communityMetric}
             onMetricChange={setCommunityMetric}
           />
           <TopAssets
-            assets={topAssets.data}
+            ranking={topAssets}
             metric={assetMetric}
             scope={scope}
-            showGameContext={showGameContext}
+            showGameContext={assetGameContext}
             onMetricChange={setAssetMetric}
           />
         </div>

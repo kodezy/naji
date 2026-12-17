@@ -14,7 +14,8 @@ import {
   type Server,
   serverSchema,
 } from "@naji/schemas";
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { queryOptions, type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { z } from "zod";
 
 import { apiFetch } from "@/shared/api/client";
@@ -43,8 +44,22 @@ export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets");
 export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers");
 export const useCommunities = (): UseQueryResult<Community[]> => useCollection("communities");
 
+export function usePrefetchGameCatalog() {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    for (const resource of ["accounts", "servers", "categories", "assets"] as const) {
+      void queryClient.prefetchQuery(collectionOptions(resource));
+    }
+  }, [queryClient]);
+}
+
 function useCollection<R extends CatalogResource>(resource: R): UseQueryResult<CatalogItem<R>[]> {
-  return useQuery({
+  return useQuery(collectionOptions(resource));
+}
+
+function collectionOptions<R extends CatalogResource>(resource: R) {
+  return queryOptions({
     queryKey: [resource],
     queryFn: async () =>
       CATALOG_SCHEMAS[resource].array().parse(await apiFetch<unknown>(`/api/${resource}`)) as CatalogItem<R>[],

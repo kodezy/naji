@@ -2,25 +2,27 @@ import type { RankingMetric, TopAsset } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
 import { RankingCard } from "@/components/performance/ranking-card";
+import type { RankingQuery } from "@/hooks/use-performance";
 import { contextualOption } from "@/shared/filters/option-label";
 import type { FilterSearch } from "@/shared/filters/search";
 
 type TopAssetsProps = {
-  assets: TopAsset[] | undefined;
+  ranking: RankingQuery<TopAsset>;
   metric: RankingMetric;
   scope: FilterSearch;
   showGameContext: boolean;
   onMetricChange: (metric: RankingMetric) => void;
 };
 
-export function TopAssets({ assets, metric, scope, showGameContext, onMetricChange }: TopAssetsProps) {
+export function TopAssets({ ranking, metric, scope, showGameContext, onMetricChange }: TopAssetsProps) {
   const { t } = useTranslation("performance");
 
   return (
     <RankingCard
       title={t("topAssets")}
       emptyText={t("noSales")}
-      rows={assets?.map(({ assetId, name, game, value }) => {
+      ranking={ranking}
+      toRow={({ assetId, name, game, value }) => {
         const option = contextualOption({ id: assetId, name, game }, showGameContext);
 
         return {
@@ -30,7 +32,7 @@ export function TopAssets({ assets, metric, scope, showGameContext, onMetricChan
           value,
           search: { ...scope, assetId },
         };
-      })}
+      }}
       metric={metric}
       onMetricChange={onMetricChange}
     />

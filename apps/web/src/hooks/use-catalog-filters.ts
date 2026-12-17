@@ -32,13 +32,24 @@ export function useGameScope() {
   const effectiveGames = [...gameNames.keys()].filter((id) => !explicit || gameIds.includes(id));
   const ready = gameCatalog.isSuccess && !gameCatalog.isPlaceholderData;
 
+  function showGameContextFor(gameId: string | undefined): boolean {
+    if (gameId === undefined) {
+      return !ready || gameNames.size > 1;
+    }
+
+    const ids = parseIds(gameId);
+
+    return (ready ? ids.filter((id) => gameNames.has(id)) : ids).length > 1;
+  }
+
   return {
     gameCatalog,
     gameIds,
     gameNames,
     explicit,
     effectiveGameId: ready && effectiveGames.length === 1 ? effectiveGames[0] : undefined,
-    showGameContext: ready ? effectiveGames.length > 1 : explicit ? gameIds.length > 1 : true,
+    showGameContext: showGameContextFor(search.gameId),
+    showGameContextFor,
   };
 }
 
