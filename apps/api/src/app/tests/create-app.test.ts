@@ -4,6 +4,7 @@ import { testApp } from "../../../test/support/http.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 
 describe("createApp", () => {
+  const listenersBefore = process.listenerCount("SIGTERM");
   const ready = testApp();
 
   afterAll(async () => {
@@ -17,6 +18,12 @@ describe("createApp", () => {
     const rows = await app.get(PrismaService).$queryRaw<{ ok: number }[]>`SELECT 1 AS ok`;
 
     expect(rows[0]?.ok).toBe(1);
+  });
+
+  it("listens for SIGTERM so a deploy closes the app instead of killing it", async () => {
+    await ready;
+
+    expect(process.listenerCount("SIGTERM")).toBeGreaterThan(listenersBefore);
   });
 
   it("serves unknown routes as JSON errors under the api prefix", async () => {
