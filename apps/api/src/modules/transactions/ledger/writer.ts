@@ -1,6 +1,7 @@
 import { Prisma } from "@naji/database";
 
 import { Decimal } from "../../../shared/money/decimal.js";
+import { assetTrade } from "./asset-trade.js";
 import { type LedgerEntry, replay } from "./replay.js";
 
 export type Position = { occurredOn: Date; sequence: bigint };
@@ -17,13 +18,15 @@ export async function lockStocks(tx: Prisma.TransactionClient, stockIds: string[
 
 export async function rebuildFrom(tx: Prisma.TransactionClient, stockId: string, from: Position): Promise<void> {
   const before = await balanceBefore(tx, stockId, from);
-  const rows = await tx.transaction.findMany({
+  const stored = await tx.transaction.findMany({
     where: {
       stockId,
+      recordKind: "ASSET",
       OR: [{ occurredOn: { gt: from.occurredOn } }, { occurredOn: from.occurredOn, sequence: { gte: from.sequence } }],
     },
     orderBy: [{ occurredOn: "asc" }, { sequence: "asc" }],
   });
+  const rows = stored.map(assetTrade);
   const entries: LedgerEntry[] = rows.map((row) => ({
     id: row.id,
     type: row.type,
@@ -58,13 +61,16 @@ export function isBefore(left: Position, right: Position): boolean {
 }
 
 async function balanceBefore(tx: Prisma.TransactionClient, stockId: string, from: Position) {
-  const previous = await tx.transaction.findFirst({
+  const stored = await tx.transaction.findFirst({
     where: {
       stockId,
+      recordKind: "ASSET",
       OR: [{ occurredOn: { lt: from.occurredOn } }, { occurredOn: from.occurredOn, sequence: { lt: from.sequence } }],
     },
     orderBy: [{ occurredOn: "desc" }, { sequence: "desc" }],
   });
+
+  const previous = stored && assetTrade(stored);
 
   return previous
     ? { quantity: previous.balanceQuantity, cost: new Decimal(previous.balanceCost.toString()) }

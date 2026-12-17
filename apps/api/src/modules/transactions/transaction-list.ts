@@ -31,6 +31,7 @@ export function transactionListScope(
   const dates = dateRange(query.from, query.to);
   const filters = [
     Prisma.sql`t."userId" = ${userId}`,
+    Prisma.sql`t."recordKind" = 'ASSET'`,
     ...idsWhere(Prisma.sql`t."gameId"`, query.gameId),
     ...idsWhere(Prisma.sql`t."accountId"`, query.accountId),
     ...idsWhere(Prisma.sql`t."serverId"`, query.serverId),

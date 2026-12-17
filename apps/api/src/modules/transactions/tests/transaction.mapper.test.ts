@@ -8,6 +8,7 @@ function row(overrides: Partial<TransactionWithRelations> = {}): TransactionWith
     id: "t1",
     sequence: 1n,
     userId: "u",
+    recordKind: "ASSET",
     stockId: "s",
     gameId: "g",
     accountId: "a",

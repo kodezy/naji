@@ -3,6 +3,7 @@ import type { TransactionDto } from "@naji/schemas";
 
 import { toIsoDateTime } from "../../shared/date/iso-date.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
+import { assetTrade } from "./ledger/asset-trade.js";
 
 export const TRANSACTION_INCLUDE = {
   asset: { select: { id: true, name: true } },
@@ -18,7 +19,14 @@ export function mediaUrl(transactionId: string, mediaId: string): string {
   return `/api/transactions/${transactionId}/media/${mediaId}`;
 }
 
-export function toTransactionDto(row: TransactionWithRelations): TransactionDto {
+export function toTransactionDto(stored: TransactionWithRelations): TransactionDto {
+  const row = assetTrade(stored);
+  const { asset } = row;
+
+  if (!asset) {
+    throw new Error(`Transaction ${row.id} has no asset`);
+  }
+
   const quantity = toSafeInteger(row.quantity);
 
   return {
@@ -37,7 +45,7 @@ export function toTransactionDto(row: TransactionWithRelations): TransactionDto 
     costOfSale: row.costOfSale?.toFixed(2) ?? null,
     profit: row.profit?.toFixed(2) ?? null,
     createdAt: row.createdAt.toISOString(),
-    asset: { id: row.asset.id, name: row.asset.name },
+    asset: { id: asset.id, name: asset.name },
     account: row.account,
     server: row.server,
     customer: row.customer,

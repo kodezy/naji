@@ -68,20 +68,26 @@ export class CustomersRepository {
   async tradeTotals(userId: string, customerIds: string[], period?: ReturnType<typeof dateRange>) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["customerId", "type"],
-      where: { userId, customerId: { in: customerIds }, occurredOn: period },
+      where: { userId, recordKind: "ASSET", customerId: { in: customerIds }, occurredOn: period },
       _count: { _all: true },
       _sum: { total: true, profit: true },
       _max: { occurredOn: true },
     });
 
-    return groups.map((group) => ({
-      customerId: group.customerId,
-      type: group.type,
-      count: group._count._all,
-      total: group._sum.total,
-      profit: group._sum.profit,
-      lastOn: group._max.occurredOn,
-    }));
+    return groups.flatMap((group) =>
+      group.type
+        ? [
+            {
+              customerId: group.customerId,
+              type: group.type,
+              count: group._count._all,
+              total: group._sum.total,
+              profit: group._sum.profit,
+              lastOn: group._max.occurredOn,
+            },
+          ]
+        : [],
+    );
   }
 
   private async ownsCommunities(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
