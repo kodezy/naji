@@ -20,6 +20,7 @@ type CreatableComboboxProps = {
   value: string;
   pendingName: string;
   options: Option[];
+  optionStock?: Map<string, { value: string; description: string }>;
   allowCreate: boolean;
   emptyOption?: string;
   disabled?: boolean;
@@ -90,20 +91,30 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
                   {emptyOption}
                 </CommandItem>
               )}
-              {options.map((option) => (
-                <CommandItem
-                  key={option.id}
-                  value={option.id}
-                  keywords={[option.name]}
-                  onSelect={() => {
-                    props.onSelect(option.id);
-                    close();
-                  }}
-                >
-                  <Check className={cn(option.id === value ? "opacity-100" : "opacity-0")} />
-                  {option.name}
-                </CommandItem>
-              ))}
+              {options.map((option) => {
+                const stock = props.optionStock?.get(option.id);
+
+                return (
+                  <CommandItem
+                    key={option.id}
+                    value={option.id}
+                    keywords={[option.name]}
+                    aria-description={stock?.description}
+                    onSelect={() => {
+                      props.onSelect(option.id);
+                      close();
+                    }}
+                  >
+                    <Check className={cn(option.id === value ? "opacity-100" : "opacity-0")} />
+                    <span className="min-w-0 flex-1 truncate">{option.name}</span>
+                    {stock && (
+                      <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+                        {stock.value}
+                      </span>
+                    )}
+                  </CommandItem>
+                );
+              })}
               {canCreate && (
                 <CommandItem
                   value={`__create__${typed}`}

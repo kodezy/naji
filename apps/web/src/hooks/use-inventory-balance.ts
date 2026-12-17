@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
 import { searchParams } from "@/shared/api/search-params";
 
-export function useInventoryBalance({ accountId, assetId, serverId }: Partial<InventoryBalanceQuery>) {
-  const params = searchParams({ accountId, assetId, serverId });
+export function useInventoryBalance({ accountId, assetId, occurredOn, serverId }: Partial<InventoryBalanceQuery>) {
+  const params = searchParams({ accountId, assetId, occurredOn, serverId });
 
   return useQuery({
     queryKey: ["inventory", "balance", params.toString()],

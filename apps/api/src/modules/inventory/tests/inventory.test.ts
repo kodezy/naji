@@ -331,6 +331,34 @@ describe("inventory", () => {
       });
     });
 
+    it("reports the quantity available when a new sale is inserted at the given minute", async () => {
+      const { app } = await ready;
+      const f = await createLedgerFixture(app);
+      const minute = "2026-11-02T12:00";
+
+      await postTransaction(f, { quantity: 2, total: "200.00", occurredOn: minute });
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "120.00", occurredOn: minute });
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "120.00", occurredOn: "2026-11-03T00:00" });
+      await postTransaction(f, { accountId: f.otherAccountId, quantity: 5, total: "500.00", occurredOn: minute });
+
+      const query = new URLSearchParams({
+        assetId: f.swordId,
+        accountId: f.accountId,
+        serverId: f.serverId,
+        occurredOn: minute,
+      });
+      const response = await f.agent.get(`/api/inventory/balance?${query}`);
+
+      expect(response.status).toBe(200);
+      expect(inventoryBalanceSchema.parse(response.body)).toMatchObject({ quantity: 0, quantityAtDate: 1 });
+
+      query.set("occurredOn", "2026-11-02T11:59");
+      const earlier = await f.agent.get(`/api/inventory/balance?${query}`);
+
+      expect(earlier.status).toBe(200);
+      expect(inventoryBalanceSchema.parse(earlier.body).quantityAtDate).toBe(0);
+    });
+
     it("reports a currency balance without a server", async () => {
       const f = await fixture();
 

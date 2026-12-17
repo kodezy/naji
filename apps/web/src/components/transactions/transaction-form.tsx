@@ -1,6 +1,6 @@
-import type { InventoryStock, TransactionDto, TransactionType } from "@naji/schemas";
+import { type InventoryStock, isoDateTimeSchema, type TransactionDto, type TransactionType } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import {
   buildFormSchema,
   createDefaults,
   editDefaults,
+  parseQuantityInput,
   type TransactionFormValues,
   toCreateInput,
   toUpdateInput,
@@ -27,8 +28,10 @@ import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAccounts, useAssets, useCategories, useCustomers, useGames, useServers } from "@/hooks/use-catalog";
 import { useCreateTransaction } from "@/hooks/use-create-transaction";
+import { useInventory } from "@/hooks/use-inventory";
 import { useInventoryBalance } from "@/hooks/use-inventory-balance";
 import { useUpdateTransaction } from "@/hooks/use-update-transaction";
 import { ApiRequestError } from "@/shared/api/client";
@@ -61,7 +64,7 @@ export function TransactionForm({
   onDone,
 }: TransactionFormProps) {
   const { t } = useTranslation("transactions");
-  const { locale, maskMoney, money } = useFormat();
+  const { locale, maskMoney, money, quantity: formatQuantity } = useFormat();
   const previousLocale = useRef(locale);
   const schema = useMemo(() => buildFormSchema(locale), [locale]);
   const isEdit = mode === "edit" && transaction !== undefined;
@@ -78,6 +81,7 @@ export function TransactionForm({
   const idempotencyKey = useRef(randomUuid());
   const focused = useRef(false);
   const pastePending = useRef(false);
+  const stockLocationSelected = useRef(false);
   const filledStockForAsset = useRef<string | undefined>(undefined);
   const [photos, setPhotos] = useState<FormPhoto[]>(() => formPhotosFromMedia(transaction?.media ?? []));
   const [photoError, setPhotoError] = useState<string>();
@@ -93,15 +97,32 @@ export function TransactionForm({
   const { errors, dirtyFields, isSubmitting } = formState;
   const edited = Object.keys(dirtyFields).length > 0;
   const photosDirty = photosAreDirty(photos, baselineIds);
-  const [type, gameId, accountId, serverId, assetId, newAssetName, newCustomerName] = useWatch({
+  const [type, gameId, accountId, serverId, assetId, newAssetName, newCustomerName, occurredOn, quantity] = useWatch({
     control,
-    name: ["type", "gameId", "accountId", "serverId", "assetId", "newAssetName", "newCustomerName"],
+    name: [
+      "type",
+      "gameId",
+      "accountId",
+      "serverId",
+      "assetId",
+      "newAssetName",
+      "newCustomerName",
+      "occurredOn",
+      "quantity",
+    ],
   });
+  const inventory = useInventory({ gameId }, !isEdit && Boolean(gameId));
+  const saleDate = !isEdit && type === "SELL" ? isoDateTimeSchema.safeParse(occurredOn).data : undefined;
   const balance = useInventoryBalance({
     accountId: type === "SELL" ? accountId || undefined : undefined,
-    assetId: type === "SELL" ? assetId || undefined : undefined,
+    assetId: type === "SELL" && !isEdit ? assetId || undefined : undefined,
+    occurredOn: saleDate,
     serverId: type === "SELL" ? serverId || undefined : undefined,
   });
+
+  const available = balance.data?.quantityAtDate;
+  const saleQuantity = parseQuantityInput(quantity, locale);
+  const excess = available !== undefined && saleQuantity !== null ? saleQuantity - available : 0;
 
   useEffect(() => {
     if (isEdit || type !== "SELL") {
@@ -110,16 +131,20 @@ export function TransactionForm({
       return;
     }
 
+    if (stockLocationSelected.current) {
+      return;
+    }
+
     const stock = soleStock(balance.data?.quantity, balance.data?.stocks);
 
-    if (!stock || !assetId || filledStockForAsset.current === assetId) {
+    if (!stock || (available ?? 0) > 0 || !assetId || filledStockForAsset.current === assetId) {
       return;
     }
 
     filledStockForAsset.current = assetId;
     setValue("accountId", stock.accountId ?? "", { shouldDirty: false });
     setValue("serverId", stock.serverId ?? "", { shouldDirty: false });
-  }, [isEdit, type, assetId, balance.data, setValue]);
+  }, [isEdit, type, assetId, balance.data, available, setValue]);
 
   useEffect(() => {
     if (previousLocale.current === locale) {
@@ -165,9 +190,21 @@ export function TransactionForm({
   const gameAccounts = accounts.filter((candidate) => candidate.gameId === gameId);
   const gameServers = servers.filter((candidate) => candidate.gameId === gameId);
   const gameAssets = assets.filter((candidate) => candidate.gameId === gameId);
+  const stockByAsset = new Map(inventory.data?.map((asset) => [asset.assetId, asset.quantity]));
+  const optionStock =
+    !isEdit && inventory.data && !inventory.isPlaceholderData
+      ? new Map(
+          gameAssets.map(({ id }) => {
+            const value = formatQuantity(stockByAsset.get(id) ?? 0);
+
+            return [id, { value, description: t("assetStock", { value }) }];
+          }),
+        )
+      : undefined;
   const gameCategories = categories.filter((category) => category.gameId === gameId);
 
   function changeGame(next: string, onChange: (value: string) => void) {
+    stockLocationSelected.current = false;
     onChange(next);
     setValue("accountId", "", { shouldDirty: true });
     setValue("serverId", "", { shouldDirty: true });
@@ -175,6 +212,11 @@ export function TransactionForm({
     setValue("newAssetName", "");
     setValue("newAssetCategoryId", "");
     clearErrors(["assetId", "newAssetCategoryId"]);
+  }
+
+  function changeStockLocation(next: string, onChange: (value: string) => void) {
+    stockLocationSelected.current = true;
+    onChange(next === NONE ? "" : next);
   }
 
   function changeAsset(id: string) {
@@ -358,6 +400,7 @@ export function TransactionForm({
                   value={field.value}
                   pendingName={newAssetName}
                   options={gameAssets}
+                  optionStock={optionStock}
                   allowCreate={!isEdit && type === "BUY"}
                   disabled={!gameId}
                   triggerRef={field.ref}
@@ -403,6 +446,17 @@ export function TransactionForm({
                 {...form.register("quantity")}
               />
             </FieldControl>
+            {available !== undefined && (
+              <div className="flex min-h-6 items-center gap-1 text-xs text-muted-foreground">
+                {t("availableStock", { count: available, value: formatQuantity(available) })}
+                {excess > 0 && (
+                  <SaleStockWarning
+                    label={t("stockWarning")}
+                    message={t("stockExceeded", { count: excess, value: formatQuantity(excess) })}
+                  />
+                )}
+              </div>
+            )}
           </Field>
           <Field label={t("total")} htmlFor="tx-total" error={errors.total?.message}>
             <Controller
@@ -442,7 +496,7 @@ export function TransactionForm({
               render={({ field }) => (
                 <Select
                   value={field.value || NONE}
-                  onValueChange={(next) => field.onChange(next === NONE ? "" : next)}
+                  onValueChange={(next) => changeStockLocation(next, field.onChange)}
                   disabled={!gameId}
                 >
                   <FieldControl>
@@ -469,7 +523,7 @@ export function TransactionForm({
               render={({ field }) => (
                 <Select
                   value={field.value || NONE}
-                  onValueChange={(next) => field.onChange(next === NONE ? "" : next)}
+                  onValueChange={(next) => changeStockLocation(next, field.onChange)}
                   disabled={!gameId}
                 >
                   <FieldControl>
@@ -537,6 +591,30 @@ export function TransactionForm({
 
 function isAssetField(details: unknown): boolean {
   return typeof details === "object" && details !== null && "field" in details && details.field === "assetId";
+}
+
+function SaleStockWarning({ label, message }: { label: string; message: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Tooltip open={open} onOpenChange={setOpen}>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          aria-description={message}
+          className="grid size-6 place-items-center rounded text-loss focus-visible:outline-2 focus-visible:outline-ring"
+          onClick={(event) => {
+            event.preventDefault();
+            setOpen(true);
+          }}
+        >
+          <TriangleAlert aria-hidden="true" className="size-4" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-64">{message}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 function soleStock(quantity: number | undefined, stocks: InventoryStock[] | undefined) {

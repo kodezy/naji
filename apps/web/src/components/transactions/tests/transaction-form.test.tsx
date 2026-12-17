@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { setLocale } from "@/shared/i18n/store";
 
@@ -88,7 +89,9 @@ function postCalls() {
 function renderForm(props: Partial<React.ComponentProps<typeof TransactionForm>> = {}) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <TransactionForm mode="create" initialGameId="g1" onDirtyChange={vi.fn()} onDone={onDone} {...props} />
+      <TooltipProvider>
+        <TransactionForm mode="create" initialGameId="g1" onDirtyChange={vi.fn()} onDone={onDone} {...props} />
+      </TooltipProvider>
       <Toaster />
     </QueryClientProvider>,
   );
@@ -117,7 +120,7 @@ describe("TransactionForm", () => {
       }
 
       if (path.startsWith("/api/inventory/balance")) {
-        return { quantity: 12, cost: "600.00", averageCost: "50.00", stocks: [] };
+        return { quantity: 20, quantityAtDate: 12, cost: "1000.00", averageCost: "50.00", stocks: [] };
       }
 
       return catalog[path] ?? [];
@@ -406,17 +409,77 @@ describe("TransactionForm", () => {
     expect(JSON.parse(String(patch?.[1]?.body)).occurredOn).toBe("2026-12-09T00:00");
   });
 
-  it("does not show an available balance on a sell", async () => {
+  it("shows total stock in the asset list, including zero for assets with no stock", async () => {
+    fetcher.mockImplementation(async (path) => {
+      if (path === "/api/inventory?gameId=g1") {
+        return [
+          {
+            assetId: "x1",
+            name: "Magic Sword",
+            category: "Item",
+            categoryIcon: "package",
+            gameId: "g1",
+            game: "Tibia",
+            quantity: 1200,
+            cost: "1200.00",
+            averageCost: "1.00",
+            stocks: [],
+          },
+        ];
+      }
+
+      return catalog[path] ?? [];
+    });
+
     renderForm();
-    await screen.findByRole("combobox", { name: "Game" });
+    await userEvent.click(screen.getByRole("combobox", { name: "Asset" }));
 
-    await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
-    await pickAsset("Magic Sword");
-
-    expect(screen.queryByText(/Available/)).not.toBeInTheDocument();
+    await screen.findByText("1,200");
+    const sword = screen.getByRole("option", { name: "Magic Sword" });
+    const gold = screen.getByRole("option", { name: "Gold" });
+    expect(sword).toHaveTextContent("1,200");
+    expect(sword).toHaveAttribute("aria-description", "1,200 in stock");
+    expect(gold).toHaveTextContent("0");
+    expect(sword).not.toHaveTextContent("in stock");
   });
 
-  it("on a sell, uses the only pile that holds the asset", async () => {
+  it("warns above the dated balance and still saves the sale", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+    await user.click(screen.getByRole("radio", { name: "Sell" }));
+    await pickAsset("Magic Sword");
+
+    expect(await screen.findByText("12 available")).toBeInTheDocument();
+    const quantity = screen.getByLabelText("Quantity");
+    await user.clear(quantity);
+    await user.type(quantity, "15");
+
+    const warning = screen.getByRole("button", { name: "Stock warning" });
+    await user.tab();
+    expect(warning).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("3 units above available stock.");
+
+    await user.clear(quantity);
+    await user.type(quantity, "12");
+    expect(screen.queryByRole("button", { name: "Stock warning" })).not.toBeInTheDocument();
+
+    await user.clear(quantity);
+    await user.type(quantity, "15");
+    await user.click(screen.getByRole("button", { name: "Stock warning" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("The excess will be recorded at zero cost.");
+
+    await user.type(screen.getByLabelText("Total"), "100");
+    await user.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(JSON.parse(String(postCalls()[0]?.[1]?.body))).toMatchObject({ type: "SELL", quantity: 15 });
+  });
+
+  it.each([
+    { choice: "the default location", chosen: false, account: "Main", server: "Antica", balance: "1 available" },
+    { choice: "a manual location", chosen: true, account: "No account", server: "No server", balance: "0 available" },
+  ])("uses the correct stock when selling from $choice", async ({ chosen, account, server, balance }) => {
     fetcher.mockImplementation(async (path, init) => {
       if (init?.method === "POST") {
         return created;
@@ -438,10 +501,10 @@ describe("TransactionForm", () => {
           : [];
 
         if (path.includes("accountId=a1") && path.includes("assetId=x1")) {
-          return { quantity: 1, cost: "1.23", averageCost: "1.23", stocks };
+          return { quantity: 1, quantityAtDate: 1, cost: "1.23", averageCost: "1.23", stocks };
         }
 
-        return { quantity: 0, cost: "0.00", averageCost: null, stocks };
+        return { quantity: 0, quantityAtDate: 0, cost: "0.00", averageCost: null, stocks };
       }
 
       return catalog[path] ?? [];
@@ -452,11 +515,20 @@ describe("TransactionForm", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
     await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
+    const accountField = screen.getByRole("combobox", { name: "Account" });
+
+    if (chosen) {
+      await userEvent.click(accountField);
+      await userEvent.click(await screen.findByRole("option", { name: "Main" }));
+      await userEvent.click(accountField);
+      await userEvent.click(await screen.findByRole("option", { name: "No account" }));
+    }
+
     await pickAsset("Magic Sword");
 
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Main"));
-    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("Antica");
-    expect(screen.queryByText(/Available/)).not.toBeInTheDocument();
+    expect(await screen.findByText(balance)).toBeInTheDocument();
+    expect(accountField).toHaveTextContent(account);
+    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent(server);
   });
 
   it("on a sell, leaves location empty when the asset sits in more than one pile", async () => {
@@ -468,6 +540,7 @@ describe("TransactionForm", () => {
       if (path.startsWith("/api/inventory/balance")) {
         return {
           quantity: 0,
+          quantityAtDate: 0,
           cost: "0.00",
           averageCost: null,
           stocks: [
@@ -505,7 +578,7 @@ describe("TransactionForm", () => {
 
     expect(await screen.findByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
     expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("No server");
-    expect(screen.queryByText(/Available/)).not.toBeInTheDocument();
+    expect(await screen.findByText("0 available")).toBeInTheDocument();
   });
 
   it("offers to create an asset on a buy and asks for its category", async () => {
