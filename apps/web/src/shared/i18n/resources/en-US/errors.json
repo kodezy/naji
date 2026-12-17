@@ -36,5 +36,13 @@
   "enterName": "Enter a name",
   "nameTooLong": "Use at most 100 characters",
   "enterValidLink": "Enter a link that starts with http:// or https://",
-  "noteTooLong": "Use at most 500 characters"
+  "noteTooLong": "Use at most 500 characters",
+  "chooseStart": "Choose when the work started",
+  "enterDuration": "Enter the billable time to complete this service",
+  "durationInvalid": "Use whole hours, and minutes from 0 to 59",
+  "durationTooLong": "The billable time is too long",
+  "chooseCompletion": "Choose when the work was completed",
+  "completionBeforeStart": "Completion must not be before the start",
+  "amountTooLarge": "The amount is too large",
+  "totalRoundsToZero": "At this rate and time the total rounds to zero"
 }

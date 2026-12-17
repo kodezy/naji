@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CategoriesList } from "@/components/categories/categories-list";
+import { CategoriesTab } from "@/components/categories/categories-tab";
 import { AccountsTab } from "@/components/games/accounts-tab";
 import { AssetsTab } from "@/components/games/assets-tab";
 import { GameTitle } from "@/components/games/game-title";
@@ -42,7 +42,12 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
       <PageHeader
         title={game ? <GameTitle game={game} /> : t("game")}
         parent={{ label: layout("nav.games"), to: "/games" }}
-        action={game && <CreateButton label={t(`kinds.${NOUNS[tab]}.new`)} compact onClick={() => setCreating(true)} />}
+        action={
+          game &&
+          tab !== "categories" && (
+            <CreateButton label={t(`kinds.${NOUNS[tab]}.new`)} compact onClick={() => setCreating(true)} />
+          )
+        }
       />
       <div className="flex flex-col gap-4 p-4 md:p-6">
         {games.isPending && <Skeleton className="h-16 w-full" />}
@@ -64,11 +69,7 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
               <ServersTab gameId={game.id} creating={creating && tab === "servers"} onCreatingChange={setCreating} />
             </TabsContent>
             <TabsContent value="categories" className="pt-2">
-              <CategoriesList
-                gameId={game.id}
-                creating={creating && tab === "categories"}
-                onCreatingChange={setCreating}
-              />
+              <CategoriesTab gameId={game.id} />
             </TabsContent>
             <TabsContent value="assets" className="pt-2">
               <AssetsTab gameId={game.id} creating={creating && tab === "assets"} onCreatingChange={setCreating} />

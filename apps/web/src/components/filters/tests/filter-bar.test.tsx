@@ -16,6 +16,7 @@ import { filterSearchSchema } from "@/shared/filters/search";
 import { setLocale } from "@/shared/i18n/store";
 
 const CATALOGS = {
+  serviceTypes: [],
   games: [
     { id: "g1", name: "Tibia" },
     { id: "g2", name: "Ragnarok" },

@@ -37,7 +37,7 @@ function catalogReply(path: string) {
   return [];
 }
 
-function Harness({ contextGameId }: { contextGameId?: string }) {
+function Harness({ contextGameId, initialKind }: { contextGameId?: string; initialKind?: "ASSET" | "SERVICE" }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -45,15 +45,21 @@ function Harness({ contextGameId }: { contextGameId?: string }) {
       <button type="button" onClick={() => setOpen(true)}>
         Open panel
       </button>
-      <TransactionDialog mode="create" contextGameId={contextGameId} open={open} onOpenChange={setOpen} />
+      <TransactionDialog
+        mode="create"
+        initialKind={initialKind}
+        contextGameId={contextGameId}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </>
   );
 }
 
-async function openPanel(contextGameId?: string) {
+async function openPanel(contextGameId?: string, initialKind?: "ASSET" | "SERVICE") {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <Harness contextGameId={contextGameId} />
+      <Harness contextGameId={contextGameId} initialKind={initialKind} />
     </QueryClientProvider>,
   );
 
@@ -291,5 +297,34 @@ describe("TransactionDialog", () => {
     const styles = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 
     expect(styles).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation-duration:\s*0\.01ms/);
+  });
+
+  it("covers service edits in the discard prompt and starts each new dialog in Asset mode", async () => {
+    await openPanel("g1");
+
+    await userEvent.click(screen.getByRole("radio", { name: "Service" }));
+    await userEvent.type(await screen.findByLabelText("Price"), "80,00");
+    await userEvent.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog", { name: "Discard changes?" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: "Open panel" }));
+
+    expect(await screen.findByRole("radio", { name: "Asset" })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: "Service" }));
+
+    expect(screen.getByLabelText("Price")).toHaveValue("");
+  });
+
+  it("opens in Service mode when asked and still closes at once while clean", async () => {
+    await openPanel("g1", "SERVICE");
+
+    expect(await screen.findByRole("radio", { name: "Service" })).toBeChecked();
+
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

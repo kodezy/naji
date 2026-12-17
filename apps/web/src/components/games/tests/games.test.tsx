@@ -65,6 +65,11 @@ const data: Record<string, unknown> = {
     { id: "c2", gameId: "g1", name: "Character", icon: "user-round" },
     { id: "c3", gameId: "g1", name: "Currency", icon: "coins" },
   ],
+  "/api/service-types": [
+    { id: "s1", gameId: "g1", name: "Hunt" },
+    { id: "s2", gameId: "g1", name: "Quest" },
+    { id: "s3", gameId: "g2", name: "Escort" },
+  ],
   "/api/assets": [
     { id: "gold", gameId: "g1", categoryId: "c3", name: "Gold" },
     { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword" },
@@ -316,10 +321,78 @@ describe("Games", () => {
   it("lists the game's categories", async () => {
     wrap(<GamePage gameId="g1" tab="categories" onTabChange={vi.fn()} />);
 
-    expect(await screen.findByRole("button", { name: "New category" })).toBeInTheDocument();
     expect(await screen.findByText("Item")).toBeInTheDocument();
     expect(screen.getByText("Character")).toBeInTheDocument();
     expect(screen.getByText("Currency")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Assets" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Services" })).getByText("Hunt")).toBeInTheDocument();
+    expect(screen.queryByText("Escort")).not.toBeInTheDocument();
+  });
+
+  it("opens the matching dialog from each section's New category action", async () => {
+    wrap(<GamePage gameId="g1" tab="categories" onTabChange={vi.fn()} />);
+
+    await screen.findByText("Hunt");
+
+    const assets = screen.getByRole("region", { name: "Assets" });
+    const services = screen.getByRole("region", { name: "Services" });
+
+    await userEvent.click(within(assets).getByRole("button", { name: "New category" }));
+    expect(await screen.findByRole("dialog", { name: "New asset category" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await userEvent.click(within(services).getByRole("button", { name: "New category" }));
+    expect(await screen.findByRole("dialog", { name: "New service category" })).toBeInTheDocument();
+  });
+
+  it("creates and renames a service category in its own game", async () => {
+    fetcher.mockImplementation(async (path, init) =>
+      init?.method ? { id: "s9", gameId: "g1", name: "Saved" } : (data[path] ?? []),
+    );
+    fetcher.mockImplementation(async (path, init) =>
+      init?.method ? { id: "s9", gameId: "g1", name: "Saved" } : (data[path] ?? []),
+    );
+    wrap(<GamePage gameId="g1" tab="categories" onTabChange={vi.fn()} />);
+
+    await screen.findByText("Hunt");
+    await userEvent.click(
+      within(screen.getByRole("region", { name: "Services" })).getByRole("button", { name: "New category" }),
+    );
+    await userEvent.type(await screen.findByLabelText("Name"), "Dungeon");
+    await userEvent.click(screen.getByRole("button", { name: "Create category" }));
+
+    await waitFor(() => expect(mutations()).toHaveLength(1));
+    expect(mutations()[0]?.[0]).toBe("/api/service-types");
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ gameId: "g1", name: "Dungeon" });
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: "Edit Hunt" }));
+    await userEvent.clear(screen.getByLabelText("Rename service category"));
+    await userEvent.type(screen.getByLabelText("Rename service category"), "Raid{Enter}");
+
+    await waitFor(() => expect(mutations()).toHaveLength(2));
+    expect(mutations()[1]?.[0]).toBe("/api/service-types/s1");
+    expect(mutations()[1]?.[1]?.method).toBe("PATCH");
+    expect(JSON.parse(String(mutations()[1]?.[1]?.body))).toEqual({ name: "Raid" });
+  });
+
+  it("refuses to delete a service category that is in use and says why", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "DELETE") {
+        throw new ApiRequestError(409, { code: "IN_USE", message: "The service category is in use" });
+      }
+
+      return init?.method ? {} : (data[path] ?? []);
+    });
+    wrap(<GamePage gameId="g1" tab="categories" onTabChange={vi.fn()} />);
+
+    await screen.findByText("Hunt");
+    await userEvent.click(screen.getByRole("button", { name: "Delete Hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText(/Category not deleted/)).toBeInTheDocument();
+    expect(screen.getByText("Hunt")).toBeInTheDocument();
   });
 
   it("says when the game does not exist", async () => {

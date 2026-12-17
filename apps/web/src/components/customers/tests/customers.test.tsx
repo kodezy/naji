@@ -243,6 +243,54 @@ describe("Customers", () => {
     expect(names()).toEqual(["Ana Souza", "Bruno"]);
   });
 
+  it("lists a service in any status with its kind and status and links to its expanded row", async () => {
+    const base = recent.items[0];
+
+    fetcher.mockImplementation(async (path) => {
+      if (path === "/api/games") {
+        return [{ id: "g", name: "Tibia" }];
+      }
+
+      if (path.startsWith("/api/transactions")) {
+        return {
+          ...recent,
+          items: [
+            {
+              ...base,
+              id: "s1",
+              recordKind: "SERVICE",
+              serviceTypeId: "st",
+              serviceType: { id: "st", name: "Hunt" },
+              status: "IN_PROGRESS",
+              pricing: "FIXED",
+              price: "80.00",
+              billableMinutes: null,
+              startedAt: "2026-11-30T22:00",
+              completedAt: null,
+              calculatedTotal: null,
+              total: null,
+              profit: null,
+              asset: undefined,
+              type: undefined,
+            },
+          ],
+        };
+      }
+
+      return path === "/api/customers/cu1" ? ana : path.startsWith("/api/customers") ? [ana, bruno] : [];
+    });
+    renderPage("/?from=2026-11-01&to=2026-11-30");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Show transactions of Ana Souza" }));
+
+    const link = await screen.findByRole("link", { name: /Hunt/ });
+
+    expect(within(link).getByText("Service")).toBeInTheDocument();
+    expect(within(link).getByText("In progress")).toBeInTheDocument();
+    expect(within(link).getByText("—")).toBeInTheDocument();
+    expect(new URL(link.getAttribute("href") ?? "", "http://x").searchParams.get("expanded")).toBe("s1");
+  });
+
   it("expands a row to show its metrics and recent transactions, collapsing on a second click", async () => {
     renderPage("/?from=2026-11-01&to=2026-11-30");
 

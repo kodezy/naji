@@ -1,7 +1,8 @@
 import {
-  type AssetTransactionDto,
   type InventoryStock,
   isoDateTimeSchema,
+  type RecordKind,
+  type TransactionDto,
   type TransactionMediaDto,
   type TransactionType,
 } from "@naji/schemas";
@@ -20,6 +21,7 @@ import {
   stagedAttachment,
 } from "@/components/transactions/attachments";
 import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
+import { ServiceFields } from "@/components/transactions/service-fields";
 import { TransactionAttachments } from "@/components/transactions/transaction-attachments";
 import {
   buildFormSchema,
@@ -28,6 +30,8 @@ import {
   parseQuantityInput,
   type TransactionFormValues,
   toCreateInput,
+  toServiceCreateInput,
+  toServiceUpdateInput,
   toUpdateInput,
 } from "@/components/transactions/transaction-values";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -38,7 +42,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { StagedUpload } from "@/hooks/transaction-media";
-import { useAccounts, useAssets, useCategories, useCustomers, useGames, useServers } from "@/hooks/use-catalog";
+import {
+  useAccounts,
+  useAssets,
+  useCategories,
+  useCustomers,
+  useGames,
+  useServers,
+  useServiceTypes,
+} from "@/hooks/use-catalog";
 import { useCreateTransaction } from "@/hooks/use-create-transaction";
 import { useInventory } from "@/hooks/use-inventory";
 import { useInventoryBalance } from "@/hooks/use-inventory-balance";
@@ -57,18 +69,23 @@ import { randomUuid } from "@/shared/id/random-uuid";
 
 type TransactionFormProps = {
   mode: "create" | "edit";
-  transaction?: AssetTransactionDto;
+  transaction?: TransactionDto;
+  initialKind?: RecordKind;
+  completing?: boolean;
   initialGameId?: string;
   onDirtyChange: (dirty: boolean) => void;
   onDone: () => void;
 };
 
 const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
+const SERVICE_FOCUS_ORDER = ["gameId", "serviceTypeId", "price"] as const;
 const NONE = "__none__";
 
 export function TransactionForm({
   mode,
   transaction,
+  initialKind = "ASSET",
+  completing = false,
   initialGameId = "",
   onDirtyChange,
   onDone,
@@ -76,8 +93,9 @@ export function TransactionForm({
   const { t } = useTranslation("transactions");
   const { locale, maskMoney, money, quantity: formatQuantity } = useFormat();
   const previousLocale = useRef(locale);
-  const schema = useMemo(() => buildFormSchema(locale), [locale]);
   const isEdit = mode === "edit" && transaction !== undefined;
+  const [kind, setKind] = useState<RecordKind>(isEdit ? transaction.recordKind : initialKind);
+  const schema = useMemo(() => buildFormSchema(locale, kind), [locale, kind]);
   const gamesQuery = useGames();
   const games = gamesQuery.data ?? [];
   const accounts = useAccounts().data ?? [];
@@ -85,6 +103,7 @@ export function TransactionForm({
   const assetsQuery = useAssets();
   const assets = assetsQuery.data ?? [];
   const categories = useCategories().data ?? [];
+  const serviceTypes = useServiceTypes().data ?? [];
   const customers = useCustomers().data ?? [];
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
@@ -92,6 +111,8 @@ export function TransactionForm({
   const idempotencyKey = useRef(randomUuid());
   const focused = useRef(false);
   const pastePending = useRef(false);
+  const autoLocation = useRef<{ accountId: string; serverId: string }>(undefined);
+  const stashedLocation = useRef<{ accountId: string; serverId: string }>(undefined);
   const stockLocationSelected = useRef(false);
   const filledStockForAsset = useRef<string | undefined>(undefined);
   const [attachments, setAttachments] = useState<FormAttachment[]>(() =>
@@ -102,11 +123,17 @@ export function TransactionForm({
   const committed = useRef<{ id: string; media: TransactionMediaDto[] }>(undefined);
   const savedMedia = committed.current?.media ?? transaction?.media ?? [];
   const baselineIds = savedMedia.map((item) => item.id);
+  function initialValues(): TransactionFormValues {
+    const base = isEdit ? editDefaults(transaction, locale) : createDefaults(initialGameId, toIsoDateTime(new Date()));
+
+    return completing && isEdit && transaction.recordKind === "SERVICE"
+      ? { ...base, status: "COMPLETED", completedAt: toIsoDateTime(new Date()) }
+      : base;
+  }
+
   const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: isEdit
-      ? editDefaults(transaction, locale)
-      : createDefaults(initialGameId, toIsoDateTime(new Date())),
+    defaultValues: initialValues(),
   });
   const { control, setValue, setFocus, setError, clearErrors, getValues, formState } = form;
   const { errors, dirtyFields, isSubmitting } = formState;
@@ -126,23 +153,23 @@ export function TransactionForm({
       "quantity",
     ],
   });
-  const inventory = useInventory({ gameId }, !isEdit && Boolean(gameId));
-  const isNewSale = !isEdit && type === "SELL";
+  const selling = kind === "ASSET" && type === "SELL";
+  const isNewSale = !isEdit && selling;
+  const inventory = useInventory({ gameId }, !isEdit && kind === "ASSET" && Boolean(gameId));
   const saleDate = isNewSale ? isoDateTimeSchema.safeParse(occurredOn).data : undefined;
   const balance = useInventoryBalance({
-    accountId: type === "SELL" ? accountId || undefined : undefined,
+    accountId: selling ? accountId || undefined : undefined,
     assetId: isNewSale ? assetId || undefined : undefined,
     occurredOn: saleDate,
-    serverId: type === "SELL" ? serverId || undefined : undefined,
+    serverId: selling ? serverId || undefined : undefined,
   });
-
   const available = balance.data?.quantityAtDate;
   const saleQuantity = parseQuantityInput(quantity, locale);
   const excess = available !== undefined && saleQuantity !== null ? saleQuantity - available : 0;
 
   useEffect(() => {
-    if (isEdit || type !== "SELL") {
-      filledStockForAsset.current = undefined;
+    if (isEdit || !selling) {
+      filledStockForAsset.current = selling ? filledStockForAsset.current : undefined;
 
       return;
     }
@@ -158,9 +185,10 @@ export function TransactionForm({
     }
 
     filledStockForAsset.current = assetId;
+    autoLocation.current = { accountId: stock.accountId ?? "", serverId: stock.serverId ?? "" };
     setValue("accountId", stock.accountId ?? "", { shouldDirty: false });
     setValue("serverId", stock.serverId ?? "", { shouldDirty: false });
-  }, [isEdit, type, assetId, balance.data, available, setValue]);
+  }, [isEdit, selling, assetId, balance.data, available, setValue]);
 
   useEffect(() => {
     if (previousLocale.current === locale) {
@@ -196,12 +224,12 @@ export function TransactionForm({
     focused.current = true;
 
     const values = { ...getValues(), assetId };
-    const first = FOCUS_ORDER.find((name) => !values[name]);
+    const first = (kind === "SERVICE" ? SERVICE_FOCUS_ORDER : FOCUS_ORDER).find((name) => !values[name]);
 
     if (first) {
       setFocus(first);
     }
-  }, [gamesQuery.isPending, getValues, setFocus, assetId]);
+  }, [gamesQuery.isPending, getValues, setFocus, assetId, kind]);
 
   const gameAccounts = accounts.filter((candidate) => candidate.gameId === gameId);
   const gameServers = servers.filter((candidate) => candidate.gameId === gameId);
@@ -218,6 +246,7 @@ export function TransactionForm({
         )
       : undefined;
   const gameCategories = categories.filter((category) => category.gameId === gameId);
+  const gameServiceTypes = serviceTypes.filter((type) => type.gameId === gameId);
 
   function changeGame(next: string, onChange: (value: string) => void) {
     stockLocationSelected.current = false;
@@ -227,12 +256,46 @@ export function TransactionForm({
     setValue("assetId", "", { shouldDirty: true });
     setValue("newAssetName", "");
     setValue("newAssetCategoryId", "");
-    clearErrors(["assetId", "newAssetCategoryId"]);
+    setValue("serviceTypeId", "", { shouldDirty: true });
+    autoLocation.current = undefined;
+    stashedLocation.current = undefined;
+    clearErrors(["assetId", "newAssetCategoryId", "serviceTypeId", "accountId", "serverId"]);
   }
 
-  function changeStockLocation(next: string, onChange: (value: string) => void) {
+  function changeLocation(next: string, onChange: (value: string) => void) {
     stockLocationSelected.current = true;
-    onChange(next === NONE ? "" : next);
+    autoLocation.current = undefined;
+    stashedLocation.current = undefined;
+    onChange(next);
+  }
+
+  function changeKind(next: RecordKind) {
+    if (next === kind) {
+      return;
+    }
+
+    if (next === "SERVICE" && autoLocation.current) {
+      const { accountId: autoAccount, serverId: autoServer } = autoLocation.current;
+      const untouched = getValues("accountId") === autoAccount && getValues("serverId") === autoServer;
+
+      if (untouched) {
+        stashedLocation.current = autoLocation.current;
+        setValue("accountId", "", { shouldDirty: false });
+        setValue("serverId", "", { shouldDirty: false });
+      }
+    }
+
+    if (next === "ASSET" && stashedLocation.current) {
+      if (!getValues("accountId") && !getValues("serverId")) {
+        setValue("accountId", stashedLocation.current.accountId, { shouldDirty: false });
+        setValue("serverId", stashedLocation.current.serverId, { shouldDirty: false });
+      }
+
+      stashedLocation.current = undefined;
+    }
+
+    clearErrors();
+    setKind(next);
   }
 
   function changeAsset(id: string) {
@@ -275,10 +338,20 @@ export function TransactionForm({
     const recordId = committed.current?.id ?? (isEdit ? transaction.id : undefined);
 
     try {
+      const service = kind === "SERVICE";
       const result = !recordId
-        ? await create.mutateAsync({ input: toCreateInput(values, locale), key: idempotencyKey.current, add })
+        ? await create.mutateAsync({
+            input: service ? toServiceCreateInput(values, locale) : toCreateInput(values, locale),
+            key: idempotencyKey.current,
+            add,
+          })
         : edited || !committed.current
-          ? await update.mutateAsync({ id: recordId, input: toUpdateInput(values, locale), add, remove })
+          ? await update.mutateAsync({
+              id: recordId,
+              input: service ? toServiceUpdateInput(values, locale) : toUpdateInput(values, locale),
+              add,
+              remove,
+            })
           : await retryAttachments(recordId, add, remove);
 
       if (result.failedUploads.length > 0 || result.failedDeletes.length > 0) {
@@ -353,29 +426,48 @@ export function TransactionForm({
   return (
     <form onSubmit={form.handleSubmit(submit)} noValidate className="flex min-h-0 flex-1 flex-col">
       <FormDialogBody>
-        <Controller
-          control={control}
-          name="type"
-          render={({ field }) => (
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              value={field.value}
-              aria-label={t("type")}
-              className="w-full"
-              onValueChange={(next) => next && changeType(next as TransactionType, field.onChange)}
-            >
-              <ToggleGroupItem value="BUY" className={typeToggleClass("BUY")}>
-                <ArrowDownLeft />
-                {t("buy")}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="SELL" className={typeToggleClass("SELL")}>
-                <ArrowUpRight />
-                {t("sell")}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          )}
-        />
+        {!isEdit && !committed.current && (
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            value={kind}
+            aria-label={t("recordKind")}
+            className="w-full"
+            onValueChange={(next) => next && changeKind(next as RecordKind)}
+          >
+            <ToggleGroupItem value="ASSET" className="flex-1">
+              {t("kindAsset")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="SERVICE" className="flex-1">
+              {t("kindService")}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        )}
+        {kind === "ASSET" && (
+          <Controller
+            control={control}
+            name="type"
+            render={({ field }) => (
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                value={field.value}
+                aria-label={t("type")}
+                className="w-full"
+                onValueChange={(next) => next && changeType(next as TransactionType, field.onChange)}
+              >
+                <ToggleGroupItem value="BUY" className={typeToggleClass("BUY")}>
+                  <ArrowDownLeft />
+                  {t("buy")}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="SELL" className={typeToggleClass("SELL")}>
+                  <ArrowUpRight />
+                  {t("sell")}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            )}
+          />
+        )}
         <Field label={t("game")} htmlFor="tx-game" error={errors.gameId?.message}>
           <Controller
             control={control}
@@ -398,130 +490,145 @@ export function TransactionForm({
             )}
           />
         </Field>
-        <Field label={t("date")} htmlFor="tx-date" error={errors.occurredOn?.message}>
-          <Controller
-            control={control}
-            name="occurredOn"
-            render={({ field }) => (
-              <DatePicker
-                id="tx-date"
-                value={field.value}
-                invalid={Boolean(errors.occurredOn)}
-                triggerRef={field.ref}
-                onChange={(next) => setValue("occurredOn", next, { shouldDirty: true, shouldValidate: true })}
-              />
-            )}
+        {kind === "SERVICE" ? (
+          <ServiceFields
+            form={form}
+            errors={errors}
+            serviceTypes={gameServiceTypes}
+            hasGame={Boolean(gameId)}
+            maskPrice={changeTotal}
+            onPricePaste={() => {
+              pastePending.current = true;
+            }}
           />
-        </Field>
-        <Field label={t("asset")} htmlFor="tx-asset" error={errors.assetId?.message}>
-          <Controller
-            control={control}
-            name="assetId"
-            render={({ field }) => (
-              <FieldControl>
-                <CreatableCombobox
-                  id="tx-asset"
-                  label={t("asset")}
-                  placeholder={t("searchOrCreateAsset")}
-                  searchPlaceholder={t("searchAsset")}
-                  createLabel={(name) => t("createNamed", { name })}
-                  newLabel={(name) => t("newNamed", { name })}
-                  emptyText={t("noResults")}
-                  value={field.value}
-                  pendingName={newAssetName}
-                  options={gameAssets}
-                  optionStock={optionStock}
-                  allowCreate={!isEdit && type === "BUY"}
-                  disabled={!gameId}
-                  triggerRef={field.ref}
-                  onSelect={changeAsset}
-                  onCreate={createAsset}
-                />
-              </FieldControl>
-            )}
-          />
-        </Field>
-        {newAssetName && (
-          <Field label={t("category")} htmlFor="tx-category" error={errors.newAssetCategoryId?.message}>
-            <Controller
-              control={control}
-              name="newAssetCategoryId"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <FieldControl>
-                    <SelectTrigger id="tx-category" ref={field.ref} aria-label={t("category")} className="w-full">
-                      <SelectValue placeholder={t("chooseCategory")} />
-                    </SelectTrigger>
-                  </FieldControl>
-                  <SelectContent>
-                    {gameCategories.map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </Field>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("quantity")} htmlFor="tx-quantity" error={errors.quantity?.message}>
-            <FieldControl>
-              <Input
-                id="tx-quantity"
-                inputMode="numeric"
-                autoComplete="off"
-                onFocus={(event) => event.target.select()}
-                {...form.register("quantity")}
-              />
-            </FieldControl>
-            {isNewSale && (balance.isLoading || available !== undefined) && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <span role="status">
-                  {balance.isLoading && t("checkingStock")}
-                  {available !== undefined &&
-                    t("availableStock", { count: available, value: formatQuantity(available) })}
-                </span>
-                {excess > 0 && (
-                  <SaleStockWarning
-                    label={t("stockWarning")}
-                    message={t("stockExceeded", { count: excess, value: formatQuantity(excess) })}
+        ) : (
+          <>
+            <Field label={t("date")} htmlFor="tx-date" error={errors.occurredOn?.message}>
+              <Controller
+                control={control}
+                name="occurredOn"
+                render={({ field }) => (
+                  <DatePicker
+                    id="tx-date"
+                    value={field.value}
+                    invalid={Boolean(errors.occurredOn)}
+                    triggerRef={field.ref}
+                    onChange={(next) => setValue("occurredOn", next, { shouldDirty: true, shouldValidate: true })}
                   />
                 )}
-              </div>
+              />
+            </Field>
+            <Field label={t("asset")} htmlFor="tx-asset" error={errors.assetId?.message}>
+              <Controller
+                control={control}
+                name="assetId"
+                render={({ field }) => (
+                  <FieldControl>
+                    <CreatableCombobox
+                      id="tx-asset"
+                      label={t("asset")}
+                      placeholder={t("searchOrCreateAsset")}
+                      searchPlaceholder={t("searchAsset")}
+                      createLabel={(name) => t("createNamed", { name })}
+                      newLabel={(name) => t("newNamed", { name })}
+                      emptyText={t("noResults")}
+                      value={field.value}
+                      pendingName={newAssetName}
+                      options={gameAssets}
+                      optionStock={optionStock}
+                      allowCreate={!isEdit && type === "BUY"}
+                      disabled={!gameId}
+                      triggerRef={field.ref}
+                      onSelect={changeAsset}
+                      onCreate={createAsset}
+                    />
+                  </FieldControl>
+                )}
+              />
+            </Field>
+            {newAssetName && (
+              <Field label={t("category")} htmlFor="tx-category" error={errors.newAssetCategoryId?.message}>
+                <Controller
+                  control={control}
+                  name="newAssetCategoryId"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FieldControl>
+                        <SelectTrigger id="tx-category" ref={field.ref} aria-label={t("category")} className="w-full">
+                          <SelectValue placeholder={t("chooseCategory")} />
+                        </SelectTrigger>
+                      </FieldControl>
+                      <SelectContent>
+                        {gameCategories.map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
             )}
-          </Field>
-          <Field label={t("total")} htmlFor="tx-total" error={errors.total?.message}>
-            <Controller
-              control={control}
-              name="total"
-              render={({ field }) => (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t("quantity")} htmlFor="tx-quantity" error={errors.quantity?.message}>
                 <FieldControl>
                   <Input
-                    id="tx-total"
-                    inputMode="decimal"
+                    id="tx-quantity"
+                    inputMode="numeric"
                     autoComplete="off"
-                    placeholder={money("0")}
-                    value={field.value}
-                    ref={field.ref}
-                    onBlur={field.onBlur}
-                    onPaste={() => {
-                      pastePending.current = true;
-                    }}
-                    onChange={(event) =>
-                      changeTotal(
-                        event.target.value,
-                        "inputType" in event.nativeEvent ? String(event.nativeEvent.inputType) : "",
-                        field.onChange,
-                      )
-                    }
+                    onFocus={(event) => event.target.select()}
+                    {...form.register("quantity")}
                   />
                 </FieldControl>
-              )}
-            />
-          </Field>
-        </div>
+                {isNewSale && (balance.isLoading || available !== undefined) && (
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <span role="status">
+                      {balance.isLoading && t("checkingStock")}
+                      {available !== undefined &&
+                        t("availableStock", { count: available, value: formatQuantity(available) })}
+                    </span>
+                    {excess > 0 && (
+                      <SaleStockWarning
+                        label={t("stockWarning")}
+                        message={t("stockExceeded", { count: excess, value: formatQuantity(excess) })}
+                      />
+                    )}
+                  </div>
+                )}
+              </Field>
+              <Field label={t("total")} htmlFor="tx-total" error={errors.total?.message}>
+                <Controller
+                  control={control}
+                  name="total"
+                  render={({ field }) => (
+                    <FieldControl>
+                      <Input
+                        id="tx-total"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder={money("0")}
+                        value={field.value}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        onPaste={() => {
+                          pastePending.current = true;
+                        }}
+                        onChange={(event) =>
+                          changeTotal(
+                            event.target.value,
+                            "inputType" in event.nativeEvent ? String(event.nativeEvent.inputType) : "",
+                            field.onChange,
+                          )
+                        }
+                      />
+                    </FieldControl>
+                  )}
+                />
+              </Field>
+            </div>
+          </>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("account")} htmlFor="tx-account" error={errors.accountId?.message}>
             <Controller
@@ -530,7 +637,7 @@ export function TransactionForm({
               render={({ field }) => (
                 <Select
                   value={field.value || NONE}
-                  onValueChange={(next) => changeStockLocation(next, field.onChange)}
+                  onValueChange={(next) => changeLocation(next === NONE ? "" : next, field.onChange)}
                   disabled={!gameId}
                 >
                   <FieldControl>
@@ -557,7 +664,7 @@ export function TransactionForm({
               render={({ field }) => (
                 <Select
                   value={field.value || NONE}
-                  onValueChange={(next) => changeStockLocation(next, field.onChange)}
+                  onValueChange={(next) => changeLocation(next === NONE ? "" : next, field.onChange)}
                   disabled={!gameId}
                 >
                   <FieldControl>

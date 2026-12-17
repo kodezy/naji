@@ -1,11 +1,21 @@
 import type { TransactionType } from "@naji/schemas";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Swords } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/components/ui/badge";
 
-export function TypeBadge({ type }: { type: TransactionType }) {
+export function TypeBadge({ type }: { type: TransactionType | "SERVICE" }) {
   const { t } = useTranslation("transactions");
+
+  if (type === "SERVICE") {
+    return (
+      <Badge variant="outline">
+        <Swords />
+        {t("service")}
+      </Badge>
+    );
+  }
+
   const isBuy = type === "BUY";
 
   return (
