@@ -1,4 +1,9 @@
-import { DEFAULT_PAGE_SIZE, suggestionSchema, transactionLocationSchema, transactionPageSchema } from "@naji/schemas";
+import {
+  assetTransactionPageSchema,
+  DEFAULT_PAGE_SIZE,
+  suggestionSchema,
+  transactionLocationSchema,
+} from "@naji/schemas";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
@@ -13,7 +18,7 @@ export function useTransactions(search: FilterSearch, enabled = true) {
 
   return useQuery({
     queryKey: ["transactions", params.toString()],
-    queryFn: async () => transactionPageSchema.parse(await apiFetch<unknown>(`/api/transactions?${params}`)),
+    queryFn: async () => assetTransactionPageSchema.parse(await apiFetch<unknown>(`/api/transactions?${params}`)),
     placeholderData: keepPreviousData,
     enabled,
   });
@@ -61,6 +66,7 @@ export function useInvalidateLedger() {
 function transactionParams(search: FilterSearch): URLSearchParams {
   const params = searchParams(Object.fromEntries(QUERY_KEYS.map((key) => [key, search[key]])));
 
+  params.set("recordKind", "ASSET");
   params.set("page", String(search.page ?? 1));
   params.set("pageSize", String(search.pageSize ?? DEFAULT_PAGE_SIZE));
 

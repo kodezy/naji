@@ -51,6 +51,7 @@ const recent = {
   items: [
     {
       id: "t1",
+      recordKind: "ASSET",
       type: "SELL",
       gameId: "g",
       accountId: "a",

@@ -60,6 +60,9 @@ export const updateCategorySchema = z
   .strictObject({ name: nameSchema.optional(), icon: categoryIconSchema.optional() })
   .refine(({ name, icon }) => name !== undefined || icon !== undefined, { message: "Send a name or an icon" });
 
+export const createServiceTypeSchema = z.strictObject({ gameId: idSchema, name: nameSchema });
+export const updateServiceTypeSchema = z.strictObject({ name: nameSchema });
+
 export const createAssetSchema = z.strictObject({
   gameId: idSchema,
   categoryId: idSchema,
@@ -82,6 +85,7 @@ export const categorySchema = z.object({
   name: z.string(),
   icon: categoryIconSchema,
 });
+export const serviceTypeSchema = z.object({ id: z.string(), gameId: z.string(), name: z.string() });
 export const assetSchema = z.object({
   id: z.string(),
   gameId: z.string(),
@@ -98,6 +102,8 @@ export type CreateServerInput = z.infer<typeof createServerSchema>;
 export type UpdateServerInput = z.infer<typeof updateServerSchema>;
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
+export type CreateServiceTypeInput = z.infer<typeof createServiceTypeSchema>;
+export type UpdateServiceTypeInput = z.infer<typeof updateServiceTypeSchema>;
 export type CreateAssetInput = z.infer<typeof createAssetSchema>;
 export type UpdateAssetInput = z.infer<typeof updateAssetSchema>;
 export type GameScopedQuery = z.infer<typeof gameScopedQuerySchema>;
@@ -106,4 +112,5 @@ export type Game = z.infer<typeof gameSchema>;
 export type Account = z.infer<typeof accountSchema>;
 export type Server = z.infer<typeof serverSchema>;
 export type Category = z.infer<typeof categorySchema>;
+export type ServiceType = z.infer<typeof serviceTypeSchema>;
 export type Asset = z.infer<typeof assetSchema>;

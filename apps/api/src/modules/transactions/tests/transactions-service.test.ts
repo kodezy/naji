@@ -1,0 +1,423 @@
+import { randomUUID } from "node:crypto";
+
+import { apiErrorSchema, assetTransactionSchema, serviceTransactionSchema } from "@naji/schemas";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+
+import { resetDatabase } from "../../../../test/support/db.js";
+import { testApp } from "../../../../test/support/http.js";
+import {
+  createLedgerFixture,
+  postService,
+  postTransaction,
+  serviceBody,
+} from "../../../../test/support/ledger-fixture.js";
+import { PrismaService } from "../../../shared/prisma/prisma.service.js";
+
+describe("service transactions", () => {
+  const ready = testApp();
+
+  beforeEach(async () => {
+    const { app } = await ready;
+
+    await resetDatabase(app.get(PrismaService));
+  });
+
+  afterAll(async () => {
+    const { app } = await ready;
+
+    await app.close();
+  });
+
+  async function setup() {
+    const { app } = await ready;
+
+    return { app, prisma: app.get(PrismaService), f: await createLedgerFixture(app) };
+  }
+
+  function parseService(body: unknown) {
+    return serviceTransactionSchema.parse(body);
+  }
+
+  it("creates a fixed-price service in progress without recognizing an amount", async () => {
+    const { f } = await setup();
+    const response = await postService(f, {
+      accountId: f.accountId,
+      serverId: f.serverId,
+      description: " Demon hunt ",
+    });
+
+    expect(response.status).toBe(201);
+    expect(parseService(response.body)).toMatchObject({
+      recordKind: "SERVICE",
+      serviceType: { id: f.huntId, name: "Hunt" },
+      status: "IN_PROGRESS",
+      pricing: "FIXED",
+      price: "120.00",
+      billableMinutes: null,
+      startedAt: "2026-11-30T09:00",
+      completedAt: null,
+      occurredOn: "2026-11-30T09:00",
+      calculatedTotal: "120.00",
+      total: null,
+      profit: null,
+      description: "Demon hunt",
+      account: { id: f.accountId, name: "Main" },
+      server: { id: f.serverId, name: "Antica" },
+      customer: null,
+      media: [],
+    });
+  });
+
+  it("recognizes the full total as profit on completion and dates the entry by its completion", async () => {
+    const { f } = await setup();
+    const response = await postService(f, {
+      status: "COMPLETED",
+      pricing: "HOURLY",
+      price: "80.00",
+      billableMinutes: 90,
+      completedAt: "2026-12-01T00:30",
+    });
+
+    expect(parseService(response.body)).toMatchObject({
+      status: "COMPLETED",
+      calculatedTotal: "120.00",
+      total: "120.00",
+      profit: "120.00",
+      startedAt: "2026-11-30T09:00",
+      completedAt: "2026-12-01T00:30",
+      occurredOn: "2026-12-01T00:30",
+    });
+  });
+
+  it.each([
+    ["a tie rounds down to the even cent", "1.50", 1, "0.02"],
+    ["a tie rounds up to the even cent", "0.90", 1, "0.02"],
+    ["a third of a cent rounds down", "100.00", 1, "1.67"],
+    ["one minute at the smallest rate", "0.60", 1, "0.01"],
+    ["a day at a round rate", "60.00", 1440, "1440.00"],
+  ])("rounds an hourly total once, half-even: %s", async (_name, price, billableMinutes, total) => {
+    const { f } = await setup();
+    const response = await postService(f, {
+      status: "COMPLETED",
+      pricing: "HOURLY",
+      price,
+      billableMinutes,
+      completedAt: "2026-11-30T12:00",
+    });
+
+    expect(response.status).toBe(201);
+    expect(parseService(response.body).total).toBe(total);
+  });
+
+  it("refuses a completed total that rounds to zero", async () => {
+    const { f } = await setup();
+    const response = await postService(f, {
+      status: "COMPLETED",
+      pricing: "HOURLY",
+      price: "0.10",
+      billableMinutes: 1,
+      completedAt: "2026-11-30T12:00",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.details[0].path).toEqual(["billableMinutes"]);
+  });
+
+  it("keeps a zero-rounding estimate while the work is unfinished", async () => {
+    const { f } = await setup();
+    const response = await postService(f, { pricing: "HOURLY", price: "0.10", billableMinutes: 1 });
+
+    expect(parseService(response.body)).toMatchObject({ calculatedTotal: "0.00", total: null });
+  });
+
+  it("accepts the largest amount and refuses a total beyond the storage range", async () => {
+    const { f } = await setup();
+    const largest = await postService(f, { price: "999999999999.99" });
+    const overflow = await postService(f, { pricing: "HOURLY", price: "999999999999.99", billableMinutes: 61 });
+
+    expect(parseService(largest.body).price).toBe("999999999999.99");
+    expect(overflow.status).toBe(400);
+    expect(overflow.body.details[0].path).toEqual(["billableMinutes"]);
+  });
+
+  it("accepts a completion at the same minute as the start and refuses one a minute earlier", async () => {
+    const { f } = await setup();
+    const same = await postService(f, { status: "COMPLETED", completedAt: "2026-11-30T09:00" });
+    const earlier = await postService(f, { status: "COMPLETED", completedAt: "2026-11-30T08:59" });
+
+    expect(same.status).toBe(201);
+    expect(earlier.status).toBe(400);
+  });
+
+  it("creates an inline customer with the service and links an existing one", async () => {
+    const { f } = await setup();
+    const created = parseService((await postService(f, { newCustomer: { name: "Ana" } })).body);
+    const linked = parseService((await postService(f, { customerId: created.customerId })).body);
+
+    expect(created.customer).toMatchObject({ name: "Ana" });
+    expect(linked.customerId).toBe(created.customerId);
+  });
+
+  it.each([
+    ["status", { status: "COMPLETED", completedAt: "2026-12-01T09:00" }],
+    ["price", { price: "250.00", description: "Updated" }],
+    ["start", { startedAt: "2026-11-29T20:00" }],
+  ])("edits a service: %s", async (_name, changes) => {
+    const { f } = await setup();
+    const created = parseService((await postService(f)).body);
+    const response = await f.agent.patch(`/api/transactions/${created.id}`).send(serviceBody(f, changes));
+
+    expect(response.status).toBe(200);
+    expect(parseService(response.body)).toMatchObject({ id: created.id, ...changes });
+  });
+
+  it("moves a service through every status in both directions and clears the recognized amount", async () => {
+    const { f } = await setup();
+    const created = parseService((await postService(f)).body);
+    const edit = async (changes: Record<string, unknown>) =>
+      parseService((await f.agent.patch(`/api/transactions/${created.id}`).send(serviceBody(f, changes))).body);
+
+    const completed = await edit({ status: "COMPLETED", completedAt: "2026-12-02T10:00" });
+    const reopened = await edit({ status: "IN_PROGRESS" });
+    const canceled = await edit({ status: "CANCELED" });
+    const completedAgain = await edit({ status: "COMPLETED", completedAt: "2026-12-03T10:00" });
+
+    expect(completed).toMatchObject({ total: "120.00", profit: "120.00", occurredOn: "2026-12-02T10:00" });
+    expect(reopened).toMatchObject({ total: null, profit: null, completedAt: null, occurredOn: "2026-11-30T09:00" });
+    expect(canceled).toMatchObject({ status: "CANCELED", total: null, completedAt: null, price: "120.00" });
+    expect(completedAgain).toMatchObject({ total: "120.00", occurredOn: "2026-12-03T10:00" });
+  });
+
+  it("replays a repeated create once and refuses the key with a different body or kind", async () => {
+    const { f, prisma } = await setup();
+    const key = randomUUID();
+    const send = (body: object) => f.agent.post("/api/transactions").set("Idempotency-Key", key).send(body);
+
+    const first = await send(serviceBody(f));
+    const replay = await send(serviceBody(f));
+    const changed = await send(serviceBody(f, { price: "121.00" }));
+    const asAsset = await send({
+      gameId: f.gameId,
+      assetId: f.swordId,
+      type: "BUY",
+      quantity: 1,
+      total: "1.00",
+      occurredOn: "2026-11-01T00:00",
+    });
+
+    expect(replay.status).toBe(201);
+    expect(replay.body).toEqual(first.body);
+    expect(changed.status).toBe(422);
+    expect(apiErrorSchema.parse(changed.body).code).toBe("IDEMPOTENCY_KEY_REUSED");
+    expect(apiErrorSchema.parse(asAsset.body).code).toBe("IDEMPOTENCY_KEY_REUSED");
+    expect(await prisma.transaction.count()).toBe(1);
+  });
+
+  it("replays a stored response from before the record kind as an asset", async () => {
+    const { f, prisma } = await setup();
+    const key = randomUUID();
+    const body = {
+      gameId: f.gameId,
+      assetId: f.swordId,
+      type: "BUY",
+      quantity: 2,
+      total: "50.00",
+      occurredOn: "2026-11-01T00:00",
+    };
+    const first = await f.agent.post("/api/transactions").set("Idempotency-Key", key).send(body);
+    const { recordKind: _kind, ...legacy } = first.body;
+
+    await prisma.idempotencyKey.updateMany({ where: { key }, data: { response: legacy } });
+
+    const replay = await f.agent.post("/api/transactions").set("Idempotency-Key", key).send(body);
+
+    expect(replay.status).toBe(201);
+    expect(assetTransactionSchema.parse(replay.body)).toEqual(first.body);
+  });
+
+  it("rejects asset-only fields on a service and service fields on an asset", async () => {
+    const { f } = await setup();
+    const service = await postService(f, { quantity: 1 });
+    const asset = await postTransaction(f, { serviceTypeId: f.huntId });
+
+    expect(service.status).toBe(400);
+    expect(asset.status).toBe(400);
+  });
+
+  it("keeps the record kind fixed on edit in both directions", async () => {
+    const { f } = await setup();
+    const service = parseService((await postService(f)).body);
+    const asset = assetTransactionSchema.parse((await postTransaction(f)).body);
+    const toAsset = await f.agent.patch(`/api/transactions/${service.id}`).send({
+      gameId: f.gameId,
+      assetId: f.swordId,
+      type: "BUY",
+      quantity: 1,
+      total: "1.00",
+      occurredOn: "2026-11-01T00:00",
+    });
+    const toService = await f.agent.patch(`/api/transactions/${asset.id}`).send(serviceBody(f));
+
+    expect(toAsset.status).toBe(422);
+    expect(toService.status).toBe(422);
+    expect(apiErrorSchema.parse(toService.body).code).toBe("RECORD_KIND_MISMATCH");
+  });
+
+  describe("references", () => {
+    it("answers 404 for another user's records and refuses an owned record from another game", async () => {
+      const { app, prisma, f } = await setup();
+      const other = await createLedgerFixture(app, "other@mail.com");
+      const second = await prisma.game.create({
+        data: {
+          userId: (await prisma.user.findFirstOrThrow({ where: { email: "player@mail.com" } })).id,
+          name: "Rubinot",
+        },
+      });
+      const userId = second.userId;
+      const [foreignType, foreignAccount, foreignServer] = [
+        { serviceTypeId: other.huntId },
+        { accountId: other.accountId },
+        { serverId: other.serverId },
+      ];
+      const otherGameType = await prisma.serviceType.create({ data: { userId, gameId: second.id, name: "Raid" } });
+
+      for (const reference of [foreignType, foreignAccount, foreignServer, { customerId: randomUUID() }]) {
+        expect((await postService(f, reference)).status).toBe(404);
+      }
+
+      const wrongType = await postService(f, { serviceTypeId: otherGameType.id });
+      const wrongGame = await postService(other, { gameId: f.gameId, serviceTypeId: other.huntId });
+
+      expect(wrongType.status).toBe(422);
+      expect(wrongType.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "serviceTypeId" } });
+      expect(wrongGame.status).toBe(404);
+    });
+
+    it("refuses an account or server of another game at its own field", async () => {
+      const { prisma, f } = await setup();
+      const { id: userId } = await prisma.user.findFirstOrThrow();
+      const game = await prisma.game.create({ data: { userId, name: "Rubinot" } });
+      const account = await prisma.account.create({ data: { userId, gameId: game.id, name: "Elsewhere" } });
+      const server = await prisma.server.create({ data: { userId, gameId: game.id, name: "Elsewhere" } });
+
+      const byAccount = await postService(f, { accountId: account.id });
+      const byServer = await postService(f, { serverId: server.id });
+
+      expect(byAccount.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "accountId" } });
+      expect(byServer.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "serverId" } });
+    });
+
+    it("answers 404 to another user's service on read, edit, delete and bulk delete", async () => {
+      const { app, f } = await setup();
+      const other = await createLedgerFixture(app, "other@mail.com");
+      const service = parseService((await postService(f)).body);
+
+      expect((await other.agent.get(`/api/transactions/${service.id}`)).status).toBe(404);
+      expect((await other.agent.patch(`/api/transactions/${service.id}`).send(serviceBody(other))).status).toBe(404);
+      expect((await other.agent.delete(`/api/transactions/${service.id}`)).status).toBe(404);
+      expect((await other.agent.post("/api/transactions/bulk-delete").send({ ids: [service.id] })).status).toBe(404);
+    });
+  });
+
+  describe("deleting", () => {
+    it("deletes a service with its details and removes it from the list", async () => {
+      const { prisma, f } = await setup();
+      const service = parseService((await postService(f)).body);
+
+      expect((await f.agent.delete(`/api/transactions/${service.id}`)).status).toBe(204);
+      expect(await prisma.serviceDetail.count()).toBe(0);
+      expect((await f.agent.get(`/api/transactions/${service.id}`)).status).toBe(404);
+    });
+
+    it("deletes a mixed selection together and rebuilds the asset stock", async () => {
+      const { f } = await setup();
+      const buy = assetTransactionSchema.parse((await postTransaction(f, { quantity: 2, total: "200.00" })).body);
+      const sale = assetTransactionSchema.parse(
+        (await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-02T00:00" })).body,
+      );
+      const service = parseService((await postService(f)).body);
+
+      const response = await f.agent.post("/api/transactions/bulk-delete").send({ ids: [sale.id, service.id] });
+      const remaining = await f.agent.get("/api/transactions");
+
+      expect(response.status).toBe(204);
+      expect(remaining.body.items.map(({ id }: { id: string }) => id)).toEqual([buy.id]);
+    });
+
+    it("rolls the whole mixed selection back when one id is unknown", async () => {
+      const { f } = await setup();
+      const sale = assetTransactionSchema.parse((await postTransaction(f)).body);
+      const service = parseService((await postService(f)).body);
+
+      const response = await f.agent
+        .post("/api/transactions/bulk-delete")
+        .send({ ids: [service.id, sale.id, randomUUID()] });
+
+      expect(response.status).toBe(404);
+      expect((await f.agent.get("/api/transactions")).body.total).toBe(2);
+    });
+  });
+
+  describe("inventory", () => {
+    it("leaves stock, cost and asset profit untouched by every service action", async () => {
+      const { f } = await setup();
+      const stock = async () =>
+        (
+          await f.agent.get(
+            `/api/inventory/balance?assetId=${f.swordId}&accountId=${f.accountId}&serverId=${f.serverId}`,
+          )
+        ).body;
+
+      await postTransaction(f, { quantity: 3, total: "300.00" });
+      await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-02T00:00" });
+
+      const before = await stock();
+      const service = parseService(
+        (await postService(f, { accountId: f.accountId, serverId: f.serverId, startedAt: "2026-10-31T00:00" })).body,
+      );
+
+      await f.agent
+        .patch(`/api/transactions/${service.id}`)
+        .send(serviceBody(f, { status: "COMPLETED", completedAt: "2026-11-01T12:00" }));
+      await f.agent.delete(`/api/transactions/${service.id}`);
+
+      const sale = (await f.agent.get("/api/transactions?type=SELL&recordKind=ASSET")).body.items[0];
+
+      expect(await stock()).toEqual(before);
+      expect(sale).toMatchObject({ costOfSale: "100.00", profit: "50.00" });
+    });
+  });
+
+  describe("suggestion and catalog protection", () => {
+    it("suggests the place of the latest entry of either kind", async () => {
+      const { f } = await setup();
+
+      await postTransaction(f);
+      await postService(f, { accountId: f.otherAccountId });
+
+      expect((await f.agent.get("/api/transactions/suggestion")).body).toEqual({
+        gameId: f.gameId,
+        accountId: f.otherAccountId,
+        serverId: null,
+      });
+    });
+
+    it("blocks deleting a registry record, a customer or a game that a service uses in any status", async () => {
+      const { f } = await setup();
+      const customer = (await f.agent.post("/api/customers").send({ name: "Ana" })).body;
+
+      for (const status of ["IN_PROGRESS", "CANCELED"]) {
+        await postService(f, { status, accountId: f.otherAccountId, serverId: f.serverId, customerId: customer.id });
+      }
+
+      const results = await Promise.all([
+        f.agent.delete(`/api/accounts/${f.otherAccountId}`),
+        f.agent.delete(`/api/servers/${f.serverId}`),
+        f.agent.delete(`/api/customers/${customer.id}`),
+        f.agent.delete(`/api/service-types/${f.huntId}`),
+      ]);
+
+      expect(results.map(({ status }) => status)).toEqual([409, 409, 409, 409]);
+    });
+  });
+});

@@ -5,7 +5,7 @@ import { dateRange } from "../../shared/prisma/date-range.js";
 
 const SORT_COLUMNS = {
   account: Prisma.sql`account.name`,
-  asset: Prisma.sql`a.name`,
+  asset: Prisma.sql`COALESCE(a.name, st.name)`,
   customer: Prisma.sql`c.name`,
   game: Prisma.sql`game.name`,
   occurredOn: Prisma.sql`t."occurredOn"`,
@@ -13,7 +13,7 @@ const SORT_COLUMNS = {
   quantity: Prisma.sql`t.quantity`,
   server: Prisma.sql`server.name`,
   total: Prisma.sql`t.total`,
-  type: Prisma.sql`t.type`,
+  type: Prisma.sql`COALESCE(t.type::text, 'SERVICE')`,
   unitPrice: Prisma.sql`t.total::numeric(54, 40) / t.quantity`,
 } satisfies Record<TransactionLocationQuery["sort"], Prisma.Sql>;
 
@@ -31,7 +31,6 @@ export function transactionListScope(
   const dates = dateRange(query.from, query.to);
   const filters = [
     Prisma.sql`t."userId" = ${userId}`,
-    Prisma.sql`t."recordKind" = 'ASSET'`,
     ...idsWhere(Prisma.sql`t."gameId"`, query.gameId),
     ...idsWhere(Prisma.sql`t."accountId"`, query.accountId),
     ...idsWhere(Prisma.sql`t."serverId"`, query.serverId),
@@ -39,7 +38,16 @@ export function transactionListScope(
     ...idsWhere(Prisma.sql`a."categoryId"`, query.categoryId),
     ...idsWhere(Prisma.sql`t."customerId"`, query.customerId),
     ...communityWhere(userId, query.communityId),
+    ...idsWhere(Prisma.sql`sd."serviceTypeId"`, query.serviceTypeId),
   ];
+
+  if (query.recordKind) {
+    filters.push(Prisma.sql`t."recordKind" = ${query.recordKind}::"RecordKind"`);
+  }
+
+  if (query.status) {
+    filters.push(Prisma.sql`sd.status = ${query.status}::"ServiceStatus"`);
+  }
 
   if (dates?.gte) {
     filters.push(Prisma.sql`t."occurredOn" >= ${dates.gte}`);
@@ -51,13 +59,19 @@ export function transactionListScope(
 
   if (query.q) {
     const pattern = `%${query.q}%`;
-    filters.push(Prisma.sql`(a.name ILIKE ${pattern} OR c.name ILIKE ${pattern} OR t.description ILIKE ${pattern})`);
+    filters.push(
+      Prisma.sql`(a.name ILIKE ${pattern} OR st.name ILIKE ${pattern} OR c.name ILIKE ${pattern} OR t.description ILIKE ${pattern})`,
+    );
   }
 
   const assetJoin =
     query.q || query.categoryId || sort === "asset"
-      ? Prisma.sql`JOIN asset a ON a.id = t."assetId" AND a."userId" = t."userId"`
+      ? Prisma.sql`LEFT JOIN asset a ON a.id = t."assetId" AND a."userId" = t."userId"`
       : Prisma.empty;
+  const serviceJoin = needsService(query, sort)
+    ? Prisma.sql`LEFT JOIN "serviceDetail" sd ON sd."transactionId" = t.id
+    LEFT JOIN "serviceType" st ON st.id = sd."serviceTypeId"`
+    : Prisma.empty;
   const customerJoin =
     query.q || sort === "customer"
       ? Prisma.sql`LEFT JOIN customer c ON c.id = t."customerId" AND c."userId" = t."userId"`
@@ -68,6 +82,7 @@ export function transactionListScope(
   return Prisma.sql`
     FROM "transaction" t
     ${assetJoin}
+    ${serviceJoin}
     ${customerJoin}
     ${catalogJoin}
     WHERE ${Prisma.join(filters, " AND ")}
@@ -93,6 +108,10 @@ function communityWhere(userId: string, ids: string[] | undefined): Prisma.Sql[]
         )`,
       ]
     : [];
+}
+
+function needsService(query: TransactionLocationQuery, sort: TransactionSort | undefined): boolean {
+  return Boolean(query.q || query.serviceTypeId || query.status || sort === "asset");
 }
 
 function idsWhere(column: Prisma.Sql, ids: string[] | undefined): Prisma.Sql[] {

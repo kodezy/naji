@@ -1,10 +1,10 @@
 import {
-  type CreateTransactionInput,
+  type AssetTransactionDto,
+  type CreateAssetTransactionInput,
   DESCRIPTION_MAX_LENGTH,
-  type TransactionDto,
   type TransactionType,
   transactionTypeSchema,
-  type UpdateTransactionInput,
+  type UpdateAssetTransactionInput,
 } from "@naji/schemas";
 import { z } from "zod";
 
@@ -15,7 +15,7 @@ const GROUPED_QUANTITY_BR = /^\d{1,3}(\.\d{3})+$/;
 const GROUPED_QUANTITY_US = /^\d{1,3}(,\d{3})+$/;
 const PLAIN_QUANTITY = /^\d+$/;
 
-type Shared = Omit<UpdateTransactionInput, "assetId" | "customerId">;
+type Shared = Omit<UpdateAssetTransactionInput, "assetId" | "customerId">;
 
 export type TransactionFormValues = {
   type: TransactionType;
@@ -124,7 +124,7 @@ export function createDefaults(gameId: string, today: string): TransactionFormVa
   };
 }
 
-export function editDefaults(transaction: TransactionDto, locale: Locale): TransactionFormValues {
+export function editDefaults(transaction: AssetTransactionDto, locale: Locale): TransactionFormValues {
   return {
     type: transaction.type,
     gameId: transaction.gameId,
@@ -142,7 +142,7 @@ export function editDefaults(transaction: TransactionDto, locale: Locale): Trans
   };
 }
 
-export function toCreateInput(values: TransactionFormValues, locale: Locale): CreateTransactionInput {
+export function toCreateInput(values: TransactionFormValues, locale: Locale): CreateAssetTransactionInput {
   const asset = values.assetId
     ? { assetId: values.assetId }
     : { newAsset: { name: values.newAssetName, categoryId: values.newAssetCategoryId } };
@@ -155,7 +155,7 @@ export function toCreateInput(values: TransactionFormValues, locale: Locale): Cr
   return { ...sharedFields(values, locale), ...asset, ...customer };
 }
 
-export function toUpdateInput(values: TransactionFormValues, locale: Locale): UpdateTransactionInput {
+export function toUpdateInput(values: TransactionFormValues, locale: Locale): UpdateAssetTransactionInput {
   return {
     ...sharedFields(values, locale),
     assetId: values.assetId,

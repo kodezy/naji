@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { apiErrorSchema, transactionSchema } from "@naji/schemas";
+import { apiErrorSchema, assetTransactionSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { resetDatabase } from "../../../../test/support/db.js";
@@ -72,7 +72,7 @@ describe("duplicate protection", () => {
 
     expect(second.status).toBe(201);
     expect(second.body).toEqual(first.body);
-    expect(transactionSchema.parse(second.body).profit).toBe("50.00");
+    expect(assetTransactionSchema.parse(second.body).profit).toBe("50.00");
     expect(await prisma.transaction.count({ where: { type: "SELL" } })).toBe(1);
     expect((await prisma.stock.findFirstOrThrow()).quantity).toBe(3n);
   });

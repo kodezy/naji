@@ -1,4 +1,4 @@
-import { type InventoryStock, isoDateTimeSchema, type TransactionDto, type TransactionType } from "@naji/schemas";
+import { type AssetTransactionDto, type InventoryStock, isoDateTimeSchema, type TransactionType } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -47,7 +47,7 @@ import { randomUuid } from "@/shared/id/random-uuid";
 
 type TransactionFormProps = {
   mode: "create" | "edit";
-  transaction?: TransactionDto;
+  transaction?: AssetTransactionDto;
   initialGameId?: string;
   onDirtyChange: (dirty: boolean) => void;
   onDone: () => void;

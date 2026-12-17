@@ -21,12 +21,20 @@ export class CatalogRepository {
     return (await this.prisma.game.findFirst({ where: { id, userId }, select: { id: true } })) !== null;
   }
 
-  createGame(userId: string, name: string, categories: readonly { name: string; icon: string }[]) {
+  createGame(
+    userId: string,
+    name: string,
+    categories: readonly { name: string; icon: string }[],
+    serviceTypes: readonly string[],
+  ) {
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.game.create({ data: { userId, name } });
 
       await tx.category.createMany({
         data: categories.map((category) => ({ userId, gameId: created.id, ...category })),
+      });
+      await tx.serviceType.createMany({
+        data: serviceTypes.map((typeName) => ({ userId, gameId: created.id, name: typeName })),
       });
 
       return created;
@@ -42,13 +50,14 @@ export class CatalogRepository {
   }
 
   async countGameContents(userId: string, gameId: string) {
-    const [accounts, servers, assets] = await Promise.all([
+    const [accounts, servers, assets, transactions] = await Promise.all([
       this.prisma.account.count({ where: { userId, gameId } }),
       this.prisma.server.count({ where: { userId, gameId } }),
       this.prisma.asset.count({ where: { userId, gameId } }),
+      this.prisma.transaction.count({ where: { userId, gameId } }),
     ]);
 
-    return accounts + servers + assets;
+    return accounts + servers + assets + transactions;
   }
 
   listAccounts(userId: string, gameId: string | undefined) {
@@ -117,6 +126,30 @@ export class CatalogRepository {
 
   async countCategoryAssets(userId: string, categoryId: string) {
     return this.prisma.asset.count({ where: { userId, categoryId } });
+  }
+
+  listServiceTypes(userId: string, gameId: string | undefined) {
+    return this.prisma.serviceType.findMany({ where: { userId, gameId }, orderBy: { name: "asc" } });
+  }
+
+  findServiceType(userId: string, id: string) {
+    return this.prisma.serviceType.findFirst({ where: { id, userId } });
+  }
+
+  createServiceType(userId: string, { gameId, name }: Named) {
+    return this.prisma.serviceType.create({ data: { userId, gameId, name } });
+  }
+
+  updateServiceType(userId: string, id: string, name: string) {
+    return this.prisma.serviceType.update({ where: { id, userId }, data: { name } });
+  }
+
+  async deleteServiceType(userId: string, id: string) {
+    await this.prisma.serviceType.delete({ where: { id, userId } });
+  }
+
+  async hasServices(userId: string, serviceTypeId: string) {
+    return (await this.prisma.serviceDetail.count({ where: { userId, serviceTypeId } })) > 0;
   }
 
   listAssets(userId: string, gameId: string | undefined, search: string | undefined) {

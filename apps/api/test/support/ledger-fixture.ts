@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { assetSchema, categorySchema, gameSchema } from "@naji/schemas";
+import { assetSchema, categorySchema, gameSchema, serviceTypeSchema } from "@naji/schemas";
 import type { INestApplication } from "@nestjs/common";
 import { z } from "zod";
 
@@ -15,6 +15,8 @@ export type LedgerFixture = {
   swordId: string;
   goldId: string;
   categoryId: string;
+  huntId: string;
+  questId: string;
 };
 
 export async function signUp(app: INestApplication, email = "player@mail.com"): Promise<TestAgent> {
@@ -36,6 +38,7 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
   const categories = z.array(categorySchema).parse((await agent.get(`/api/categories?gameId=${game.id}`)).body);
   const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
   const currencyCategoryId = categories.find(({ name }) => name === "Currency")?.id ?? categoryId;
+  const serviceTypes = z.array(serviceTypeSchema).parse((await agent.get(`/api/service-types?gameId=${game.id}`)).body);
   const account = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" })).body;
   const other = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Alt" })).body;
   const server = (await agent.post("/api/servers").send({ gameId: game.id, name: "Antica" })).body;
@@ -55,6 +58,8 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
     swordId: sword.id,
     goldId: gold.id,
     categoryId,
+    huntId: serviceTypes.find(({ name }) => name === "Hunt")?.id ?? "",
+    questId: serviceTypes.find(({ name }) => name === "Quest")?.id ?? "",
   };
 }
 
@@ -74,4 +79,21 @@ export function transactionBody(f: LedgerFixture, overrides: Record<string, unkn
 
 export function postTransaction(f: LedgerFixture, overrides: Record<string, unknown> = {}) {
   return f.agent.post("/api/transactions").set("Idempotency-Key", randomUUID()).send(transactionBody(f, overrides));
+}
+
+export function serviceBody(f: LedgerFixture, overrides: Record<string, unknown> = {}) {
+  return {
+    recordKind: "SERVICE",
+    gameId: f.gameId,
+    serviceTypeId: f.huntId,
+    status: "IN_PROGRESS",
+    pricing: "FIXED",
+    price: "120.00",
+    startedAt: "2026-11-30T09:00",
+    ...overrides,
+  };
+}
+
+export function postService(f: LedgerFixture, overrides: Record<string, unknown> = {}) {
+  return f.agent.post("/api/transactions").set("Idempotency-Key", randomUUID()).send(serviceBody(f, overrides));
 }

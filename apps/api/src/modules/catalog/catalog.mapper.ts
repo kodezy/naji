@@ -1,4 +1,12 @@
-import { type Account, type Asset, type Category, categoryIconSchema, type Game, type Server } from "@naji/schemas";
+import {
+  type Account,
+  type Asset,
+  type Category,
+  categoryIconSchema,
+  type Game,
+  type Server,
+  type ServiceType,
+} from "@naji/schemas";
 
 type GameRow = { id: string; name: string };
 type ScopedRow = { id: string; gameId: string; name: string };
@@ -23,4 +31,8 @@ export function toCategory({ id, gameId, name, icon }: CategoryRow): Category {
 
 export function toAsset({ id, gameId, categoryId, name }: AssetRow): Asset {
   return { id, gameId, categoryId, name };
+}
+
+export function toServiceType({ id, gameId, name }: ScopedRow): ServiceType {
+  return { id, gameId, name };
 }

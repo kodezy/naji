@@ -1,4 +1,4 @@
-import type { TransactionDto } from "@naji/schemas";
+import type { AssetTransactionDto } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -7,7 +7,7 @@ import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useFormat } from "@/shared/i18n/use-format";
 
 type DeleteTransactionDialogProps = {
-  transaction: TransactionDto | undefined;
+  transaction: AssetTransactionDto | undefined;
   onClose: () => void;
 };
 

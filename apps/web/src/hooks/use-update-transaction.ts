@@ -1,18 +1,18 @@
-import { transactionSchema, type UpdateTransactionInput } from "@naji/schemas";
+import { assetTransactionSchema, type UpdateAssetTransactionInput } from "@naji/schemas";
 import { useMutation } from "@tanstack/react-query";
 
 import { syncTransactionMedia } from "@/hooks/transaction-media";
 import { useInvalidateLedger } from "@/hooks/use-transactions";
 import { apiFetch } from "@/shared/api/client";
 
-type UpdateVariables = { id: string; input: UpdateTransactionInput; add?: File[]; remove?: string[] };
+type UpdateVariables = { id: string; input: UpdateAssetTransactionInput; add?: File[]; remove?: string[] };
 
 export function useUpdateTransaction() {
   const invalidate = useInvalidateLedger();
 
   return useMutation({
     mutationFn: async ({ id, input, add = [], remove = [] }: UpdateVariables) => {
-      const transaction = transactionSchema.parse(
+      const transaction = assetTransactionSchema.parse(
         await apiFetch<unknown>(`/api/transactions/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
       );
       const synced = await syncTransactionMedia({

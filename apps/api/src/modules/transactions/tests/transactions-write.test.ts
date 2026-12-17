@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { apiErrorSchema, assetSchema, transactionSchema } from "@naji/schemas";
+import { apiErrorSchema, assetSchema, assetTransactionSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { resetDatabase } from "../../../../test/support/db.js";
@@ -65,7 +65,7 @@ describe("transactions write path", () => {
     const sale = await post(f, { type: "SELL", quantity: 1, total: "180.00", occurredOn: "2026-11-03T00:00" });
 
     expect(sale.status).toBe(201);
-    expect(transactionSchema.parse(sale.body)).toMatchObject({
+    expect(assetTransactionSchema.parse(sale.body)).toMatchObject({
       costOfSale: "120.00",
       profit: "60.00",
       unitPrice: "180.00",
@@ -84,9 +84,9 @@ describe("transactions write path", () => {
     });
 
     expect(without.status).toBe(201);
-    expect(transactionSchema.parse(without.body)).toMatchObject({ server: null, asset: { name: "Gold" } });
+    expect(assetTransactionSchema.parse(without.body)).toMatchObject({ server: null, asset: { name: "Gold" } });
     expect(withServer.status).toBe(201);
-    expect(transactionSchema.parse(withServer.body).serverId).toBe(f.serverId);
+    expect(assetTransactionSchema.parse(withServer.body).serverId).toBe(f.serverId);
   });
 
   it("books an asset without an account or server onto its own stock", async () => {
@@ -94,7 +94,11 @@ describe("transactions write path", () => {
     const response = await post(f, { accountId: undefined, serverId: undefined, quantity: 2, total: "200.00" });
 
     expect(response.status).toBe(201);
-    expect(transactionSchema.parse(response.body)).toMatchObject({ accountId: null, account: null, serverId: null });
+    expect(assetTransactionSchema.parse(response.body)).toMatchObject({
+      accountId: null,
+      account: null,
+      serverId: null,
+    });
     expect(await stockOf(f, null, f.swordId, null)).toEqual({ quantity: 2n, cost: "200.00" });
   });
 
@@ -114,9 +118,13 @@ describe("transactions write path", () => {
     const named = await post(f, { type: "SELL", quantity: 1, total: "50.00", occurredOn: "2026-11-06T00:00" });
 
     expect(sale.status).toBe(201);
-    expect(transactionSchema.parse(sale.body)).toMatchObject({ costOfSale: "100.00", profit: "50.00", account: null });
+    expect(assetTransactionSchema.parse(sale.body)).toMatchObject({
+      costOfSale: "100.00",
+      profit: "50.00",
+      account: null,
+    });
     expect(named.status).toBe(201);
-    expect(transactionSchema.parse(named.body)).toMatchObject({ costOfSale: "0.00", profit: "50.00" });
+    expect(assetTransactionSchema.parse(named.body)).toMatchObject({ costOfSale: "0.00", profit: "50.00" });
     expect(await stockOf(f, null, f.swordId, null)).toEqual({ quantity: 1n, cost: "100.00" });
     expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
   });
@@ -129,7 +137,7 @@ describe("transactions write path", () => {
     const response = await post(f, { type: "SELL", accountId: f.otherAccountId, quantity: 1, total: "50.00" });
 
     expect(response.status).toBe(201);
-    expect(transactionSchema.parse(response.body)).toMatchObject({ costOfSale: "0.00", profit: "50.00" });
+    expect(assetTransactionSchema.parse(response.body)).toMatchObject({ costOfSale: "0.00", profit: "50.00" });
     expect(await stockOf(f)).toEqual({ quantity: 5n, cost: "500.00" });
     expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: 0n, cost: "0.00" });
   });
@@ -139,14 +147,14 @@ describe("transactions write path", () => {
     const response = await post(f, { type: "SELL", quantity: 2, total: "300.00" });
 
     expect(response.status).toBe(201);
-    expect(transactionSchema.parse(response.body)).toMatchObject({ costOfSale: "0.00", profit: "300.00" });
+    expect(assetTransactionSchema.parse(response.body)).toMatchObject({ costOfSale: "0.00", profit: "300.00" });
     expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
   });
 
   it("deletes a buy that backed a sale and reprices that sale", async () => {
     const f = await fixture();
-    const buy = transactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
-    const sale = transactionSchema.parse(
+    const buy = assetTransactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
+    const sale = assetTransactionSchema.parse(
       (await post(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" })).body,
     );
 
@@ -162,7 +170,7 @@ describe("transactions write path", () => {
 
   it("deletes a transaction and rebuilds the stock", async () => {
     const f = await fixture();
-    const first = transactionSchema.parse((await post(f, { quantity: 1, total: "100.00" })).body);
+    const first = assetTransactionSchema.parse((await post(f, { quantity: 1, total: "100.00" })).body);
 
     await post(f, { quantity: 1, total: "300.00", occurredOn: "2026-11-02T00:00" });
 
@@ -193,7 +201,7 @@ describe("transactions write path", () => {
     ])("deletes the $name and its empty stock after its transactions are deleted", async ({ path }) => {
       const { app } = await ready;
       const f = await fixture();
-      const created = transactionSchema.parse((await post(f)).body);
+      const created = assetTransactionSchema.parse((await post(f)).body);
 
       expect((await f.agent.delete(`/api/transactions/${created.id}`)).status).toBe(204);
       expect(await app.get(PrismaService).stock.count()).toBe(1);
@@ -204,7 +212,7 @@ describe("transactions write path", () => {
     it("deletes the old account after its only transaction moves to another account", async () => {
       const { app } = await ready;
       const f = await fixture();
-      const created = transactionSchema.parse((await post(f)).body);
+      const created = assetTransactionSchema.parse((await post(f)).body);
       const moved = await f.agent
         .patch(`/api/transactions/${created.id}`)
         .send({ ...body(f, { accountId: f.otherAccountId }), assetId: f.swordId });
@@ -220,11 +228,11 @@ describe("transactions write path", () => {
 
     it("deletes several transactions and rebuilds each stock once", async () => {
       const f = await fixture();
-      const first = transactionSchema.parse((await post(f, { quantity: 1, total: "100.00" })).body);
-      const second = transactionSchema.parse(
+      const first = assetTransactionSchema.parse((await post(f, { quantity: 1, total: "100.00" })).body);
+      const second = assetTransactionSchema.parse(
         (await post(f, { quantity: 1, total: "300.00", occurredOn: "2026-11-02T00:00" })).body,
       );
-      const other = transactionSchema.parse(
+      const other = assetTransactionSchema.parse(
         (await post(f, { accountId: f.otherAccountId, quantity: 4, total: "400.00", occurredOn: "2026-11-03T00:00" }))
           .body,
       );
@@ -242,11 +250,11 @@ describe("transactions write path", () => {
 
     it("recalculates a later sale when its buys go together", async () => {
       const f = await fixture();
-      const buy = transactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
+      const buy = assetTransactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
 
       await post(f, { quantity: 2, total: "400.00", occurredOn: "2026-11-02T00:00" });
 
-      const sale = transactionSchema.parse(
+      const sale = assetTransactionSchema.parse(
         (await post(f, { type: "SELL", quantity: 1, total: "300.00", occurredOn: "2026-11-05T00:00" })).body,
       );
 
@@ -260,8 +268,8 @@ describe("transactions write path", () => {
 
     it("deletes a buy together with the sale it backs", async () => {
       const f = await fixture();
-      const buy = transactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
-      const sale = transactionSchema.parse(
+      const buy = assetTransactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
+      const sale = assetTransactionSchema.parse(
         (await post(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" })).body,
       );
 
@@ -270,11 +278,11 @@ describe("transactions write path", () => {
 
     it("deletes a buy a later sale drew from and reprices that sale", async () => {
       const f = await fixture();
-      const buy = transactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
-      const extra = transactionSchema.parse(
+      const buy = assetTransactionSchema.parse((await post(f, { quantity: 2, total: "200.00" })).body);
+      const extra = assetTransactionSchema.parse(
         (await post(f, { assetId: f.goldId, serverId: undefined, quantity: 10, total: "10.00" })).body,
       );
-      const sale = transactionSchema.parse(
+      const sale = assetTransactionSchema.parse(
         (await post(f, { type: "SELL", quantity: 2, total: "300.00", occurredOn: "2026-11-05T00:00" })).body,
       );
 
@@ -290,7 +298,7 @@ describe("transactions write path", () => {
 
     it("returns 404 for any unknown or foreign id and deletes nothing", async () => {
       const f = await fixture();
-      const mine = transactionSchema.parse((await post(f, { quantity: 1, total: "100.00" })).body);
+      const mine = assetTransactionSchema.parse((await post(f, { quantity: 1, total: "100.00" })).body);
       const { app } = await ready;
       const intruder = await signUp(app, "intruder@mail.com");
       const before = await snapshot();
@@ -316,7 +324,7 @@ describe("transactions write path", () => {
 
     await post(f, { quantity: 1, total: "100.00", occurredOn: "2026-11-01T00:00" });
 
-    const sale = transactionSchema.parse(
+    const sale = assetTransactionSchema.parse(
       (await post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-10T00:00" })).body,
     );
 
@@ -340,7 +348,7 @@ describe("transactions write path", () => {
     const response = await post(f, { type: "SELL", quantity: 5, total: "100.00", occurredOn: "2026-11-10T00:00" });
 
     expect(response.status).toBe(201);
-    const sale = transactionSchema.parse(response.body);
+    const sale = assetTransactionSchema.parse(response.body);
 
     expect(sale).toMatchObject({ quantity: 5, costOfSale: "30.00", profit: "70.00" });
     expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
@@ -364,7 +372,7 @@ describe("transactions write path", () => {
     await post(f, { quantity: 2, total: "200.00" });
     await post(f, { accountId: f.otherAccountId, quantity: 2, total: "400.00" });
 
-    const sale = transactionSchema.parse(
+    const sale = assetTransactionSchema.parse(
       (await post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05T00:00" })).body,
     );
     const response = await f.agent.patch(`/api/transactions/${sale.id}`).send(
@@ -378,7 +386,7 @@ describe("transactions write path", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(transactionSchema.parse(response.body)).toMatchObject({ costOfSale: "200.00", profit: "-50.00" });
+    expect(assetTransactionSchema.parse(response.body)).toMatchObject({ costOfSale: "200.00", profit: "-50.00" });
     expect(await stockOf(f)).toEqual({ quantity: 2n, cost: "200.00" });
     expect(await stockOf(f, f.otherAccountId)).toEqual({ quantity: 1n, cost: "200.00" });
   });
@@ -388,14 +396,14 @@ describe("transactions write path", () => {
     await post(f, { quantity: 2, total: "200.00" });
     await post(f, { serverId: undefined, quantity: 2, total: "400.00" });
     const saleInput = { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05T00:00" };
-    const sale = transactionSchema.parse((await post(f, saleInput)).body);
+    const sale = assetTransactionSchema.parse((await post(f, saleInput)).body);
 
     const moved = await f.agent
       .patch(`/api/transactions/${sale.id}`)
       .send(body(f, { ...saleInput, serverId: undefined }));
 
     expect(moved.status).toBe(200);
-    expect(transactionSchema.parse(moved.body)).toMatchObject({
+    expect(assetTransactionSchema.parse(moved.body)).toMatchObject({
       serverId: null,
       server: null,
       costOfSale: "200.00",
@@ -410,7 +418,7 @@ describe("transactions write path", () => {
 
     await post(f, { quantity: 2, total: "200.00" });
 
-    const sale = transactionSchema.parse(
+    const sale = assetTransactionSchema.parse(
       (await post(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-05T00:00" })).body,
     );
     const response = await f.agent.patch(`/api/transactions/${sale.id}`).send(
@@ -424,7 +432,7 @@ describe("transactions write path", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(transactionSchema.parse(response.body)).toMatchObject({
+    expect(assetTransactionSchema.parse(response.body)).toMatchObject({
       accountId: f.otherAccountId,
       costOfSale: "0.00",
       profit: "150.00",
@@ -444,7 +452,7 @@ describe("transactions write path", () => {
     ]);
 
     expect(results.map(({ status }) => status).sort()).toEqual([201, 201]);
-    expect(results.map(({ body }) => transactionSchema.parse(body).costOfSale).sort()).toEqual(["0.00", "100.00"]);
+    expect(results.map(({ body }) => assetTransactionSchema.parse(body).costOfSale).sort()).toEqual(["0.00", "100.00"]);
     expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
   });
 
@@ -457,7 +465,7 @@ describe("transactions write path", () => {
     });
 
     expect(response.status).toBe(201);
-    expect(transactionSchema.parse(response.body)).toMatchObject({
+    expect(assetTransactionSchema.parse(response.body)).toMatchObject({
       asset: { name: "Dragon Shield" },
       customer: { name: "Ana" },
     });
@@ -481,7 +489,7 @@ describe("transactions write path", () => {
     const loser = inlineWon ? catalog : inline;
     expect(apiErrorSchema.parse(loser.body).code).toBe("DUPLICATE_NAME");
 
-    const assetId = inlineWon ? transactionSchema.parse(inline.body).assetId : assetSchema.parse(catalog.body).id;
+    const assetId = inlineWon ? assetTransactionSchema.parse(inline.body).assetId : assetSchema.parse(catalog.body).id;
     const matching = await prisma.asset.findMany({
       where: { gameId: f.gameId, name: { equals: "Dragon Shield", mode: "insensitive" } },
       select: { id: true },
@@ -523,7 +531,7 @@ describe("transactions write path", () => {
       .send(body(f, { newCustomer: customer }));
 
     expect(retry.status).toBe(201);
-    expect(transactionSchema.parse(retry.body)).toMatchObject({ assetId: f.swordId, customer });
+    expect(assetTransactionSchema.parse(retry.body)).toMatchObject({ assetId: f.swordId, customer });
   });
 
   it("creates neither inline record when the transaction fails", async () => {
@@ -547,14 +555,14 @@ describe("transactions write path", () => {
     const response = await post(f, { assetId: f.goldId, serverId: undefined, quantity: 3000000000, total: "100.00" });
 
     expect(response.status).toBe(201);
-    expect(transactionSchema.parse(response.body).quantity).toBe(3000000000);
+    expect(assetTransactionSchema.parse(response.body).quantity).toBe(3000000000);
     expect(await stockOf(f, f.accountId, f.goldId, null)).toEqual({ quantity: 3000000000n, cost: "100.00" });
   });
 
   it("answers 404 for another user's transaction", async () => {
     const owner = await fixture("owner@mail.com");
     const intruder = await signedUp("intruder@mail.com");
-    const created = transactionSchema.parse((await post(owner)).body);
+    const created = assetTransactionSchema.parse((await post(owner)).body);
     const payload = body(owner);
 
     expect(
@@ -603,7 +611,7 @@ describe("transactions write path", () => {
 
   it("protects a customer with transactions", async () => {
     const f = await fixture();
-    const created = transactionSchema.parse((await post(f, { newCustomer: { name: "Ana" } })).body);
+    const created = assetTransactionSchema.parse((await post(f, { newCustomer: { name: "Ana" } })).body);
     const customerId = created.customerId ?? "";
     const response = await f.agent.delete(`/api/customers/${customerId}`);
 

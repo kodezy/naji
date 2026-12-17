@@ -1,4 +1,4 @@
-import type { TransactionDto, TransactionPage } from "@naji/schemas";
+import type { AssetTransactionDto, AssetTransactionPage } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -32,9 +32,10 @@ vi.mock("@tanstack/react-router", () => ({
   },
 }));
 
-function transaction(overrides: Partial<TransactionDto> = {}): TransactionDto {
+function transaction(overrides: Partial<AssetTransactionDto> = {}): AssetTransactionDto {
   return {
     id: "t1",
+    recordKind: "ASSET",
     type: "SELL",
     gameId: "g",
     accountId: "a",
@@ -58,7 +59,7 @@ function transaction(overrides: Partial<TransactionDto> = {}): TransactionDto {
   };
 }
 
-function page(items: TransactionDto[], total = items.length): TransactionPage {
+function page(items: AssetTransactionDto[], total = items.length): AssetTransactionPage {
   return { items, page: 1, pageSize: 25, total };
 }
 

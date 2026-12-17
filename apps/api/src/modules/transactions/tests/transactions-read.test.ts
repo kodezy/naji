@@ -2,6 +2,8 @@ import {
   accountSchema,
   apiErrorSchema,
   assetSchema,
+  assetTransactionPageSchema,
+  assetTransactionSchema,
   gameSchema,
   inventoryAssetSchema,
   MAX_FILTER_IDS,
@@ -9,8 +11,6 @@ import {
   suggestionSchema,
   totalsSchema,
   transactionLocationSchema,
-  transactionPageSchema,
-  transactionSchema,
 } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -46,7 +46,7 @@ describe("transactions read path", () => {
 
     expect(response.status).toBe(200);
 
-    return transactionPageSchema.parse(response.body);
+    return assetTransactionPageSchema.parse(response.body);
   }
 
   async function seed(f: LedgerFixture) {
@@ -359,7 +359,7 @@ describe("transactions read path", () => {
         const result = await postTransaction(f, { ...matching, ...overrides });
 
         expect(result.status).toBe(201);
-        return transactionSchema.parse(result.body).id;
+        return assetTransactionSchema.parse(result.body).id;
       }
 
       const tibiaMain = await create({});
@@ -368,7 +368,7 @@ describe("transactions read path", () => {
       const missingOlder = await create({ accountId: undefined, serverId: undefined, occurredOn: "2026-11-14T00:00" });
       const missingNewer = await create({ accountId: undefined, serverId: undefined });
       await create({ description: "Excluded by search" });
-      const foreign = transactionSchema.parse((await postTransaction(other, matching)).body);
+      const foreign = assetTransactionSchema.parse((await postTransaction(other, matching)).body);
 
       for (const [sort, order, expected] of [
         ["game", "asc", [ragnarokMain, missingNewer, tibiaAlt, tibiaMain, missingOlder]],
@@ -426,11 +426,13 @@ describe("transactions read path", () => {
   it("gets one transaction and hides another user's", async () => {
     const f = await fixture("owner@mail.com");
     const intruder = await signUp((await ready).app, "intruder@mail.com");
-    const created = transactionSchema.parse((await postTransaction(f)).body);
+    const created = assetTransactionSchema.parse((await postTransaction(f)).body);
 
-    expect(transactionSchema.parse((await f.agent.get(`/api/transactions/${created.id}`)).body).id).toBe(created.id);
+    expect(assetTransactionSchema.parse((await f.agent.get(`/api/transactions/${created.id}`)).body).id).toBe(
+      created.id,
+    );
     expect((await intruder.get(`/api/transactions/${created.id}`)).status).toBe(404);
-    expect(transactionPageSchema.parse((await intruder.get("/api/transactions")).body).total).toBe(0);
+    expect(assetTransactionPageSchema.parse((await intruder.get("/api/transactions")).body).total).toBe(0);
   });
 
   it("locates a transaction according to the current sort, filters, and page size", async () => {
@@ -456,7 +458,7 @@ describe("transactions read path", () => {
 
   it("lists and locates by the full category set from Top categories", async () => {
     const f = await fixture();
-    const t = transactionSchema.parse((await postTransaction(f)).body);
+    const t = assetTransactionSchema.parse((await postTransaction(f)).body);
     const categories = [...Array.from({ length: MAX_FILTER_IDS }, (_, index) => `other-${index}`), f.categoryId].join(
       ",",
     );
@@ -472,7 +474,7 @@ describe("transactions read path", () => {
   it("returns 404 when the linked transaction is foreign, filtered out, or deleted", async () => {
     const f = await fixture();
     const other = await signUp((await ready).app, "location-other@mail.com");
-    const t = transactionSchema.parse((await postTransaction(f, { description: "One shipment" })).body);
+    const t = assetTransactionSchema.parse((await postTransaction(f, { description: "One shipment" })).body);
     const url = `/api/transactions/${t.id}/location`;
 
     expect((await other.get(url)).status).toBe(404);
@@ -489,7 +491,7 @@ describe("transactions read path", () => {
     expect(suggestionSchema.parse((await f.agent.get("/api/transactions/suggestion")).body)).toBeNull();
 
     await postTransaction(f);
-    const last = transactionSchema.parse(
+    const last = assetTransactionSchema.parse(
       (await postTransaction(f, { assetId: f.goldId, serverId: undefined, accountId: f.otherAccountId })).body,
     );
 

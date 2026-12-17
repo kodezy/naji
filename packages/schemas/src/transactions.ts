@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   amountSchema,
   categoryDrilldownIdsSchema,
+  filterIdsSchema,
   filtersSchema,
   idSchema,
   isoDateSchema,
@@ -23,7 +24,18 @@ export const MAX_TRANSACTION_PHOTOS = 3;
 const quantitySchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const descriptionSchema = z.string().trim().max(DESCRIPTION_MAX_LENGTH);
 
+export const MAX_BILLABLE_MINUTES = 1_000_000;
+export const MAX_SERVICE_AMOUNT = 999_999_999_999.99;
+
 export const transactionTypeSchema = z.enum(["BUY", "SELL"]);
+export const recordKindSchema = z.enum(["ASSET", "SERVICE"]);
+export const serviceStatusSchema = z.enum(["IN_PROGRESS", "COMPLETED", "CANCELED"]);
+export const servicePricingSchema = z.enum(["FIXED", "HOURLY"]);
+
+const serviceAmountSchema = moneySchema.refine((value) => Number(value) <= MAX_SERVICE_AMOUNT, {
+  message: "Amount is out of range",
+});
+const billableMinutesSchema = z.number().int().min(1).max(MAX_BILLABLE_MINUTES);
 
 const transactionFields = {
   gameId: idSchema,
@@ -41,14 +53,28 @@ const newAssetSchema = z.strictObject({
   categoryId: idSchema,
 });
 
-export const createTransactionSchema = z
-  .strictObject({
-    ...transactionFields,
-    assetId: idSchema.optional(),
-    newAsset: newAssetSchema.optional(),
-    customerId: idSchema.optional(),
-    newCustomer: newCustomerSchema.optional(),
-  })
+type AssetCustomerFields = { customerId?: string | undefined; newCustomer?: unknown };
+
+function refineOneCustomer(value: AssetCustomerFields, context: z.RefinementCtx) {
+  if (value.customerId !== undefined && value.newCustomer !== undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["customerId"],
+      message: "Provide at most one of customerId or newCustomer",
+    });
+  }
+}
+
+const createAssetFields = {
+  ...transactionFields,
+  assetId: idSchema.optional(),
+  newAsset: newAssetSchema.optional(),
+  customerId: idSchema.optional(),
+  newCustomer: newCustomerSchema.optional(),
+};
+
+export const createAssetTransactionSchema = z
+  .strictObject({ recordKind: z.literal("ASSET").optional(), ...createAssetFields })
   .superRefine((value, context) => {
     if ((value.assetId === undefined) === (value.newAsset === undefined)) {
       context.addIssue({ code: "custom", path: ["assetId"], message: "Provide exactly one of assetId or newAsset" });
@@ -58,25 +84,103 @@ export const createTransactionSchema = z
       context.addIssue({ code: "custom", path: ["newAsset"], message: "A new asset is only allowed on a purchase" });
     }
 
-    if (value.customerId !== undefined && value.newCustomer !== undefined) {
-      context.addIssue({
-        code: "custom",
-        path: ["customerId"],
-        message: "Provide at most one of customerId or newCustomer",
-      });
-    }
+    refineOneCustomer(value, context);
   });
 
-export const updateTransactionSchema = z.strictObject({
+export const updateAssetTransactionSchema = z.strictObject({
+  recordKind: z.literal("ASSET").optional(),
   ...transactionFields,
   assetId: idSchema,
   customerId: idSchema.optional(),
 });
 
+const serviceFields = {
+  recordKind: z.literal("SERVICE"),
+  gameId: idSchema,
+  serviceTypeId: idSchema,
+  accountId: idSchema.optional(),
+  serverId: idSchema.optional(),
+  status: serviceStatusSchema,
+  pricing: servicePricingSchema,
+  price: serviceAmountSchema,
+  billableMinutes: billableMinutesSchema.optional(),
+  startedAt: isoDateTimeSchema,
+  completedAt: isoDateTimeSchema.optional(),
+  description: descriptionSchema.optional(),
+};
+
+type ServiceLifecycle = {
+  status: z.infer<typeof serviceStatusSchema>;
+  pricing: z.infer<typeof servicePricingSchema>;
+  billableMinutes?: number | undefined;
+  startedAt: string;
+  completedAt?: string | undefined;
+};
+
+function refineServiceLifecycle(value: ServiceLifecycle, context: z.RefinementCtx) {
+  const completed = value.status === "COMPLETED";
+
+  if (value.pricing === "FIXED" && value.billableMinutes !== undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["billableMinutes"],
+      message: "Billable duration applies to hourly pricing only",
+    });
+  }
+
+  if (completed && value.pricing === "HOURLY" && value.billableMinutes === undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["billableMinutes"],
+      message: "Billable duration is required to complete an hourly service",
+    });
+  }
+
+  if (completed && value.completedAt === undefined) {
+    context.addIssue({ code: "custom", path: ["completedAt"], message: "Completion time is required" });
+  }
+
+  if (!completed && value.completedAt !== undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["completedAt"],
+      message: "Only a completed service has a completion time",
+    });
+  }
+
+  if (value.completedAt !== undefined && value.completedAt < value.startedAt) {
+    context.addIssue({ code: "custom", path: ["completedAt"], message: "Completion must not be before the start" });
+  }
+}
+
+export const createServiceTransactionSchema = z
+  .strictObject({ ...serviceFields, customerId: idSchema.optional(), newCustomer: newCustomerSchema.optional() })
+  .superRefine((value, context) => {
+    refineServiceLifecycle(value, context);
+    refineOneCustomer(value, context);
+  });
+
+export const updateServiceTransactionSchema = z
+  .strictObject({ ...serviceFields, customerId: idSchema.optional() })
+  .superRefine(refineServiceLifecycle);
+
+export const createTransactionSchema = z.discriminatedUnion("recordKind", [
+  createAssetTransactionSchema,
+  createServiceTransactionSchema,
+]);
+
+export const updateTransactionSchema = z.discriminatedUnion("recordKind", [
+  updateAssetTransactionSchema,
+  updateServiceTransactionSchema,
+]);
+
 export const transactionMediaSchema = z.object({ id: z.string(), url: z.string() });
 
-export const transactionSchema = z.object({
+const relationSchema = z.object({ id: z.string(), name: z.string() });
+
+export const assetTransactionSchema = z.object({
   id: z.string(),
+  recordKind: z.literal("ASSET"),
   type: transactionTypeSchema,
   gameId: z.string(),
   accountId: z.string().nullable(),
@@ -91,12 +195,47 @@ export const transactionSchema = z.object({
   costOfSale: amountSchema.nullable(),
   profit: amountSchema.nullable(),
   createdAt: z.string(),
-  asset: z.object({ id: z.string(), name: z.string() }),
-  account: z.object({ id: z.string(), name: z.string() }).nullable(),
-  server: z.object({ id: z.string(), name: z.string() }).nullable(),
-  customer: z.object({ id: z.string(), name: z.string() }).nullable(),
+  asset: relationSchema,
+  account: relationSchema.nullable(),
+  server: relationSchema.nullable(),
+  customer: relationSchema.nullable(),
   media: z.array(transactionMediaSchema).max(MAX_TRANSACTION_PHOTOS),
 });
+
+export const serviceTransactionSchema = z.object({
+  id: z.string(),
+  recordKind: z.literal("SERVICE"),
+  gameId: z.string(),
+  accountId: z.string().nullable(),
+  serverId: z.string().nullable(),
+  customerId: z.string().nullable(),
+  serviceTypeId: z.string(),
+  serviceType: relationSchema,
+  status: serviceStatusSchema,
+  pricing: servicePricingSchema,
+  price: amountSchema,
+  billableMinutes: z.number().int().nullable(),
+  startedAt: isoDateTimeSchema,
+  completedAt: isoDateTimeSchema.nullable(),
+  occurredOn: isoDateTimeSchema,
+  calculatedTotal: amountSchema.nullable(),
+  total: amountSchema.nullable(),
+  profit: amountSchema.nullable(),
+  description: z.string().nullable(),
+  createdAt: z.string(),
+  account: relationSchema.nullable(),
+  server: relationSchema.nullable(),
+  customer: relationSchema.nullable(),
+  media: z.array(transactionMediaSchema).max(MAX_TRANSACTION_PHOTOS),
+});
+
+export const transactionSchema = z.discriminatedUnion("recordKind", [assetTransactionSchema, serviceTransactionSchema]);
+
+export const storedTransactionSchema = z.preprocess(
+  (value) =>
+    typeof value === "object" && value !== null && !("recordKind" in value) ? { recordKind: "ASSET", ...value } : value,
+  transactionSchema,
+);
 
 const transactionSortSchema = z.enum([
   "occurredOn",
@@ -114,6 +253,9 @@ const transactionSortSchema = z.enum([
 
 const transactionListFilters = filtersSchema.extend({
   categoryId: categoryDrilldownIdsSchema,
+  serviceTypeId: filterIdsSchema,
+  recordKind: recordKindSchema.optional(),
+  status: serviceStatusSchema.optional(),
   from: isoDateSchema.optional(),
   to: isoDateSchema.optional(),
   q: searchSchema,
@@ -138,18 +280,30 @@ export const transactionPageSchema = z.object({
   total: z.number().int(),
 });
 
+export const assetTransactionPageSchema = transactionPageSchema.extend({ items: z.array(assetTransactionSchema) });
+
 export const suggestionSchema = z
   .object({ gameId: z.string(), accountId: z.string().nullable(), serverId: z.string().nullable() })
   .nullable();
 
 export type TransactionType = z.infer<typeof transactionTypeSchema>;
+export type RecordKind = z.infer<typeof recordKindSchema>;
+export type ServiceStatus = z.infer<typeof serviceStatusSchema>;
+export type ServicePricing = z.infer<typeof servicePricingSchema>;
+export type CreateAssetTransactionInput = z.infer<typeof createAssetTransactionSchema>;
+export type UpdateAssetTransactionInput = z.infer<typeof updateAssetTransactionSchema>;
+export type CreateServiceTransactionInput = z.infer<typeof createServiceTransactionSchema>;
+export type UpdateServiceTransactionInput = z.infer<typeof updateServiceTransactionSchema>;
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 export type TransactionMediaDto = z.infer<typeof transactionMediaSchema>;
+export type AssetTransactionDto = z.infer<typeof assetTransactionSchema>;
+export type ServiceTransactionDto = z.infer<typeof serviceTransactionSchema>;
 export type TransactionDto = z.infer<typeof transactionSchema>;
 export type TransactionSort = z.infer<typeof transactionSortSchema>;
 export type TransactionListQuery = z.infer<typeof transactionListQuerySchema>;
 export type TransactionLocationQuery = z.infer<typeof transactionLocationQuerySchema>;
 export type TransactionLocation = z.infer<typeof transactionLocationSchema>;
 export type TransactionPage = z.infer<typeof transactionPageSchema>;
+export type AssetTransactionPage = z.infer<typeof assetTransactionPageSchema>;
 export type Suggestion = z.infer<typeof suggestionSchema>;

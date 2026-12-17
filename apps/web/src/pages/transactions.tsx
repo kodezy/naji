@@ -1,4 +1,4 @@
-import { DEFAULT_PAGE_SIZE, type TransactionDto } from "@naji/schemas";
+import { type AssetTransactionDto, DEFAULT_PAGE_SIZE } from "@naji/schemas";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,7 +20,7 @@ import { useTableSort } from "@/hooks/use-table-sort";
 import { useTransactionLocation, useTransactions } from "@/hooks/use-transactions";
 import { parseIds } from "@/shared/filters/ids";
 
-type Panel = { open: boolean; transaction?: TransactionDto };
+type Panel = { open: boolean; transaction?: AssetTransactionDto };
 
 export function TransactionsPage() {
   const { t } = useTranslation("layout");
@@ -89,7 +89,7 @@ export function TransactionsPage() {
   }, [linkedId, expandedOnPage]);
 
   const [panel, setPanel] = useState<Panel>({ open: false });
-  const [deleting, setDeleting] = useState<TransactionDto>();
+  const [deleting, setDeleting] = useState<AssetTransactionDto>();
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const selection = useRowSelection(
     transactions.data?.items.map(({ id }) => id) ?? [],
