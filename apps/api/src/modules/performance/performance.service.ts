@@ -5,6 +5,7 @@ import type {
   SeriesQuery,
   TopAsset,
   TopCategory,
+  TopCommunity,
   TopCustomer,
   TopGame,
   Totals,
@@ -12,7 +13,15 @@ import type {
 import { Inject, Injectable } from "@nestjs/common";
 
 import { bucketsFor } from "./buckets.js";
-import { toSeries, toTopAssets, toTopCategories, toTopCustomers, toTopGames, toTotals } from "./performance.mapper.js";
+import {
+  toSeries,
+  toTopAssets,
+  toTopCategories,
+  toTopCommunities,
+  toTopCustomers,
+  toTopGames,
+  toTotals,
+} from "./performance.mapper.js";
 import { PerformanceRepository } from "./performance.repository.js";
 
 @Injectable()
@@ -37,6 +46,17 @@ export class PerformanceService {
     );
 
     return toTopCustomers(groups, names, query.metric, query.limit);
+  }
+
+  async topCommunities(userId: string, query: RankingQuery): Promise<TopCommunity[]> {
+    const groups = await this.performance.totalsByCustomer(userId, query);
+    const memberships = await this.performance.communityMemberships(
+      userId,
+      groups.map(({ customerId }) => customerId),
+      query.communityId,
+    );
+
+    return toTopCommunities(groups, memberships, query.metric, query.limit);
   }
 
   async topAssets(userId: string, query: RankingQuery): Promise<TopAsset[]> {

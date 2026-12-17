@@ -4,6 +4,7 @@ import { Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { CommunityPicker } from "@/components/communities/community-picker";
 import { PhoneField } from "@/components/customers/phone-field";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
@@ -30,6 +31,7 @@ const formSchema = z.object({
       message: "Enter a valid phone number",
       params: { i18n: "enterValidPhone" },
     }),
+  communityIds: z.array(z.string()),
 });
 
 type CustomerValues = z.infer<typeof formSchema>;
@@ -77,7 +79,11 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
     formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useZodForm<CustomerValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: customer?.name ?? "", phone: customer?.phone ?? "" },
+    defaultValues: {
+      name: customer?.name ?? "",
+      phone: customer?.phone ?? "",
+      communityIds: customer?.communities.map(({ id }) => id) ?? [],
+    },
   });
 
   useEffect(() => {
@@ -86,21 +92,32 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
     return () => onDirtyChange(false);
   }, [isDirty, onDirtyChange]);
 
-  async function submit({ name, phone }: CustomerValues) {
+  async function submit({ name, phone, communityIds }: CustomerValues) {
     setNameError(undefined);
 
     try {
       if (customer) {
-        const body: Record<string, string | null> = { name };
+        const body: Record<string, unknown> = { name };
 
         if (dirtyFields.phone) {
           body.phone = phone || null;
         }
 
+        if (
+          communityIds.length !== customer.communities.length ||
+          communityIds.some((id) => !customer.communities.some((entry) => entry.id === id))
+        ) {
+          body.communityIds = communityIds;
+        }
+
         await update.mutateAsync({ id: customer.id, body });
         notifySuccess(t("changesSaved"));
       } else {
-        await create.mutateAsync(phone ? { name, phone } : { name });
+        await create.mutateAsync({
+          name,
+          ...(phone && { phone }),
+          ...(communityIds.length > 0 && { communityIds }),
+        });
         notifySuccess(t("created"));
       }
 
@@ -133,6 +150,11 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
             )}
           />
         </Field>
+        <Controller
+          control={control}
+          name="communityIds"
+          render={({ field }) => <CommunityPicker value={field.value} onChange={field.onChange} />}
+        />
       </FormDialogBody>
       <FormDialogFooter submitting={isSubmitting} submitLabel={customer ? t("saveChanges") : t("create")} />
     </form>

@@ -37,6 +37,7 @@ export function transactionListScope(
     ...idsWhere(Prisma.sql`t."assetId"`, query.assetId),
     ...idsWhere(Prisma.sql`a."categoryId"`, query.categoryId),
     ...idsWhere(Prisma.sql`t."customerId"`, query.customerId),
+    ...communityWhere(userId, query.communityId),
   ];
 
   if (dates?.gte) {
@@ -80,6 +81,17 @@ export function transactionListOrder({ sort, order }: TransactionLocationQuery):
   }
 
   return Prisma.sql`${SORT_COLUMNS[sort]} ${direction} NULLS LAST, t."occurredOn" DESC, t.sequence DESC`;
+}
+
+function communityWhere(userId: string, ids: string[] | undefined): Prisma.Sql[] {
+  return ids
+    ? [
+        Prisma.sql`t."customerId" IN (
+          SELECT cc."customerId" FROM "customerCommunity" cc
+          WHERE cc."userId" = ${userId} AND cc."communityId" IN (${Prisma.join(ids)})
+        )`,
+      ]
+    : [];
 }
 
 function idsWhere(column: Prisma.Sql, ids: string[] | undefined): Prisma.Sql[] {

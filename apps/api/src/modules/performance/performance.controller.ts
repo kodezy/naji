@@ -38,6 +38,14 @@ export class PerformanceController {
     return this.performance.topCustomers(user.id, query);
   }
 
+  @Get("top-communities")
+  topCommunities(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(rankingQuerySchema)) query: RankingQuery,
+  ) {
+    return this.performance.topCommunities(user.id, query);
+  }
+
   @Get("top-assets")
   topAssets(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(rankingQuerySchema)) query: RankingQuery) {
     return this.performance.topAssets(user.id, query);

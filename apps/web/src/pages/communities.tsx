@@ -1,0 +1,63 @@
+import type { CommunitySummary } from "@naji/schemas";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { CommunitiesTable } from "@/components/communities/communities-table";
+import { CommunityForm } from "@/components/communities/community-form";
+import { DeleteCommunityDialog } from "@/components/communities/delete-community-dialog";
+import { DateRangePicker } from "@/components/filters/date-range-picker";
+import { SearchBox } from "@/components/filters/search-box";
+import { PageHeader } from "@/components/layout/page-header";
+import { CreateButton } from "@/components/ui/create-button";
+import { useCommunitySummaries } from "@/hooks/use-communities";
+import { useFilters } from "@/hooks/use-filters";
+
+type Editing = { community?: CommunitySummary } | undefined;
+
+export function CommunitiesPage() {
+  const { t } = useTranslation("layout");
+  const { t: copy } = useTranslation("communities");
+  const { search, setPeriod, reset } = useFilters();
+  const communities = useCommunitySummaries(search);
+  const [editing, setEditing] = useState<Editing>();
+  const [deleting, setDeleting] = useState<CommunitySummary>();
+  const hasFilters = search.q !== undefined || search.from !== undefined || search.to !== undefined;
+
+  return (
+    <>
+      <PageHeader
+        title={t("nav.communities")}
+        action={<CreateButton label={copy("new")} compact onClick={() => setEditing({})} />}
+      />
+      <div className="flex flex-col gap-3 p-4 md:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBox label={copy("search")} placeholder={copy("searchPlaceholder")} />
+          <DateRangePicker
+            from={search.from}
+            to={search.to}
+            clearable
+            onChange={({ from, to }) => setPeriod(from, to)}
+          />
+        </div>
+        <CommunitiesTable
+          data={communities.data}
+          loading={communities.isPending}
+          refreshing={communities.isPlaceholderData}
+          failed={communities.isError}
+          hasFilters={hasFilters}
+          onEdit={(community) => setEditing({ community })}
+          onDelete={setDeleting}
+          onNew={() => setEditing({})}
+          onClearFilters={reset}
+          onRetry={() => communities.refetch()}
+        />
+      </div>
+      <CommunityForm
+        community={editing?.community}
+        open={editing !== undefined}
+        onOpenChange={(open) => !open && setEditing(undefined)}
+      />
+      <DeleteCommunityDialog community={deleting} onClose={() => setDeleting(undefined)} />
+    </>
+  );
+}

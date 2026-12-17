@@ -3,7 +3,15 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useAccounts, useAssets, useCategories, useCustomers, useGames, useServers } from "@/hooks/use-catalog";
+import {
+  useAccounts,
+  useAssets,
+  useCategories,
+  useCommunities,
+  useCustomers,
+  useGames,
+  useServers,
+} from "@/hooks/use-catalog";
 import { useFilters } from "@/hooks/use-filters";
 import { joinIds, parseIds } from "@/shared/filters/ids";
 import { contextualOption } from "@/shared/filters/option-label";
@@ -45,6 +53,7 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
     assetId: useAssets(),
   };
   const customers = useCustomers();
+  const communities = useCommunities();
   const [deferred, setDeferred] = useState<ScopeChange>();
   const applied = useRef<ScopeChange>(undefined);
   const pending = deferred?.href === href ? deferred : undefined;
@@ -124,6 +133,10 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
   function options(key: SecondaryFilterKey) {
     if (key === "customerId") {
       return (customers.data ?? []).map(({ id, name }) => ({ id, name }));
+    }
+
+    if (key === "communityId") {
+      return (communities.data ?? []).map(({ id, name }) => ({ id, name }));
     }
 
     return (catalogs[key].data ?? [])

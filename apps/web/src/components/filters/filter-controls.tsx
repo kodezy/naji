@@ -11,6 +11,7 @@ const COPY = {
   categoryId: { label: "category", all: "allCategories", search: "searchCategory", clear: "clearCategory" },
   assetId: { label: "asset", all: "allAssets", search: "searchAsset", clear: "clearAsset" },
   customerId: { label: "customer", all: "allCustomers", search: "searchCustomer", clear: "clearCustomer" },
+  communityId: { label: "community", all: "allCommunities", search: "searchCommunity", clear: "clearCommunity" },
 } as const;
 
 type SecondaryFilters = Pick<ReturnType<typeof useCatalogFilters>, "search" | "options" | "setFilters">;

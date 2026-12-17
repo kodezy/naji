@@ -15,7 +15,7 @@ import {
   searchSchema,
   sortOrderSchema,
 } from "./common.js";
-import { createCustomerSchema } from "./customers.js";
+import { newCustomerSchema } from "./customers.js";
 
 export const DESCRIPTION_MAX_LENGTH = 500;
 export const MAX_TRANSACTION_PHOTOS = 3;
@@ -47,7 +47,7 @@ export const createTransactionSchema = z
     assetId: idSchema.optional(),
     newAsset: newAssetSchema.optional(),
     customerId: idSchema.optional(),
-    newCustomer: createCustomerSchema.optional(),
+    newCustomer: newCustomerSchema.optional(),
   })
   .superRefine((value, context) => {
     if ((value.assetId === undefined) === (value.newAsset === undefined)) {

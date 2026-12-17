@@ -8,6 +8,11 @@ export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 export const idSchema = z.string().min(1);
+
+export const uniqueIdsSchema = z
+  .array(idSchema)
+  .max(MAX_FILTER_IDS)
+  .refine((ids) => new Set(ids).size === ids.length, "Ids must be unique");
 export const nameSchema = z.string().trim().min(1).max(NAME_MAX_LENGTH);
 export const searchSchema = z.string().trim().min(1).optional();
 export const amountSchema = z.string();
@@ -75,6 +80,7 @@ export const filtersSchema = z.object({
   categoryId: filterIdsSchema,
   assetId: filterIdsSchema,
   customerId: filterIdsSchema,
+  communityId: filterIdsSchema,
 });
 
 export const apiErrorSchema = z.object({

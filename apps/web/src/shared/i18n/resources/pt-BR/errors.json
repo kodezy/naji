@@ -30,5 +30,6 @@
   "enterAmountAboveZero": "Informe um valor maior que zero, como 1.234,56",
   "enterName": "Informe um nome",
   "nameTooLong": "Use no máximo 100 caracteres",
+  "enterValidLink": "Informe um link que comece com http:// ou https://",
   "noteTooLong": "Use no máximo 500 caracteres"
 }

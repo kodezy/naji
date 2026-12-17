@@ -4,8 +4,10 @@ import {
   accountSchema,
   assetSchema,
   type Category,
+  type Community,
   type Customer,
   categorySchema,
+  communitySchema,
   customerSchema,
   type Game,
   gameSchema,
@@ -26,6 +28,7 @@ export const CATALOG_SCHEMAS = {
   categories: categorySchema,
   assets: assetSchema,
   customers: customerSchema,
+  communities: communitySchema,
 };
 
 export type CatalogResource = keyof typeof CATALOG_SCHEMAS;
@@ -38,6 +41,7 @@ export const useServers = (): UseQueryResult<Server[]> => useCollection("servers
 export const useCategories = (): UseQueryResult<Category[]> => useCollection("categories");
 export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets");
 export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers");
+export const useCommunities = (): UseQueryResult<Community[]> => useCollection("communities");
 
 function useCollection<R extends CatalogResource>(resource: R): UseQueryResult<CatalogItem<R>[]> {
   return useQuery({

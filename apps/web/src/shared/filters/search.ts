@@ -33,6 +33,7 @@ export const filterSearchSchema = z.object({
   categoryId: text,
   assetId: text,
   customerId: text,
+  communityId: text,
   from: day,
   to: day,
   q: text,

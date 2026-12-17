@@ -54,6 +54,13 @@ export const topCustomerSchema = z.object({
   transactions: z.number().int(),
 });
 
+export const topCommunitySchema = z.object({
+  communityId: z.string(),
+  name: z.string(),
+  value: amountSchema,
+  transactions: z.number().int(),
+});
+
 export const topAssetSchema = z.object({
   assetId: z.string(),
   gameId: z.string(),
@@ -84,6 +91,7 @@ export type Totals = z.infer<typeof totalsSchema>;
 export type Series = z.infer<typeof seriesSchema>;
 export type Bucket = Series["buckets"][number];
 export type TopCustomer = z.infer<typeof topCustomerSchema>;
+export type TopCommunity = z.infer<typeof topCommunitySchema>;
 export type TopAsset = z.infer<typeof topAssetSchema>;
 export type TopGame = z.infer<typeof topGameSchema>;
 export type TopCategory = z.infer<typeof topCategorySchema>;

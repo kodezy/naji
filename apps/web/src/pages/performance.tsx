@@ -37,19 +37,19 @@ export function PerformancePage() {
   } = useCatalogFilters();
   const navigate = useNavigate();
   const [customerMetric, setCustomerMetric] = useState<RankingMetric>("profit");
+  const [communityMetric, setCommunityMetric] = useState<RankingMetric>("profit");
   const [assetMetric, setAssetMetric] = useState<RankingMetric>("profit");
   const [gameMetric, setGameMetric] = useState<RankingMetric>("profit");
   const [categoryMetric, setCategoryMetric] = useState<RankingMetric>("profit");
   const [creating, setCreating] = useState(false);
-  const { period, granularity, summary, series, topCustomers, topAssets, topGames, topCategories } = usePerformance(
-    search,
-    {
+  const { period, granularity, summary, series, topCustomers, topCommunities, topAssets, topGames, topCategories } =
+    usePerformance(search, {
       customers: customerMetric,
+      communities: communityMetric,
       assets: assetMetric,
       games: gameMetric,
       categories: categoryMetric,
-    },
-  );
+    });
   const current = summary.data;
   const empty = !summary.isPlaceholderData && current?.transactions === 0;
   const scope: FilterSearch = {
@@ -157,6 +157,18 @@ export function PerformancePage() {
             metric={customerMetric}
             scope={scope}
             onMetricChange={setCustomerMetric}
+          />
+          <RankingCard
+            title={t("topCommunities")}
+            emptyText={t("noCommunities")}
+            rows={topCommunities.data?.map(({ communityId, name, value }) => ({
+              id: communityId,
+              label: name,
+              value,
+              search: { ...scope, communityId },
+            }))}
+            metric={communityMetric}
+            onMetricChange={setCommunityMetric}
           />
           <TopAssets
             assets={topAssets.data}
