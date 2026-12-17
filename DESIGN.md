@@ -169,7 +169,7 @@ Built on the shadcn `Chart` (Recharts). Series colors come from tokens through `
   Top games and Top categories share the ranking card with Top customers and Top assets. Each card starts on Profit and can switch independently to Volume. Games and categories sit side by side from the desktop breakpoint and stack on smaller screens.
 
   Ranking bars (`RankedBarList`) use one neutral step, `muted-foreground`. Switching Profit/Volume animates bar width with the chart-draw curve (700ms). Lime never appears as a series color.
-- **One axis.** Purchases vs Sales shares one BRL y-axis. Profit lives in its own charts (bars per interval with a zero baseline, and a cumulative line with a zero baseline). Margin and ROI each have their own percent y-axis. No dual-axis chart anywhere.
+- **One axis.** Purchases vs Sales shares one money y-axis. Profit lives in its own charts (bars per interval with a zero baseline, and a cumulative line with a zero baseline). Margin and ROI each have their own percent y-axis. No dual-axis chart anywhere.
 - **Legend and labels:** two or more series always have a legend; on desktop the line ends also carry direct labels (series name, `muted-foreground`). Below 768px direct labels are dropped to avoid collisions and the legend plus tooltip carry identity.
 - **Marks:** 2px lines without dots, bars capped at 28px with 4px rounded data ends, a horizontal grid only, no axis lines, tick labels in `muted-foreground` 12px, axis money as `R$ 1.234` or `$1,234` (no decimals), axis percent as `33,33%` or `33.33%`.
 - **Tooltip:** crosshair on line charts, per-bar on bar charts; `popover` surface; values formatted with the money rules and an explicit sign for profit, or as a percent in the selected language (`33,33%` or `33.33%`, `−10,00%`, `—` when the bucket has no sales or no cost).
@@ -193,8 +193,8 @@ Motion is quiet and neutral: it confirms and orients, and never carries data mea
 
 ## Money format
 
-- Money is shown as `R$ 1.234,56` (pt-BR) or `$1,234.56` (en-US): 2 decimals, rounded half up for display, always tabular. The dollar sign is a display symbol over the same BRL number.
-- Signed results use an explicit `+` or `−` before the currency: `+R$ 60,00` / `+$60.00`, `−R$ 20,00` / `−$20.00`; zero has no sign.
+- Money is shown as `R$ 1.234,56` (pt-BR) or `$1,234.56` (en-US): 2 decimals, rounded half up for display, always tabular. The symbol is only formatting over the same number.
+- Signed results use an explicit `+` or `−` before the symbol: `+R$ 60,00` / `+$60.00`, `−R$ 20,00` / `−$20.00`; zero has no sign.
 - Quantities use locale grouping without decimals: `3.000` / `3,000`.
 - Trade dates in tables and the transaction picker use `09/12/2026 18:24` (pt-BR) or `12/09/2026 6:24 PM` (en-US). Period ranges use the same day order; chart ticks use `09/12` or `12/09`, and month ticks `12/26` in both. Hourly ticks show the short date and time. Hourly tooltips show the full date and time using the trade date format.
 - Money inputs accept and show the active format. Transaction Total is labeled Total; the mask shows `R$` or `$`. Digit-as-cents while typing; the value on the wire stays a decimal string (`"1234.56"`). A locale switch re-renders the same parsed amount.
