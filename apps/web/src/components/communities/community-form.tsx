@@ -1,11 +1,7 @@
 import {
-  COMMUNITY_NETWORK_ICONS,
-  COMMUNITY_NETWORKS,
-  type CommunityIcon,
-  type CommunityNetwork,
   type CommunitySummary,
   communityIconSchema,
-  communityNetworkSchema,
+  DEFAULT_COMMUNITY_ICON,
   LINK_MAX_LENGTH,
   linkSchema,
   NAME_MAX_LENGTH,
@@ -21,7 +17,6 @@ import { CustomerPicker } from "@/components/customers/customer-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
@@ -37,7 +32,6 @@ const formSchema = z.object({
       message: "Use at most 100 characters",
       params: { i18n: "nameTooLong" },
     }),
-  network: communityNetworkSchema,
   icon: communityIconSchema,
   link: z
     .string()
@@ -98,15 +92,12 @@ function CommunityFields({ community, onDirtyChange, onDone }: CommunityFieldsPr
     control,
     register,
     handleSubmit,
-    getValues,
-    setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useZodForm<CommunityValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: community?.name ?? "",
-      network: community?.network ?? "WHATSAPP",
-      icon: community?.icon ?? COMMUNITY_NETWORK_ICONS.WHATSAPP,
+      icon: community?.icon ?? DEFAULT_COMMUNITY_ICON,
       link: community?.link ?? "",
       note: community?.note ?? "",
       customerIds: community?.members.map(({ id }) => id) ?? [],
@@ -119,22 +110,12 @@ function CommunityFields({ community, onDirtyChange, onDone }: CommunityFieldsPr
     return () => onDirtyChange(false);
   }, [isDirty, onDirtyChange]);
 
-  function changeNetwork(next: CommunityNetwork, onChange: (network: CommunityNetwork) => void) {
-    const { network, icon } = getValues();
-
-    if (icon === COMMUNITY_NETWORK_ICONS[network]) {
-      setValue("icon", COMMUNITY_NETWORK_ICONS[next], { shouldDirty: true });
-    }
-
-    onChange(next);
-  }
-
-  async function submit({ name, network, icon, link, note, customerIds }: CommunityValues) {
+  async function submit({ name, icon, link, note, customerIds }: CommunityValues) {
     setNameError(undefined);
 
     try {
       if (community) {
-        const body: Record<string, unknown> = { name, network, icon, link: link || null, note: note || null };
+        const body: Record<string, unknown> = { name, icon, link: link || null, note: note || null };
 
         if (
           customerIds.length !== community.members.length ||
@@ -148,7 +129,6 @@ function CommunityFields({ community, onDirtyChange, onDone }: CommunityFieldsPr
       } else {
         await create.mutateAsync({
           name,
-          network,
           icon,
           ...(link && { link }),
           ...(note && { note }),
@@ -178,11 +158,11 @@ function CommunityFields({ community, onDirtyChange, onDone }: CommunityFieldsPr
                 name="icon"
                 render={({ field }) => (
                   <CommunityIconPicker
-                    value={field.value as CommunityIcon}
+                    value={field.value}
                     label={t("icon")}
                     variant="ghost"
                     className="size-8 md:size-7"
-                    onChange={(icon) => setValue("icon", icon, { shouldDirty: true })}
+                    onChange={field.onChange}
                   />
                 )}
               />
@@ -191,31 +171,6 @@ function CommunityFields({ community, onDirtyChange, onDone }: CommunityFieldsPr
               <Input id="community-name" autoComplete="off" className="pl-10 md:pl-9" {...register("name")} />
             </FieldControl>
           </div>
-        </Field>
-        <Field label={t("network")} htmlFor="community-network">
-          <Controller
-            control={control}
-            name="network"
-            render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={(next) => changeNetwork(communityNetworkSchema.parse(next), field.onChange)}
-              >
-                <FieldControl>
-                  <SelectTrigger id="community-network" ref={field.ref} className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FieldControl>
-                <SelectContent>
-                  {COMMUNITY_NETWORKS.map((network) => (
-                    <SelectItem key={network} value={network}>
-                      {t(`networks.${network}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
         </Field>
         <Field label={t("link")} htmlFor="community-link" error={errors.link?.message}>
           <FieldControl>

@@ -337,18 +337,15 @@ describe("performance", () => {
 
     async function withCommunities() {
       const { f, ana, bruno } = await withCustomers();
-      const guild = (await f.agent.post("/api/communities").send({ name: "Guild", network: "DISCORD" })).body
-        .id as string;
-      const forum = (await f.agent.post("/api/communities").send({ name: "Forum", network: "WEBSITE" })).body
-        .id as string;
-      const suppliers = (await f.agent.post("/api/communities").send({ name: "Suppliers", network: "OTHER" })).body
-        .id as string;
+      const guild = (await f.agent.post("/api/communities").send({ name: "Guild" })).body.id as string;
+      const forum = (await f.agent.post("/api/communities").send({ name: "Forum" })).body.id as string;
+      const suppliers = (await f.agent.post("/api/communities").send({ name: "Suppliers" })).body.id as string;
       const dana = (await f.agent.post("/api/customers").send({ name: "Dana", communityIds: [suppliers] })).body
         .id as string;
 
       await f.agent.patch(`/api/customers/${ana}`).send({ communityIds: [guild] });
       await f.agent.patch(`/api/customers/${bruno}`).send({ communityIds: [guild, forum] });
-      await f.agent.post("/api/communities").send({ name: "Idle", network: "OTHER" });
+      await f.agent.post("/api/communities").send({ name: "Idle" });
       await postTransaction(f, { quantity: 1, total: "50.00", occurredOn: "2026-11-08T00:00", customerId: dana });
 
       return { f, guild, forum, suppliers };
@@ -381,7 +378,7 @@ describe("performance", () => {
 
     it("breaks ties by name, honors the limit, and shows only the filtered communities", async () => {
       const { f, guild, forum } = await withCommunities();
-      const tied = await f.agent.post("/api/communities").send({ name: "Aaa", network: "OTHER" });
+      const tied = await f.agent.post("/api/communities").send({ name: "Aaa" });
       const customer = (await f.agent.post("/api/customers").send({ name: "Eli", communityIds: [tied.body.id] })).body
         .id;
 

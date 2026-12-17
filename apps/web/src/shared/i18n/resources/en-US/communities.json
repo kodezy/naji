@@ -3,21 +3,13 @@
   "edit": "Edit community",
   "create": "Create community",
   "saveChanges": "Save changes",
-  "description": "Name and network are required.",
+  "description": "Enter a name.",
   "search": "Search communities",
   "searchPlaceholder": "Search by name",
   "name": "Name",
-  "network": "Network",
   "icon": "Icon",
   "link": "Link",
   "note": "Note",
-  "networks": {
-    "WHATSAPP": "WhatsApp",
-    "DISCORD": "Discord",
-    "TELEGRAM": "Telegram",
-    "WEBSITE": "Website",
-    "OTHER": "Other"
-  },
   "icons": {
     "whatsapp": "WhatsApp",
     "discord": "Discord",

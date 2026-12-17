@@ -25,7 +25,7 @@ export class CommunitiesRepository {
     return this.prisma.community.findFirst({ where: { id, userId }, include: WITH_MEMBERS });
   }
 
-  create(userId: string, { customerIds, ...data }: CreateCommunityInput & { icon: string }) {
+  create(userId: string, { customerIds, ...data }: CreateCommunityInput) {
     return this.prisma.$transaction(async (tx) => {
       if (customerIds && !(await this.ownsCustomers(tx, userId, customerIds))) {
         return null;

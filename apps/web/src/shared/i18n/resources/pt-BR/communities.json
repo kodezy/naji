@@ -3,21 +3,13 @@
   "edit": "Editar comunidade",
   "create": "Criar comunidade",
   "saveChanges": "Salvar alterações",
-  "description": "Nome e rede são obrigatórios.",
+  "description": "Informe um nome.",
   "search": "Buscar comunidades",
   "searchPlaceholder": "Buscar por nome",
   "name": "Nome",
-  "network": "Rede",
   "icon": "Ícone",
   "link": "Link",
   "note": "Observação",
-  "networks": {
-    "WHATSAPP": "WhatsApp",
-    "DISCORD": "Discord",
-    "TELEGRAM": "Telegram",
-    "WEBSITE": "Site",
-    "OTHER": "Outra"
-  },
   "icons": {
     "whatsapp": "WhatsApp",
     "discord": "Discord",

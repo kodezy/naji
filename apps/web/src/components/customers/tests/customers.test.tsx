@@ -425,8 +425,8 @@ describe("Customers", () => {
   });
 
   describe("communities", () => {
-    const guild = { id: "m1", name: "Guild", network: "DISCORD", icon: "headset", link: null, note: null };
-    const forum = { id: "m2", name: "Forum", network: "WEBSITE", icon: "globe", link: null, note: null };
+    const guild = { id: "m1", name: "Guild", icon: "headset", link: null, note: null };
+    const forum = { id: "m2", name: "Forum", icon: "globe", link: null, note: null };
 
     function withCommunities(communities: unknown[]) {
       const base = fetcher.getMockImplementation();

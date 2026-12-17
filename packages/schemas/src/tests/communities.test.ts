@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { filtersSchema } from "../common.js";
 import {
-  COMMUNITY_ICON_KEYS,
-  COMMUNITY_NETWORK_ICONS,
-  COMMUNITY_NETWORKS,
   communitiesQuerySchema,
   createCommunitySchema,
   LINK_MAX_LENGTH,
@@ -19,15 +16,14 @@ describe("community schemas", () => {
     expect(
       createCommunitySchema.parse({
         name: " Guild ",
-        network: "DISCORD",
         link: " https://discord.gg/a ",
         note: " hi ",
       }),
-    ).toEqual({ name: "Guild", network: "DISCORD", link: "https://discord.gg/a", note: "hi" });
+    ).toEqual({ name: "Guild", icon: "users-round", link: "https://discord.gg/a", note: "hi" });
   });
 
   it("accepts only http and https links", () => {
-    const parse = (link: string) => createCommunitySchema.safeParse({ name: "G", network: "OTHER", link }).success;
+    const parse = (link: string) => createCommunitySchema.safeParse({ name: "G", link }).success;
 
     expect(parse("http://site.com")).toBe(true);
     expect(parse("https://site.com/path?x=1")).toBe(true);
@@ -39,7 +35,7 @@ describe("community schemas", () => {
   });
 
   it("limits the name, the link, and the note", () => {
-    const base = { name: "G", network: "OTHER" };
+    const base = { name: "G" };
 
     expect(createCommunitySchema.safeParse({ ...base, name: "a".repeat(101) }).success).toBe(false);
     expect(
@@ -49,13 +45,9 @@ describe("community schemas", () => {
     expect(createCommunitySchema.safeParse({ ...base, note: "a".repeat(NOTE_MAX_LENGTH) }).success).toBe(true);
   });
 
-  it("accepts only the known networks and icons, and every network has a default icon", () => {
-    expect(createCommunitySchema.safeParse({ name: "G", network: "SLACK" }).success).toBe(false);
-    expect(createCommunitySchema.safeParse({ name: "G", network: "OTHER", icon: "rocket" }).success).toBe(false);
-
-    for (const network of COMMUNITY_NETWORKS) {
-      expect(COMMUNITY_ICON_KEYS).toContain(COMMUNITY_NETWORK_ICONS[network]);
-    }
+  it("accepts a brand icon and rejects an unknown icon", () => {
+    expect(createCommunitySchema.parse({ name: "G", icon: "discord" })).toEqual({ name: "G", icon: "discord" });
+    expect(createCommunitySchema.safeParse({ name: "G", icon: "rocket" }).success).toBe(false);
   });
 
   it("requires a field on update and allows clearing the link and the note", () => {

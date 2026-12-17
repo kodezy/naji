@@ -34,7 +34,7 @@ const CATALOGS = {
     { id: "x2", gameId: "g2", categoryId: "c2", name: "Sword" },
   ],
   customers: [{ id: "u1", name: "Ana", phone: null, communities: [] }],
-  communities: [{ id: "m1", name: "Guild", network: "DISCORD", icon: "headset", link: null, note: null }],
+  communities: [{ id: "m1", name: "Guild", icon: "headset", link: null, note: null }],
 };
 
 type BarOptions = {

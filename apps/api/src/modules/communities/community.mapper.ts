@@ -5,15 +5,14 @@ import { summarizeTrades, type TradeGroup } from "../../shared/money/trade-summa
 type CommunityRow = {
   id: string;
   name: string;
-  network: Community["network"];
   icon: string;
   link: string | null;
   note: string | null;
   members: { customer: { id: string; name: string } }[];
 };
 
-export function toCommunity({ id, name, network, icon, link, note }: CommunityRow): Community {
-  return { id, name, network, icon: communityIconSchema.parse(icon), link, note };
+export function toCommunity({ id, name, icon, link, note }: CommunityRow): Community {
+  return { id, name, icon: communityIconSchema.parse(icon), link, note };
 }
 
 export function toCommunitySummary(

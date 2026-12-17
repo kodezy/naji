@@ -153,7 +153,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 
 ### Communities
 
-- Register communities with a name, a network (`WhatsApp`, `Discord`, `Telegram`, `Website`, or `Other`), an icon, an optional link, and an optional note. The network sets the starting icon: WhatsApp, Discord, and Telegram start with their own logo, Website with a globe, and Other with a generic icon. The icon can always be changed to another from a curated set of those logos and Lucide icons. The logos only identify the network. The link opens in a new tab and must start with `http://` or `https://`.
+- Register communities with a name, an icon, an optional link, and an optional note. The default icon shows a group of people. Choose from WhatsApp, Discord, and Telegram logos and a curated set of Lucide icons. The link opens in a new tab and must start with `http://` or `https://`.
 - A community name is unique per user regardless of letter case. Communities are global, like customers: they do not belong to a game and do not follow the Game filter.
 - A customer belongs to zero or more communities. Members are chosen in the customer form or in the community form, which lists the customers to pick from.
 - Deleting a community is always allowed. It leaves its customers in place and never touches transactions.

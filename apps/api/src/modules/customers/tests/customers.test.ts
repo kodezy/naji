@@ -1,4 +1,4 @@
-import { apiErrorSchema, customerSchema, customersInUseDetailsSchema } from "@naji/schemas";
+import { apiErrorSchema, type CommunityIcon, customerSchema, customersInUseDetailsSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -146,21 +146,21 @@ describe("customers", () => {
   });
 
   describe("communities", () => {
-    async function createCommunity(agent: TestAgent, name: string) {
-      const response = await agent.post("/api/communities").send({ name, network: "DISCORD" });
+    async function createCommunity(agent: TestAgent, name: string, icon?: CommunityIcon) {
+      const response = await agent.post("/api/communities").send({ name, icon });
 
       return response.body.id as string;
     }
 
     it("links a customer to communities on create, ordered by name", async () => {
       const agent = await signedUp();
-      const guild = await createCommunity(agent, "Guild");
+      const guild = await createCommunity(agent, "Guild", "discord");
       const alpha = await createCommunity(agent, "Alpha");
       const response = await agent.post("/api/customers").send({ name: "Ana", communityIds: [guild, alpha] });
 
       expect(response.status).toBe(201);
       expect(customerSchema.parse(response.body).communities).toEqual([
-        { id: alpha, name: "Alpha", icon: "discord" },
+        { id: alpha, name: "Alpha", icon: "users-round" },
         { id: guild, name: "Guild", icon: "discord" },
       ]);
     });
@@ -188,7 +188,7 @@ describe("customers", () => {
 
     it("lists the communities on the list and the detail", async () => {
       const agent = await signedUp();
-      const guild = await createCommunity(agent, "Guild");
+      const guild = await createCommunity(agent, "Guild", "discord");
       const ana = (await agent.post("/api/customers").send({ name: "Ana", communityIds: [guild] })).body.id;
       const list = await agent.get("/api/customers");
       const detail = await agent.get(`/api/customers/${ana}`);
