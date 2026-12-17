@@ -1,5 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -10,13 +10,15 @@ type RowActionsProps = {
   onEdit: () => void;
   onDelete: () => void;
   editRef?: Ref<HTMLButtonElement>;
+  leading?: ReactNode;
 };
 
-export function RowActions({ name, onEdit, onDelete, editRef }: RowActionsProps) {
+export function RowActions({ name, onEdit, onDelete, editRef, leading }: RowActionsProps) {
   const { t } = useTranslation();
 
   return (
     <div className="flex justify-end gap-0.5">
+      {leading}
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

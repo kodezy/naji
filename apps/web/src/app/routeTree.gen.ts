@@ -17,6 +17,7 @@ import { Route as AuthenticatedCommunitiesRouteImport } from './../routes/_authe
 import { Route as AuthenticatedCustomersRouteImport } from './../routes/_authenticated/customers'
 import { Route as AuthenticatedInventoryRouteImport } from './../routes/_authenticated/inventory'
 import { Route as AuthenticatedPerformanceRouteImport } from './../routes/_authenticated/performance'
+import { Route as AuthenticatedServicesRouteImport } from './../routes/_authenticated/services'
 import { Route as AuthenticatedTransactionsRouteImport } from './../routes/_authenticated/transactions'
 import { Route as AuthenticatedGamesIndexRouteImport } from './../routes/_authenticated/games.index'
 import { Route as AuthenticatedGamesGameIdRouteImport } from './../routes/_authenticated/games.$gameId'
@@ -62,6 +63,11 @@ const AuthenticatedPerformanceRoute =
     path: '/performance',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedServicesRoute = AuthenticatedServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedTransactionsRoute =
   AuthenticatedTransactionsRouteImport.update({
     id: '/transactions',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/customers': typeof AuthenticatedCustomersRoute
   '/inventory': typeof AuthenticatedInventoryRoute
   '/performance': typeof AuthenticatedPerformanceRoute
+  '/services': typeof AuthenticatedServicesRoute
   '/transactions': typeof AuthenticatedTransactionsRoute
   '/games/$gameId': typeof AuthenticatedGamesGameIdRoute
   '/games/': typeof AuthenticatedGamesIndexRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/customers': typeof AuthenticatedCustomersRoute
   '/inventory': typeof AuthenticatedInventoryRoute
   '/performance': typeof AuthenticatedPerformanceRoute
+  '/services': typeof AuthenticatedServicesRoute
   '/transactions': typeof AuthenticatedTransactionsRoute
   '/': typeof AuthenticatedIndexRoute
   '/games/$gameId': typeof AuthenticatedGamesGameIdRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/_authenticated/customers': typeof AuthenticatedCustomersRoute
   '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
   '/_authenticated/performance': typeof AuthenticatedPerformanceRoute
+  '/_authenticated/services': typeof AuthenticatedServicesRoute
   '/_authenticated/transactions': typeof AuthenticatedTransactionsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/games/$gameId': typeof AuthenticatedGamesGameIdRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/customers'
     | '/inventory'
     | '/performance'
+    | '/services'
     | '/transactions'
     | '/games/$gameId'
     | '/games/'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/customers'
     | '/inventory'
     | '/performance'
+    | '/services'
     | '/transactions'
     | '/'
     | '/games/$gameId'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/_authenticated/customers'
     | '/_authenticated/inventory'
     | '/_authenticated/performance'
+    | '/_authenticated/services'
     | '/_authenticated/transactions'
     | '/_authenticated/'
     | '/_authenticated/games/$gameId'
@@ -222,6 +234,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPerformanceRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/services': {
+      id: '/_authenticated/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof AuthenticatedServicesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/transactions': {
       id: '/_authenticated/transactions'
       path: '/transactions'
@@ -251,6 +270,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCustomersRoute: typeof AuthenticatedCustomersRoute
   AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
   AuthenticatedPerformanceRoute: typeof AuthenticatedPerformanceRoute
+  AuthenticatedServicesRoute: typeof AuthenticatedServicesRoute
   AuthenticatedTransactionsRoute: typeof AuthenticatedTransactionsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedGamesGameIdRoute: typeof AuthenticatedGamesGameIdRoute
@@ -262,6 +282,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCustomersRoute: AuthenticatedCustomersRoute,
   AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
   AuthenticatedPerformanceRoute: AuthenticatedPerformanceRoute,
+  AuthenticatedServicesRoute: AuthenticatedServicesRoute,
   AuthenticatedTransactionsRoute: AuthenticatedTransactionsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedGamesGameIdRoute: AuthenticatedGamesGameIdRoute,

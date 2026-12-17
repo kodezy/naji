@@ -5,10 +5,14 @@ import { useTranslation } from "react-i18next";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { Button } from "@/components/ui/button";
+import { CreateButton } from "@/components/ui/create-button";
 
 export type EmptyKind = "none" | "filtered" | "error";
 
+export type EmptyCopy = { title: string; hint: string; filtered?: string; newLabel: string };
+
 type TransactionsEmptyProps = {
+  copy?: EmptyCopy;
   kind: EmptyKind;
   hasGames: boolean;
   clearFiltersLabel?: string;
@@ -18,6 +22,7 @@ type TransactionsEmptyProps = {
 };
 
 export function TransactionsEmpty({
+  copy,
   kind,
   hasGames,
   clearFiltersLabel,
@@ -47,7 +52,7 @@ export function TransactionsEmpty({
     return (
       <EmptyFrame
         icon={<SearchX />}
-        title={t("noMatches")}
+        title={copy?.filtered ?? t("noMatches")}
         description={t("noMatchesHint")}
         action={
           <Button variant="outline" onClick={onClearFilters}>
@@ -61,11 +66,15 @@ export function TransactionsEmpty({
   return (
     <EmptyFrame
       icon={<Receipt />}
-      title={t("empty")}
-      description={hasGames ? t("emptyHint") : t("emptyNoGamesHint")}
+      title={copy?.title ?? t("empty")}
+      description={hasGames ? (copy?.hint ?? t("emptyHint")) : t("emptyNoGamesHint")}
       action={
         hasGames ? (
-          <NewTransactionButton onClick={onNew} />
+          copy ? (
+            <CreateButton label={copy.newLabel} onClick={onNew} />
+          ) : (
+            <NewTransactionButton onClick={onNew} />
+          )
         ) : (
           <Button asChild>
             <Link to="/games" search={{ new: 1 }}>

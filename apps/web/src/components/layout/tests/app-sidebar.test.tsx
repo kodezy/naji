@@ -173,7 +173,15 @@ describe("AppSidebar", () => {
       ),
     ].map((part) => part.getAttribute("data-sidebar"));
 
-    expect(pages).toEqual(["Performance", "Transactions", "Inventory", "Customers", "Communities", "Games"]);
+    expect(pages).toEqual([
+      "Performance",
+      "Transactions",
+      "Services",
+      "Inventory",
+      "Customers",
+      "Communities",
+      "Games",
+    ]);
     expect(parts).toEqual(["header", "separator", "content", "separator", "footer"]);
   });
   it("carries only Game across operational pages and restores each history entry", async () => {
