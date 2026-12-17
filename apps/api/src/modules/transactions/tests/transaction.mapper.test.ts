@@ -30,6 +30,7 @@ function row(overrides: Partial<TransactionWithRelations> = {}): TransactionWith
     server: { id: "w", name: "Antica" },
     customer: null,
     media: [],
+    serviceDetail: null,
     ...overrides,
   };
 }
@@ -57,7 +58,7 @@ describe("toTransactionDto", () => {
   });
 
   it("keeps a quantity above 2^31 exact", () => {
-    expect(toTransactionDto(row({ quantity: 3000000000n })).quantity).toBe(3000000000);
+    expect(toTransactionDto(row({ quantity: 3000000000n }))).toMatchObject({ quantity: 3000000000 });
   });
 
   it("throws on a quantity above the safe integer range", () => {
@@ -65,7 +66,9 @@ describe("toTransactionDto", () => {
   });
 
   it("renders a negative profit with its sign", () => {
-    expect(toTransactionDto(row({ profit: new Prisma.Decimal("-20.0000000000") })).profit).toBe("-20.00");
+    expect(toTransactionDto(row({ profit: new Prisma.Decimal("-20.0000000000") }))).toMatchObject({
+      profit: "-20.00",
+    });
   });
 
   it.each(["America/Sao_Paulo", "UTC", "Pacific/Kiritimati"])("keeps the calendar day under TZ=%s", (zone) => {

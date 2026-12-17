@@ -1,4 +1,4 @@
-import type { TransactionDto } from "@naji/schemas";
+import type { AssetTransactionDto } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
@@ -14,8 +14,9 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 
 const fetcher = vi.mocked(apiFetch);
 
-const created: TransactionDto = {
+const created: AssetTransactionDto = {
   id: "t1",
+  recordKind: "ASSET",
   type: "BUY",
   gameId: "g1",
   accountId: "a1",

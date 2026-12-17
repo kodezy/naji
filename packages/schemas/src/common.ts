@@ -69,7 +69,7 @@ const filterIdsInput = z.string().transform((value) =>
     .filter(Boolean),
 );
 const filterIds = z.array(idSchema).min(1);
-const filterIdsSchema = filterIdsInput.pipe(filterIds.max(MAX_FILTER_IDS)).optional();
+export const filterIdsSchema = filterIdsInput.pipe(filterIds.max(MAX_FILTER_IDS)).optional();
 
 export const categoryDrilldownIdsSchema = filterIdsInput.pipe(filterIds).optional();
 

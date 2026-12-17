@@ -1,4 +1,4 @@
-import { transactionPageSchema } from "@naji/schemas";
+import { assetTransactionPageSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { resetDatabase } from "../../../../test/support/db.js";
@@ -28,7 +28,9 @@ describe("transaction record integrity", () => {
     const prisma = app.get(PrismaService);
     const f = await createLedgerFixture(app);
     const { id: userId } = await prisma.user.findFirstOrThrow();
-    const serviceType = await prisma.serviceType.create({ data: { userId, gameId: f.gameId, name: "Hunt" } });
+    const serviceType = await prisma.serviceType.findFirstOrThrow({
+      where: { userId, gameId: f.gameId, name: "Hunt" },
+    });
 
     return { prisma, f, userId, serviceTypeId: serviceType.id };
   }
@@ -105,14 +107,13 @@ describe("transaction record integrity", () => {
     const { app } = await ready;
     const { prisma, f, userId } = await setup();
     const other = await createLedgerFixture(app, "other@mail.com");
-    const otherUser = await prisma.user.findFirstOrThrow({ where: { email: "other@mail.com" } });
 
     await expect(prisma.serviceType.create({ data: { userId, gameId: f.gameId, name: "hUNT" } })).rejects.toThrow(
       /Unique constraint/,
     );
-    await expect(
-      prisma.serviceType.create({ data: { userId: otherUser.id, gameId: other.gameId, name: "hunt" } }),
-    ).resolves.toMatchObject({ name: "hunt" });
+    expect(await prisma.serviceType.count({ where: { name: "Hunt", gameId: { in: [f.gameId, other.gameId] } } })).toBe(
+      2,
+    );
   });
 
   it("refuses to delete a service type used by a service", async () => {
@@ -134,7 +135,7 @@ describe("transaction record integrity", () => {
     await postTransaction(f, { type: "SELL", quantity: 1, total: "80.00", occurredOn: "2026-11-02T00:00" });
     await createService(context.prisma, context);
 
-    const list = transactionPageSchema.parse((await f.agent.get("/api/transactions")).body);
+    const list = assetTransactionPageSchema.parse((await f.agent.get("/api/transactions?recordKind=ASSET")).body);
     const summary = await f.agent.get("/api/performance/summary?from=2026-11-01&to=2026-11-30");
     const late = await postTransaction(f, {
       type: "SELL",

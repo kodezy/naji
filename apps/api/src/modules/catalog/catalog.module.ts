@@ -7,9 +7,17 @@ import { CatalogService } from "./catalog.service.js";
 import { CategoriesController } from "./categories.controller.js";
 import { GamesController } from "./games.controller.js";
 import { ServersController } from "./servers.controller.js";
+import { ServiceTypesController } from "./service-types.controller.js";
 
 @Module({
-  controllers: [GamesController, AccountsController, ServersController, CategoriesController, AssetsController],
+  controllers: [
+    GamesController,
+    AccountsController,
+    ServersController,
+    CategoriesController,
+    ServiceTypesController,
+    AssetsController,
+  ],
   providers: [CatalogRepository, CatalogService],
 })
 export class CatalogModule {}

@@ -5,18 +5,20 @@ import type {
   CreateCategoryInput,
   CreateGameInput,
   CreateServerInput,
+  CreateServiceTypeInput,
   GameScopedQuery,
   UpdateAccountInput,
   UpdateAssetInput,
   UpdateCategoryInput,
   UpdateGameInput,
   UpdateServerInput,
+  UpdateServiceTypeInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
-import { toAccount, toAsset, toCategory, toGame, toServer } from "./catalog.mapper.js";
+import { toAccount, toAsset, toCategory, toGame, toServer, toServiceType } from "./catalog.mapper.js";
 import { CatalogRepository } from "./catalog.repository.js";
 
 const DEFAULT_CATEGORIES = [
@@ -24,6 +26,8 @@ const DEFAULT_CATEGORIES = [
   { name: "Character", icon: "user-round" },
   { name: "Currency", icon: "coins" },
 ] as const;
+
+const DEFAULT_SERVICE_TYPES = ["Hunt", "Quest"] as const;
 
 @Injectable()
 export class CatalogService {
@@ -40,7 +44,9 @@ export class CatalogService {
   }
 
   async createGame(userId: string, { name }: CreateGameInput) {
-    return toGame(await uniqueName(() => this.catalog.createGame(userId, name, DEFAULT_CATEGORIES)));
+    return toGame(
+      await uniqueName(() => this.catalog.createGame(userId, name, DEFAULT_CATEGORIES, DEFAULT_SERVICE_TYPES)),
+    );
   }
 
   async updateGame(userId: string, id: string, input: UpdateGameInput) {
@@ -53,7 +59,7 @@ export class CatalogService {
     await this.findGame(userId, id);
 
     if ((await this.catalog.countGameContents(userId, id)) > 0) {
-      throw inUse("The game still has accounts, servers, or assets");
+      throw inUse("The game still has accounts, servers, assets, or transactions");
     }
 
     await this.catalog.deleteGame(userId, id);
@@ -155,6 +161,38 @@ export class CatalogService {
     await this.catalog.deleteCategory(userId, id);
   }
 
+  async listServiceTypes(userId: string, { gameId }: GameScopedQuery) {
+    const serviceTypes = await this.catalog.listServiceTypes(userId, gameId);
+
+    return serviceTypes.map(toServiceType);
+  }
+
+  async getServiceType(userId: string, id: string) {
+    return toServiceType(await this.findServiceType(userId, id));
+  }
+
+  async createServiceType(userId: string, input: CreateServiceTypeInput) {
+    await this.requireGame(userId, input.gameId);
+
+    return toServiceType(await uniqueName(() => this.catalog.createServiceType(userId, input)));
+  }
+
+  async updateServiceType(userId: string, id: string, input: UpdateServiceTypeInput) {
+    await this.findServiceType(userId, id);
+
+    return toServiceType(await uniqueName(() => this.catalog.updateServiceType(userId, id, input.name)));
+  }
+
+  async deleteServiceType(userId: string, id: string) {
+    await this.findServiceType(userId, id);
+
+    if (await this.catalog.hasServices(userId, id)) {
+      throw inUse("The service category has services");
+    }
+
+    await this.catalog.deleteServiceType(userId, id);
+  }
+
   async listAssets(userId: string, { gameId, q }: AssetsQuery) {
     const assets = await this.catalog.listAssets(userId, gameId, q);
 
@@ -206,6 +244,10 @@ export class CatalogService {
 
   private async findCategory(userId: string, id: string) {
     return orNotFound(await this.catalog.findCategory(userId, id));
+  }
+
+  private async findServiceType(userId: string, id: string) {
+    return orNotFound(await this.catalog.findServiceType(userId, id));
   }
 
   private async findAsset(userId: string, id: string) {

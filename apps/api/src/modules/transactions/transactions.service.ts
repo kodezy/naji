@@ -1,34 +1,39 @@
-import type {
-  CreateTransactionInput,
-  Suggestion,
-  TransactionDto,
-  TransactionListQuery,
-  TransactionLocation,
-  TransactionLocationQuery,
-  TransactionPage,
-  UpdateTransactionInput,
+import {
+  type CreateAssetTransactionInput,
+  type CreateTransactionInput,
+  type Suggestion,
+  storedTransactionSchema,
+  type TransactionDto,
+  type TransactionListQuery,
+  type TransactionLocation,
+  type TransactionLocationQuery,
+  type TransactionPage,
+  type UpdateAssetTransactionInput,
+  type UpdateTransactionInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { fromIsoDateTime } from "../../shared/date/iso-date.js";
-import { conflict, invalidReference, notFound } from "../../shared/http/app-error.js";
+import { conflict, invalidReference, kindMismatch, notFound } from "../../shared/http/app-error.js";
 import { idempotent } from "../../shared/idempotency/idempotency.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
+import { assetTrade } from "./ledger/asset-trade.js";
 import { isBefore, lockStocks, type Position, rebuildFrom } from "./ledger/writer.js";
 import { TransactionMediaService } from "./media/media.service.js";
+import { ServiceRecordService } from "./service-record/service-record.service.js";
 import { toTransactionDto } from "./transaction.mapper.js";
 import { type StockIdentity, type TransactionRow, TransactionsRepository, type Tx } from "./transactions.repository.js";
 
 type References = StockIdentity & { customerId: string | null };
 
 type TransactionFields = Pick<
-  CreateTransactionInput,
+  CreateAssetTransactionInput,
   "gameId" | "accountId" | "serverId" | "type" | "quantity" | "total" | "occurredOn" | "description"
 > & {
   assetId?: string;
-  newAsset?: CreateTransactionInput["newAsset"];
+  newAsset?: CreateAssetTransactionInput["newAsset"];
   customerId?: string;
-  newCustomer?: CreateTransactionInput["newCustomer"];
+  newCustomer?: CreateAssetTransactionInput["newCustomer"];
 };
 
 @Injectable()
@@ -36,6 +41,7 @@ export class TransactionsService {
   constructor(
     @Inject(TransactionsRepository) private readonly transactions: TransactionsRepository,
     @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
+    @Inject(ServiceRecordService) private readonly services: ServiceRecordService,
   ) {}
 
   async list(userId: string, query: TransactionListQuery): Promise<TransactionPage> {
@@ -70,43 +76,29 @@ export class TransactionsService {
   }
 
   create(userId: string, key: string, input: CreateTransactionInput): Promise<TransactionDto> {
-    return this.transactions.transact((tx) =>
-      idempotent(tx, { userId, key, body: input }, async () => {
-        const references = await this.resolveReferences(tx, userId, input);
-        const stockId = await this.transactions.ensureStock(tx, userId, references);
+    return this.transactions.transact(async (tx) => {
+      const response =
+        input.recordKind === "SERVICE"
+          ? await idempotent(tx, { userId, key, body: input }, () => this.services.create(tx, userId, input))
+          : await idempotent(tx, { userId, key, body: input }, () => this.createAsset(tx, userId, input));
 
-        await lockStocks(tx, [stockId]);
-
-        const row = await this.transactions.create(tx, userId, stockId, this.rowData(input, references));
-
-        await rebuildFrom(tx, stockId, { occurredOn: row.occurredOn, sequence: row.sequence });
-
-        return toTransactionDto(await this.transactions.load(tx, row.id));
-      }),
-    );
+      return storedTransactionSchema.parse(response);
+    });
   }
 
   update(userId: string, id: string, input: UpdateTransactionInput): Promise<TransactionDto> {
     return this.transactions.transact(async (tx) => {
       const existing = await this.findOwned(tx, userId, id);
-      const references = await this.resolveReferences(tx, userId, input);
-      const targetStockId = await this.transactions.ensureStock(tx, userId, references);
 
-      await lockStocks(tx, [existing.stockId, targetStockId]);
-      await this.requireUnchanged(tx, existing);
-
-      const row = await this.transactions.update(tx, id, targetStockId, this.rowData(input, references));
-      const oldPosition = { occurredOn: existing.occurredOn, sequence: existing.sequence };
-      const newPosition = { occurredOn: row.occurredOn, sequence: row.sequence };
-
-      if (existing.stockId === targetStockId) {
-        await rebuildFrom(tx, targetStockId, isBefore(newPosition, oldPosition) ? newPosition : oldPosition);
-      } else {
-        await rebuildFrom(tx, existing.stockId, oldPosition);
-        await rebuildFrom(tx, targetStockId, newPosition);
+      if ((input.recordKind ?? "ASSET") !== existing.recordKind) {
+        throw kindMismatch();
       }
 
-      return toTransactionDto(await this.transactions.load(tx, id));
+      if (input.recordKind === "SERVICE") {
+        return this.services.update(tx, userId, id, input);
+      }
+
+      return this.updateAsset(tx, userId, assetTrade(existing), input);
     });
   }
 
@@ -115,10 +107,18 @@ export class TransactionsService {
       const existing = await this.findOwned(tx, userId, id);
       const keys = await this.transactions.mediaKeys(tx, [id]);
 
-      await lockStocks(tx, [existing.stockId]);
-      await this.requireUnchanged(tx, existing);
+      if (existing.recordKind === "SERVICE") {
+        await this.transactions.remove(tx, id);
+
+        return keys;
+      }
+
+      const trade = assetTrade(existing);
+
+      await lockStocks(tx, [trade.stockId]);
+      await this.requireUnchanged(tx, trade);
       await this.transactions.remove(tx, id);
-      await rebuildFrom(tx, existing.stockId, { occurredOn: existing.occurredOn, sequence: existing.sequence });
+      await rebuildFrom(tx, trade.stockId, { occurredOn: trade.occurredOn, sequence: trade.sequence });
 
       return keys;
     });
@@ -134,14 +134,19 @@ export class TransactionsService {
         throw notFound();
       }
 
+      const trades = rows.filter(({ recordKind }) => recordKind === "ASSET").map(assetTrade);
+
       await lockStocks(
         tx,
-        rows.map(({ stockId }) => stockId),
+        trades.map(({ stockId }) => stockId),
       );
 
-      const stockOf = await this.transactions.currentStockIds(tx, ids);
+      const stockOf = await this.transactions.currentStockIds(
+        tx,
+        trades.map(({ id }) => id),
+      );
 
-      if (rows.some(({ id, stockId }) => stockOf.get(id) !== stockId)) {
+      if (trades.some(({ id, stockId }) => stockOf.get(id) !== stockId)) {
         throw conflict("A transaction changed while it was being deleted; try again");
       }
 
@@ -149,7 +154,7 @@ export class TransactionsService {
 
       await this.transactions.removeMany(tx, userId, ids);
 
-      for (const [stockId, from] of earliestByStock(rows)) {
+      for (const [stockId, from] of earliestByStock(trades)) {
         await rebuildFrom(tx, stockId, from);
       }
 
@@ -157,6 +162,46 @@ export class TransactionsService {
     });
 
     await this.media.discard(keys);
+  }
+
+  private async createAsset(tx: Tx, userId: string, input: CreateAssetTransactionInput): Promise<TransactionDto> {
+    const references = await this.resolveReferences(tx, userId, input);
+    const stockId = await this.transactions.ensureStock(tx, userId, references);
+
+    await lockStocks(tx, [stockId]);
+
+    const row = await this.transactions.create(tx, userId, stockId, this.rowData(input, references));
+
+    await rebuildFrom(tx, stockId, { occurredOn: row.occurredOn, sequence: row.sequence });
+
+    return toTransactionDto(await this.transactions.load(tx, row.id));
+  }
+
+  private async updateAsset(
+    tx: Tx,
+    userId: string,
+    existing: ReturnType<typeof assetTrade<TransactionStored>>,
+    input: UpdateAssetTransactionInput,
+  ): Promise<TransactionDto> {
+    const { id } = existing;
+    const references = await this.resolveReferences(tx, userId, input);
+    const targetStockId = await this.transactions.ensureStock(tx, userId, references);
+
+    await lockStocks(tx, [existing.stockId, targetStockId]);
+    await this.requireUnchanged(tx, existing);
+
+    const row = await this.transactions.update(tx, id, targetStockId, this.rowData(input, references));
+    const oldPosition = { occurredOn: existing.occurredOn, sequence: existing.sequence };
+    const newPosition = { occurredOn: row.occurredOn, sequence: row.sequence };
+
+    if (existing.stockId === targetStockId) {
+      await rebuildFrom(tx, targetStockId, isBefore(newPosition, oldPosition) ? newPosition : oldPosition);
+    } else {
+      await rebuildFrom(tx, existing.stockId, oldPosition);
+      await rebuildFrom(tx, targetStockId, newPosition);
+    }
+
+    return toTransactionDto(await this.transactions.load(tx, id));
   }
 
   private rowData(input: TransactionFields, references: References): TransactionRow {
@@ -273,6 +318,8 @@ export class TransactionsService {
     }
   }
 }
+
+type TransactionStored = NonNullable<Awaited<ReturnType<TransactionsRepository["findOwned"]>>>;
 
 function earliestByStock(rows: { stockId: string; occurredOn: Date; sequence: bigint }[]): Map<string, Position> {
   const earliest = new Map<string, Position>();

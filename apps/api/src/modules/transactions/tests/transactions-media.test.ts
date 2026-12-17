@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { apiErrorSchema, transactionMediaSchema, transactionSchema } from "@naji/schemas";
+import { apiErrorSchema, assetTransactionSchema, transactionMediaSchema } from "@naji/schemas";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -71,7 +71,7 @@ describe("transaction media HTTP", () => {
 
     expect(response.status).toBe(201);
 
-    return transactionSchema.parse(response.body);
+    return assetTransactionSchema.parse(response.body);
   }
 
   it("returns an empty media array on JSON create and idempotent replay", async () => {
@@ -81,8 +81,8 @@ describe("transaction media HTTP", () => {
     const first = await f.agent.post("/api/transactions").set("Idempotency-Key", key).send(body);
     const second = await f.agent.post("/api/transactions").set("Idempotency-Key", key).send(body);
 
-    expect(transactionSchema.parse(first.body).media).toEqual([]);
-    expect(transactionSchema.parse(second.body).media).toEqual([]);
+    expect(assetTransactionSchema.parse(first.body).media).toEqual([]);
+    expect(assetTransactionSchema.parse(second.body).media).toEqual([]);
     expect(second.body).toEqual(first.body);
   });
 
@@ -109,7 +109,7 @@ describe("transaction media HTTP", () => {
     expect(fourth.status).toBe(422);
     expect(apiErrorSchema.parse(fourth.body).code).toBe("MEDIA_LIMIT");
 
-    const listed = transactionSchema.parse((await f.agent.get(`/api/transactions/${tx.id}`)).body);
+    const listed = assetTransactionSchema.parse((await f.agent.get(`/api/transactions/${tx.id}`)).body);
 
     expect(listed.media).toHaveLength(3);
     expect(listed.media.map(({ id }) => id)).toEqual([first.body.id, second.body.id, third.body.id]);

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  createAssetTransactionSchema,
   createTransactionSchema,
+  storedTransactionSchema,
   suggestionSchema,
   transactionListQuerySchema,
   transactionLocationQuerySchema,
@@ -27,7 +29,7 @@ describe("createTransactionSchema", () => {
   it("accepts a new asset on a buy and a new customer", () => {
     const input = { ...base, newAsset: { name: " Sword ", categoryId: "c" }, newCustomer: { name: "Ana" } };
 
-    expect(createTransactionSchema.parse(input).newAsset?.name).toBe("Sword");
+    expect(createAssetTransactionSchema.parse(input).newAsset?.name).toBe("Sword");
   });
 
   it("requires exactly one of assetId and newAsset", () => {
@@ -76,6 +78,7 @@ describe("transactionSchema", () => {
     expect(
       transactionSchema.safeParse({
         id: "t",
+        recordKind: "ASSET",
         type: "BUY",
         gameId: "g",
         accountId: null,
@@ -186,5 +189,93 @@ describe("transactionListQuerySchema", () => {
   it("rejects an unknown sort and an unknown order", () => {
     expect(transactionListQuerySchema.safeParse({ sort: "unknown" }).success).toBe(false);
     expect(transactionListQuerySchema.safeParse({ order: "up" }).success).toBe(false);
+  });
+});
+
+const service = {
+  recordKind: "SERVICE",
+  gameId: "g",
+  serviceTypeId: "t",
+  status: "IN_PROGRESS",
+  pricing: "FIXED",
+  price: "120.00",
+  startedAt: "2026-11-30T09:00",
+} as const;
+
+describe("service transaction schemas", () => {
+  it("routes by record kind and keeps asset bodies without a discriminator valid", () => {
+    expect(createTransactionSchema.parse(service).recordKind).toBe("SERVICE");
+    expect(createTransactionSchema.parse({ ...base, assetId: "x" })).not.toHaveProperty("recordKind");
+    expect(createTransactionSchema.safeParse({ ...base, assetId: "x", recordKind: "OTHER" }).success).toBe(false);
+  });
+
+  it("refuses asset-only fields on a service and service fields on an asset", () => {
+    expect(createTransactionSchema.safeParse({ ...service, quantity: 1 }).success).toBe(false);
+    expect(createTransactionSchema.safeParse({ ...service, assetId: "x" }).success).toBe(false);
+    expect(createTransactionSchema.safeParse({ ...base, assetId: "x", status: "COMPLETED" }).success).toBe(false);
+  });
+
+  it.each([
+    ["a fixed service with a duration", { billableMinutes: 30 }, "billableMinutes"],
+    ["a completed service without a completion time", { status: "COMPLETED" }, "completedAt"],
+    ["a completion time on unfinished work", { completedAt: "2026-12-01T09:00" }, "completedAt"],
+    ["a completion before the start", { status: "COMPLETED", completedAt: "2026-11-30T08:59" }, "completedAt"],
+    [
+      "a completed hourly service without a duration",
+      { status: "COMPLETED", pricing: "HOURLY", completedAt: "2026-11-30T10:00" },
+      "billableMinutes",
+    ],
+    ["a zero price", { price: "0.00" }, "price"],
+    ["a price beyond the storage range", { price: "1000000000000.00" }, "price"],
+    ["a duration beyond the bound", { pricing: "HOURLY", billableMinutes: 1_000_001 }, "billableMinutes"],
+  ])("refuses %s", (_name, overrides, field) => {
+    const result = createTransactionSchema.safeParse({ ...service, ...overrides });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map(({ path }) => path[0])).toContain(field);
+  });
+
+  it("accepts a completed hourly service and the largest price", () => {
+    const completed = {
+      ...service,
+      status: "COMPLETED",
+      pricing: "HOURLY",
+      price: "999999999999.99",
+      billableMinutes: 90,
+      completedAt: "2026-11-30T10:30",
+    };
+
+    expect(createTransactionSchema.safeParse(completed).success).toBe(true);
+  });
+
+  it("refuses an inline customer on edit", () => {
+    expect(updateTransactionSchema.safeParse({ ...service, newCustomer: { name: "Ana" } }).success).toBe(false);
+  });
+
+  it("reads a stored response without a discriminator as an asset", () => {
+    const stored = {
+      id: "t",
+      type: "BUY",
+      gameId: "g",
+      accountId: null,
+      assetId: "a",
+      serverId: null,
+      customerId: null,
+      quantity: 1,
+      total: "10.00",
+      unitPrice: "10.00",
+      occurredOn: "2026-11-01T00:00",
+      description: null,
+      costOfSale: null,
+      profit: null,
+      createdAt: "2026-11-01T00:00:00.000Z",
+      asset: { id: "a", name: "Sword" },
+      account: null,
+      server: null,
+      customer: null,
+      media: [],
+    };
+
+    expect(storedTransactionSchema.parse(stored)).toEqual({ recordKind: "ASSET", ...stored });
   });
 });

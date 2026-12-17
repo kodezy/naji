@@ -1,9 +1,10 @@
 import type { Prisma } from "@naji/database";
-import type { TransactionDto } from "@naji/schemas";
+import type { AssetTransactionDto, ServiceTransactionDto, TransactionDto } from "@naji/schemas";
 
 import { toIsoDateTime } from "../../shared/date/iso-date.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
 import { assetTrade } from "./ledger/asset-trade.js";
+import { serviceTotal } from "./service-record/service-pricing.js";
 
 export const TRANSACTION_INCLUDE = {
   asset: { select: { id: true, name: true } },
@@ -11,6 +12,7 @@ export const TRANSACTION_INCLUDE = {
   server: { select: { id: true, name: true } },
   customer: { select: { id: true, name: true } },
   media: { select: { id: true }, orderBy: { position: "asc" as const } },
+  serviceDetail: { include: { serviceType: { select: { id: true, name: true } } } },
 } satisfies Prisma.TransactionInclude;
 
 export type TransactionWithRelations = Prisma.TransactionGetPayload<{ include: typeof TRANSACTION_INCLUDE }>;
@@ -20,6 +22,47 @@ export function mediaUrl(transactionId: string, mediaId: string): string {
 }
 
 export function toTransactionDto(stored: TransactionWithRelations): TransactionDto {
+  return stored.recordKind === "SERVICE" ? toServiceDto(stored) : toAssetDto(stored);
+}
+
+function toServiceDto(row: TransactionWithRelations): ServiceTransactionDto {
+  const { serviceDetail: detail } = row;
+
+  if (!detail) {
+    throw new Error(`Service transaction ${row.id} has no details`);
+  }
+
+  const calculated = serviceTotal({ ...detail, price: detail.price.toFixed(2) });
+
+  return {
+    id: row.id,
+    recordKind: "SERVICE",
+    gameId: row.gameId,
+    accountId: row.accountId,
+    serverId: row.serverId,
+    customerId: row.customerId,
+    serviceTypeId: detail.serviceTypeId,
+    serviceType: detail.serviceType,
+    status: detail.status,
+    pricing: detail.pricing,
+    price: detail.price.toFixed(2),
+    billableMinutes: detail.billableMinutes,
+    startedAt: toIsoDateTime(detail.startedAt),
+    completedAt: detail.completedAt ? toIsoDateTime(detail.completedAt) : null,
+    occurredOn: toIsoDateTime(row.occurredOn),
+    calculatedTotal: calculated?.toFixed(2) ?? null,
+    total: row.total?.toFixed(2) ?? null,
+    profit: row.profit?.toFixed(2) ?? null,
+    description: row.description,
+    createdAt: row.createdAt.toISOString(),
+    account: row.account,
+    server: row.server,
+    customer: row.customer,
+    media: row.media.map(({ id }) => ({ id, url: mediaUrl(row.id, id) })),
+  };
+}
+
+function toAssetDto(stored: TransactionWithRelations): AssetTransactionDto {
   const row = assetTrade(stored);
   const { asset } = row;
 
@@ -31,6 +74,7 @@ export function toTransactionDto(stored: TransactionWithRelations): TransactionD
 
   return {
     id: row.id,
+    recordKind: "ASSET",
     type: row.type,
     gameId: row.gameId,
     accountId: row.accountId,

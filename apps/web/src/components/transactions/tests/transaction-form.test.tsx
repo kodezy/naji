@@ -1,4 +1,4 @@
-import type { TransactionDto } from "@naji/schemas";
+import type { AssetTransactionDto } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -57,8 +57,9 @@ const catalog: Record<string, unknown> = {
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null }],
 };
 
-const created: TransactionDto = {
+const created: AssetTransactionDto = {
   id: "t1",
+  recordKind: "ASSET",
   type: "BUY",
   gameId: "g1",
   accountId: "a1",

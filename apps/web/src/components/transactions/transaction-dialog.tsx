@@ -1,4 +1,4 @@
-import type { TransactionDto } from "@naji/schemas";
+import type { AssetTransactionDto } from "@naji/schemas";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,7 +10,7 @@ import { useSuggestion } from "@/hooks/use-transactions";
 
 type TransactionDialogProps = {
   mode: "create" | "edit";
-  transaction?: TransactionDto;
+  transaction?: AssetTransactionDto;
   contextGameId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;

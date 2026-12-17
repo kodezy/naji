@@ -95,6 +95,7 @@ describe("TransactionsPage", () => {
   ])("opens a linked row with %s", async (filter, serverIds) => {
     const item = {
       id: "t1",
+      recordKind: "ASSET",
       type: "SELL",
       gameId: "g",
       accountId: "a",
@@ -137,6 +138,7 @@ describe("TransactionsPage", () => {
   describe("linked transaction location", () => {
     const item = {
       id: "older",
+      recordKind: "ASSET",
       type: "BUY",
       gameId: "g1",
       accountId: null,
@@ -200,6 +202,7 @@ describe("TransactionsPage", () => {
         });
         expect(Object.fromEntries(new URLSearchParams(transactionCalls().at(-1)?.split("?")[1]))).toEqual({
           ...Object.fromEntries(new URLSearchParams(filters)),
+          recordKind: "ASSET",
           page: "1",
           ...(order ? { sort: key, order } : {}),
         });
@@ -334,6 +337,7 @@ describe("TransactionsPage", () => {
         gameId: "g1",
         from: "2026-11-01",
         pageSize: "10",
+        recordKind: "ASSET",
       });
 
       scrollIntoView.mockClear();
@@ -394,6 +398,7 @@ describe("TransactionsPage", () => {
   describe("selection", () => {
     const sale = (id: string, name: string) => ({
       id,
+      recordKind: "ASSET",
       type: "SELL",
       gameId: "g",
       accountId: "a",
@@ -481,6 +486,7 @@ describe("TransactionsPage", () => {
     const params = new URLSearchParams(transactionCalls()[0]?.split("?")[1]);
 
     expect(Object.fromEntries(params)).toEqual({
+      recordKind: "ASSET",
       page: "2",
       pageSize: "25",
       q: "sword",

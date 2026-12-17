@@ -1,4 +1,4 @@
-import type { TransactionDto } from "@naji/schemas";
+import type { AssetTransactionDto } from "@naji/schemas";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -8,7 +8,7 @@ import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { useGames } from "@/hooks/use-catalog";
 
-export function TransactionDetails({ transaction }: { transaction: TransactionDto }) {
+export function TransactionDetails({ transaction }: { transaction: AssetTransactionDto }) {
   const { t } = useTranslation("transactions");
   const games = useGames().data ?? [];
   const [preview, setPreview] = useState<string>();
@@ -57,7 +57,7 @@ export function TransactionDetails({ transaction }: { transaction: TransactionDt
   );
 }
 
-function SaleFacts({ transaction, costOfSale }: { transaction: TransactionDto; costOfSale: string }) {
+function SaleFacts({ transaction, costOfSale }: { transaction: AssetTransactionDto; costOfSale: string }) {
   const { t } = useTranslation("transactions");
 
   return (
@@ -75,7 +75,7 @@ function SaleFacts({ transaction, costOfSale }: { transaction: TransactionDto; c
   );
 }
 
-function PurchaseFacts({ transaction }: { transaction: TransactionDto }) {
+function PurchaseFacts({ transaction }: { transaction: AssetTransactionDto }) {
   const { t } = useTranslation("transactions");
 
   return (

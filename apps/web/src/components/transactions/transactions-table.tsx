@@ -1,4 +1,4 @@
-import type { TransactionDto, TransactionPage, TransactionSort } from "@naji/schemas";
+import type { AssetTransactionDto, AssetTransactionPage, TransactionSort } from "@naji/schemas";
 import { ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
@@ -47,7 +47,7 @@ const COLUMNS = [
 type TransactionsTableProps = {
   sort: SortState<TransactionSort> | undefined;
   onSort: (key: TransactionSort) => void;
-  data: TransactionPage | undefined;
+  data: AssetTransactionPage | undefined;
   loading: boolean;
   refreshing: boolean;
   failed: boolean;
@@ -60,8 +60,8 @@ type TransactionsTableProps = {
   openIds: ReadonlySet<string>;
   linkedDetails?: { id: string; ref: Ref<HTMLTableRowElement> };
   onToggle: (id: string) => void;
-  onEdit: (transaction: TransactionDto) => void;
-  onDelete: (transaction: TransactionDto) => void;
+  onEdit: (transaction: AssetTransactionDto) => void;
+  onDelete: (transaction: AssetTransactionDto) => void;
   clearFiltersLabel?: string;
   onClearFilters: () => void;
   onPageChange: (page: number) => void;
@@ -193,15 +193,15 @@ function SkeletonRows({ count }: { count: number }) {
 }
 
 type TransactionRowProps = {
-  item: TransactionDto;
+  item: AssetTransactionDto;
   gameName: string | undefined;
   open: boolean;
   detailsRef?: Ref<HTMLTableRowElement>;
   selected: boolean;
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
-  onEdit: (transaction: TransactionDto) => void;
-  onDelete: (transaction: TransactionDto) => void;
+  onEdit: (transaction: AssetTransactionDto) => void;
+  onDelete: (transaction: AssetTransactionDto) => void;
 };
 
 function NameCell({ value }: { value: string | undefined }) {
