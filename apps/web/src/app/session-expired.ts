@@ -1,6 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { AnyRouter } from "@tanstack/react-router";
 
+import { SESSION_QUERY_KEY } from "@/shared/auth/session";
+
 const PUBLIC_PATHS = new Set(["/login", "/signup"]);
 
 let ending: Promise<void> | undefined;
@@ -20,7 +22,9 @@ async function leaveSession(router: AnyRouter, queryClient: QueryClient): Promis
     return;
   }
 
-  queryClient.clear();
+  queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
 
   await router.navigate({ to: "/login", search: { redirect: href } });
+
+  queryClient.clear();
 }
