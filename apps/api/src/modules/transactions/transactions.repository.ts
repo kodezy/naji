@@ -6,6 +6,7 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { toSafeInteger } from "../../shared/money/quantity.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
+import { assetTrade } from "./ledger/asset-trade.js";
 import { TRANSACTION_INCLUDE } from "./transaction.mapper.js";
 import { transactionListOrder, transactionListScope } from "./transaction-list.js";
 
@@ -74,7 +75,10 @@ export class TransactionsRepository {
   }
 
   find(userId: string, id: string) {
-    return this.prisma.transaction.findFirst({ where: { id, userId }, include: TRANSACTION_INCLUDE });
+    return this.prisma.transaction.findFirst({
+      where: { id, userId, recordKind: "ASSET" },
+      include: TRANSACTION_INCLUDE,
+    });
   }
 
   latestPlace(userId: string) {
@@ -141,12 +145,16 @@ export class TransactionsRepository {
     return tx.transaction.findUniqueOrThrow({ where: { id }, include: TRANSACTION_INCLUDE });
   }
 
-  findOwned(tx: Tx, userId: string, id: string) {
-    return tx.transaction.findFirst({ where: { id, userId } });
+  async findOwned(tx: Tx, userId: string, id: string) {
+    const row = await tx.transaction.findFirst({ where: { id, userId, recordKind: "ASSET" } });
+
+    return row && assetTrade(row);
   }
 
-  findManyOwned(tx: Tx, userId: string, ids: string[]) {
-    return tx.transaction.findMany({ where: { userId, id: { in: ids } } });
+  async findManyOwned(tx: Tx, userId: string, ids: string[]) {
+    const rows = await tx.transaction.findMany({ where: { userId, id: { in: ids }, recordKind: "ASSET" } });
+
+    return rows.map(assetTrade);
   }
 
   async currentStockIds(tx: Tx, ids: string[]) {

@@ -18,12 +18,11 @@ export class PerformanceRepository {
       _sum: { total: true, profit: true },
     });
 
-    return groups.map((group) => ({
-      type: group.type,
-      count: group._count._all,
-      total: group._sum.total,
-      profit: group._sum.profit,
-    }));
+    return groups.flatMap((group) =>
+      group.type
+        ? [{ type: group.type, count: group._count._all, total: group._sum.total, profit: group._sum.profit }]
+        : [],
+    );
   }
 
   async totalsByDay(userId: string, query: PerformanceQuery) {
@@ -33,12 +32,11 @@ export class PerformanceRepository {
       _sum: { total: true, profit: true },
     });
 
-    return groups.map((group) => ({
-      occurredOn: group.occurredOn,
-      type: group.type,
-      total: group._sum.total,
-      profit: group._sum.profit,
-    }));
+    return groups.flatMap((group) =>
+      group.type
+        ? [{ occurredOn: group.occurredOn, type: group.type, total: group._sum.total, profit: group._sum.profit }]
+        : [],
+    );
   }
 
   async totalsByCustomer(userId: string, query: RankingQuery) {
@@ -92,7 +90,9 @@ export class PerformanceRepository {
       _sum: { profit: true, total: true },
     });
 
-    return groups.map((group) => ({ assetId: group.assetId, profit: group._sum.profit, total: group._sum.total }));
+    return groups.flatMap((group) =>
+      group.assetId ? [{ assetId: group.assetId, profit: group._sum.profit, total: group._sum.total }] : [],
+    );
   }
 
   async assetDetails(userId: string, ids: string[]) {
@@ -141,7 +141,9 @@ export class PerformanceRepository {
       _sum: { profit: true, total: true },
     });
 
-    return groups.map(({ assetId, type, _sum }) => ({ assetId, type, profit: _sum.profit, total: _sum.total }));
+    return groups.flatMap(({ assetId, type, _sum }) =>
+      assetId && type ? [{ assetId, type, profit: _sum.profit, total: _sum.total }] : [],
+    );
   }
 
   async assetCategories(userId: string, ids: string[]) {
@@ -156,6 +158,7 @@ export class PerformanceRepository {
   private where(userId: string, query: PerformanceQuery): Prisma.TransactionWhereInput {
     return {
       userId,
+      recordKind: "ASSET",
       ...filtersWhere(query),
       customerId: anyOf(query.customerId),
       customer: query.communityId ? { communities: { some: { communityId: anyOf(query.communityId) } } } : undefined,
