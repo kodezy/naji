@@ -447,8 +447,8 @@ export function TransactionForm({
                 {...form.register("quantity")}
               />
             </FieldControl>
-            {isNewSale && (
-              <div className="flex min-h-6 items-center gap-1 text-xs text-muted-foreground">
+            {isNewSale && (balance.isLoading || available !== undefined) && (
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <span role="status">
                   {balance.isLoading && t("checkingStock")}
                   {available !== undefined &&
