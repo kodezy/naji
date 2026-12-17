@@ -74,9 +74,11 @@ describe("useCreateTransaction", () => {
 
     const { result } = renderHook(() => useCreateTransaction(), { wrapper });
     const file = new File(["img"], "shot.jpg", { type: "image/jpeg" });
-    const saved = await result.current.mutateAsync({ input, key: "k1", add: [file] });
+    const saved = await result.current.mutateAsync({ input, key: "k1", add: [{ file, operationId: "op-1" }] });
 
-    expect(saved.transaction.media).toEqual([{ id: "m1", url: "/api/transactions/t1/media/m1" }]);
+    expect(saved.transaction.media).toEqual([
+      { id: "m1", url: "/api/transactions/t1/media/m1", filename: null, mediaType: null, byteSize: null },
+    ]);
     expect(saved.failedUploads).toEqual([]);
     expect(saved.failedDeletes).toEqual([]);
 
@@ -99,13 +101,15 @@ describe("useCreateTransaction", () => {
     expect(fetcher.mock.calls.indexOf(jsonCall)).toBeLessThan(fetcher.mock.calls.indexOf(mediaCall));
   });
 
-  it("does not POST files when an idempotent replay already has 3 photos", async () => {
+  it("does not POST files when an idempotent replay already has 5 attachments", async () => {
     const filled = {
       ...created,
       media: [
         { id: "m1", url: "/api/transactions/t1/media/m1" },
         { id: "m2", url: "/api/transactions/t1/media/m2" },
         { id: "m3", url: "/api/transactions/t1/media/m3" },
+        { id: "m4", url: "/api/transactions/t1/media/m4" },
+        { id: "m5", url: "/api/transactions/t1/media/m5" },
       ],
     };
 
@@ -121,11 +125,11 @@ describe("useCreateTransaction", () => {
     const saved = await result.current.mutateAsync({
       input,
       key: "k1",
-      add: [new File(["img"], "extra.jpg", { type: "image/jpeg" })],
+      add: [{ file: new File(["img"], "extra.jpg", { type: "image/jpeg" }), operationId: "op-2" }],
     });
 
-    expect(saved.transaction.media).toHaveLength(3);
-    expect(saved.failedUploads).toEqual([]);
+    expect(saved.transaction.media).toHaveLength(5);
+    expect(saved.failedUploads.map(({ operationId }) => operationId)).toEqual(["op-2"]);
     expect(saved.failedDeletes).toEqual([]);
     expect(fetcher.mock.calls.some(([, init]) => init?.body instanceof FormData)).toBe(false);
   });

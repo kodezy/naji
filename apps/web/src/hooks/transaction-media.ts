@@ -1,17 +1,19 @@
-import { MAX_TRANSACTION_PHOTOS, type TransactionMediaDto, transactionMediaSchema } from "@naji/schemas";
+import { MAX_TRANSACTION_ATTACHMENTS, type TransactionMediaDto, transactionMediaSchema } from "@naji/schemas";
 
 import { apiFetch } from "@/shared/api/client";
 
+export type StagedUpload = { file: File; operationId: string };
+
 type MediaSyncResult = {
   media: TransactionMediaDto[];
-  failedUploads: File[];
+  failedUploads: StagedUpload[];
   failedDeletes: string[];
 };
 
 export async function syncTransactionMedia(options: {
   transactionId: string;
   media: TransactionMediaDto[];
-  add: File[];
+  add: StagedUpload[];
   remove: string[];
 }): Promise<MediaSyncResult> {
   let media = [...options.media];
@@ -32,18 +34,19 @@ export async function syncTransactionMedia(options: {
     }
   }
 
-  const failedUploads: File[] = [];
+  const failedUploads: StagedUpload[] = [];
 
-  for (const file of options.add) {
-    if (media.length >= MAX_TRANSACTION_PHOTOS) {
-      break;
+  for (const upload of options.add) {
+    if (media.length >= MAX_TRANSACTION_ATTACHMENTS) {
+      failedUploads.push(upload);
+      continue;
     }
 
     try {
       const uploaded = transactionMediaSchema.parse(
         await apiFetch<unknown>(`/api/transactions/${options.transactionId}/media`, {
           method: "POST",
-          body: fileBody(file),
+          body: fileBody(upload),
         }),
       );
 
@@ -54,15 +57,16 @@ export async function syncTransactionMedia(options: {
       media = [...media, uploaded];
       existingIds.add(uploaded.id);
     } catch {
-      failedUploads.push(file);
+      failedUploads.push(upload);
     }
   }
 
   return { media, failedUploads, failedDeletes };
 }
 
-function fileBody(file: File): FormData {
+function fileBody({ file, operationId }: StagedUpload): FormData {
   const body = new FormData();
+  body.append("operationId", operationId);
   body.append("file", file);
 
   return body;

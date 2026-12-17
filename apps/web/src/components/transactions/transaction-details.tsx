@@ -1,8 +1,8 @@
 import type { AssetTransactionDto } from "@naji/schemas";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AttachmentList } from "@/components/transactions/attachment-list";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
@@ -11,7 +11,6 @@ import { useGames } from "@/hooks/use-catalog";
 export function TransactionDetails({ transaction }: { transaction: AssetTransactionDto }) {
   const { t } = useTranslation("transactions");
   const games = useGames().data ?? [];
-  const [preview, setPreview] = useState<string>();
   const gameName = games.find((game) => game.id === transaction.gameId)?.name;
   const sale = transaction.type === "SELL" && transaction.costOfSale ? transaction.costOfSale : undefined;
 
@@ -28,31 +27,7 @@ export function TransactionDetails({ transaction }: { transaction: AssetTransact
         )}
         {sale ? <SaleFacts transaction={transaction} costOfSale={sale} /> : <PurchaseFacts transaction={transaction} />}
       </dl>
-      {transaction.media.length > 0 && (
-        <ul aria-label={t("photos")} className="flex flex-wrap justify-center gap-2 md:flex-1">
-          {transaction.media.map((photo, index) => (
-            <li key={photo.id}>
-              <button
-                type="button"
-                aria-label={t("viewAttachment", { n: index + 1 })}
-                className="h-24 w-48 overflow-hidden rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => setPreview(photo.url)}
-              >
-                <img src={photo.url} alt="" className="size-full object-cover" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Dialog open={preview !== undefined} onOpenChange={(open) => !open && setPreview(undefined)}>
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{t("photo")}</DialogTitle>
-            <DialogDescription className="sr-only">{t("photoPreview")}</DialogDescription>
-          </DialogHeader>
-          {preview && <img src={preview} alt="" className="max-h-[80vh] w-full rounded-md object-contain" />}
-        </DialogContent>
-      </Dialog>
+      {transaction.media.length > 0 && <AttachmentList media={transaction.media} />}
     </div>
   );
 }

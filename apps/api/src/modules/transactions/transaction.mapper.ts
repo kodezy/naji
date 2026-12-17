@@ -1,5 +1,5 @@
 import type { Prisma } from "@naji/database";
-import type { AssetTransactionDto, ServiceTransactionDto, TransactionDto } from "@naji/schemas";
+import type { AssetTransactionDto, ServiceTransactionDto, TransactionDto, TransactionMediaDto } from "@naji/schemas";
 
 import { toIsoDateTime } from "../../shared/date/iso-date.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
@@ -11,7 +11,10 @@ export const TRANSACTION_INCLUDE = {
   account: { select: { id: true, name: true } },
   server: { select: { id: true, name: true } },
   customer: { select: { id: true, name: true } },
-  media: { select: { id: true }, orderBy: { position: "asc" as const } },
+  media: {
+    select: { id: true, filename: true, mediaType: true, byteSize: true },
+    orderBy: { position: "asc" as const },
+  },
   serviceDetail: { include: { serviceType: { select: { id: true, name: true } } } },
 } satisfies Prisma.TransactionInclude;
 
@@ -19,6 +22,15 @@ export type TransactionWithRelations = Prisma.TransactionGetPayload<{ include: t
 
 export function mediaUrl(transactionId: string, mediaId: string): string {
   return `/api/transactions/${transactionId}/media/${mediaId}`;
+}
+
+type MediaRow = { id: string; filename: string | null; mediaType: string | null; byteSize: number | null };
+
+export function toMediaDto(
+  transactionId: string,
+  { id, filename, mediaType, byteSize }: MediaRow,
+): TransactionMediaDto {
+  return { id, url: mediaUrl(transactionId, id), filename, mediaType, byteSize };
 }
 
 export function toTransactionDto(stored: TransactionWithRelations): TransactionDto {
@@ -58,7 +70,7 @@ function toServiceDto(row: TransactionWithRelations): ServiceTransactionDto {
     account: row.account,
     server: row.server,
     customer: row.customer,
-    media: row.media.map(({ id }) => ({ id, url: mediaUrl(row.id, id) })),
+    media: row.media.map((item) => toMediaDto(row.id, item)),
   };
 }
 
@@ -93,6 +105,6 @@ function toAssetDto(stored: TransactionWithRelations): AssetTransactionDto {
     account: row.account,
     server: row.server,
     customer: row.customer,
-    media: row.media.map(({ id }) => ({ id, url: mediaUrl(row.id, id) })),
+    media: row.media.map((item) => toMediaDto(row.id, item)),
   };
 }
