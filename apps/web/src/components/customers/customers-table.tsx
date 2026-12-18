@@ -42,7 +42,7 @@ const COLUMNS = [
   { key: "bought", labelKey: "bought", width: "w-32", align: "right", wide: true },
   { key: "sold", labelKey: "sold", width: "w-32", align: "right", wide: true },
   { key: "transactions", labelKey: "transactions", width: "w-32", align: "right", wide: true },
-  { key: "profit", labelKey: "realizedProfit", width: "w-24 md:w-36", align: "right", wide: false },
+  { key: "profit", labelKey: "realizedProfit", width: "w-36", align: "right", wide: false },
   { key: "lastTransaction", labelKey: "lastTransaction", width: "w-36", align: "right", wide: true },
   { key: "actions", labelKey: "actions", width: "w-20", align: "left", wide: false },
 ] as const;
@@ -128,7 +128,7 @@ export function CustomersTable(props: CustomersTableProps) {
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {COLUMNS.map(({ key, labelKey, align, wide }) => {
-              const className = cn(wide && WIDE_ONLY, "whitespace-normal md:whitespace-nowrap");
+              const className = cn(wide && WIDE_ONLY);
 
               if (key === "select") {
                 return (
