@@ -14,13 +14,13 @@
   "bought": "Comprado",
   "sold": "Vendido",
   "transactions": "Transações",
-  "realizedProfit": "Lucro realizado",
+  "realizedProfit": "Lucro",
   "lastTransaction": "Última transação",
   "actions": "Ações",
   "loading": "Carregando clientes",
   "selectAll": "Selecionar todos os clientes",
   "selectRow": "Selecionar {{name}}",
-  "transactionsOf": "transações de {{name}}",
+  "detailsOf": "detalhes de {{name}}",
   "created": "Cliente criado",
   "changesSaved": "Alterações salvas",
   "deleted": "Cliente excluído",
@@ -44,10 +44,5 @@
   "noMatches": "Nenhum cliente combina com estes filtros",
   "noMatchesHint": "Tente outro período ou limpe os filtros.",
   "empty": "Nenhum cliente ainda",
-  "emptyHint": "Pessoas com quem você negocia.",
-  "noneInPeriod": "Nenhuma transação com este cliente neste período.",
-  "viewAll": "Ver todas",
-  "range": "{{first}}–{{last}} de {{total}}",
-  "previousOf": "Transações anteriores de {{name}}",
-  "nextOf": "Próximas transações de {{name}}"
+  "emptyHint": "Pessoas com quem você negocia."
 }

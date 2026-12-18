@@ -47,37 +47,6 @@ const ana = {
 
 const bruno = { ...ana, id: "cu2", name: "Bruno", phone: null, realizedProfit: "-20.00", lastTransactionOn: null };
 
-const recent = {
-  items: [
-    {
-      id: "t1",
-      recordKind: "ASSET",
-      type: "SELL",
-      gameId: "g",
-      accountId: "a",
-      assetId: "x",
-      serverId: null,
-      customerId: "cu1",
-      quantity: 2,
-      total: "180.00",
-      unitPrice: "90.00",
-      occurredOn: "2026-11-30T00:00",
-      description: null,
-      costOfSale: "120.00",
-      profit: "60.00",
-      createdAt: "2026-12-01T10:00:00.000Z",
-      asset: { id: "x", name: "Magic Sword" },
-      account: { id: "a", name: "Main" },
-      server: null,
-      customer: { id: "cu1", name: "Ana Souza" },
-      media: [],
-    },
-  ],
-  page: 1,
-  pageSize: 10,
-  total: 1,
-};
-
 function mutations() {
   return fetcher.mock.calls.filter(([, init]) => init?.method && init.method !== "GET");
 }
@@ -136,14 +105,6 @@ describe("Customers", () => {
         return { id: "cu1", name: "Ana", phone: null, communities: [] };
       }
 
-      if (path === "/api/games") {
-        return [{ id: "g", name: "Tibia" }];
-      }
-
-      if (path.startsWith("/api/transactions")) {
-        return recent;
-      }
-
       return path === "/api/customers/cu1" ? ana : path.startsWith("/api/customers") ? [ana, bruno] : [];
     });
   });
@@ -182,10 +143,7 @@ describe("Customers", () => {
 
     await userEvent.click(link);
 
-    expect(row.getByRole("button", { name: "Show transactions of Ana Souza" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    expect(row.getByRole("button", { name: "Show details of Ana Souza" })).toHaveAttribute("aria-expanded", "false");
     expect(within(await rowOf("Bruno")).queryByRole("link")).not.toBeInTheDocument();
   });
 
@@ -212,7 +170,7 @@ describe("Customers", () => {
     expect(names()).toEqual(["Ana Souza", "Bruno"]);
     expect(screen.getByRole("columnheader", { name: "Customer" })).toHaveAttribute("aria-sort", "ascending");
 
-    const profit = () => within(screen.getByRole("columnheader", { name: "Realized profit" })).getByRole("button");
+    const profit = () => within(screen.getByRole("columnheader", { name: "Profit" })).getByRole("button");
 
     await userEvent.click(profit());
 
@@ -243,84 +201,17 @@ describe("Customers", () => {
     expect(names()).toEqual(["Ana Souza", "Bruno"]);
   });
 
-  it("lists a service in any status with its kind and status and links to its expanded row", async () => {
-    const base = recent.items[0];
+  it("expands a row to show its details, collapsing on a second click", async () => {
+    renderPage();
 
-    fetcher.mockImplementation(async (path) => {
-      if (path === "/api/games") {
-        return [{ id: "g", name: "Tibia" }];
-      }
+    await userEvent.click(await screen.findByRole("button", { name: "Show details of Ana Souza" }));
 
-      if (path.startsWith("/api/transactions")) {
-        return {
-          ...recent,
-          items: [
-            {
-              ...base,
-              id: "s1",
-              recordKind: "SERVICE",
-              serviceTypeId: "st",
-              serviceType: { id: "st", name: "Hunt" },
-              status: "IN_PROGRESS",
-              pricing: "FIXED",
-              price: "80.00",
-              billableMinutes: null,
-              startedAt: "2026-11-30T22:00",
-              completedAt: null,
-              calculatedTotal: null,
-              total: null,
-              profit: null,
-              asset: undefined,
-              type: undefined,
-            },
-          ],
-        };
-      }
+    expect(screen.getByRole("button", { name: "Hide details of Ana Souza" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Last transaction", { selector: "dt" })).toBeInTheDocument();
 
-      return path === "/api/customers/cu1" ? ana : path.startsWith("/api/customers") ? [ana, bruno] : [];
-    });
-    renderPage("/?from=2026-11-01&to=2026-11-30");
+    await userEvent.click(screen.getByRole("button", { name: "Hide details of Ana Souza" }));
 
-    await userEvent.click(await screen.findByRole("button", { name: "Show transactions of Ana Souza" }));
-
-    const link = await screen.findByRole("link", { name: /Hunt/ });
-
-    expect(within(link).getByText("Service")).toBeInTheDocument();
-    expect(within(link).getByText("In progress")).toBeInTheDocument();
-    expect(within(link).getByText("—")).toBeInTheDocument();
-    expect(new URL(link.getAttribute("href") ?? "", "http://x").searchParams.get("expanded")).toBe("s1");
-  });
-
-  it("expands a row to show its metrics and recent transactions, collapsing on a second click", async () => {
-    renderPage("/?from=2026-11-01&to=2026-11-30");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Show transactions of Ana Souza" }));
-
-    expect(await screen.findByText("Magic Sword")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hide transactions of Ana Souza" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    const history = screen.getByRole("link", { name: "View all" });
-    const trade = await screen.findByRole("link", { name: /Magic Sword\s*Tibia/ });
-    const params = (link: HTMLElement) =>
-      Object.fromEntries(new URL(link.getAttribute("href") ?? "", "http://x").searchParams);
-
-    expect(params(history)).toEqual({ customerId: "cu1", from: "2026-11-01", to: "2026-11-30" });
-    expect(params(trade)).toEqual({
-      customerId: "cu1",
-      from: "2026-11-01",
-      to: "2026-11-30",
-      gameId: "g",
-      expanded: "t1",
-    });
-    expect(within(screen.getByRole("link", { name: /Magic Sword/ })).getByText(/Buy|Sell/)).toHaveClass(
-      /text-(profit|loss)/,
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: "Hide transactions of Ana Souza" }));
-
-    expect(screen.queryByText("Magic Sword")).not.toBeInTheDocument();
+    expect(screen.queryByText("Last transaction", { selector: "dt" })).not.toBeInTheDocument();
   });
 
   it("expands from anywhere on the row but not from the action buttons", async () => {
@@ -330,12 +221,12 @@ describe("Customers", () => {
 
     await userEvent.click(within(row).getAllByRole("cell")[6] as HTMLElement);
 
-    expect(await screen.findByText("Magic Sword")).toBeInTheDocument();
+    expect(await screen.findByText("Last transaction", { selector: "dt" })).toBeInTheDocument();
 
     await userEvent.click(within(row).getByRole("button", { name: "Edit Ana Souza" }));
     await screen.findByRole("dialog", { name: "Edit customer" });
 
-    expect(screen.getByText("Magic Sword")).toBeInTheDocument();
+    expect(screen.getByText("Last transaction", { selector: "dt" })).toBeInTheDocument();
   });
 
   describe("selection", () => {
@@ -350,7 +241,6 @@ describe("Customers", () => {
       expect(screen.getByText("1 selected")).toBeInTheDocument();
       expect(screen.queryByRole("searchbox", { name: "Search customers" })).not.toBeInTheDocument();
       expect(rowsSelected()).toHaveLength(1);
-      expect(screen.queryByText("Magic Sword")).not.toBeInTheDocument();
 
       await userEvent.click(screen.getByRole("button", { name: "Clear selection" }));
 
@@ -418,18 +308,10 @@ describe("Customers", () => {
 
       expect(screen.getByText("1 selected")).toBeInTheDocument();
 
-      await userEvent.click(within(screen.getByRole("columnheader", { name: "Realized profit" })).getByRole("button"));
+      await userEvent.click(within(screen.getByRole("columnheader", { name: "Profit" })).getByRole("button"));
 
       await waitFor(() => expect(screen.queryByText("1 selected")).not.toBeInTheDocument());
     });
-  });
-
-  it("does not fetch transactions before a row is expanded", async () => {
-    renderPage();
-
-    await rowOf("Ana Souza");
-
-    expect(fetcher.mock.calls.some(([path]) => path.startsWith("/api/transactions"))).toBe(false);
   });
 
   it("requires a name to create a customer", async () => {
@@ -606,10 +488,6 @@ describe("Customers", () => {
     fetcher.mockImplementation(async (path, init) => {
       if (init?.method === "DELETE") {
         throw new ApiRequestError(409, { code: "IN_USE", message: "In use" });
-      }
-
-      if (path.startsWith("/api/transactions")) {
-        return recent;
       }
 
       return path === "/api/customers/cu1" ? ana : [ana, bruno];

@@ -173,7 +173,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - Register customers with a name and an optional phone in E.164, entered with a country calling-code selector (Brazil by default).
 - Select a saved phone number in the customer list to open a WhatsApp chat in a new tab.
 - The customer list shows, per customer: total bought from them, total sold to them, number of transactions, realized profit on sales to them, and the date and time of the last transaction, optionally for a period.
-- A customer detail shows the same summary over all time and their recent transactions with game names. A recent transaction link opens its exact row in that game's history for the selected period. View all opens the same period across all games.
+- A customer detail shows the same summary: bought, sold, transactions, realized profit, and last transaction.
 - A customer is optional on a transaction. Transactions without a customer are left out of customer rankings.
 - A customer can belong to communities, set in the customer form or in the community form. The customer list shows their icons after the phone.
 
