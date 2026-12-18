@@ -30,8 +30,10 @@ const hunt: ServiceTransactionDto = {
   accountId: null,
   serverId: null,
   customerId: "cu1",
+  serviceId: "sv1",
   serviceTypeId: "st1",
-  serviceType: { id: "st1", name: "Hunt" },
+  serviceType: { id: "st1", name: "Hunt", icon: "tag" },
+  name: "Demon hunt",
   status: "IN_PROGRESS",
   pricing: "HOURLY",
   price: "80.00",
@@ -53,8 +55,10 @@ const hunt: ServiceTransactionDto = {
 const done: ServiceTransactionDto = {
   ...hunt,
   id: "s2",
+  serviceId: "sv2",
   serviceTypeId: "st2",
-  serviceType: { id: "st2", name: "Quest" },
+  serviceType: { id: "st2", name: "Quest", icon: "tag" },
+  name: "Escort run",
   status: "COMPLETED",
   pricing: "FIXED",
   price: "50.00",
@@ -112,9 +116,9 @@ const catalog: Record<string, unknown> = {
     { id: "g2", name: "Ragnarok" },
   ],
   "/api/service-types": [
-    { id: "st1", gameId: "g1", name: "Hunt" },
-    { id: "st2", gameId: "g1", name: "Quest" },
-    { id: "st3", gameId: "g2", name: "Escort" },
+    { id: "st1", gameId: "g1", name: "Hunt", icon: "tag" },
+    { id: "st2", gameId: "g1", name: "Quest", icon: "tag" },
+    { id: "st3", gameId: "g2", name: "Escort", icon: "tag" },
   ],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null }],
 };
@@ -206,12 +210,12 @@ describe("ServicesPage", () => {
     );
     renderPage("/?status=ALL");
 
-    await screen.findByRole("button", { name: "Complete service Hunt" });
-    await screen.findByRole("cell", { name: "Quest" });
+    await screen.findByRole("button", { name: "Complete service Demon hunt" });
+    await screen.findByText("Escort run");
 
     const rows = screen.getAllByRole("row");
-    const huntRow = within(rows.find((row) => within(row).queryByText("Hunt")) as HTMLElement);
-    const questRow = within(rows.find((row) => within(row).queryByText("Quest")) as HTMLElement);
+    const huntRow = within(rows.find((row) => within(row).queryByText("Demon hunt")) as HTMLElement);
+    const questRow = within(rows.find((row) => within(row).queryByText("Escort run")) as HTMLElement);
 
     for (const header of [
       "Started at",
@@ -228,7 +232,7 @@ describe("ServicesPage", () => {
 
     expect(huntRow.getByText("11/30/2026 10:00 PM")).toBeInTheDocument();
     expect(huntRow.getByText("In progress")).toBeInTheDocument();
-    expect(huntRow.getByText("$80.00 per hour")).toBeInTheDocument();
+    expect(huntRow.getByText("$80.00/hour")).toBeInTheDocument();
     expect(huntRow.getByText("Ana Souza")).toBeInTheDocument();
     expect(huntRow.getByText("Tibia")).toBeInTheDocument();
     expect(questRow.getByText("Completed")).toBeInTheDocument();
@@ -243,66 +247,98 @@ describe("ServicesPage", () => {
     );
     renderPage("/?status=ALL");
 
-    expect(await screen.findByRole("button", { name: "Complete service Hunt" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Complete service Quest" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Complete service Demon hunt" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Complete service Escort run" })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /details of service Hunt/i }));
+    await userEvent.click(screen.getByRole("button", { name: /details of service Demon hunt/i }));
 
     expect(await screen.findByText("Night run")).toBeInTheDocument();
-    expect(screen.getByText("1h 30min")).toBeInTheDocument();
+    expect(screen.getByText("1.5 h")).toBeInTheDocument();
   });
 
-  it("completes through the edit form and persists only on Save", async () => {
+  it("completes from the row with the booked hours filled in, and saves only on confirm", async () => {
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Complete service Hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
 
-    const dialog = await screen.findByRole("dialog", { name: "Edit transaction" });
+    const dialog = await screen.findByRole("dialog", { name: "Complete service" });
+    const hours = within(dialog).getByLabelText("Hours worked");
 
-    expect(within(dialog).getByRole("radio", { name: "Completed" })).toBeChecked();
-    expect(within(dialog).getByLabelText("Hours")).toHaveValue("1");
+    expect(hours).toHaveValue("1.5");
+    expect(within(dialog).getByText("You booked 1.5 h. Change it if you worked more or less.")).toBeInTheDocument();
     expect(within(dialog).getByRole("status")).toHaveTextContent("Total $120.00");
     expect(writes()).toHaveLength(0);
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await userEvent.clear(hours);
+    await userEvent.type(hours, "1");
+
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Total $80.00");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Complete service" }));
 
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0]?.[0]).toBe("/api/transactions/s1");
     expect(JSON.parse(String(writes()[0]?.[1]?.body))).toMatchObject({
       recordKind: "SERVICE",
+      serviceId: "sv1",
       status: "COMPLETED",
       pricing: "HOURLY",
-      billableMinutes: 90,
+      billableMinutes: 60,
       completedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
     });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("leaves the record untouched when the completion form is dismissed", async () => {
+  it("completes a fixed-price service without asking for hours", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "PATCH") {
+        return done;
+      }
+
+      return path.startsWith("/api/transactions?")
+        ? pageOf([{ ...hunt, pricing: "FIXED", price: "50.00", billableMinutes: null, calculatedTotal: "50.00" }])
+        : (catalog[path] ?? []);
+    });
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Complete service Hunt" }));
-    await screen.findByRole("dialog", { name: "Edit transaction" });
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Complete service" });
+
+    expect(within(dialog).queryByLabelText("Hours worked")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Total $50.00");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Complete service" }));
+
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(JSON.parse(String(writes()[0]?.[1]?.body))).toMatchObject({ status: "COMPLETED", pricing: "FIXED" });
+    expect(JSON.parse(String(writes()[0]?.[1]?.body))).not.toHaveProperty("billableMinutes");
+  });
+
+  it("leaves the record untouched when the completion dialog is dismissed", async () => {
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
+    await screen.findByRole("dialog", { name: "Complete service" });
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(writes()).toHaveLength(0);
   });
 
-  it("asks for the billable time before completing an hourly service without one", async () => {
-    fetcher.mockImplementation(async (path) =>
-      path.startsWith("/api/transactions?")
-        ? pageOf([{ ...hunt, billableMinutes: null, calculatedTotal: null }])
-        : (catalog[path] ?? []),
-    );
+  it("refuses zero hours and keeps the dialog open", async () => {
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Complete service Hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
 
-    const dialog = await screen.findByRole("dialog", { name: "Edit transaction" });
+    const dialog = await screen.findByRole("dialog", { name: "Complete service" });
+    const hours = within(dialog).getByLabelText("Hours worked");
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await userEvent.clear(hours);
+    await userEvent.type(hours, "0");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Complete service" }));
 
-    expect(await within(dialog).findByText("Enter the billable time to complete this service")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Enter the hours for this service")).toBeInTheDocument();
     expect(writes()).toHaveLength(0);
   });
 
@@ -322,7 +358,7 @@ describe("ServicesPage", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /Filters/ }));
 
-    const category = await screen.findByRole("combobox", { name: "Category" });
+    const category = await screen.findByRole("combobox", { name: "Service category" });
 
     expect(screen.queryByRole("combobox", { name: "Asset" })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Type" })).not.toBeInTheDocument();

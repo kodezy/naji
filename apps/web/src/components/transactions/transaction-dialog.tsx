@@ -12,7 +12,6 @@ type TransactionDialogProps = {
   mode: "create" | "edit";
   transaction?: TransactionDto;
   initialKind?: RecordKind;
-  completing?: boolean;
   contextGameId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -22,7 +21,6 @@ export function TransactionDialog({
   mode,
   transaction,
   initialKind,
-  completing,
   contextGameId,
   open,
   onOpenChange,
@@ -66,7 +64,6 @@ export function TransactionDialog({
             key={transaction?.id}
             mode="edit"
             transaction={transaction}
-            completing={completing}
             onDirtyChange={setDirty}
             onDone={closeNow}
           />

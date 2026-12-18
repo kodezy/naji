@@ -92,21 +92,28 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={cn(
-        "flex flex-col gap-2 rounded-md border border-dashed border-input p-3",
+        "flex flex-col items-center gap-2 rounded-md border border-dashed border-input p-3 text-center",
         dragging && "border-foreground/30 bg-muted",
       )}
     >
-      <legend className="text-sm leading-none font-medium">
+      <legend className="sr-only">{t("attachments")}</legend>
+      <span aria-hidden className="text-sm leading-none font-medium">
         {t("attachments")}
         <span className="ml-2 text-xs font-normal text-muted-foreground">
           {t("attachmentCount", { count: attachments.length, max: ATTACHMENT_LIMIT })}
         </span>
-      </legend>
+      </span>
       <p id="tx-attachments-help" className="text-xs text-muted-foreground">
         {t("attachmentsHelp", { max: ATTACHMENT_LIMIT, size: ATTACHMENT_MAX_MB })}
       </p>
+      <Button type="button" variant="outline" size="sm" disabled={!canAdd} asChild>
+        <label htmlFor="tx-attachments" className={cn(!canAdd && "pointer-events-none opacity-50")}>
+          <Paperclip aria-hidden />
+          {t("chooseFiles")}
+        </label>
+      </Button>
       {attachments.length > 0 && (
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex w-full flex-col gap-1.5 text-left">
           {attachments.map((attachment) => {
             legacyNumber += attachment.name === null ? 1 : 0;
 
@@ -163,14 +170,6 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
           })}
         </ul>
       )}
-      <div>
-        <Button type="button" variant="outline" size="sm" disabled={!canAdd} asChild>
-          <label htmlFor="tx-attachments" className={cn(!canAdd && "pointer-events-none opacity-50")}>
-            <Paperclip aria-hidden />
-            {t("chooseFiles")}
-          </label>
-        </Button>
-      </div>
       <input
         id="tx-attachments"
         type="file"

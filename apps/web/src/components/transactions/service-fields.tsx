@@ -1,15 +1,20 @@
-import type { ServicePricing, ServiceStatus, ServiceType } from "@naji/schemas";
+import type { Service, ServicePricing, ServiceStatus, ServiceType } from "@naji/schemas";
 import { Controller, type FieldErrors, type UseFormReturn, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { hourlyTotal, totalMinutes } from "@/components/transactions/service-total";
+import { CategoryIcon } from "@/components/categories/category-icon";
+import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
+import { ServiceStatusLabel } from "@/components/transactions/service-status";
+import { hourlyTotal } from "@/components/transactions/service-total";
 import type { TransactionFormValues } from "@/components/transactions/transaction-values";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/shared/cn";
 import { toIsoDateTime } from "@/shared/format/date";
+import { parseHours } from "@/shared/format/hours";
 import { parseMoneyInput } from "@/shared/format/money";
 import { useFormat } from "@/shared/i18n/use-format";
 
@@ -19,31 +24,32 @@ const PRICINGS: ServicePricing[] = ["FIXED", "HOURLY"];
 type ServiceFieldsProps = {
   form: UseFormReturn<TransactionFormValues>;
   errors: FieldErrors<TransactionFormValues>;
+  services: Service[];
   serviceTypes: ServiceType[];
   hasGame: boolean;
+  allowCreate: boolean;
   maskPrice: (value: string, inputType: string, onChange: (next: string) => void) => void;
   onPricePaste: () => void;
 };
 
-export function ServiceFields({ form, errors, serviceTypes, hasGame, maskPrice, onPricePaste }: ServiceFieldsProps) {
+export function ServiceFields(props: ServiceFieldsProps) {
+  const { form, errors, services, serviceTypes, hasGame, allowCreate, maskPrice, onPricePaste } = props;
   const { t } = useTranslation("transactions");
   const { locale, money } = useFormat();
   const { control, setValue, register } = form;
-  const [status, pricing, price, hours, minutes] = useWatch({
+  const [status, pricing, price, hours, newServiceName] = useWatch({
     control,
-    name: ["status", "pricing", "price", "hours", "minutes"],
+    name: ["status", "pricing", "price", "hours", "newServiceName"],
   });
   const hourly = pricing === "HOURLY";
   const completed = status === "COMPLETED";
-  const billable = hourly ? totalMinutes(hours, minutes) : undefined;
+  const minutes = hourly ? parseHours(hours) : undefined;
   const rate = parseMoneyInput(price, locale);
   const estimate =
-    hourly && rate && billable !== undefined && Number.isFinite(billable) && billable > 0
-      ? hourlyTotal(rate, billable)
-      : undefined;
+    rate && minutes !== undefined && Number.isFinite(minutes) && minutes > 0 ? hourlyTotal(rate, minutes) : undefined;
 
-  function changeStatus(next: ServiceStatus) {
-    setValue("status", next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
+  function changeStatus(next: ServiceStatus, onChange: (value: ServiceStatus) => void) {
+    onChange(next);
 
     if (next === "COMPLETED") {
       if (!form.getValues("completedAt")) {
@@ -57,44 +63,106 @@ export function ServiceFields({ form, errors, serviceTypes, hasGame, maskPrice, 
     form.clearErrors("completedAt");
   }
 
+  function changeService(id: string) {
+    setValue("serviceId", id, { shouldDirty: true, shouldValidate: true });
+    setValue("newServiceName", "");
+    setValue("newServiceTypeId", "");
+  }
+
+  function createService(name: string) {
+    form.clearErrors("serviceId");
+    setValue("serviceId", "", { shouldDirty: true });
+    setValue("newServiceName", name, { shouldDirty: true, shouldValidate: true });
+  }
+
   return (
     <>
-      <Field label={t("serviceCategory")} htmlFor="tx-service-type" error={errors.serviceTypeId?.message}>
+      <Field label={t("service")} htmlFor="tx-service" error={errors.serviceId?.message}>
         <Controller
           control={control}
-          name="serviceTypeId"
+          name="serviceId"
           render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange} disabled={!hasGame}>
-              <FieldControl>
-                <SelectTrigger
-                  id="tx-service-type"
-                  ref={field.ref}
-                  aria-label={t("serviceCategory")}
-                  className="w-full"
-                >
-                  <SelectValue placeholder={t("chooseCategory")} />
-                </SelectTrigger>
-              </FieldControl>
+            <FieldControl>
+              <CreatableCombobox
+                id="tx-service"
+                label={t("service")}
+                placeholder={t("searchOrCreateService")}
+                searchPlaceholder={t("searchService")}
+                createLabel={(name) => t("createNamed", { name })}
+                newLabel={(name) => t("newNamed", { name })}
+                emptyText={t("noResults")}
+                value={field.value}
+                pendingName={newServiceName}
+                options={services}
+                allowCreate={allowCreate}
+                disabled={!hasGame}
+                triggerRef={field.ref}
+                onSelect={changeService}
+                onCreate={createService}
+              />
+            </FieldControl>
+          )}
+        />
+      </Field>
+      {newServiceName && (
+        <Field label={t("serviceCategory")} htmlFor="tx-service-type" error={errors.newServiceTypeId?.message}>
+          <Controller
+            control={control}
+            name="newServiceTypeId"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <FieldControl>
+                  <SelectTrigger
+                    id="tx-service-type"
+                    ref={field.ref}
+                    aria-label={t("serviceCategory")}
+                    className="w-full"
+                  >
+                    <SelectValue placeholder={t("chooseCategory")} />
+                  </SelectTrigger>
+                </FieldControl>
+                <SelectContent>
+                  {serviceTypes.map((type) => (
+                    <SelectItem key={type.id} value={type.id}>
+                      <CategoryIcon icon={type.icon} />
+                      {type.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </Field>
+      )}
+      {hasGame && newServiceName && serviceTypes.length === 0 && (
+        <p className="text-xs text-muted-foreground">{t("noServiceCategories")}</p>
+      )}
+      <Field label={t("status")} htmlFor="tx-status">
+        <Controller
+          control={control}
+          name="status"
+          render={({ field }) => (
+            <Select value={field.value} onValueChange={(next) => changeStatus(next as ServiceStatus, field.onChange)}>
+              <SelectTrigger id="tx-status" ref={field.ref} aria-label={t("status")} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
-                {serviceTypes.map((type) => (
-                  <SelectItem key={type.id} value={type.id}>
-                    {type.name}
+                {STATUSES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    <ServiceStatusLabel status={value} />
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           )}
         />
-        {hasGame && serviceTypes.length === 0 && (
-          <p className="text-xs text-muted-foreground">{t("noServiceCategories")}</p>
-        )}
       </Field>
       <Field label={t("startedAt")} htmlFor="tx-started" error={errors.startedAt?.message}>
         <Controller
           control={control}
           name="startedAt"
           render={({ field }) => (
-            <DatePicker
+            <DateTimePicker
               id="tx-started"
               value={field.value}
               invalid={Boolean(errors.startedAt)}
@@ -104,23 +172,23 @@ export function ServiceFields({ form, errors, serviceTypes, hasGame, maskPrice, 
           )}
         />
       </Field>
-      <Field label={t("status")} htmlFor="tx-status">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          id="tx-status"
-          value={status}
-          aria-label={t("status")}
-          className="w-full"
-          onValueChange={(next) => next && changeStatus(next as ServiceStatus)}
-        >
-          {STATUSES.map((value) => (
-            <ToggleGroupItem key={value} value={value} className="flex-1 whitespace-normal">
-              {t(`statuses.${value}`)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </Field>
+      {completed && (
+        <Field label={t("completedAt")} htmlFor="tx-completed" error={errors.completedAt?.message}>
+          <Controller
+            control={control}
+            name="completedAt"
+            render={({ field }) => (
+              <DateTimePicker
+                id="tx-completed"
+                value={field.value}
+                invalid={Boolean(errors.completedAt)}
+                triggerRef={field.ref}
+                onChange={(next) => setValue("completedAt", next, { shouldDirty: true, shouldValidate: true })}
+              />
+            )}
+          />
+        </Field>
+      )}
       <Field label={t("pricing")} htmlFor="tx-pricing">
         <ToggleGroup
           type="single"
@@ -138,89 +206,54 @@ export function ServiceFields({ form, errors, serviceTypes, hasGame, maskPrice, 
           ))}
         </ToggleGroup>
       </Field>
-      <Field label={hourly ? t("hourlyRate") : t("price")} htmlFor="tx-price" error={errors.price?.message}>
-        <Controller
-          control={control}
-          name="price"
-          render={({ field }) => (
+      <div className={cn("grid gap-3", hourly && "grid-cols-2")}>
+        <Field label={hourly ? t("hourlyRate") : t("price")} htmlFor="tx-price" error={errors.price?.message}>
+          <Controller
+            control={control}
+            name="price"
+            render={({ field }) => (
+              <FieldControl>
+                <Input
+                  id="tx-price"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder={money("0")}
+                  value={field.value}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  onPaste={onPricePaste}
+                  onChange={(event) =>
+                    maskPrice(
+                      event.target.value,
+                      "inputType" in event.nativeEvent ? String(event.nativeEvent.inputType) : "",
+                      field.onChange,
+                    )
+                  }
+                />
+              </FieldControl>
+            )}
+          />
+        </Field>
+        {hourly && (
+          <Field label={t("hours")} htmlFor="tx-hours" error={errors.hours?.message}>
             <FieldControl>
               <Input
-                id="tx-price"
+                id="tx-hours"
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder={money("0")}
-                value={field.value}
-                ref={field.ref}
-                onBlur={field.onBlur}
-                onPaste={onPricePaste}
-                onChange={(event) =>
-                  maskPrice(
-                    event.target.value,
-                    "inputType" in event.nativeEvent ? String(event.nativeEvent.inputType) : "",
-                    field.onChange,
-                  )
-                }
+                placeholder="10"
+                onFocus={(event) => event.target.select()}
+                {...register("hours")}
               />
             </FieldControl>
-          )}
-        />
-      </Field>
-      {hourly && (
-        <fieldset className="flex flex-col gap-1.5" aria-describedby="tx-duration-help">
-          <legend className="text-sm leading-none font-medium">{t("billableDuration")}</legend>
-          <div className="mt-1.5 grid grid-cols-2 gap-3">
-            <Field label={t("hours")} htmlFor="tx-hours" error={errors.hours?.message}>
-              <FieldControl>
-                <Input
-                  id="tx-hours"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="0"
-                  onFocus={(event) => event.target.select()}
-                  {...register("hours")}
-                />
-              </FieldControl>
-            </Field>
-            <Field label={t("minutes")} htmlFor="tx-minutes" error={errors.minutes?.message}>
-              <FieldControl>
-                <Input
-                  id="tx-minutes"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="0"
-                  onFocus={(event) => event.target.select()}
-                  {...register("minutes")}
-                />
-              </FieldControl>
-            </Field>
-          </div>
-          <p id="tx-duration-help" className="text-xs text-muted-foreground">
-            {completed ? t("durationRequired") : t("durationOptional")}
-          </p>
-        </fieldset>
-      )}
+          </Field>
+        )}
+      </div>
       {estimate && (
         <p role="status" className="text-sm text-muted-foreground">
           {t(completed ? "calculatedTotal" : "estimatedTotal")}{" "}
           <span className="font-medium text-foreground tabular">{money(estimate)}</span>
         </p>
-      )}
-      {completed && (
-        <Field label={t("completedAt")} htmlFor="tx-completed" error={errors.completedAt?.message}>
-          <Controller
-            control={control}
-            name="completedAt"
-            render={({ field }) => (
-              <DatePicker
-                id="tx-completed"
-                value={field.value}
-                invalid={Boolean(errors.completedAt)}
-                triggerRef={field.ref}
-                onChange={(next) => setValue("completedAt", next, { shouldDirty: true, shouldValidate: true })}
-              />
-            )}
-          />
-        </Field>
       )}
     </>
   );

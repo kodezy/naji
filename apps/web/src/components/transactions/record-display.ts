@@ -8,7 +8,7 @@ export type RecordDisplay = {
 
 export function recordDisplay(item: TransactionDto): RecordDisplay {
   if (item.recordKind === "SERVICE") {
-    return { name: item.serviceType.name, total: item.total, profit: item.profit };
+    return { name: item.name, total: item.total, profit: item.profit };
   }
 
   return { name: item.asset.name, total: item.total, profit: item.profit };

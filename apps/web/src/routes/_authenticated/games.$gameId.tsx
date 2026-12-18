@@ -4,7 +4,7 @@ import { z } from "zod";
 import { GamePage } from "@/pages/game";
 
 const searchSchema = z.object({
-  tab: z.enum(["accounts", "servers", "categories", "assets"]).optional().catch(undefined),
+  tab: z.enum(["accounts", "servers", "assets", "services"]).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_authenticated/games/$gameId")({

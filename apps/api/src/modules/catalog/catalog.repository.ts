@@ -1,4 +1,13 @@
-import type { CreateAssetInput, CreateCategoryInput, UpdateAssetInput, UpdateCategoryInput } from "@naji/schemas";
+import type {
+  CreateAssetInput,
+  CreateCategoryInput,
+  CreateServiceInput,
+  CreateServiceTypeInput,
+  UpdateAssetInput,
+  UpdateCategoryInput,
+  UpdateServiceInput,
+  UpdateServiceTypeInput,
+} from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
@@ -25,7 +34,7 @@ export class CatalogRepository {
     userId: string,
     name: string,
     categories: readonly { name: string; icon: string }[],
-    serviceTypes: readonly string[],
+    serviceTypes: readonly { name: string; icon: string }[],
   ) {
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.game.create({ data: { userId, name } });
@@ -34,7 +43,7 @@ export class CatalogRepository {
         data: categories.map((category) => ({ userId, gameId: created.id, ...category })),
       });
       await tx.serviceType.createMany({
-        data: serviceTypes.map((typeName) => ({ userId, gameId: created.id, name: typeName })),
+        data: serviceTypes.map((type) => ({ userId, gameId: created.id, ...type })),
       });
 
       return created;
@@ -50,14 +59,15 @@ export class CatalogRepository {
   }
 
   async countGameContents(userId: string, gameId: string) {
-    const [accounts, servers, assets, transactions] = await Promise.all([
+    const [accounts, servers, assets, services, transactions] = await Promise.all([
       this.prisma.account.count({ where: { userId, gameId } }),
       this.prisma.server.count({ where: { userId, gameId } }),
       this.prisma.asset.count({ where: { userId, gameId } }),
+      this.prisma.service.count({ where: { userId, gameId } }),
       this.prisma.transaction.count({ where: { userId, gameId } }),
     ]);
 
-    return accounts + servers + assets + transactions;
+    return accounts + servers + assets + services + transactions;
   }
 
   listAccounts(userId: string, gameId: string | undefined) {
@@ -136,20 +146,48 @@ export class CatalogRepository {
     return this.prisma.serviceType.findFirst({ where: { id, userId } });
   }
 
-  createServiceType(userId: string, { gameId, name }: Named) {
-    return this.prisma.serviceType.create({ data: { userId, gameId, name } });
+  createServiceType(userId: string, { gameId, name, icon }: CreateServiceTypeInput) {
+    return this.prisma.serviceType.create({ data: { userId, gameId, name, icon } });
   }
 
-  updateServiceType(userId: string, id: string, name: string) {
-    return this.prisma.serviceType.update({ where: { id, userId }, data: { name } });
+  updateServiceType(userId: string, id: string, { name, icon }: UpdateServiceTypeInput) {
+    return this.prisma.serviceType.update({ where: { id, userId }, data: { name, icon } });
   }
 
   async deleteServiceType(userId: string, id: string) {
     await this.prisma.serviceType.delete({ where: { id, userId } });
   }
 
-  async hasServices(userId: string, serviceTypeId: string) {
-    return (await this.prisma.serviceDetail.count({ where: { userId, serviceTypeId } })) > 0;
+  async countServiceTypeServices(userId: string, serviceTypeId: string) {
+    return this.prisma.service.count({ where: { userId, serviceTypeId } });
+  }
+
+  async serviceTypeInGame(userId: string, id: string, gameId: string) {
+    return (await this.prisma.serviceType.findFirst({ where: { id, userId, gameId }, select: { id: true } })) !== null;
+  }
+
+  listServices(userId: string, gameId: string | undefined) {
+    return this.prisma.service.findMany({ where: { userId, gameId }, orderBy: { name: "asc" } });
+  }
+
+  findService(userId: string, id: string) {
+    return this.prisma.service.findFirst({ where: { id, userId } });
+  }
+
+  createService(userId: string, { gameId, serviceTypeId, name }: CreateServiceInput) {
+    return this.prisma.service.create({ data: { userId, gameId, serviceTypeId, name } });
+  }
+
+  updateService(userId: string, id: string, { name, serviceTypeId }: UpdateServiceInput) {
+    return this.prisma.service.update({ where: { id, userId }, data: { name, serviceTypeId } });
+  }
+
+  async deleteService(userId: string, id: string) {
+    await this.prisma.service.delete({ where: { id, userId } });
+  }
+
+  async serviceHasTransactions(userId: string, serviceId: string) {
+    return (await this.prisma.serviceDetail.count({ where: { userId, serviceId } })) > 0;
   }
 
   listAssets(userId: string, gameId: string | undefined, search: string | undefined) {

@@ -16,20 +16,6 @@ export function hourlyTotal(rate: string, minutes: number): string | undefined {
   return fromCents(roundUp ? quotient + 1n : quotient);
 }
 
-export function totalMinutes(hours: string, minutes: string): number | undefined {
-  const parts = [hours.trim(), minutes.trim()];
-
-  if (parts.every((part) => part === "")) {
-    return undefined;
-  }
-
-  if (!parts.every((part) => part === "" || /^\d{1,7}$/.test(part))) {
-    return Number.NaN;
-  }
-
-  return Number(parts[0] || 0) * 60 + Number(parts[1] || 0);
-}
-
 function toCents(decimal: string): bigint | undefined {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(decimal);
 

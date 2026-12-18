@@ -195,7 +195,7 @@ describe("transactionListQuerySchema", () => {
 const service = {
   recordKind: "SERVICE",
   gameId: "g",
-  serviceTypeId: "t",
+  serviceId: "sv",
   status: "IN_PROGRESS",
   pricing: "FIXED",
   price: "120.00",
@@ -209,6 +209,31 @@ describe("service transaction schemas", () => {
     expect(createTransactionSchema.safeParse({ ...base, assetId: "x", recordKind: "OTHER" }).success).toBe(false);
   });
 
+  it("requires exactly one of a known service or a new one with a trimmed name", () => {
+    const { serviceId: _known, ...unregistered } = service;
+    const created = (name: string) => ({ ...unregistered, newService: { name, serviceTypeId: "t" } });
+
+    expect(createTransactionSchema.safeParse(unregistered).success).toBe(false);
+    expect(createTransactionSchema.safeParse({ ...service, ...created("Dwarf quest") }).success).toBe(false);
+    expect(createTransactionSchema.parse(created("  Dwarf quest "))).toMatchObject({
+      newService: { name: "Dwarf quest", serviceTypeId: "t" },
+    });
+    expect(createTransactionSchema.safeParse(created("   ")).success).toBe(false);
+    expect(createTransactionSchema.safeParse(created("x".repeat(101))).success).toBe(false);
+    expect(createTransactionSchema.safeParse({ ...service, name: "Night run" }).success).toBe(false);
+  });
+
+  it("requires the known service on edit and refuses a new one", () => {
+    const { serviceId: _known, ...unregistered } = service;
+
+    expect(updateTransactionSchema.safeParse(service).success).toBe(true);
+    expect(updateTransactionSchema.safeParse(unregistered).success).toBe(false);
+    expect(
+      updateTransactionSchema.safeParse({ ...service, newService: { name: "Dwarf quest", serviceTypeId: "t" } })
+        .success,
+    ).toBe(false);
+  });
+
   it("refuses asset-only fields on a service and service fields on an asset", () => {
     expect(createTransactionSchema.safeParse({ ...service, quantity: 1 }).success).toBe(false);
     expect(createTransactionSchema.safeParse({ ...service, assetId: "x" }).success).toBe(false);
@@ -220,11 +245,7 @@ describe("service transaction schemas", () => {
     ["a completed service without a completion time", { status: "COMPLETED" }, "completedAt"],
     ["a completion time on unfinished work", { completedAt: "2026-12-01T09:00" }, "completedAt"],
     ["a completion before the start", { status: "COMPLETED", completedAt: "2026-11-30T08:59" }, "completedAt"],
-    [
-      "a completed hourly service without a duration",
-      { status: "COMPLETED", pricing: "HOURLY", completedAt: "2026-11-30T10:00" },
-      "billableMinutes",
-    ],
+    ["an hourly service without a duration", { pricing: "HOURLY" }, "billableMinutes"],
     ["a zero price", { price: "0.00" }, "price"],
     ["a price beyond the storage range", { price: "1000000000000.00" }, "price"],
     ["a duration beyond the bound", { pricing: "HOURLY", billableMinutes: 1_000_001 }, "billableMinutes"],

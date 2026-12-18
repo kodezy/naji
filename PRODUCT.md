@@ -41,16 +41,16 @@ Trades happen in the games and in chats with customers; Naji only records them a
 
 ## MVP scope
 
-| Feature              | Description                                                                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sign Up / Log In** | Create a login, access your own data, and end the session.                                                                                      |
-| **Transactions**     | Register, view, search, filter, edit, and delete purchases, sales, and services.                                                                |
-| **Services**         | Track the work you do for others, from in progress to completed, and see it count in sales and profit.                                          |
-| **Performance**      | Follow financial indicators and activity by period.                                                                                             |
-| **Inventory**        | See the current stock of each asset, and where it sits, with its average cost.                                                                  |
-| **Categories**       | Each game has its own asset categories, each with an icon, and its own service categories. Accounts, servers, and assets live on that game too. |
-| **Customers**        | Register the people you trade with and see a summary per customer.                                                                              |
-| **Communities**      | Register where you trade, link customers to those places, and see figures per community.                                                        |
+| Feature              | Description                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Sign Up / Log In** | Create a login, access your own data, and end the session.                                                          |
+| **Transactions**     | Register, view, search, filter, edit, and delete purchases, sales, and services.                                    |
+| **Services**         | Track the work you do for others, from in progress to completed, and see it count in sales and profit.              |
+| **Performance**      | Follow financial indicators and activity by period.                                                                 |
+| **Inventory**        | See the current stock of each asset, and where it sits, with its average cost.                                      |
+| **Game catalog**     | Each game has its own accounts and servers, plus known assets and known services, each with a category and an icon. |
+| **Customers**        | Register the people you trade with and see a summary per customer.                                                  |
+| **Communities**      | Register where you trade, link customers to those places, and see figures per community.                            |
 
 The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades already made; it does not buy or sell inside the games.
 
@@ -72,8 +72,8 @@ Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil
 | `Asset`            | A traded asset in a game: an item, a character, or a currency. A currency is an asset in the `Currency` category.               |
 | `Customer`         | Optional counterpart of a transaction: a person you buy from or sell to.                                                        |
 | `Community`        | A place where trades are negotiated, such as a WhatsApp group or a Discord server. Customers can belong to several.             |
-| `Service`          | Work the player performs in a game, such as a hunt or a quest. It is a transaction of kind Service with a `Service category`.   |
-| `Service category` | A classification of a game's services. A new game starts with `Hunt` and `Quest`.                                               |
+| `Service`          | Work the player performs in a game, such as a dwarf quest. Doing it is a transaction of kind Service.                           |
+| `Service category` | A classification of a game's services. A new game starts with `Level`, `Quest`, and `Skill`, each with an icon.                 |
 | `Transaction`      | The record of a purchase (`Buy`) or sale (`Sell`) already made, or of a service. It may include up to five private attachments. |
 | `Inventory`        | Quantity and acquisition cost of the assets that remain in stock.                                                               |
 | `Stock`            | Quantity and acquisition cost of one asset in one game, account, and server combination, also called a stock pile.              |
@@ -122,22 +122,22 @@ Transaction fields, in form order:
 
 A service is a transaction of kind Service. Fields, in form order:
 
-| Field                                                  | Requirement                                                                                                  |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `Game`                                                 | Required. Determines the options for `Account`, `Server`, and `Service category`.                            |
-| `Service category`                                     | Required, from the selected game.                                                                            |
-| `Started at`                                           | Required, to the minute. Defaults to now.                                                                    |
-| `Status`                                               | `In progress`, `Completed`, or `Canceled`. Defaults to `In progress`. Edit moves it in either direction.     |
-| `Pricing`                                              | `Fixed price` or `Hourly rate`, a positive BRL amount.                                                       |
-| `Billable duration`                                    | Hourly only, entered as hours and minutes and stored as whole minutes. Required and positive when Completed. |
-| `Completed at`                                         | Completed only, at or after `Started at`. Cleared when the service leaves Completed.                         |
-| `Account`, `Server`, `Customer`, `Note`, `Attachments` | Optional, as on an asset.                                                                                    |
+| Field                                                  | Requirement                                                                                                          |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `Game`                                                 | Required. Determines the options for `Account`, `Server`, and `Service category`.                                    |
+| `Service`                                              | Required, a known service of the selected game, or a new one registered right there with its `Service category`.     |
+| `Status`                                               | A selector: `In progress`, `Completed`, or `Canceled`. Defaults to `In progress`. Edit moves it in either direction. |
+| `Started at`                                           | Required, date and time to the minute in one control. Defaults to now.                                               |
+| `Completed at`                                         | Completed only, date and time, at or after `Started at`. Cleared when the service leaves Completed.                  |
+| `Pricing`                                              | `Fixed` or `Hourly`, with a positive BRL `Price` or hourly rate.                                                     |
+| `Hours`                                                | Hourly only and required, a positive number with up to two decimals (`1.5`), stored as whole minutes.                |
+| `Account`, `Server`, `Customer`, `Note`, `Attachments` | Optional, as on an asset.                                                                                            |
 
 - The total of a fixed service is its price. The total of an hourly service is rate × minutes ÷ 60, rounded once to cents (half-even), and must be positive when completing. While In progress or Canceled it is only an estimate.
 - A service's history date is its completion time when Completed and its start time otherwise. A canceled or in-progress service stays in the history with its agreed price.
 - A Completed service adds its total to `Sales` and `Profit` on its completion date, adds one to `Transactions`, and has zero cost. In progress and Canceled services contribute nothing. Services never touch inventory, stock, or the cost of asset sales.
 - A service has no asset or category: Asset and Category filters, and the asset and category rankings, use assets only.
-- `Services` lists only services, with the views In progress (default), Completed, Canceled, and All, kept in the URL with search, filters, and pagination. An in-progress row offers `Complete`, which opens Edit with Completed selected and saves only on Save. `New service` opens the dialog in Service mode.
+- `Services` lists only services, with the views In progress (default), Completed, Canceled, and All, kept in the URL with search, filters, and pagination. An in-progress row offers `Complete`, which opens a small dialog with `Completed at` (now) and, for an hourly service, `Hours worked` filled with the booked hours so they can be corrected before confirming; nothing is saved until the person confirms. `New service` opens the dialog in Service mode.
 
 ### Performance
 
@@ -165,8 +165,10 @@ The `Inventory` page includes each asset with at least one matching stock with u
 ### Categories
 
 - Each game owns its categories. Creating a game also creates `Item`, `Character`, and `Currency`, and further categories are added on that game. Pick an icon for each from a curated Lucide set. The icon marks the category's assets wherever they are listed.
-- Each game also owns service categories, created with `Hunt` and `Quest`. The Categories tab shows an Assets section and a Services section, each with its own New category action. Service categories can be renamed, are unique within their game, have no icon, and cannot be deleted while a service uses them.
-- Accounts, servers, categories, and assets are managed on the game. A user cannot have two games whose names differ only by letter case. Account, server, and category names are unique within their game. Asset names are unique within their game regardless of letter case.
+- Each game also owns service categories, created with `Level`, `Quest`, and `Skill`, each with its own icon. Service categories can be renamed, are unique within their game, take an icon from the same set as asset categories, and cannot be deleted while a service uses them.
+- Each game owns its known services, each with a name and a service category. A service name is unique within its game regardless of letter case, can be renamed, can move to another service category of its game, and cannot be deleted while a transaction uses it. A rename or a category change shows on the service's past transactions. A new service can also be registered while recording a service, by name and category, and cannot be created from an edit.
+- A game's page has four tabs: Accounts, Servers, Assets, and Services. Assets holds the known assets and the asset categories; Services holds the known services and the service categories.
+- Accounts, servers, categories, assets, and services are managed on the game. A user cannot have two games whose names differ only by letter case. Account, server, and category names are unique within their game. Asset names are unique within their game regardless of letter case.
 
 ### Customers
 
@@ -189,7 +191,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 
 ### Filters
 
-`Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, and `Community` (`Transactions` also by `Type`); `Services` filters by `Game`, `Account`, `Server`, `Customer`, and service `Category`; `Inventory` filters by the same, without `Customer`, without `Community`, and without a period.
+`Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, and `Community` (`Transactions` also by `Type`); `Services` filters by `Game`, `Account`, `Server`, `Customer`, and `Service category` (`Transactions` offers `Service category` too, beside the asset `Category`); `Inventory` filters by the same, without `Customer`, without `Community`, and without a period.
 
 - A specific `Account` or `Server` includes only operations with that id, not transactions with no account or server.
 - The `All servers` view also includes transactions with no server.

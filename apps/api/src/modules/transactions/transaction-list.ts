@@ -5,7 +5,7 @@ import { dateRange } from "../../shared/prisma/date-range.js";
 
 const SORT_COLUMNS = {
   account: Prisma.sql`account.name`,
-  asset: Prisma.sql`COALESCE(a.name, st.name)`,
+  asset: Prisma.sql`COALESCE(a.name, sv.name)`,
   customer: Prisma.sql`c.name`,
   game: Prisma.sql`game.name`,
   occurredOn: Prisma.sql`t."occurredOn"`,
@@ -38,7 +38,7 @@ export function transactionListScope(
     ...idsWhere(Prisma.sql`a."categoryId"`, query.categoryId),
     ...idsWhere(Prisma.sql`t."customerId"`, query.customerId),
     ...communityWhere(userId, query.communityId),
-    ...idsWhere(Prisma.sql`sd."serviceTypeId"`, query.serviceTypeId),
+    ...idsWhere(Prisma.sql`sv."serviceTypeId"`, query.serviceTypeId),
   ];
 
   if (query.recordKind) {
@@ -60,7 +60,7 @@ export function transactionListScope(
   if (query.q) {
     const pattern = `%${query.q}%`;
     filters.push(
-      Prisma.sql`(a.name ILIKE ${pattern} OR st.name ILIKE ${pattern} OR c.name ILIKE ${pattern} OR t.description ILIKE ${pattern})`,
+      Prisma.sql`(a.name ILIKE ${pattern} OR sv.name ILIKE ${pattern} OR st.name ILIKE ${pattern} OR c.name ILIKE ${pattern} OR t.description ILIKE ${pattern})`,
     );
   }
 
@@ -70,7 +70,8 @@ export function transactionListScope(
       : Prisma.empty;
   const serviceJoin = needsService(query, sort)
     ? Prisma.sql`LEFT JOIN "serviceDetail" sd ON sd."transactionId" = t.id
-    LEFT JOIN "serviceType" st ON st.id = sd."serviceTypeId"`
+    LEFT JOIN service sv ON sv.id = sd."serviceId"
+    LEFT JOIN "serviceType" st ON st.id = sv."serviceTypeId"`
     : Prisma.empty;
   const customerJoin =
     query.q || sort === "customer"

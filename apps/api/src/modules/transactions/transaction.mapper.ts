@@ -1,5 +1,11 @@
 import type { Prisma } from "@naji/database";
-import type { AssetTransactionDto, ServiceTransactionDto, TransactionDto, TransactionMediaDto } from "@naji/schemas";
+import {
+  type AssetTransactionDto,
+  categoryIconSchema,
+  type ServiceTransactionDto,
+  type TransactionDto,
+  type TransactionMediaDto,
+} from "@naji/schemas";
 
 import { toIsoDateTime } from "../../shared/date/iso-date.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
@@ -15,7 +21,9 @@ export const TRANSACTION_INCLUDE = {
     select: { id: true, filename: true, mediaType: true, byteSize: true },
     orderBy: { position: "asc" as const },
   },
-  serviceDetail: { include: { serviceType: { select: { id: true, name: true } } } },
+  serviceDetail: {
+    include: { service: { include: { serviceType: { select: { id: true, name: true, icon: true } } } } },
+  },
 } satisfies Prisma.TransactionInclude;
 
 export type TransactionWithRelations = Prisma.TransactionGetPayload<{ include: typeof TRANSACTION_INCLUDE }>;
@@ -53,8 +61,10 @@ function toServiceDto(row: TransactionWithRelations): ServiceTransactionDto {
     accountId: row.accountId,
     serverId: row.serverId,
     customerId: row.customerId,
-    serviceTypeId: detail.serviceTypeId,
-    serviceType: detail.serviceType,
+    serviceId: detail.serviceId,
+    serviceTypeId: detail.service.serviceTypeId,
+    serviceType: { ...detail.service.serviceType, icon: categoryIconSchema.parse(detail.service.serviceType.icon) },
+    name: detail.service.name,
     status: detail.status,
     pricing: detail.pricing,
     price: detail.price.toFixed(2),

@@ -28,16 +28,13 @@ describe("transaction record integrity", () => {
     const prisma = app.get(PrismaService);
     const f = await createLedgerFixture(app);
     const { id: userId } = await prisma.user.findFirstOrThrow();
-    const serviceType = await prisma.serviceType.findFirstOrThrow({
-      where: { userId, gameId: f.gameId, name: "Hunt" },
-    });
 
-    return { prisma, f, userId, serviceTypeId: serviceType.id };
+    return { prisma, f, userId };
   }
 
   function createService(
     prisma: PrismaService,
-    { userId, f, serviceTypeId }: { userId: string; f: LedgerFixture; serviceTypeId: string },
+    { userId, f }: { userId: string; f: LedgerFixture },
     overrides: { stockId?: string } = {},
   ) {
     return prisma.transaction.create({
@@ -50,7 +47,7 @@ describe("transaction record integrity", () => {
         serviceDetail: {
           create: {
             userId,
-            serviceTypeId,
+            serviceId: f.nightRunId,
             status: "IN_PROGRESS",
             pricing: "FIXED",
             price: "120.00",
@@ -108,23 +105,65 @@ describe("transaction record integrity", () => {
     const { prisma, f, userId } = await setup();
     const other = await createLedgerFixture(app, "other@mail.com");
 
-    await expect(prisma.serviceType.create({ data: { userId, gameId: f.gameId, name: "hUNT" } })).rejects.toThrow(
+    await expect(prisma.serviceType.create({ data: { userId, gameId: f.gameId, name: "lEVEL" } })).rejects.toThrow(
       /Unique constraint/,
     );
-    expect(await prisma.serviceType.count({ where: { name: "Hunt", gameId: { in: [f.gameId, other.gameId] } } })).toBe(
+    expect(await prisma.serviceType.count({ where: { name: "Level", gameId: { in: [f.gameId, other.gameId] } } })).toBe(
       2,
     );
   });
 
-  it("refuses to delete a service type used by a service", async () => {
+  it("keeps service names unique per game regardless of case", async () => {
+    const { prisma, f, userId } = await setup();
+
+    await expect(
+      prisma.service.create({ data: { userId, gameId: f.gameId, serviceTypeId: f.levelId, name: "NIGHT RUN" } }),
+    ).rejects.toThrow(/Unique constraint/);
+  });
+
+  it("refuses to delete a service category used by a service", async () => {
+    const { prisma, f } = await setup();
+
+    await expect(prisma.serviceType.delete({ where: { id: f.levelId } })).rejects.toThrow(/service_serviceTypeId_fkey/);
+    expect(await prisma.serviceType.count({ where: { id: f.levelId } })).toBe(1);
+  });
+
+  it("refuses to delete a service used by a transaction", async () => {
     const context = await setup();
 
     await createService(context.prisma, context);
 
-    await expect(context.prisma.serviceType.delete({ where: { id: context.serviceTypeId } })).rejects.toThrow(
-      /serviceDetail_serviceTypeId_fkey/,
+    await expect(context.prisma.service.delete({ where: { id: context.f.nightRunId } })).rejects.toThrow(
+      /serviceDetail_serviceId_fkey/,
     );
-    expect(await context.prisma.serviceType.count({ where: { id: context.serviceTypeId } })).toBe(1);
+    expect(await context.prisma.service.count({ where: { id: context.f.nightRunId } })).toBe(1);
+  });
+
+  it("rejects a service transaction that uses a service of another game", async () => {
+    const { app } = await ready;
+    const { prisma, f, userId } = await setup();
+    const other = await createLedgerFixture(app, "other@mail.com");
+
+    await expect(
+      prisma.transaction.create({
+        data: {
+          userId,
+          recordKind: "SERVICE",
+          gameId: f.gameId,
+          occurredOn: STARTED_AT,
+          serviceDetail: {
+            create: {
+              userId,
+              serviceId: other.nightRunId,
+              status: "IN_PROGRESS",
+              pricing: "FIXED",
+              price: "120.00",
+              startedAt: STARTED_AT,
+            },
+          },
+        },
+      }),
+    ).rejects.toThrow(/must use its owner and game/);
   });
 
   it("keeps asset history and reporting unchanged beside a stored service", async () => {

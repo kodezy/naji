@@ -34,6 +34,7 @@ import {
   Swords,
   Tag,
   Ticket,
+  TrendingUp,
   UserRound,
   WandSparkles,
 } from "lucide-react";
@@ -62,6 +63,7 @@ export const CATEGORY_ICONS: Record<CategoryIconKey, LucideIcon> = {
   footprints: Footprints,
   "key-round": KeyRound,
   sparkles: Sparkles,
+  "trending-up": TrendingUp,
   flame: Flame,
   leaf: Leaf,
   fish: Fish,

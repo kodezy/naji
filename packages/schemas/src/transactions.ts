@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { categoryIconSchema } from "./catalog.js";
 import {
   amountSchema,
   categoryDrilldownIdsSchema,
@@ -97,10 +98,14 @@ export const updateAssetTransactionSchema = z.strictObject({
   customerId: idSchema.optional(),
 });
 
+const newServiceSchema = z.strictObject({
+  name: nameSchema,
+  serviceTypeId: idSchema,
+});
+
 const serviceFields = {
   recordKind: z.literal("SERVICE"),
   gameId: idSchema,
-  serviceTypeId: idSchema,
   accountId: idSchema.optional(),
   serverId: idSchema.optional(),
   status: serviceStatusSchema,
@@ -131,11 +136,11 @@ function refineServiceLifecycle(value: ServiceLifecycle, context: z.RefinementCt
     });
   }
 
-  if (completed && value.pricing === "HOURLY" && value.billableMinutes === undefined) {
+  if (value.pricing === "HOURLY" && value.billableMinutes === undefined) {
     context.addIssue({
       code: "custom",
       path: ["billableMinutes"],
-      message: "Billable duration is required to complete an hourly service",
+      message: "Billable duration is required for an hourly service",
     });
   }
 
@@ -157,14 +162,28 @@ function refineServiceLifecycle(value: ServiceLifecycle, context: z.RefinementCt
 }
 
 export const createServiceTransactionSchema = z
-  .strictObject({ ...serviceFields, customerId: idSchema.optional(), newCustomer: newCustomerSchema.optional() })
+  .strictObject({
+    ...serviceFields,
+    serviceId: idSchema.optional(),
+    newService: newServiceSchema.optional(),
+    customerId: idSchema.optional(),
+    newCustomer: newCustomerSchema.optional(),
+  })
   .superRefine((value, context) => {
+    if ((value.serviceId === undefined) === (value.newService === undefined)) {
+      context.addIssue({
+        code: "custom",
+        path: ["serviceId"],
+        message: "Provide exactly one of serviceId or newService",
+      });
+    }
+
     refineServiceLifecycle(value, context);
     refineOneCustomer(value, context);
   });
 
 export const updateServiceTransactionSchema = z
-  .strictObject({ ...serviceFields, customerId: idSchema.optional() })
+  .strictObject({ ...serviceFields, serviceId: idSchema, customerId: idSchema.optional() })
   .superRefine(refineServiceLifecycle);
 
 export const createTransactionSchema = z.discriminatedUnion("recordKind", [
@@ -218,8 +237,10 @@ export const serviceTransactionSchema = z.object({
   accountId: z.string().nullable(),
   serverId: z.string().nullable(),
   customerId: z.string().nullable(),
+  serviceId: z.string(),
   serviceTypeId: z.string(),
-  serviceType: relationSchema,
+  serviceType: relationSchema.extend({ icon: categoryIconSchema }),
+  name: z.string(),
   status: serviceStatusSchema,
   pricing: servicePricingSchema,
   price: amountSchema,

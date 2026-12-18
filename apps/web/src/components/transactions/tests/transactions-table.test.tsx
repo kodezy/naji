@@ -67,8 +67,10 @@ function service(overrides: Partial<ServiceTransactionDto> = {}): ServiceTransac
     accountId: null,
     serverId: null,
     customerId: null,
+    serviceId: "sv",
     serviceTypeId: "st",
-    serviceType: { id: "st", name: "Hunt" },
+    serviceType: { id: "st", name: "Hunt", icon: "tag" },
+    name: "Demon hunt",
     status: "IN_PROGRESS",
     pricing: "FIXED",
     price: "80.00",
@@ -410,7 +412,7 @@ describe("TransactionsTable", () => {
     });
 
     expect(await screen.findByRole("columnheader", { name: "Data" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Ativo ou serviço" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Nome" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Selecionar Venda Magic Sword" })).toBeInTheDocument();
   });
 
@@ -418,14 +420,23 @@ describe("TransactionsTable", () => {
     it("shows the service name with its status, a Service type and empty numeric cells until completion", () => {
       renderTable({ data: page([service()]) });
 
-      const row = screen.getByRole("row", { name: /Hunt/ });
+      const row = screen.getByRole("row", { name: /Demon hunt/ });
       const cells = within(row).getAllByRole("cell");
 
       expect(within(row).getByText("Service")).toBeInTheDocument();
-      expect(within(row).getByText("Hunt")).toBeInTheDocument();
+      expect(within(row).getByText("Demon hunt")).toBeInTheDocument();
       expect(within(row).getByText("In progress")).toBeInTheDocument();
       expect(cells.filter((cell) => cell.textContent === "—").length).toBeGreaterThanOrEqual(6);
       expect(within(row).queryByText("$80.00")).not.toBeInTheDocument();
+    });
+
+    it("titles a named service with its name and keeps the category beside it", () => {
+      renderTable({ layout: "services", data: page([service({ name: "Dwarf quest" })]) });
+
+      const row = screen.getByRole("row", { name: /Dwarf quest/ });
+
+      expect(within(row).getByText("Dwarf quest")).toBeInTheDocument();
+      expect(within(row).getByText("Hunt")).toBeInTheDocument();
     });
 
     it("shows the recognized total and profit of a completed service", () => {
@@ -442,7 +453,7 @@ describe("TransactionsTable", () => {
         ]),
       });
 
-      const row = screen.getByRole("row", { name: /Hunt/ });
+      const row = screen.getByRole("row", { name: /Demon hunt/ });
 
       expect(within(row).getByText("Completed")).toBeInTheDocument();
       expect(within(row).getByText("12/01/2026 1:00 AM")).toBeInTheDocument();
@@ -455,10 +466,10 @@ describe("TransactionsTable", () => {
       const item = service();
 
       renderTable({ data: page([item]), onEdit });
-      await userEvent.click(screen.getByRole("button", { name: "Edit service Hunt" }));
+      await userEvent.click(screen.getByRole("button", { name: "Edit service Demon hunt" }));
 
-      expect(screen.getByRole("checkbox", { name: "Select service Hunt" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Delete service Hunt" })).toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Select service Demon hunt" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Delete service Demon hunt" })).toBeInTheDocument();
       expect(onEdit).toHaveBeenCalledWith(item);
     });
 
@@ -488,8 +499,8 @@ describe("TransactionsTable", () => {
 
       const details = document.getElementById("transaction-s1-details") as HTMLElement;
 
-      expect(within(details).getByText("$80.00 per hour")).toBeInTheDocument();
-      expect(within(details).getByText("1h 30min")).toBeInTheDocument();
+      expect(within(details).getByText("$80.00/hour")).toBeInTheDocument();
+      expect(within(details).getByText("1.5 h")).toBeInTheDocument();
       expect(within(details).getByText("Estimated total")).toBeInTheDocument();
       expect(within(details).getByText("$120.00")).toBeInTheDocument();
       expect(within(details).getByText("Night run")).toBeInTheDocument();
@@ -504,9 +515,9 @@ describe("TransactionsTable", () => {
     it("keeps assets and services in one list", () => {
       renderTable({ data: page([transaction(), service()]) });
 
-      expect(screen.getByRole("columnheader", { name: "Asset or service" })).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
       expect(screen.getByText("Magic Sword")).toBeInTheDocument();
-      expect(screen.getByText("Hunt")).toBeInTheDocument();
+      expect(screen.getByText("Demon hunt")).toBeInTheDocument();
     });
   });
 });

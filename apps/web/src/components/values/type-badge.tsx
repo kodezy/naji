@@ -1,5 +1,5 @@
 import type { TransactionType } from "@naji/schemas";
-import { ArrowDownLeft, ArrowUpRight, Swords } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, HandCoins } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,7 @@ export function TypeBadge({ type }: { type: TransactionType | "SERVICE" }) {
   if (type === "SERVICE") {
     return (
       <Badge variant="outline">
-        <Swords />
+        <HandCoins />
         {t("service")}
       </Badge>
     );

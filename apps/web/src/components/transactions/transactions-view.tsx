@@ -1,10 +1,17 @@
-import { DEFAULT_PAGE_SIZE, type RecordKind, type ServiceStatus, type TransactionDto } from "@naji/schemas";
+import {
+  DEFAULT_PAGE_SIZE,
+  type RecordKind,
+  type ServiceStatus,
+  type ServiceTransactionDto,
+  type TransactionDto,
+} from "@naji/schemas";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { BulkDeleteTransactionsDialog } from "@/components/transactions/bulk-delete-transactions-dialog";
+import { CompleteServiceDialog } from "@/components/transactions/complete-service-dialog";
 import { DeleteTransactionDialog } from "@/components/transactions/delete-transaction-dialog";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { DEFAULT_TRANSACTION_SORT, TRANSACTION_SORT_ORDERS } from "@/components/transactions/transaction-sort";
@@ -19,7 +26,7 @@ import { useTableSort } from "@/hooks/use-table-sort";
 import { useTransactionLocation, useTransactions } from "@/hooks/use-transactions";
 import { parseIds } from "@/shared/filters/ids";
 
-type Panel = { open: boolean; transaction?: TransactionDto; kind?: RecordKind; completing?: boolean };
+type Panel = { open: boolean; transaction?: TransactionDto; kind?: RecordKind };
 
 type TransactionsViewProps = {
   title: string;
@@ -110,6 +117,7 @@ export function TransactionsView({
 
   const [panel, setPanel] = useState<Panel>({ open: false });
   const [deleting, setDeleting] = useState<TransactionDto>();
+  const [completing, setCompleting] = useState<ServiceTransactionDto>();
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const selection = useRowSelection(
     transactions.data?.items.map(({ id }) => id) ?? [],
@@ -180,7 +188,7 @@ export function TransactionsView({
           linkedDetails={linkedId ? { id: linkedId, ref: linkedDetails } : undefined}
           onToggle={toggleExpanded}
           onEdit={(transaction) => setPanel({ open: true, transaction })}
-          onComplete={(transaction) => setPanel({ open: true, transaction, completing: true })}
+          onComplete={setCompleting}
           onDelete={setDeleting}
           clearFiltersLabel={search.gameId && !hasSecondaryFilters ? filters("clearGame") : undefined}
           onClearFilters={resetView}
@@ -192,7 +200,6 @@ export function TransactionsView({
         mode={panel.transaction ? "edit" : "create"}
         transaction={panel.transaction}
         initialKind={panel.kind}
-        completing={panel.completing}
         contextGameId={effectiveGameId}
         open={panel.open}
         onOpenChange={(open) => setPanel((current) => ({ ...current, open }))}
@@ -203,6 +210,7 @@ export function TransactionsView({
         onClose={() => setBulkDeleting(false)}
         onDeleted={selection.clear}
       />
+      <CompleteServiceDialog transaction={completing} onClose={() => setCompleting(undefined)} />
       <DeleteTransactionDialog transaction={deleting} onClose={() => setDeleting(undefined)} />
     </>
   );
