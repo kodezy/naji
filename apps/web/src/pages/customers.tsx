@@ -65,7 +65,6 @@ export function CustomersPage() {
           refreshing={customers.isPlaceholderData}
           failed={customers.isError}
           hasFilters={hasFilters}
-          period={{ from: search.from, to: search.to }}
           selection={selection}
           sort={sort}
           onSort={toggle}

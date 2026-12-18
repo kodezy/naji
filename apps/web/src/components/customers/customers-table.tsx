@@ -15,8 +15,8 @@ import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CommunityIcon } from "@/components/communities/community-icon";
+import { CustomerDetails } from "@/components/customers/customer-details";
 import type { CustomerSortKey } from "@/components/customers/customer-sort";
-import { CustomerTransactions } from "@/components/customers/customer-transactions";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -82,7 +82,6 @@ type CustomersTableProps = {
   refreshing: boolean;
   failed: boolean;
   hasFilters: boolean;
-  period: { from?: string; to?: string };
   selection: RowSelection;
   sort: SortState<CustomerSortKey> | undefined;
   onSort: (key: CustomerSortKey) => void;
@@ -95,7 +94,7 @@ type CustomersTableProps = {
 
 export function CustomersTable(props: CustomersTableProps) {
   const { t } = useTranslation("customers");
-  const { data, loading, refreshing, failed, hasFilters, period, sort } = props;
+  const { data, loading, refreshing, failed, hasFilters, sort } = props;
   const { dateTime, phone } = useFormat();
   const span = useIsMobile() ? COLUMNS.filter(({ wide }) => !wide).length : COLUMNS.length;
   const empty = !loading && (failed ? !data : data?.length === 0);
@@ -193,7 +192,7 @@ export function CustomersTable(props: CustomersTableProps) {
               const formattedPhone = customer.phone ? phone(customer.phone) : undefined;
               const savedPhone = phoneSchema.safeParse(customer.phone).data;
               const open = row.getIsExpanded();
-              const detailId = `customer-${customer.id}-transactions`;
+              const detailId = `customer-${customer.id}-details`;
 
               return (
                 <Fragment key={row.id}>
@@ -212,7 +211,7 @@ export function CustomersTable(props: CustomersTableProps) {
                     <TableCell className="pr-0">
                       <RowExpander
                         open={open}
-                        label={t("transactionsOf", { name: customer.name })}
+                        label={t("detailsOf", { name: customer.name })}
                         controls={detailId}
                         onToggle={() => row.toggleExpanded()}
                       />
@@ -271,7 +270,7 @@ export function CustomersTable(props: CustomersTableProps) {
                   {open && (
                     <TableRow id={detailId} className="bg-muted/20 hover:bg-muted/20">
                       <TableCell colSpan={span} className="h-auto whitespace-normal p-0">
-                        <CustomerTransactions customer={customer} period={period} />
+                        <CustomerDetails customer={customer} />
                       </TableCell>
                     </TableRow>
                   )}

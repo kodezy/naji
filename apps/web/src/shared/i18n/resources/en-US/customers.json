@@ -14,13 +14,13 @@
   "bought": "Bought",
   "sold": "Sold",
   "transactions": "Transactions",
-  "realizedProfit": "Realized profit",
+  "realizedProfit": "Profit",
   "lastTransaction": "Last transaction",
   "actions": "Actions",
   "loading": "Loading customers",
   "selectAll": "Select all customers",
   "selectRow": "Select {{name}}",
-  "transactionsOf": "transactions of {{name}}",
+  "detailsOf": "details of {{name}}",
   "created": "Customer created",
   "changesSaved": "Changes saved",
   "deleted": "Customer deleted",
@@ -44,10 +44,5 @@
   "noMatches": "No customers match these filters",
   "noMatchesHint": "Try a different period or clear the filters.",
   "empty": "No customers yet",
-  "emptyHint": "People you trade with.",
-  "noneInPeriod": "No transactions with this customer in this period.",
-  "viewAll": "View all",
-  "range": "{{first}}–{{last}} of {{total}}",
-  "previousOf": "Previous transactions of {{name}}",
-  "nextOf": "Next transactions of {{name}}"
+  "emptyHint": "People you trade with."
 }
