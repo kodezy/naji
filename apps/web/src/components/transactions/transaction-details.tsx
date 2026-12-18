@@ -2,7 +2,9 @@ import type { AssetTransactionDto, ServiceTransactionDto, TransactionDto } from 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CategoryIcon } from "@/components/categories/category-icon";
 import { AttachmentList } from "@/components/transactions/attachment-list";
+import { ServiceStatusLabel } from "@/components/transactions/service-status";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
@@ -20,7 +22,7 @@ export function TransactionDetails({ transaction }: { transaction: TransactionDt
 
   return (
     <div className="flex flex-col gap-4 px-4 py-3 max-md:sticky max-md:left-0 max-md:w-[calc(100vw-2.125rem)] md:flex-row md:items-center md:gap-8 md:pr-6 md:pl-21">
-      <dl className="grid w-max max-w-full grid-cols-[6.5rem_minmax(0,24rem)] items-baseline gap-x-4 gap-y-1.5 text-sm">
+      <dl className="grid w-max max-w-full grid-cols-[max-content_minmax(0,24rem)] items-baseline gap-x-4 gap-y-1.5 text-sm">
         <Detail label={t("game")}>{gameName ?? "—"}</Detail>
         <Detail label={t("account")}>{transaction.account?.name ?? "—"}</Detail>
         <Detail label={t("server")}>{transaction.server?.name ?? "—"}</Detail>
@@ -44,15 +46,22 @@ export function TransactionDetails({ transaction }: { transaction: TransactionDt
 
 function ServiceFacts({ transaction }: { transaction: ServiceTransactionDto }) {
   const { t } = useTranslation("transactions");
-  const { dateTime } = useFormat();
-  const { money } = useFormat();
+  const { dateTime, hours, money } = useFormat();
   const minutes = transaction.billableMinutes;
   const hourly = transaction.pricing === "HOURLY";
 
   return (
     <>
-      <Detail label={t("serviceCategory")}>{transaction.serviceType.name}</Detail>
-      <Detail label={t("status")}>{t(`statuses.${transaction.status}`)}</Detail>
+      <Detail label={t("serviceName")}>{transaction.name}</Detail>
+      <Detail label={t("serviceCategory")}>
+        <span className="inline-flex items-center gap-1.5">
+          <CategoryIcon icon={transaction.serviceType.icon} className="size-3.5" />
+          {transaction.serviceType.name}
+        </span>
+      </Detail>
+      <Detail label={t("status")}>
+        <ServiceStatusLabel status={transaction.status} />
+      </Detail>
       <Detail label={t("pricing")}>
         {hourly ? t("perHour", { value: money(transaction.price) }) : <Money value={transaction.price} />}
       </Detail>
@@ -66,9 +75,7 @@ function ServiceFacts({ transaction }: { transaction: ServiceTransactionDto }) {
       )}
       {hourly && minutes !== null && (
         <Detail label={t("billableDuration")}>
-          <span className="tabular">
-            {t("durationValue", { hours: Math.floor(minutes / 60), minutes: minutes % 60 })}
-          </span>
+          <span className="tabular">{t("hoursValue", { value: hours(minutes) })}</span>
         </Detail>
       )}
       {transaction.status === "COMPLETED" && transaction.total !== null ? (
@@ -130,7 +137,7 @@ function PurchaseFacts({ transaction }: { transaction: AssetTransactionDto }) {
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className="whitespace-nowrap text-muted-foreground">{label}</dt>
       <dd className="font-medium break-words">{children}</dd>
     </>
   );

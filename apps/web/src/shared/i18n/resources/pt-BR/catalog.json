@@ -23,12 +23,13 @@
   "servers": "Servidores",
   "categories": "Categorias",
   "assets": "Ativos",
+  "services": "Serviços",
   "iconNotChanged": "Ícone não alterado: {{reason}}",
   "iconFor": "Ícone de {{name}}",
   "iconForNewCategory": "Ícone da nova categoria",
   "categoryFor": "Categoria de {{name}}",
   "categoryForNewAsset": "Categoria do novo ativo",
-  "matchingAssetName": "Já existe um ativo chamado {{name}} neste jogo.",
+  "categoryForNewService": "Categoria do novo serviço",
   "accountCount_zero": "{{quantity}} contas",
   "accountCount_one": "{{quantity}} conta",
   "accountCount_other": "{{quantity}} contas",
@@ -82,7 +83,24 @@
       "rename": "Renomear ativo",
       "empty": "Nenhum ativo ainda",
       "emptyHint": "Itens, personagens ou moeda que você negocia.",
-      "title": "Novo ativo"
+      "title": "Novo ativo",
+      "matchingName": "Já existe um ativo chamado {{name}} neste jogo."
+    },
+    "service": {
+      "new": "Novo serviço",
+      "create": "Criar serviço",
+      "created": "Serviço criado",
+      "deleted": "Serviço excluído",
+      "notDeleted": "Serviço não excluído: {{reason}}",
+      "deleteTitle": "Excluir {{name}}?",
+      "fallbackName": "serviço",
+      "deleteDescription": "Se estiver em uso, é mantido.",
+      "loadFailed": "Não foi possível carregar a lista de serviços",
+      "rename": "Renomear serviço",
+      "empty": "Nenhum serviço ainda",
+      "emptyHint": "Trabalhos que você faz, como uma dungeon ou um nível.",
+      "title": "Novo serviço",
+      "matchingName": "Já existe um serviço chamado {{name}} neste jogo."
     },
     "category": {
       "new": "Nova categoria",
@@ -137,6 +155,7 @@
     "footprints": "Pegadas",
     "key-round": "Chave",
     "sparkles": "Brilho",
+    "trending-up": "Progresso",
     "flame": "Chama",
     "leaf": "Folha",
     "fish": "Peixe",
@@ -152,7 +171,5 @@
     "gift": "Presente",
     "tag": "Etiqueta"
   },
-  "nameDescription": "Informe um nome.",
-  "assetCategories": "Ativos",
-  "serviceCategories": "Serviços"
+  "nameDescription": "Informe um nome."
 }

@@ -1,66 +1,25 @@
-import type { CategoryIcon as CategoryIconKey } from "@naji/schemas";
 import { Tags } from "lucide-react";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
 
-import { CatalogList } from "@/components/catalog/catalog-list";
-import { IconPicker } from "@/components/categories/icon-picker";
+import { IconCatalogList } from "@/components/categories/icon-catalog-list";
 import { useCategories } from "@/hooks/use-catalog";
-import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
-import { describeApiError } from "@/shared/api/describe-error";
-import { notifyError } from "@/shared/feedback/notify";
 
 type CategoriesListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
 export function CategoriesList({ gameId, creating, onCreatingChange }: CategoriesListProps) {
-  const { t } = useTranslation("catalog");
   const query = useCategories();
-  const categories = (query.data ?? []).filter((category) => category.gameId === gameId);
-  const create = useCreateCatalogItem("categories");
-  const update = useUpdateCatalogItem("categories");
-  const remove = useDeleteCatalogItem("categories");
-  const [newIcon, setNewIcon] = useState<CategoryIconKey>("tag");
-
-  async function createCategory(name: string) {
-    await create.mutateAsync({ gameId, name, icon: newIcon });
-    setNewIcon("tag");
-  }
 
   return (
-    <CatalogList
+    <IconCatalogList
       noun="category"
-      items={categories}
+      resource="categories"
+      gameId={gameId}
+      items={(query.data ?? []).filter((category) => category.gameId === gameId)}
       loading={query.isPending}
       failed={query.isError && !query.data}
+      emptyIcon={Tags}
       creating={creating}
       onCreatingChange={onCreatingChange}
       onRetry={() => query.refetch()}
-      emptyIcon={Tags}
-      createPrefix={
-        <IconPicker
-          value={newIcon}
-          label={t("iconForNewCategory")}
-          variant="ghost"
-          className="size-8 md:size-7"
-          onChange={setNewIcon}
-        />
-      }
-      renderPrefix={(category) => (
-        <IconPicker
-          value={category.icon}
-          label={t("iconFor", { name: category.name })}
-          variant="ghost"
-          onChange={(icon) =>
-            update.mutate(
-              { id: category.id, body: { icon } },
-              { onError: (failure) => notifyError(t("iconNotChanged", { reason: describeApiError(failure) })) },
-            )
-          }
-        />
-      )}
-      onCreate={createCategory}
-      onRename={(id, name) => update.mutateAsync({ id, body: { name } })}
-      onDelete={(id) => remove.mutateAsync(id)}
     />
   );
 }

@@ -56,7 +56,7 @@ describe("mixed transaction history", () => {
       customerId: customer.id,
     });
     await postService(f, {
-      serviceTypeId: f.questId,
+      serviceId: f.dwarfQuestId,
       startedAt: "2026-11-15T10:00",
       description: "Escort the merchant",
     });
@@ -133,11 +133,11 @@ describe("mixed transaction history", () => {
     expect((await list(f, `serviceTypeId=${f.questId}`)).items.map(({ occurredOn }) => occurredOn)).toEqual([
       "2026-11-15T10:00",
     ]);
-    expect((await list(f, `serviceTypeId=${f.huntId},${f.questId}`)).total).toBe(4);
+    expect((await list(f, `serviceTypeId=${f.levelId},${f.questId}`)).total).toBe(4);
   });
 
   it.each([
-    ["the service category name", "hunt", 3],
+    ["the service category name", "level", 3],
     ["the service category name in another case", "QUEST", 1],
     ["the customer name", "beatriz", 1],
     ["a service note", "merchant", 1],
@@ -149,23 +149,37 @@ describe("mixed transaction history", () => {
     expect((await list(f, `q=${q}`)).total).toBe(total);
   });
 
-  it("resolves the current service category name in search and sort after a rename", async () => {
+  it("resolves the current service category name in search after a rename", async () => {
     const { f } = await populate();
 
     await f.agent.patch(`/api/service-types/${f.questId}`).send({ name: "Zeta quest" });
 
-    const byName = await list(f, "recordKind=SERVICE&sort=asset&order=desc");
     const found = await list(f, "q=zeta");
 
-    expect(byName.items[0]).toMatchObject({ serviceType: { name: "Zeta quest" } });
+    expect(found.items[0]).toMatchObject({ serviceType: { name: "Zeta quest" } });
     expect(found.items).toHaveLength(1);
     expect((await list(f, "q=quest")).items.map(({ recordKind }) => recordKind)).toEqual(["SERVICE"]);
+  });
+
+  it("searches by the name given to a service and keeps its category on the row", async () => {
+    const { f } = await populate();
+
+    const goblin = (
+      await f.agent.post("/api/services").send({ gameId: f.gameId, serviceTypeId: f.questId, name: "Goblin raid" })
+    ).body;
+
+    await postService(f, { serviceId: goblin.id, startedAt: "2026-12-02T08:00" });
+
+    const found = await list(f, "q=goblin");
+
+    expect(found.items).toHaveLength(1);
+    expect(found.items[0]).toMatchObject({ name: "Goblin raid", serviceType: { name: "Quest" } });
   });
 
   it("sorts by the name each row shows, with services and assets together", async () => {
     const { f } = await populate();
     const names = (await list(f, "sort=asset&order=asc")).items.map((item) =>
-      item.recordKind === "ASSET" ? item.asset.name : item.serviceType.name,
+      item.recordKind === "ASSET" ? item.asset.name : item.name,
     );
 
     expect(names).toEqual([...names].sort((left, right) => left.localeCompare(right, "en")));
@@ -206,7 +220,7 @@ describe("mixed transaction history", () => {
       "sort=asset&order=asc",
       "sort=total&order=desc",
       "sort=quantity&order=asc",
-      "q=hunt",
+      "q=level",
       "from=2026-11-15&to=2026-12-01",
     ];
 

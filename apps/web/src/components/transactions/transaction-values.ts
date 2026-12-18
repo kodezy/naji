@@ -17,7 +17,8 @@ import {
 } from "@naji/schemas";
 import { z } from "zod";
 
-import { hourlyTotal, totalMinutes } from "@/components/transactions/service-total";
+import { hourlyTotal } from "@/components/transactions/service-total";
+import { formatHours, parseHours } from "@/shared/format/hours";
 import { formatMoney, parseMoneyInput } from "@/shared/format/money";
 import type { Locale } from "@/shared/i18n/locale";
 
@@ -41,13 +42,14 @@ export type TransactionFormValues = {
   total: string;
   occurredOn: string;
   description: string;
-  serviceTypeId: string;
+  serviceId: string;
+  newServiceName: string;
+  newServiceTypeId: string;
   startedAt: string;
   status: ServiceStatus;
   pricing: ServicePricing;
   price: string;
   hours: string;
-  minutes: string;
   completedAt: string;
 };
 
@@ -93,13 +95,14 @@ function looseShape() {
     quantity: z.string(),
     total: z.string(),
     occurredOn: z.string(),
-    serviceTypeId: z.string(),
+    serviceId: z.string(),
+    newServiceName: z.string(),
+    newServiceTypeId: z.string(),
     startedAt: z.string(),
     status: z.enum(["IN_PROGRESS", "COMPLETED", "CANCELED"]),
     pricing: z.enum(["FIXED", "HOURLY"]),
     price: z.string(),
     hours: z.string(),
-    minutes: z.string(),
     completedAt: z.string(),
   };
 }
@@ -160,10 +163,9 @@ function buildServiceSchema(locale: Locale) {
     .object({
       ...looseShape(),
       ...sharedShape(),
-      serviceTypeId: z.string().refine((value) => value.length >= 1, {
-        message: "Choose a category",
-        params: { i18n: "chooseCategory" },
-      }),
+      serviceId: z.string(),
+      newServiceName: z.string().trim(),
+      newServiceTypeId: z.string(),
       startedAt: z.string().refine((value) => value.length >= 1, {
         message: "Choose when the work started",
         params: { i18n: "chooseStart" },
@@ -172,7 +174,6 @@ function buildServiceSchema(locale: Locale) {
       pricing: z.enum(["FIXED", "HOURLY"]),
       price: z.string(),
       hours: z.string(),
-      minutes: z.string(),
       completedAt: z.string(),
     })
     .superRefine((values, context) => {
@@ -182,27 +183,24 @@ function buildServiceSchema(locale: Locale) {
       const completed = values.status === "COMPLETED";
       const hourly = values.pricing === "HOURLY";
 
+      if (!values.serviceId && !values.newServiceName) {
+        issue("serviceId", "chooseService");
+      }
+
+      if (values.newServiceName && !values.newServiceTypeId) {
+        issue("newServiceTypeId", "chooseCategory");
+      }
+
       if (price === null || Number(price) <= 0) {
         issue("price", "enterAmountAboveZero");
       } else if (Number(price) > MAX_SERVICE_AMOUNT) {
         issue("price", "amountTooLarge");
       }
 
-      const minutes = hourly ? totalMinutes(values.hours, values.minutes) : undefined;
-      const minutesField = values.hours.trim() === "" && values.minutes.trim() !== "" ? "minutes" : "hours";
+      const problem = hourly ? hoursProblem(parseHours(values.hours), price, completed) : undefined;
 
-      if (hourly && minutes !== undefined && Number.isNaN(minutes)) {
-        issue(minutesField, "durationInvalid");
-      } else if (hourly && minutes !== undefined && Number(values.minutes || 0) > 59) {
-        issue("minutes", "durationInvalid");
-      } else if (hourly && minutes !== undefined && minutes > MAX_BILLABLE_MINUTES) {
-        issue("hours", "durationTooLong");
-      } else if (hourly && completed && (minutes === undefined || minutes < 1)) {
-        issue("hours", "enterDuration");
-      } else if (hourly && completed && price && hourlyTotal(price, minutes ?? 0) === "0.00") {
-        issue("price", "totalRoundsToZero");
-      } else if (hourly && completed && price && Number(hourlyTotal(price, minutes ?? 0)) > MAX_SERVICE_AMOUNT) {
-        issue("price", "amountTooLarge");
+      if (problem) {
+        issue(...problem);
       }
 
       if (completed && !values.completedAt) {
@@ -211,6 +209,36 @@ function buildServiceSchema(locale: Locale) {
         issue("completedAt", "completionBeforeStart");
       }
     });
+}
+
+function hoursProblem(
+  minutes: number | undefined,
+  price: string | null,
+  completed: boolean,
+): readonly [field: "hours" | "price", key: string] | undefined {
+  if (minutes === undefined || minutes < 1) {
+    return ["hours", "enterDuration"];
+  }
+
+  if (Number.isNaN(minutes)) {
+    return ["hours", "durationInvalid"];
+  }
+
+  if (minutes > MAX_BILLABLE_MINUTES) {
+    return ["hours", "durationTooLong"];
+  }
+
+  const total = price ? hourlyTotal(price, minutes) : undefined;
+
+  if (total !== undefined && Number(total) > MAX_SERVICE_AMOUNT) {
+    return ["price", "amountTooLarge"];
+  }
+
+  if (completed && total === "0.00") {
+    return ["price", "totalRoundsToZero"];
+  }
+
+  return undefined;
 }
 
 export function createDefaults(gameId: string, today: string): TransactionFormValues {
@@ -234,13 +262,14 @@ export function createDefaults(gameId: string, today: string): TransactionFormVa
 
 function serviceDefaults(startedAt: string) {
   return {
-    serviceTypeId: "",
+    serviceId: "",
+    newServiceName: "",
+    newServiceTypeId: "",
     startedAt,
     status: "IN_PROGRESS" as ServiceStatus,
     pricing: "FIXED" as ServicePricing,
     price: "",
     hours: "",
-    minutes: "",
     completedAt: "",
   };
 }
@@ -274,13 +303,12 @@ function serviceEditDefaults(transaction: ServiceTransactionDto, locale: Locale)
     serverId: transaction.serverId ?? "",
     customerId: transaction.customerId ?? "",
     description: transaction.description ?? "",
-    serviceTypeId: transaction.serviceTypeId,
+    serviceId: transaction.serviceId,
     startedAt: transaction.startedAt,
     status: transaction.status,
     pricing: transaction.pricing,
     price: formatMoney(transaction.price, locale),
-    hours: minutes === null ? "" : String(Math.floor(minutes / 60)),
-    minutes: minutes === null ? "" : String(minutes % 60),
+    hours: minutes === null ? "" : formatHours(minutes, locale),
     completedAt: transaction.completedAt ?? "",
   };
 }
@@ -326,27 +354,30 @@ export function toServiceCreateInput(values: TransactionFormValues, locale: Loca
       ? { newCustomer: { name: values.newCustomerName } }
       : {};
 
-  return { ...serviceFields(values, locale), ...customer };
+  const service = values.serviceId
+    ? { serviceId: values.serviceId }
+    : { newService: { name: values.newServiceName, serviceTypeId: values.newServiceTypeId } };
+
+  return { ...serviceFields(values, locale), ...service, ...customer };
 }
 
 export function toServiceUpdateInput(values: TransactionFormValues, locale: Locale): UpdateServiceTransactionInput {
-  return { ...serviceFields(values, locale), customerId: values.customerId || undefined };
+  return { ...serviceFields(values, locale), serviceId: values.serviceId, customerId: values.customerId || undefined };
 }
 
 function serviceFields(values: TransactionFormValues, locale: Locale) {
   const hourly = values.pricing === "HOURLY";
-  const minutes = hourly ? totalMinutes(values.hours, values.minutes) : undefined;
+  const minutes = hourly ? parseHours(values.hours) : undefined;
 
   return {
     recordKind: "SERVICE" as const,
     gameId: values.gameId,
-    serviceTypeId: values.serviceTypeId,
     accountId: values.accountId || undefined,
     serverId: values.serverId || undefined,
     status: values.status,
     pricing: values.pricing,
     price: parseMoneyInput(values.price, locale) ?? "0",
-    billableMinutes: minutes === undefined || Number.isNaN(minutes) || minutes < 1 ? undefined : minutes,
+    billableMinutes: minutes,
     startedAt: values.startedAt,
     completedAt: values.status === "COMPLETED" ? values.completedAt : undefined,
     description: values.description || undefined,

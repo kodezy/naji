@@ -525,8 +525,10 @@ describe("TransactionsPage with services", () => {
     accountId: null,
     serverId: null,
     customerId: null,
+    serviceId: "sv1",
     serviceTypeId: "st1",
-    serviceType: { id: "st1", name: "Hunt" },
+    serviceType: { id: "st1", name: "Hunt", icon: "tag" },
+    name: "Demon hunt",
     status: "COMPLETED",
     pricing: "FIXED",
     price: "80.00",
@@ -555,16 +557,40 @@ describe("TransactionsPage with services", () => {
   it("asks for both kinds by default and shows a service among the rows", async () => {
     renderPage("/");
 
-    expect(await screen.findByText("Hunt")).toBeInTheDocument();
+    expect(await screen.findByText("Demon hunt")).toBeInTheDocument();
     expect(new URLSearchParams(transactionCalls()[0]?.split("?")[1]).has("recordKind")).toBe(false);
   });
 
   it("sends the kind from the URL", async () => {
     renderPage("/?recordKind=SERVICE");
 
-    await screen.findByText("Hunt");
+    await screen.findByText("Demon hunt");
 
     expect(new URLSearchParams(transactionCalls()[0]?.split("?")[1]).get("recordKind")).toBe("SERVICE");
+  });
+
+  it("filters by service category, kept apart from the asset category", async () => {
+    fetcher.mockImplementation(async (path) => {
+      if (path.startsWith("/api/transactions")) {
+        return emptyPage;
+      }
+
+      return path === "/api/service-types" ? [{ id: "st1", gameId: "g1", name: "Quest", icon: "tag" }] : [];
+    });
+
+    const router = renderPage("/?gameId=g1");
+
+    await userEvent.click(await screen.findByRole("button", { name: /Filters/ }));
+
+    expect(await screen.findByRole("combobox", { name: "Category" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Service category" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Quest" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1", serviceTypeId: "st1" }));
+    await waitFor(() =>
+      expect(new URLSearchParams(transactionCalls().at(-1)?.split("?")[1]).get("serviceTypeId")).toBe("st1"),
+    );
   });
 
   it("filters by kind through the secondary filters, resets the page and shows a chip", async () => {
@@ -585,7 +611,7 @@ describe("TransactionsPage with services", () => {
   it("clears the kind with Clear filters", async () => {
     const router = renderPage("/?recordKind=SERVICE&from=2026-11-01");
 
-    await screen.findByText("Hunt");
+    await screen.findByText("Demon hunt");
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({}));

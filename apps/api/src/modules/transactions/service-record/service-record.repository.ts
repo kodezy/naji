@@ -11,7 +11,7 @@ export type ServiceRow = {
   accountId: string | null;
   serverId: string | null;
   customerId: string | null;
-  serviceTypeId: string;
+  serviceId: string;
   status: ServiceStatus;
   pricing: ServicePricing;
   price: string;
@@ -28,8 +28,16 @@ export class ServiceRecordRepository {
     return tx.game.findFirst({ where: { id, userId }, select: { id: true } });
   }
 
+  findService(tx: Tx, userId: string, id: string) {
+    return tx.service.findFirst({ where: { id, userId }, select: { id: true, gameId: true } });
+  }
+
   findServiceType(tx: Tx, userId: string, id: string) {
     return tx.serviceType.findFirst({ where: { id, userId }, select: { id: true, gameId: true } });
+  }
+
+  createService(tx: Tx, userId: string, gameId: string, serviceTypeId: string, name: string) {
+    return tx.service.create({ data: { userId, gameId, serviceTypeId, name }, select: { id: true } });
   }
 
   findAccount(tx: Tx, userId: string, id: string) {
@@ -80,7 +88,7 @@ function parentData(row: ServiceRow) {
 
 function detailData(row: ServiceRow) {
   return {
-    serviceTypeId: row.serviceTypeId,
+    serviceId: row.serviceId,
     status: row.status,
     pricing: row.pricing,
     price: row.price,

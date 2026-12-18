@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   createCategorySchema,
   createGameSchema,
+  createServiceSchema,
   updateAssetSchema,
   updateCategorySchema,
   updateGameSchema,
+  updateServiceSchema,
 } from "../catalog.js";
 
 describe("catalog schemas", () => {
@@ -33,5 +35,22 @@ describe("catalog schemas", () => {
     expect(updateCategorySchema.safeParse({}).success).toBe(false);
     expect(updateCategorySchema.parse({ icon: "coins" })).toEqual({ icon: "coins" });
     expect(updateCategorySchema.parse({ name: " Mounts " })).toEqual({ name: "Mounts" });
+  });
+
+  it("trims a service name and requires its game and category", () => {
+    expect(createServiceSchema.parse({ gameId: "g1", serviceTypeId: "t1", name: " Night run " })).toEqual({
+      gameId: "g1",
+      serviceTypeId: "t1",
+      name: "Night run",
+    });
+    expect(createServiceSchema.safeParse({ gameId: "g1", name: "Night run" }).success).toBe(false);
+    expect(createServiceSchema.safeParse({ serviceTypeId: "t1", name: "Night run" }).success).toBe(false);
+    expect(createServiceSchema.safeParse({ gameId: "g1", serviceTypeId: "t1", name: "   " }).success).toBe(false);
+  });
+
+  it("accepts a rename or a category change on a service and nothing else", () => {
+    expect(updateServiceSchema.parse({ serviceTypeId: "t2" })).toEqual({ serviceTypeId: "t2" });
+    expect(updateServiceSchema.parse({ name: " Dawn run " })).toEqual({ name: "Dawn run" });
+    expect(updateServiceSchema.safeParse({ gameId: "g2" }).success).toBe(false);
   });
 });

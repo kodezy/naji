@@ -12,8 +12,10 @@ import {
   type Game,
   gameSchema,
   type Server,
+  type Service,
   type ServiceType,
   serverSchema,
+  serviceSchema,
   serviceTypeSchema,
 } from "@naji/schemas";
 import { queryOptions, type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +32,7 @@ export const CATALOG_SCHEMAS = {
   servers: serverSchema,
   categories: categorySchema,
   assets: assetSchema,
+  services: serviceSchema,
   customers: customerSchema,
   communities: communitySchema,
   serviceTypes: serviceTypeSchema,
@@ -41,6 +44,7 @@ export const CATALOG_PATHS: Record<CatalogResource, string> = {
   servers: "servers",
   categories: "categories",
   assets: "assets",
+  services: "services",
   customers: "customers",
   communities: "communities",
   serviceTypes: "service-types",
@@ -55,6 +59,7 @@ export const useAccounts = (): UseQueryResult<Account[]> => useCollection("accou
 export const useServers = (): UseQueryResult<Server[]> => useCollection("servers");
 export const useCategories = (): UseQueryResult<Category[]> => useCollection("categories");
 export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets");
+export const useServices = (): UseQueryResult<Service[]> => useCollection("services");
 export const useServiceTypes = (): UseQueryResult<ServiceType[]> => useCollection("serviceTypes");
 export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers");
 export const useCommunities = (): UseQueryResult<Community[]> => useCollection("communities");

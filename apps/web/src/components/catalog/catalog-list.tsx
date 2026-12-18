@@ -15,6 +15,10 @@ import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { sameFoldedName } from "@/shared/format/name";
 
+function isUniqueByCase(noun: CatalogNoun): noun is "asset" | "service" {
+  return noun === "asset" || noun === "service";
+}
+
 type Item = { id: string; name: string };
 
 type CatalogListProps<T extends Item> = {
@@ -56,13 +60,13 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
   }, [editing, returnFocusTo]);
 
   function nameSuggestion(name: string, excludeId?: string): string | undefined {
-    if (noun !== "asset" || !name.trim()) {
+    if (!isUniqueByCase(noun) || !name.trim()) {
       return undefined;
     }
 
     const match = items.find((item) => item.id !== excludeId && sameFoldedName(item.name, name));
 
-    return match ? t("matchingAssetName", { name: match.name }) : undefined;
+    return match ? t(`kinds.${noun}.matchingName`, { name: match.name }) : undefined;
   }
 
   async function renameItem(id: string, name: string) {
@@ -70,7 +74,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
       await props.onRename(id, name);
       stopEditing();
     } catch (failure) {
-      if (noun === "asset" && isDuplicateName(failure)) {
+      if (isUniqueByCase(noun) && isDuplicateName(failure)) {
         setEditing((current) =>
           current?.id === id && current.name.trim() === name
             ? { ...current, error: describeApiError(failure) }

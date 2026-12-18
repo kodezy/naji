@@ -8,6 +8,7 @@ import { CategoriesController } from "./categories.controller.js";
 import { GamesController } from "./games.controller.js";
 import { ServersController } from "./servers.controller.js";
 import { ServiceTypesController } from "./service-types.controller.js";
+import { ServicesController } from "./services.controller.js";
 
 @Module({
   controllers: [
@@ -16,6 +17,7 @@ import { ServiceTypesController } from "./service-types.controller.js";
     ServersController,
     CategoriesController,
     ServiceTypesController,
+    ServicesController,
     AssetsController,
   ],
   providers: [CatalogRepository, CatalogService],

@@ -1,12 +1,12 @@
 import type { ServiceTransactionDto } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { Toaster } from "@/components/ui/sonner";
-import { apiFetch } from "@/shared/api/client";
+import { ApiRequestError, apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/api/client")>()),
@@ -32,10 +32,15 @@ const catalog: Record<string, unknown> = {
   "/api/categories": [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }],
   "/api/assets": [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword" }],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null, communities: [] }],
+  "/api/services": [
+    { id: "sv1", gameId: "g1", serviceTypeId: "s1", name: "Dwarf hunt" },
+    { id: "sv2", gameId: "g1", serviceTypeId: "s2", name: "Dwarf quest" },
+    { id: "sv3", gameId: "g2", serviceTypeId: "s3", name: "Escort run" },
+  ],
   "/api/service-types": [
-    { id: "s1", gameId: "g1", name: "Hunt" },
-    { id: "s2", gameId: "g1", name: "Quest" },
-    { id: "s3", gameId: "g2", name: "Escort" },
+    { id: "s1", gameId: "g1", name: "Hunt", icon: "tag" },
+    { id: "s2", gameId: "g1", name: "Quest", icon: "tag" },
+    { id: "s3", gameId: "g2", name: "Escort", icon: "tag" },
   ],
 };
 
@@ -46,8 +51,10 @@ const saved: ServiceTransactionDto = {
   accountId: null,
   serverId: null,
   customerId: null,
+  serviceId: "sv1",
   serviceTypeId: "s1",
-  serviceType: { id: "s1", name: "Hunt" },
+  serviceType: { id: "s1", name: "Hunt", icon: "tag" },
+  name: "Dwarf hunt",
   status: "IN_PROGRESS",
   pricing: "FIXED",
   price: "80.00",
@@ -96,6 +103,28 @@ async function chooseCategory(name: string) {
   await userEvent.click(await screen.findByRole("option", { name }));
 }
 
+async function chooseService(name = "Dwarf hunt") {
+  await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
+  await userEvent.click(await screen.findByRole("option", { name }));
+}
+
+async function createService(name: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
+  await userEvent.type(screen.getByPlaceholderText("Search service"), name);
+  await userEvent.click(await screen.findByRole("option", { name: `Create '${name}'` }));
+}
+
+async function chooseStatus(name: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
+  await userEvent.click(await screen.findByRole("option", { name }));
+}
+
+async function setTime(label: string, time: string) {
+  await userEvent.click(screen.getByLabelText(label));
+  fireEvent.change(await screen.findByLabelText("Time"), { target: { value: time } });
+  await userEvent.keyboard("{Escape}");
+}
+
 const submit = () => userEvent.click(screen.getByRole("button", { name: /Create transaction|Save changes/ }));
 
 describe("TransactionForm in Service mode", () => {
@@ -133,7 +162,7 @@ describe("TransactionForm in Service mode", () => {
     await userEvent.keyboard("{ArrowRight}{Enter}");
 
     expect(screen.getByRole("radio", { name: "Service" })).toBeChecked();
-    expect(screen.getByRole("combobox", { name: "Category" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Service" })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Asset" })).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Service" })).toHaveFocus();
   });
@@ -142,9 +171,10 @@ describe("TransactionForm in Service mode", () => {
     await openForm({ initialKind: "SERVICE" });
 
     expect(screen.getByRole("radio", { name: "Service" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Fixed price" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "In progress" })).toBeChecked();
-    expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Choose a category");
+    expect(screen.getByRole("radio", { name: "Fixed" })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent("In progress");
+    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Search or create a service");
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Hours")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Completed at")).not.toBeInTheDocument();
   });
@@ -177,7 +207,7 @@ describe("TransactionForm in Service mode", () => {
   it("validates only the visible mode and creates a fixed-price service", async () => {
     await openForm({ initialKind: "SERVICE" });
 
-    await chooseCategory("Hunt");
+    await chooseService();
     await userEvent.type(screen.getByLabelText("Price"), "80,00");
     await userEvent.click(screen.getByRole("combobox", { name: "Customer" }));
     await userEvent.click(await screen.findByRole("option", { name: "Ana Souza" }));
@@ -190,7 +220,7 @@ describe("TransactionForm in Service mode", () => {
     expect(body()).toEqual({
       recordKind: "SERVICE",
       gameId: "g1",
-      serviceTypeId: "s1",
+      serviceId: "sv1",
       status: "IN_PROGRESS",
       pricing: "FIXED",
       price: "80.00",
@@ -200,15 +230,99 @@ describe("TransactionForm in Service mode", () => {
     });
   });
 
+  it("asks for a service, then registers a new one with its category", async () => {
+    await openForm({ initialKind: "SERVICE" });
+
+    await userEvent.type(screen.getByLabelText("Price"), "80,00");
+    await submit();
+
+    expect(await screen.findByText("Choose a service")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Service" })).toHaveFocus());
+    expect(writes()).toHaveLength(0);
+
+    await createService("Elf quest");
+
+    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("New: Elf quest");
+
+    await submit();
+
+    await waitFor(() => expect(screen.getAllByText("Choose a category")).toHaveLength(2));
+    expect(writes()).toHaveLength(0);
+
+    await chooseCategory("Quest");
+    await submit();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+
+    expect(body()).toMatchObject({ newService: { name: "Elf quest", serviceTypeId: "s2" } });
+    expect(body()).not.toHaveProperty("serviceId");
+  });
+
+  it("offers the registered service in place of creating a known equivalent", async () => {
+    await openForm({ initialKind: "SERVICE" });
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
+    await userEvent.type(screen.getByPlaceholderText("Search service"), "dWARF hUNT");
+
+    expect(screen.queryByRole("option", { name: /Create/ })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("option", { name: "Dwarf hunt" }));
+    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Dwarf hunt");
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the form values after a duplicate service name and refreshes the registered services", async () => {
+    let hasWinner = false;
+
+    fetcher.mockImplementation(async (path, init) => {
+      if (path === "/api/services" && hasWinner) {
+        return [{ id: "new", gameId: "g1", serviceTypeId: "s1", name: "ELF QUEST" }];
+      }
+
+      if (init?.method === "POST") {
+        hasWinner = true;
+
+        throw new ApiRequestError(409, {
+          code: "DUPLICATE_NAME",
+          message: "A record with this name already exists",
+          details: { field: "serviceId" },
+        });
+      }
+
+      return catalog[path] ?? [];
+    });
+    await openForm({ initialKind: "SERVICE" });
+    await createService("Elf quest");
+    await chooseCategory("Quest");
+    await userEvent.type(screen.getByLabelText("Price"), "80,00");
+    await submit();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
+    await userEvent.type(screen.getByPlaceholderText("Search service"), "elf");
+
+    expect(await screen.findByRole("option", { name: "ELF QUEST" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Price")).toHaveValue("$80.00");
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("fills the saved service when editing and does not offer to create one", async () => {
+    await openForm({ mode: "edit", transaction: { ...saved, name: "Dwarf quest", serviceId: "sv2" } });
+
+    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Dwarf quest");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
+    await userEvent.type(screen.getByPlaceholderText("Search service"), "Elf quest");
+
+    expect(screen.queryByRole("option", { name: /Create/ })).not.toBeInTheDocument();
+  });
+
   it("focuses the first invalid field and keeps the entered values", async () => {
     await openForm({ initialKind: "SERVICE" });
 
     await userEvent.type(screen.getByLabelText("Note"), "Kept");
     await submit();
 
-    await waitFor(() => expect(screen.getAllByText("Choose a category")).toHaveLength(2));
+    expect(await screen.findByText("Choose a service")).toBeInTheDocument();
     expect(screen.getByText("Enter an amount above zero, like 1,234.56")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Category" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Service" })).toHaveFocus());
     expect(screen.getByLabelText("Note")).toHaveValue("Kept");
     expect(writes()).toHaveLength(0);
   });
@@ -216,15 +330,14 @@ describe("TransactionForm in Service mode", () => {
   it("calculates an hourly estimate with half-even rounding and creates a completed service", async () => {
     await openForm({ initialKind: "SERVICE" });
 
-    await chooseCategory("Quest");
-    await userEvent.click(screen.getByRole("radio", { name: "Hourly rate" }));
+    await chooseService("Dwarf quest");
+    await userEvent.click(screen.getByRole("radio", { name: "Hourly" }));
     await userEvent.type(screen.getByLabelText("Hourly rate"), "80,00");
-    await userEvent.type(screen.getByLabelText("Hours"), "1");
-    await userEvent.type(screen.getByLabelText("Minutes"), "30");
+    await userEvent.type(screen.getByLabelText("Hours"), "1,5");
 
     expect(screen.getByRole("status")).toHaveTextContent("Estimated total $120.00");
 
-    await userEvent.click(screen.getByRole("radio", { name: "Completed" }));
+    await chooseStatus("Completed");
 
     expect(screen.getByRole("status")).toHaveTextContent("Total $120.00");
     expect(screen.getByText("Completed at")).toBeInTheDocument();
@@ -234,7 +347,7 @@ describe("TransactionForm in Service mode", () => {
 
     expect(body()).toMatchObject({
       recordKind: "SERVICE",
-      serviceTypeId: "s2",
+      serviceId: "sv2",
       status: "COMPLETED",
       pricing: "HOURLY",
       price: "80.00",
@@ -244,28 +357,28 @@ describe("TransactionForm in Service mode", () => {
   });
 
   it.each([
-    ["1,50", "1", "$0.02"],
-    ["0,90", "1", "$0.02"],
-    ["2,10", "1", "$0.04"],
-  ])("rounds the estimate of %s per hour for %s minute once to cents", async (rate, minutes, expected) => {
+    ["1,50", "0,02", "$0.02"],
+    ["0,90", "0,02", "$0.02"],
+    ["2,10", "0,02", "$0.04"],
+  ])("rounds the estimate of %s per hour for %s hours once to cents", async (rate, hours, expected) => {
     await openForm({ initialKind: "SERVICE" });
-    await userEvent.click(screen.getByRole("radio", { name: "Hourly rate" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Hourly" }));
     await userEvent.type(screen.getByLabelText("Hourly rate"), rate);
-    await userEvent.type(screen.getByLabelText("Minutes"), minutes);
+    await userEvent.type(screen.getByLabelText("Hours"), hours);
 
     expect(screen.getByRole("status")).toHaveTextContent(`Estimated total ${expected}`);
   });
 
-  it("requires the billable time to complete an hourly service", async () => {
+  it("requires the hours of an hourly service, even while it is in progress", async () => {
     await openForm({ initialKind: "SERVICE" });
 
-    await chooseCategory("Hunt");
-    await userEvent.click(screen.getByRole("radio", { name: "Hourly rate" }));
+    await chooseService();
+    await userEvent.click(screen.getByRole("radio", { name: "Hourly" }));
     await userEvent.type(screen.getByLabelText("Hourly rate"), "80,00");
-    await userEvent.click(screen.getByRole("radio", { name: "Completed" }));
+    await chooseStatus("Completed");
     await submit();
 
-    expect(await screen.findByText("Enter the billable time to complete this service")).toBeInTheDocument();
+    expect(await screen.findByText("Enter the hours for this service")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText("Hours")).toHaveFocus());
     expect(writes()).toHaveLength(0);
   });
@@ -273,27 +386,27 @@ describe("TransactionForm in Service mode", () => {
   it("refuses a completed hourly total that rounds to zero and an invalid duration", async () => {
     await openForm({ initialKind: "SERVICE" });
 
-    await chooseCategory("Hunt");
-    await userEvent.click(screen.getByRole("radio", { name: "Hourly rate" }));
+    await chooseService();
+    await userEvent.click(screen.getByRole("radio", { name: "Hourly" }));
     await userEvent.type(screen.getByLabelText("Hourly rate"), "0,30");
-    await userEvent.type(screen.getByLabelText("Minutes"), "1");
-    await userEvent.click(screen.getByRole("radio", { name: "Completed" }));
+    await userEvent.type(screen.getByLabelText("Hours"), "0,02");
+    await chooseStatus("Completed");
     await submit();
 
     expect(await screen.findByText("At this rate and time the total rounds to zero")).toBeInTheDocument();
 
-    await userEvent.clear(screen.getByLabelText("Minutes"));
-    await userEvent.type(screen.getByLabelText("Minutes"), "75");
+    await userEvent.clear(screen.getByLabelText("Hours"));
+    await userEvent.type(screen.getByLabelText("Hours"), "1h");
     await submit();
 
-    expect(await screen.findByText("Use whole hours, and minutes from 0 to 59")).toBeInTheDocument();
+    expect(await screen.findByText("Enter hours like 2 or 1.5")).toBeInTheDocument();
     expect(writes()).toHaveLength(0);
   });
 
   it("rejects an amount above the storage range", async () => {
     await openForm({ initialKind: "SERVICE" });
 
-    await chooseCategory("Hunt");
+    await chooseService();
     await userEvent.type(screen.getByLabelText("Price"), "100000000000000");
     await submit();
 
@@ -304,41 +417,40 @@ describe("TransactionForm in Service mode", () => {
   it("rejects a completion before the start", async () => {
     await openForm({ initialKind: "SERVICE" });
 
-    await chooseCategory("Hunt");
+    await chooseService();
     await userEvent.type(screen.getByLabelText("Price"), "80,00");
-    await userEvent.click(screen.getByRole("radio", { name: "Completed" }));
+    await chooseStatus("Completed");
 
-    const [started, completed] = screen.getAllByLabelText("Time");
-
-    fireEvent.change(started as HTMLElement, { target: { value: "23:59" } });
-    fireEvent.change(completed as HTMLElement, { target: { value: "00:01" } });
+    await setTime("Started at", "23:59");
+    await setTime("Completed at", "00:01");
     await submit();
 
     expect(await screen.findByText("Completion must not be before the start")).toBeInTheDocument();
     expect(writes()).toHaveLength(0);
   });
 
-  it("clears the category and the other game's records when the game changes", async () => {
+  it("clears the service and the other game's records when the game changes", async () => {
     await openForm({ initialKind: "SERVICE" });
 
-    await chooseCategory("Hunt");
+    await chooseService();
     await userEvent.click(screen.getByRole("combobox", { name: "Account" }));
     await userEvent.click(await screen.findByRole("option", { name: "Main" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Ragnarok" }));
 
-    expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Choose a category");
+    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Search or create a service");
     expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Category" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
 
-    expect(screen.getByRole("option", { name: "Escort" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "Hunt" })).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Escort run" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Dwarf hunt" })).not.toBeInTheDocument();
   });
 
-  it("tells the player when the game has no service categories", async () => {
+  it("tells the player when a new service has no category to join", async () => {
     fetcher.mockImplementation(async (path) => (path === "/api/service-types" ? [] : (catalog[path] ?? [])));
     await openForm({ initialKind: "SERVICE" });
+    await createService("Elf quest");
 
     expect(screen.getByText(/no service categories yet/)).toBeInTheDocument();
   });
@@ -414,17 +526,16 @@ describe("TransactionForm in Service mode", () => {
       await openForm({ mode: "edit", transaction: completed });
 
       expect(screen.queryByRole("radio", { name: "Asset" })).not.toBeInTheDocument();
-      expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Hunt");
-      expect(screen.getByRole("radio", { name: "Completed" })).toBeChecked();
-      expect(screen.getByRole("radio", { name: "Hourly rate" })).toBeChecked();
-      expect(screen.getByLabelText("Hours")).toHaveValue("1");
-      expect(screen.getByLabelText("Minutes")).toHaveValue("30");
+      expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Dwarf hunt");
+      expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent("Completed");
+      expect(screen.getByRole("radio", { name: "Hourly" })).toBeChecked();
+      expect(screen.getByLabelText("Hours")).toHaveValue("1.5");
       expect(screen.getByRole("status")).toHaveTextContent("Total $120.00");
     });
 
     it("clears the completion when the service is reopened", async () => {
       await openForm({ mode: "edit", transaction: completed });
-      await userEvent.click(screen.getByRole("radio", { name: "In progress" }));
+      await chooseStatus("In progress");
 
       expect(screen.queryByText("Completed at")).not.toBeInTheDocument();
 
@@ -433,17 +544,13 @@ describe("TransactionForm in Service mode", () => {
 
       expect(writes()[0]?.[0]).toBe("/api/transactions/t9");
       expect(writes()[0]?.[1]?.method).toBe("PATCH");
-      expect(body()).toMatchObject({ recordKind: "SERVICE", status: "IN_PROGRESS", billableMinutes: 90 });
+      expect(body()).toMatchObject({
+        recordKind: "SERVICE",
+        serviceId: "sv1",
+        status: "IN_PROGRESS",
+        billableMinutes: 90,
+      });
       expect(body()).not.toHaveProperty("completedAt");
-    });
-
-    it("opens with Completed selected when completing an in-progress service", async () => {
-      await openForm({ mode: "edit", transaction: saved, completing: true });
-
-      expect(screen.getByRole("radio", { name: "Completed" })).toBeChecked();
-      expect(
-        within(screen.getByText("Completed at").closest("[data-slot=field]") as HTMLElement).getByRole("button"),
-      ).toBeInTheDocument();
     });
   });
 });

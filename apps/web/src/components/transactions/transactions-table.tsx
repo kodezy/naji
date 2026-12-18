@@ -3,7 +3,9 @@ import { Check, ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CategoryIcon } from "@/components/categories/category-icon";
 import { recordDisplay } from "@/components/transactions/record-display";
+import { ServiceStatusLabel } from "@/components/transactions/service-status";
 import { TransactionDetails } from "@/components/transactions/transaction-details";
 import { TRANSACTION_SORT_ORDERS } from "@/components/transactions/transaction-sort";
 import { type EmptyCopy, type EmptyKind, TransactionsEmpty } from "@/components/transactions/transactions-empty";
@@ -32,31 +34,31 @@ const EMPTY_ROWS = 10;
 const COLUMNS = [
   { key: "select", labelKey: undefined, width: "w-10", align: "left" },
   { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
-  { key: "occurredOn", labelKey: "date", width: "w-40", align: "left" },
+  { key: "occurredOn", labelKey: "date", width: "w-34", align: "left" },
   { key: "type", labelKey: "type", width: "w-24", align: "left" },
-  { key: "game", labelKey: "game", width: "w-36", align: "left" },
-  { key: "asset", labelKey: "assetOrService", width: "w-56", align: "left" },
-  { key: "account", labelKey: "account", width: "w-36", align: "left" },
-  { key: "server", labelKey: "server", width: "w-32", align: "left" },
-  { key: "customer", labelKey: "customer", width: "w-36", align: "left" },
-  { key: "quantity", labelKey: "quantity", width: "w-24", align: "right" },
-  { key: "unitPrice", labelKey: "unitPrice", width: "w-28", align: "right" },
-  { key: "total", labelKey: "total", width: "w-28", align: "right" },
-  { key: "profit", labelKey: "profit", width: "w-28", align: "right" },
+  { key: "game", labelKey: "game", width: "w-28", align: "left" },
+  { key: "asset", labelKey: "recordName", width: "w-44", align: "left" },
+  { key: "account", labelKey: "account", width: "w-28", align: "left" },
+  { key: "server", labelKey: "server", width: "w-24", align: "left" },
+  { key: "customer", labelKey: "customer", width: "w-28", align: "left" },
+  { key: "quantity", labelKey: "quantity", width: "w-18", align: "right" },
+  { key: "unitPrice", labelKey: "unitPrice", width: "w-24", align: "right" },
+  { key: "total", labelKey: "total", width: "w-24", align: "right" },
+  { key: "profit", labelKey: "profit", width: "w-24", align: "right" },
   { key: "actions", labelKey: "actions", width: "w-20", align: "left" },
 ] as const;
 
 const SERVICE_COLUMNS = [
   { key: "select", labelKey: undefined, width: "w-10", align: "left" },
   { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
-  { key: "startedAt", labelKey: "startedAt", width: "w-40", align: "left" },
-  { key: "completedAt", labelKey: "completedAt", width: "w-40", align: "left" },
+  { key: "startedAt", labelKey: "startedAt", width: "w-36", align: "left" },
+  { key: "completedAt", labelKey: "completedAt", width: "w-36", align: "left" },
   { key: "asset", labelKey: "service", width: "w-44", align: "left" },
   { key: "status", labelKey: "status", width: "w-32", align: "left" },
   { key: "customer", labelKey: "customer", width: "w-36", align: "left" },
   { key: "game", labelKey: "game", width: "w-36", align: "left" },
-  { key: "price", labelKey: "priceOrRate", width: "w-32", align: "right" },
-  { key: "total", labelKey: "total", width: "w-28", align: "right" },
+  { key: "price", labelKey: "priceOrRate", width: "w-28", align: "right" },
+  { key: "total", labelKey: "total", width: "w-24", align: "right" },
   { key: "actions", labelKey: "actions", width: "w-28", align: "left" },
 ] as const;
 
@@ -88,7 +90,7 @@ type TransactionsTableProps = {
   linkedDetails?: { id: string; ref: Ref<HTMLTableRowElement> };
   onToggle: (id: string) => void;
   onEdit: (transaction: TransactionDto) => void;
-  onComplete?: (transaction: TransactionDto) => void;
+  onComplete?: (transaction: ServiceTransactionDto) => void;
   onDelete: (transaction: TransactionDto) => void;
   clearFiltersLabel?: string;
   onClearFilters: () => void;
@@ -120,7 +122,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
       <Table
         className={cn(
           "table-fixed",
-          !emptyKind && (services ? "min-w-[1344px]" : "min-w-[1664px]"),
+          !emptyKind && (services ? "min-w-[1280px]" : "min-w-[1360px]"),
           refreshing && "opacity-60",
         )}
       >
@@ -243,7 +245,7 @@ type TransactionRowProps = {
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
   onEdit: (transaction: TransactionDto) => void;
-  onComplete?: (transaction: TransactionDto) => void;
+  onComplete?: (transaction: ServiceTransactionDto) => void;
   onDelete: (transaction: TransactionDto) => void;
 };
 
@@ -313,7 +315,7 @@ function TransactionRow({
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-medium">{name}</span>
                 {item.recordKind === "SERVICE" && (
-                  <span className="shrink-0 text-xs text-muted-foreground">{t(`statuses.${item.status}`)}</span>
+                  <ServiceStatusLabel status={item.status} className="shrink-0 text-xs text-muted-foreground" />
                 )}
                 {item.media.length > 0 && (
                   <span
@@ -396,7 +398,11 @@ function ServiceCells({ item, gameName }: { item: ServiceTransactionDto; gameNam
       </TableCell>
       <TableCell className="overflow-hidden">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-medium">{item.serviceType.name}</span>
+          <span className="truncate font-medium">{item.name}</span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+            <CategoryIcon icon={item.serviceType.icon} className="size-3.5" />
+            {item.serviceType.name}
+          </span>
           {item.media.length > 0 && (
             <span
               role="img"
@@ -409,7 +415,7 @@ function ServiceCells({ item, gameName }: { item: ServiceTransactionDto; gameNam
         </div>
       </TableCell>
       <TableCell className={item.status === "CANCELED" ? "text-muted-foreground" : undefined}>
-        {t(`statuses.${item.status}`)}
+        <ServiceStatusLabel status={item.status} />
       </TableCell>
       <TableCell className="truncate">
         {item.customer?.name ?? <span className="text-muted-foreground">—</span>}

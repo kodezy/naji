@@ -2,18 +2,18 @@ import { Link } from "@tanstack/react-router";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CategoriesTab } from "@/components/categories/categories-tab";
 import { AccountsTab } from "@/components/games/accounts-tab";
 import { AssetsTab } from "@/components/games/assets-tab";
 import { GameTitle } from "@/components/games/game-title";
 import { ServersTab } from "@/components/games/servers-tab";
+import { ServicesTab } from "@/components/games/services-tab";
 import { PageHeader } from "@/components/layout/page-header";
 import { CreateButton } from "@/components/ui/create-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGames, usePrefetchGameCatalog } from "@/hooks/use-catalog";
 
-type GameTab = "accounts" | "servers" | "categories" | "assets";
+type GameTab = "accounts" | "servers" | "assets" | "services";
 
 type GamePageProps = {
   gameId: string;
@@ -21,14 +21,9 @@ type GamePageProps = {
   onTabChange: (tab: GameTab) => void;
 };
 
-const TABS: GameTab[] = ["accounts", "servers", "categories", "assets"];
+const TABS: GameTab[] = ["accounts", "servers", "assets", "services"];
 
-const NOUNS: Record<GameTab, "account" | "server" | "category" | "asset"> = {
-  accounts: "account",
-  servers: "server",
-  categories: "category",
-  assets: "asset",
-};
+const NOUNS = { accounts: "account", servers: "server" } as const;
 
 export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
   const { t } = useTranslation("catalog");
@@ -44,7 +39,7 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
         parent={{ label: layout("nav.games"), to: "/games" }}
         action={
           game &&
-          tab !== "categories" && (
+          (tab === "accounts" || tab === "servers") && (
             <CreateButton label={t(`kinds.${NOUNS[tab]}.new`)} compact onClick={() => setCreating(true)} />
           )
         }
@@ -68,11 +63,11 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
             <TabsContent value="servers" className="pt-2">
               <ServersTab gameId={game.id} creating={creating && tab === "servers"} onCreatingChange={setCreating} />
             </TabsContent>
-            <TabsContent value="categories" className="pt-2">
-              <CategoriesTab gameId={game.id} />
-            </TabsContent>
             <TabsContent value="assets" className="pt-2">
-              <AssetsTab gameId={game.id} creating={creating && tab === "assets"} onCreatingChange={setCreating} />
+              <AssetsTab gameId={game.id} />
+            </TabsContent>
+            <TabsContent value="services" className="pt-2">
+              <ServicesTab gameId={game.id} />
             </TabsContent>
           </Tabs>
         )}

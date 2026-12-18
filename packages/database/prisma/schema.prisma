@@ -19,7 +19,7 @@ model User {
   authAccounts     AuthAccount[]
   games            Game[]
   accounts         Account[]
-  servers           Server[]
+  servers          Server[]
   categories       Category[]
   assets           Asset[]
   customers        Customer[]
@@ -30,6 +30,7 @@ model User {
   transactionMedia TransactionMedia[]
   idempotencyKeys  IdempotencyKey[]
   serviceTypes     ServiceType[]
+  services         Service[]
   serviceDetails   ServiceDetail[]
 
   @@unique([email])
@@ -92,12 +93,13 @@ model Game {
   updatedAt    DateTime      @updatedAt
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   accounts     Account[]
-  servers       Server[]
+  servers      Server[]
   categories   Category[]
   assets       Asset[]
   stocks       Stock[]
   transactions Transaction[]
   serviceTypes ServiceType[]
+  services     Service[]
 
   @@unique([userId, name])
   @@map("game")
@@ -246,7 +248,7 @@ model Stock {
   gameId       String
   accountId    String?
   assetId      String
-  serverId      String?
+  serverId     String?
   quantity     BigInt        @default(0)
   cost         Decimal       @default(0) @db.Decimal(28, 10)
   createdAt    DateTime      @default(now())
@@ -254,7 +256,7 @@ model Stock {
   game         Game          @relation(fields: [gameId], references: [id], onDelete: Restrict)
   account      Account?      @relation(fields: [accountId], references: [id], onDelete: Cascade)
   asset        Asset         @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  server        Server?        @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  server       Server?       @relation(fields: [serverId], references: [id], onDelete: Cascade)
   transactions Transaction[]
 
   @@unique([accountId, assetId, serverId])
@@ -271,7 +273,7 @@ model Transaction {
   gameId          String
   accountId       String?
   assetId         String?
-  serverId         String?
+  serverId        String?
   customerId      String?
   type            TransactionType?
   quantity        BigInt?
@@ -288,7 +290,7 @@ model Transaction {
   game            Game               @relation(fields: [gameId], references: [id], onDelete: Restrict)
   account         Account?           @relation(fields: [accountId], references: [id], onDelete: Restrict)
   asset           Asset?             @relation(fields: [assetId], references: [id], onDelete: Restrict)
-  server           Server?             @relation(fields: [serverId], references: [id], onDelete: Restrict)
+  server          Server?            @relation(fields: [serverId], references: [id], onDelete: Restrict)
   customer        Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   media           TransactionMedia[]
   serviceDetail   ServiceDetail?
@@ -300,26 +302,46 @@ model Transaction {
 }
 
 model ServiceType {
-  id        String          @id @default(uuid())
+  id        String    @id @default(uuid())
   userId    String
   gameId    String
   name      String
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  game      Game            @relation(fields: [gameId], references: [id], onDelete: Cascade)
-  details   ServiceDetail[]
+  icon      String    @default("tag")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  services  Service[]
 
   @@unique([gameId, name])
   @@index([userId])
   @@map("serviceType")
 }
 
+model Service {
+  id            String          @id @default(uuid())
+  userId        String
+  gameId        String
+  serviceTypeId String
+  name          String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game          Game            @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  serviceType   ServiceType     @relation(fields: [serviceTypeId], references: [id], onDelete: Restrict)
+  details       ServiceDetail[]
+
+  @@unique([gameId, name])
+  @@index([userId])
+  @@index([serviceTypeId])
+  @@map("service")
+}
+
 model ServiceDetail {
   id              String         @id @default(uuid())
   transactionId   String         @unique
   userId          String
-  serviceTypeId   String
+  serviceId       String
   status          ServiceStatus
   pricing         ServicePricing
   price           Decimal        @db.Decimal(14, 2)
@@ -330,10 +352,10 @@ model ServiceDetail {
   updatedAt       DateTime       @updatedAt
   transaction     Transaction    @relation(fields: [transactionId], references: [id], onDelete: Cascade)
   user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  serviceType     ServiceType    @relation(fields: [serviceTypeId], references: [id], onDelete: Restrict)
+  service         Service        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
 
   @@index([userId])
-  @@index([serviceTypeId])
+  @@index([serviceId])
   @@map("serviceDetail")
 }
 
@@ -358,12 +380,12 @@ model TransactionMedia {
 }
 
 model IdempotencyKey {
-  userId        String
-  key           String
-  requestHash   String
-  response      Json?
-  createdAt     DateTime @default(now())
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  key         String
+  requestHash String
+  response    Json?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, key])
   @@map("idempotencyKey")

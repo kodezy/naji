@@ -23,12 +23,13 @@
   "servers": "Servers",
   "categories": "Categories",
   "assets": "Assets",
+  "services": "Services",
   "iconNotChanged": "Icon not changed: {{reason}}",
   "iconFor": "Icon for {{name}}",
   "iconForNewCategory": "Icon for the new category",
   "categoryFor": "Category for {{name}}",
   "categoryForNewAsset": "Category for the new asset",
-  "matchingAssetName": "An asset named {{name}} already exists in this game.",
+  "categoryForNewService": "Category for the new service",
   "accountCount_zero": "{{quantity}} accounts",
   "accountCount_one": "{{quantity}} account",
   "accountCount_other": "{{quantity}} accounts",
@@ -82,7 +83,24 @@
       "rename": "Rename asset",
       "empty": "No assets yet",
       "emptyHint": "Items, characters, or currency you trade.",
-      "title": "New asset"
+      "title": "New asset",
+      "matchingName": "An asset named {{name}} already exists in this game."
+    },
+    "service": {
+      "new": "New service",
+      "create": "Create service",
+      "created": "Service created",
+      "deleted": "Service deleted",
+      "notDeleted": "Service not deleted: {{reason}}",
+      "deleteTitle": "Delete {{name}}?",
+      "fallbackName": "service",
+      "deleteDescription": "If it is in use, it is kept.",
+      "loadFailed": "Could not load the service list",
+      "rename": "Rename service",
+      "empty": "No services yet",
+      "emptyHint": "Work you do, like a dungeon run or a level.",
+      "title": "New service",
+      "matchingName": "A service named {{name}} already exists in this game."
     },
     "category": {
       "new": "New category",
@@ -137,6 +155,7 @@
     "footprints": "Footprints",
     "key-round": "Key",
     "sparkles": "Sparkles",
+    "trending-up": "Progress",
     "flame": "Flame",
     "leaf": "Leaf",
     "fish": "Fish",
@@ -152,7 +171,5 @@
     "gift": "Gift",
     "tag": "Tag"
   },
-  "nameDescription": "Enter a name.",
-  "assetCategories": "Assets",
-  "serviceCategories": "Services"
+  "nameDescription": "Enter a name."
 }

@@ -1,0 +1,71 @@
+import type { CategoryIcon as CategoryIconKey } from "@naji/schemas";
+import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { CatalogList } from "@/components/catalog/catalog-list";
+import type { CatalogNoun } from "@/components/catalog/catalog-noun";
+import { IconPicker } from "@/components/categories/icon-picker";
+import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { describeApiError } from "@/shared/api/describe-error";
+import { notifyError } from "@/shared/feedback/notify";
+
+type IconCatalogListProps = {
+  noun: CatalogNoun;
+  resource: "categories" | "serviceTypes";
+  gameId: string;
+  items: { id: string; name: string; icon: CategoryIconKey }[];
+  loading: boolean;
+  failed: boolean;
+  emptyIcon: LucideIcon;
+  creating: boolean;
+  onCreatingChange: (open: boolean) => void;
+  onRetry: () => void;
+};
+
+export function IconCatalogList({ noun, resource, gameId, items, emptyIcon, ...rest }: IconCatalogListProps) {
+  const { t } = useTranslation("catalog");
+  const create = useCreateCatalogItem(resource);
+  const update = useUpdateCatalogItem(resource);
+  const remove = useDeleteCatalogItem(resource);
+  const [newIcon, setNewIcon] = useState<CategoryIconKey>("tag");
+
+  async function createItem(name: string) {
+    await create.mutateAsync({ gameId, name, icon: newIcon });
+    setNewIcon("tag");
+  }
+
+  return (
+    <CatalogList
+      noun={noun}
+      items={items}
+      emptyIcon={emptyIcon}
+      {...rest}
+      createPrefix={
+        <IconPicker
+          value={newIcon}
+          label={t("iconForNewCategory")}
+          variant="ghost"
+          className="size-8 md:size-7"
+          onChange={setNewIcon}
+        />
+      }
+      renderPrefix={(item) => (
+        <IconPicker
+          value={item.icon}
+          label={t("iconFor", { name: item.name })}
+          variant="ghost"
+          onChange={(icon) =>
+            update.mutate(
+              { id: item.id, body: { icon } },
+              { onError: (failure) => notifyError(t("iconNotChanged", { reason: describeApiError(failure) })) },
+            )
+          }
+        />
+      )}
+      onCreate={createItem}
+      onRename={(id, name) => update.mutateAsync({ id, body: { name } })}
+      onDelete={(id) => remove.mutateAsync(id)}
+    />
+  );
+}

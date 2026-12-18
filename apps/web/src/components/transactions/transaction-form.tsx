@@ -7,7 +7,7 @@ import {
   type TransactionType,
 } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownLeft, ArrowUpRight, TriangleAlert } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, HandCoins, Package, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -34,7 +34,7 @@ import {
   toServiceUpdateInput,
   toUpdateInput,
 } from "@/components/transactions/transaction-values";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
@@ -49,6 +49,7 @@ import {
   useCustomers,
   useGames,
   useServers,
+  useServices,
   useServiceTypes,
 } from "@/hooks/use-catalog";
 import { useCreateTransaction } from "@/hooks/use-create-transaction";
@@ -71,21 +72,19 @@ type TransactionFormProps = {
   mode: "create" | "edit";
   transaction?: TransactionDto;
   initialKind?: RecordKind;
-  completing?: boolean;
   initialGameId?: string;
   onDirtyChange: (dirty: boolean) => void;
   onDone: () => void;
 };
 
 const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
-const SERVICE_FOCUS_ORDER = ["gameId", "serviceTypeId", "price"] as const;
+const SERVICE_FOCUS_ORDER = ["gameId", "serviceId", "price"] as const;
 const NONE = "__none__";
 
 export function TransactionForm({
   mode,
   transaction,
   initialKind = "ASSET",
-  completing = false,
   initialGameId = "",
   onDirtyChange,
   onDone,
@@ -103,6 +102,8 @@ export function TransactionForm({
   const assetsQuery = useAssets();
   const assets = assetsQuery.data ?? [];
   const categories = useCategories().data ?? [];
+  const servicesQuery = useServices();
+  const services = servicesQuery.data ?? [];
   const serviceTypes = useServiceTypes().data ?? [];
   const customers = useCustomers().data ?? [];
   const create = useCreateTransaction();
@@ -123,17 +124,11 @@ export function TransactionForm({
   const committed = useRef<{ id: string; media: TransactionMediaDto[] }>(undefined);
   const savedMedia = committed.current?.media ?? transaction?.media ?? [];
   const baselineIds = savedMedia.map((item) => item.id);
-  function initialValues(): TransactionFormValues {
-    const base = isEdit ? editDefaults(transaction, locale) : createDefaults(initialGameId, toIsoDateTime(new Date()));
-
-    return completing && isEdit && transaction.recordKind === "SERVICE"
-      ? { ...base, status: "COMPLETED", completedAt: toIsoDateTime(new Date()) }
-      : base;
-  }
-
   const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: initialValues(),
+    defaultValues: isEdit
+      ? editDefaults(transaction, locale)
+      : createDefaults(initialGameId, toIsoDateTime(new Date())),
   });
   const { control, setValue, setFocus, setError, clearErrors, getValues, formState } = form;
   const { errors, dirtyFields, isSubmitting } = formState;
@@ -246,6 +241,7 @@ export function TransactionForm({
         )
       : undefined;
   const gameCategories = categories.filter((category) => category.gameId === gameId);
+  const gameServices = services.filter((candidate) => candidate.gameId === gameId);
   const gameServiceTypes = serviceTypes.filter((type) => type.gameId === gameId);
 
   function changeGame(next: string, onChange: (value: string) => void) {
@@ -256,10 +252,12 @@ export function TransactionForm({
     setValue("assetId", "", { shouldDirty: true });
     setValue("newAssetName", "");
     setValue("newAssetCategoryId", "");
-    setValue("serviceTypeId", "", { shouldDirty: true });
+    setValue("serviceId", "", { shouldDirty: true });
+    setValue("newServiceName", "");
+    setValue("newServiceTypeId", "");
     autoLocation.current = undefined;
     stashedLocation.current = undefined;
-    clearErrors(["assetId", "newAssetCategoryId", "serviceTypeId", "accountId", "serverId"]);
+    clearErrors(["assetId", "newAssetCategoryId", "serviceId", "newServiceTypeId", "accountId", "serverId"]);
   }
 
   function changeLocation(next: string, onChange: (value: string) => void) {
@@ -394,6 +392,16 @@ export function TransactionForm({
         return;
       }
 
+      if (isDuplicateName(error) && isServiceField(error.details)) {
+        if (getValues("gameId") === values.gameId && getValues("newServiceName") === values.newServiceName) {
+          setError("serviceId", { type: "server", message: error.code }, { shouldFocus: true });
+        }
+
+        void servicesQuery.refetch();
+
+        return;
+      }
+
       notifyError(error instanceof ApiRequestError ? error.message : t("saveFailed"));
     }
   }
@@ -436,9 +444,11 @@ export function TransactionForm({
             onValueChange={(next) => next && changeKind(next as RecordKind)}
           >
             <ToggleGroupItem value="ASSET" className="flex-1">
+              <Package />
               {t("kindAsset")}
             </ToggleGroupItem>
             <ToggleGroupItem value="SERVICE" className="flex-1">
+              <HandCoins />
               {t("kindService")}
             </ToggleGroupItem>
           </ToggleGroup>
@@ -494,8 +504,10 @@ export function TransactionForm({
           <ServiceFields
             form={form}
             errors={errors}
+            services={gameServices}
             serviceTypes={gameServiceTypes}
             hasGame={Boolean(gameId)}
+            allowCreate={!isEdit}
             maskPrice={changeTotal}
             onPricePaste={() => {
               pastePending.current = true;
@@ -508,7 +520,7 @@ export function TransactionForm({
                 control={control}
                 name="occurredOn"
                 render={({ field }) => (
-                  <DatePicker
+                  <DateTimePicker
                     id="tx-date"
                     value={field.value}
                     invalid={Boolean(errors.occurredOn)}
@@ -736,7 +748,15 @@ export function TransactionForm({
 }
 
 function isAssetField(details: unknown): boolean {
-  return typeof details === "object" && details !== null && "field" in details && details.field === "assetId";
+  return hasField(details, "assetId");
+}
+
+function isServiceField(details: unknown): boolean {
+  return hasField(details, "serviceId");
+}
+
+function hasField(details: unknown, field: string): boolean {
+  return typeof details === "object" && details !== null && "field" in details && details.field === field;
 }
 
 function SaleStockWarning({ label, message }: { label: string; message: string }) {

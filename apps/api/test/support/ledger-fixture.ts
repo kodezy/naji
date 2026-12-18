@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { assetSchema, categorySchema, gameSchema, serviceTypeSchema } from "@naji/schemas";
+import { assetSchema, categorySchema, gameSchema, serviceSchema, serviceTypeSchema } from "@naji/schemas";
 import type { INestApplication } from "@nestjs/common";
 import { z } from "zod";
 
@@ -15,8 +15,10 @@ export type LedgerFixture = {
   swordId: string;
   goldId: string;
   categoryId: string;
-  huntId: string;
+  levelId: string;
   questId: string;
+  nightRunId: string;
+  dwarfQuestId: string;
 };
 
 export async function signUp(app: INestApplication, email = "player@mail.com"): Promise<TestAgent> {
@@ -39,6 +41,14 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
   const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
   const currencyCategoryId = categories.find(({ name }) => name === "Currency")?.id ?? categoryId;
   const serviceTypes = z.array(serviceTypeSchema).parse((await agent.get(`/api/service-types?gameId=${game.id}`)).body);
+  const levelId = serviceTypes.find(({ name }) => name === "Level")?.id ?? "";
+  const questId = serviceTypes.find(({ name }) => name === "Quest")?.id ?? "";
+  const nightRun = serviceSchema.parse(
+    (await agent.post("/api/services").send({ gameId: game.id, serviceTypeId: levelId, name: "Night run" })).body,
+  );
+  const dwarfQuest = serviceSchema.parse(
+    (await agent.post("/api/services").send({ gameId: game.id, serviceTypeId: questId, name: "Dwarf quest" })).body,
+  );
   const account = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" })).body;
   const other = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Alt" })).body;
   const server = (await agent.post("/api/servers").send({ gameId: game.id, name: "Antica" })).body;
@@ -58,8 +68,10 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
     swordId: sword.id,
     goldId: gold.id,
     categoryId,
-    huntId: serviceTypes.find(({ name }) => name === "Hunt")?.id ?? "",
-    questId: serviceTypes.find(({ name }) => name === "Quest")?.id ?? "",
+    levelId,
+    questId,
+    nightRunId: nightRun.id,
+    dwarfQuestId: dwarfQuest.id,
   };
 }
 
@@ -85,7 +97,7 @@ export function serviceBody(f: LedgerFixture, overrides: Record<string, unknown>
   return {
     recordKind: "SERVICE",
     gameId: f.gameId,
-    serviceTypeId: f.huntId,
+    serviceId: f.nightRunId,
     status: "IN_PROGRESS",
     pricing: "FIXED",
     price: "120.00",

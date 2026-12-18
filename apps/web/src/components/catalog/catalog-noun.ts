@@ -1,1 +1,1 @@
-export type CatalogNoun = "account" | "server" | "asset" | "category" | "serviceCategory";
+export type CatalogNoun = "account" | "server" | "asset" | "service" | "category" | "serviceCategory";

@@ -5,6 +5,7 @@
   "edit": "Editar",
   "search": "Buscar",
   "time": "Hora",
+  "chooseDateTime": "Escolha data e hora",
   "discard": {
     "title": "Descartar alterações?",
     "description": "O que você preencheu será perdido.",
