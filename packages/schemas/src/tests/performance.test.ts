@@ -27,7 +27,7 @@ describe("performance queries", () => {
     expect(schema.safeParse({ ...period, limit: "0" }).success).toBe(false);
     expect(schema.safeParse({ ...period, limit: "21" }).success).toBe(false);
     expect(schema.safeParse({ ...period, limit: "1.5" }).success).toBe(false);
-    expect(schema.safeParse({ ...period, limit: "20", metric: "volume" }).success).toBe(true);
+    expect(schema.safeParse({ ...period, limit: "20", metric: "sales" }).success).toBe(true);
     expect(schema.safeParse({ ...period, metric: "count" }).success).toBe(false);
   });
 
@@ -51,6 +51,7 @@ describe("performance series", () => {
       start,
       purchases: "0.00",
       sales: "0.00",
+      serviceSales: "0.00",
       profit: "0.00",
       cumulativeProfit: "0.00",
       margin: null,

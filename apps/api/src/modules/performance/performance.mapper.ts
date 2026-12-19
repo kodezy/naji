@@ -3,11 +3,15 @@ import type {
   Granularity,
   RankingMetric,
   Series,
+  ServiceStatus,
+  ServicesOverview,
   TopAsset,
   TopCategory,
   TopCommunity,
   TopCustomer,
   TopGame,
+  TopService,
+  TopServiceCategory,
   Totals,
 } from "@naji/schemas";
 
@@ -17,7 +21,6 @@ import { bucketStart } from "./buckets.js";
 
 type TotalsGroup = {
   type: RecordType;
-  count: number;
   total: Amount;
   profit: Amount;
 };
@@ -31,7 +34,6 @@ type SeriesGroup = {
 
 type CustomerGroup = {
   customerId: string;
-  count: number;
   total: Amount;
   profit: Amount;
 };
@@ -54,6 +56,10 @@ type CategoryGroup = {
   value: Amount;
 };
 
+type FinishedService = { status: ServiceStatus };
+
+type ServiceGroup = Omit<TopService, "value" | "transactions"> & { total: Amount };
+
 const ZERO = new Decimal(0);
 
 export function toTotals(groups: TotalsGroup[]): Totals {
@@ -65,12 +71,14 @@ export function toTotals(groups: TotalsGroup[]): Totals {
     totalPurchases: money(totalPurchases),
     totalSales: money(totalSales),
     realizedProfit: money(realizedProfit),
-    transactions: groups.reduce((count, group) => count + group.count, 0),
+    balance: money(totalSales.minus(totalPurchases)),
   };
 }
 
 export function toSeries(granularity: Granularity, starts: string[], groups: SeriesGroup[]): Series {
-  const sums = new Map(starts.map((start) => [start, { purchases: ZERO, sales: ZERO, profit: ZERO }]));
+  const sums = new Map(
+    starts.map((start) => [start, { purchases: ZERO, sales: ZERO, serviceSales: ZERO, profit: ZERO }]),
+  );
 
   for (const group of groups) {
     const entry = sums.get(bucketStart(group.occurredOn, granularity));
@@ -85,6 +93,10 @@ export function toSeries(granularity: Granularity, starts: string[], groups: Ser
       entry.sales = entry.sales.plus(group.total?.toString() ?? 0);
     }
 
+    if (group.type === "SERVICE") {
+      entry.serviceSales = entry.serviceSales.plus(group.total?.toString() ?? 0);
+    }
+
     entry.profit = entry.profit.plus(group.profit?.toString() ?? 0);
   }
 
@@ -93,16 +105,19 @@ export function toSeries(granularity: Granularity, starts: string[], groups: Ser
   const buckets = Array.from(sums, ([start, entry]): Bucket => {
     cumulative = cumulative.plus(entry.profit);
 
-    const cost = entry.sales.minus(entry.profit);
+    const assetSales = entry.sales.minus(entry.serviceSales);
+    const assetProfit = entry.profit.minus(entry.serviceSales);
+    const assetCost = assetSales.minus(assetProfit);
 
     return {
       start,
       purchases: money(entry.purchases),
       sales: money(entry.sales),
+      serviceSales: money(entry.serviceSales),
       profit: money(entry.profit),
       cumulativeProfit: money(cumulative),
-      margin: percentOf(entry.profit, entry.sales),
-      roi: percentOf(entry.profit, cost),
+      margin: percentOf(assetProfit, assetSales),
+      roi: percentOf(assetProfit, assetCost),
     };
   });
 
@@ -116,12 +131,11 @@ export function toTopCustomers(
   limit: number,
 ): TopCustomer[] {
   return groups
-    .filter((group) => metric === "volume" || group.profit !== null)
+    .filter((group) => metric === "sales" || group.profit !== null)
     .map((group) => ({
       customerId: group.customerId,
       name: names.get(group.customerId) ?? "",
       amount: new Decimal((metric === "profit" ? group.profit : group.total)?.toString() ?? 0),
-      transactions: group.count,
     }))
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
     .slice(0, limit)
@@ -146,12 +160,11 @@ export function toTopCommunities(
   }
 
   return [...communities]
-    .filter(([, { groups }]) => metric === "volume" || groups.some(({ profit }) => profit !== null))
+    .filter(([, { groups }]) => metric === "sales" || groups.some(({ profit }) => profit !== null))
     .map(([communityId, { name, groups }]) => ({
       communityId,
       name,
       amount: sumAmounts(groups.map(({ profit, total }) => (metric === "profit" ? profit : total))),
-      transactions: groups.reduce((count, { count: groupCount }) => count + groupCount, 0),
     }))
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
     .slice(0, limit)
@@ -165,7 +178,7 @@ export function toTopAssets(
   limit: number,
 ): TopAsset[] {
   return groups
-    .filter((group) => metric === "volume" || group.profit !== null)
+    .filter((group) => metric === "sales" || group.profit !== null)
     .flatMap((group) => {
       const asset = assets.get(group.assetId);
 
@@ -218,6 +231,57 @@ export function toTopCategories(groups: CategoryGroup[], limit: number): TopCate
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
     .slice(0, limit)
     .map(({ name, amount, categoryIds }) => ({ name, value: money(amount), categoryIds: [...categoryIds].sort() }));
+}
+
+export function toTopServices(groups: ServiceGroup[], limit: number): TopService[] {
+  const totals = new Map<string, { row: Omit<ServiceGroup, "total">; amount: Decimal; transactions: number }>();
+
+  for (const { total, ...row } of groups) {
+    const current = totals.get(row.serviceId) ?? { row, amount: ZERO, transactions: 0 };
+
+    totals.set(row.serviceId, {
+      row,
+      amount: current.amount.plus(total?.toString() ?? 0),
+      transactions: current.transactions + 1,
+    });
+  }
+
+  return [...totals.values()]
+    .sort(
+      (a, b) =>
+        b.amount.comparedTo(a.amount) ||
+        a.row.name.localeCompare(b.row.name) ||
+        a.row.serviceId.localeCompare(b.row.serviceId),
+    )
+    .slice(0, limit)
+    .map(({ row, amount, transactions }) => ({ ...row, value: money(amount), transactions }));
+}
+
+export function toTopServiceCategories(groups: ServiceGroup[], limit: number): TopServiceCategory[] {
+  const totals = new Map<string, { amount: Decimal; serviceTypeIds: Set<string> }>();
+
+  for (const { category, serviceTypeId, total } of groups) {
+    const current = totals.get(category) ?? { amount: ZERO, serviceTypeIds: new Set<string>() };
+
+    current.serviceTypeIds.add(serviceTypeId);
+    current.amount = current.amount.plus(total?.toString() ?? 0);
+    totals.set(category, current);
+  }
+
+  return [...totals]
+    .sort(([nameA, a], [nameB, b]) => b.amount.comparedTo(a.amount) || nameA.localeCompare(nameB))
+    .slice(0, limit)
+    .map(([name, { amount, serviceTypeIds }]) => ({
+      name,
+      value: money(amount),
+      serviceTypeIds: [...serviceTypeIds].sort(),
+    }));
+}
+
+export function toServicesOverview(inProgress: number, finished: FinishedService[]): ServicesOverview {
+  const completed = finished.filter(({ status }) => status === "COMPLETED").length;
+
+  return { inProgress, completed, canceled: finished.length - completed };
 }
 
 function percentOf(numerator: Decimal, denominator: Decimal): string | null {

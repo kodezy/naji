@@ -7,6 +7,7 @@ import { ChartCard } from "@/components/charts/chart-card";
 import {
   axisMoney,
   CHART_DRAW,
+  CHART_DRAW_STAGGER_MS,
   CHART_HEIGHT_CLASS,
   formatBucketLabel,
   formatTick,
@@ -24,16 +25,34 @@ export const ProfitChart = memo(function ProfitChart({ series, empty }: ProfitCh
   const locale = useLocale();
   const granularity = series?.granularity ?? "day";
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
-  const config = { profit: { label: t("realizedProfit"), color: "var(--chart-profit)" } } satisfies ChartConfig;
+  const withServices = points.some((point) => point.serviceSales > 0);
+  const profitKey = withServices ? "assetProfit" : "profit";
+  const labels: Record<string, string> = {
+    profit: t("profit"),
+    assetProfit: t("assets"),
+    serviceSales: t("services"),
+  };
+  const config = {
+    [profitKey]: { label: labels[profitKey], color: "var(--chart-profit)" },
+    serviceSales: { label: labels.serviceSales, color: "var(--chart-services)" },
+  } satisfies ChartConfig;
 
   return (
     <ChartCard
-      title={t("realizedProfit")}
+      title={t("profit")}
       emptyText={t("noActivity")}
+      legend={
+        withServices
+          ? [
+              { label: t("assets"), color: "var(--chart-profit)" },
+              { label: t("services"), color: "var(--chart-services)" },
+            ]
+          : undefined
+      }
       state={!series ? "loading" : empty ? "empty" : "ready"}
     >
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
-        <BarChart data={points} margin={MOBILE_MARGIN}>
+        <BarChart data={points} margin={MOBILE_MARGIN} stackOffset="sign">
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="start"
@@ -55,20 +74,37 @@ export const ProfitChart = memo(function ProfitChart({ series, empty }: ProfitCh
                 labelFormatter={(_, payload) =>
                   formatBucketLabel(String(payload?.[0]?.payload?.start), granularity, locale)
                 }
-                formatter={(value) => (
+                formatter={(value, name) => (
                   <>
-                    <span className="flex-1 text-muted-foreground">{t("realizedProfit")}</span>
+                    {withServices && (
+                      <span
+                        className="size-2.5 shrink-0 rounded-[2px]"
+                        style={{ backgroundColor: `var(--color-${name})` }}
+                      />
+                    )}
+                    <span className="flex-1 text-muted-foreground">{labels[String(name)]}</span>
                     <span className="tabular font-medium text-foreground">{tooltipSigned(Number(value), locale)}</span>
                   </>
                 )}
               />
             }
           />
-          <Bar dataKey="profit" maxBarSize={28} radius={4} {...CHART_DRAW}>
+          <Bar dataKey={profitKey} stackId="profit" maxBarSize={28} radius={withServices ? 2 : 4} {...CHART_DRAW}>
             {points.map((point) => (
-              <Cell key={point.start} fill={point.profit < 0 ? "var(--chart-loss)" : "var(--chart-profit)"} />
+              <Cell key={point.start} fill={point[profitKey] < 0 ? "var(--chart-loss)" : "var(--chart-profit)"} />
             ))}
           </Bar>
+          {withServices && (
+            <Bar
+              dataKey="serviceSales"
+              stackId="profit"
+              maxBarSize={28}
+              radius={2}
+              fill="var(--color-serviceSales)"
+              animationBegin={CHART_DRAW_STAGGER_MS}
+              {...CHART_DRAW}
+            />
+          )}
         </BarChart>
       </ChartContainer>
     </ChartCard>

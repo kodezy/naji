@@ -25,6 +25,7 @@
   --chart-cumulative: #e4e4e7;
   --chart-profit: #10b981;
   --chart-loss: #ef4444;
+  --chart-services: #0ea5e9;
   --sidebar: #09090b;
   --sidebar-foreground: #d4d4d8;
   --sidebar-primary: #a3e635;
@@ -65,6 +66,7 @@
   --color-chart-cumulative: var(--chart-cumulative);
   --color-chart-profit: var(--chart-profit);
   --color-chart-loss: var(--chart-loss);
+  --color-chart-services: var(--chart-services);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

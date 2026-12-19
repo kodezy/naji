@@ -11,8 +11,8 @@ import {
   useCommunities,
   useCustomers,
   useGames,
-  useServiceTypes,
   useServers,
+  useServiceTypes,
 } from "@/hooks/use-catalog";
 import { useFilters } from "@/hooks/use-filters";
 import { joinIds, parseIds } from "@/shared/filters/ids";
@@ -51,7 +51,6 @@ export function useGameScope() {
     explicit,
     effectiveGameId: ready && effectiveGames.length === 1 ? effectiveGames[0] : undefined,
     showGameContext: showGameContextFor(search.gameId),
-    showGameContextFor,
   };
 }
 

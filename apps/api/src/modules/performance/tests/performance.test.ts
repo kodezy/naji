@@ -68,7 +68,7 @@ describe("performance", () => {
         totalPurchases: "360.00",
         totalSales: "180.00",
         realizedProfit: "60.00",
-        transactions: 3,
+        balance: "-180.00",
       });
     });
 
@@ -80,7 +80,7 @@ describe("performance", () => {
         totalPurchases: "0.00",
         totalSales: "0.00",
         realizedProfit: "0.00",
-        transactions: 0,
+        balance: "0.00",
       });
     });
 
@@ -97,7 +97,7 @@ describe("performance", () => {
         totalPurchases: "0.00",
         totalSales: "150.00",
         realizedProfit: "50.00",
-        transactions: 1,
+        balance: "150.00",
       });
     });
 
@@ -163,6 +163,7 @@ describe("performance", () => {
         start: "2026-11-01",
         purchases: "0.00",
         sales: "0.00",
+        serviceSales: "0.00",
         profit: "0.00",
         cumulativeProfit: "0.00",
         margin: null,
@@ -179,6 +180,7 @@ describe("performance", () => {
         start: "2026-11-10",
         purchases: "0.00",
         sales: "180.00",
+        serviceSales: "0.00",
         profit: "60.00",
         cumulativeProfit: "60.00",
         margin: "33.33",
@@ -312,18 +314,18 @@ describe("performance", () => {
       const rows = await get(f, `/api/performance/top-customers?${NOVEMBER}`, z.array(topCustomerSchema));
 
       expect(rows).toEqual([
-        { customerId: ana, name: "Ana", value: "100.00", transactions: 1 },
-        { customerId: bruno, name: "Bruno", value: "10.00", transactions: 2 },
+        { customerId: ana, name: "Ana", value: "100.00" },
+        { customerId: bruno, name: "Bruno", value: "10.00" },
       ]);
     });
 
-    it("ranks customers by volume", async () => {
+    it("ranks customers by what they bought from you, leaving out what you bought from them", async () => {
       const { f, ana, bruno } = await withCustomers();
-      const rows = await get(f, `/api/performance/top-customers?${NOVEMBER}&metric=volume`, z.array(topCustomerSchema));
+      const rows = await get(f, `/api/performance/top-customers?${NOVEMBER}&metric=sales`, z.array(topCustomerSchema));
 
       expect(rows).toEqual([
-        { customerId: bruno, name: "Bruno", value: "1110.00", transactions: 2 },
-        { customerId: ana, name: "Ana", value: "300.00", transactions: 1 },
+        { customerId: ana, name: "Ana", value: "300.00" },
+        { customerId: bruno, name: "Bruno", value: "110.00" },
       ]);
     });
 
@@ -356,23 +358,22 @@ describe("performance", () => {
       const rows = await get(f, `/api/performance/top-communities?${NOVEMBER}`, z.array(topCommunitySchema));
 
       expect(rows).toEqual([
-        { communityId: guild, name: "Guild", value: "110.00", transactions: 3 },
-        { communityId: forum, name: "Forum", value: "10.00", transactions: 2 },
+        { communityId: guild, name: "Guild", value: "110.00" },
+        { communityId: forum, name: "Forum", value: "10.00" },
       ]);
     });
 
-    it("ranks communities by volume, counting purchases and sales, and a shared customer in each", async () => {
-      const { f, guild, forum, suppliers } = await withCommunities();
+    it("ranks communities by sales, counting a shared customer in each and leaving out purchases", async () => {
+      const { f, guild, forum } = await withCommunities();
       const rows = await get(
         f,
-        `/api/performance/top-communities?${NOVEMBER}&metric=volume`,
+        `/api/performance/top-communities?${NOVEMBER}&metric=sales`,
         z.array(topCommunitySchema),
       );
 
       expect(rows).toEqual([
-        { communityId: guild, name: "Guild", value: "1410.00", transactions: 3 },
-        { communityId: forum, name: "Forum", value: "1110.00", transactions: 2 },
-        { communityId: suppliers, name: "Suppliers", value: "50.00", transactions: 1 },
+        { communityId: guild, name: "Guild", value: "410.00" },
+        { communityId: forum, name: "Forum", value: "110.00" },
       ]);
     });
 
@@ -392,7 +393,7 @@ describe("performance", () => {
 
       const all = await get(
         f,
-        `/api/performance/top-communities?${NOVEMBER}&metric=volume`,
+        `/api/performance/top-communities?${NOVEMBER}&metric=sales`,
         z.array(topCommunitySchema),
       );
       const limited = await get(f, `/api/performance/top-communities?${NOVEMBER}&limit=1`, z.array(topCommunitySchema));
@@ -402,7 +403,7 @@ describe("performance", () => {
         z.array(topCommunitySchema),
       );
 
-      expect(all.map(({ name }) => name)).toEqual(["Guild", "Forum", "Aaa", "Suppliers"]);
+      expect(all.map(({ name }) => name)).toEqual(["Guild", "Aaa", "Forum"]);
       expect(limited.map(({ communityId }) => communityId)).toEqual([guild]);
       expect(scoped.map(({ communityId }) => communityId)).toEqual([forum]);
       expect((await f.agent.get(`/api/performance/top-communities?${NOVEMBER}&limit=21`)).status).toBe(400);
@@ -470,13 +471,13 @@ describe("performance", () => {
         { assetId: asset.id, gameId: game.id, game: "Albion", name: "Sword", value: "100.00" },
         { assetId: f.swordId, gameId: f.gameId, game: "Tibia", name: "Sword", value: "60.00" },
       ]);
-      expect((await ranking("metric=volume")).map(({ assetId }) => assetId)).toEqual([f.swordId, asset.id]);
-      expect(await ranking(`metric=volume&gameId=${game.id}`)).toMatchObject([{ assetId: asset.id, value: "100.00" }]);
+      expect((await ranking("metric=sales")).map(({ assetId }) => assetId)).toEqual([f.swordId, asset.id]);
+      expect(await ranking(`metric=sales&gameId=${game.id}`)).toMatchObject([{ assetId: asset.id, value: "100.00" }]);
       expect(await get(f, `/api/performance/summary?${NOVEMBER}`, totalsSchema)).toEqual({
         totalPurchases: "360.00",
         totalSales: "280.00",
         realizedProfit: "160.00",
-        transactions: 4,
+        balance: "-80.00",
       });
       expect((await get(f, `/api/performance/series?${NOVEMBER}`, seriesSchema)).buckets[9]).toMatchObject({
         sales: "280.00",
@@ -497,9 +498,9 @@ describe("performance", () => {
       ]);
     });
 
-    it("ranks assets by sales volume", async () => {
+    it("ranks assets by sales", async () => {
       const f = await withAssets();
-      const rows = await get(f, `/api/performance/top-assets?${NOVEMBER}&metric=volume`, z.array(topAssetSchema));
+      const rows = await get(f, `/api/performance/top-assets?${NOVEMBER}&metric=sales`, z.array(topAssetSchema));
 
       expect(rows).toEqual([
         { assetId: f.goldId, gameId: f.gameId, game: "Tibia", name: "Gold", category: "Currency", value: "510.00" },
@@ -550,7 +551,7 @@ describe("performance", () => {
       expect(rows).toEqual([{ gameId: albionId, name: "Albion", value: "90.00" }]);
     });
 
-    it("ranks by sales volume and applies the limit after sorting", async () => {
+    it("ranks by sales and applies the limit after sorting", async () => {
       const { f, albionId } = await withGames();
 
       await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: "2026-11-30T23:59" });
@@ -558,7 +559,7 @@ describe("performance", () => {
       const path = `/api/performance/top-games?${NOVEMBER}&limit=1`;
 
       expect(await get(f, path, topGameSchema.array())).toEqual([{ gameId: albionId, name: "Albion", value: "90.00" }]);
-      expect(await get(f, `${path}&metric=volume`, topGameSchema.array())).toEqual([
+      expect(await get(f, `${path}&metric=sales`, topGameSchema.array())).toEqual([
         { gameId: f.gameId, name: "Tibia", value: "150.00" },
       ]);
     });
@@ -620,9 +621,9 @@ describe("performance", () => {
       ]);
     });
 
-    it("ranks categories by sales volume", async () => {
+    it("ranks categories by sales", async () => {
       const { f, itemId, currencyId } = await withCategories();
-      const rows = await get(f, `/api/performance/top-categories?${NOVEMBER}&metric=volume`, topCategorySchema.array());
+      const rows = await get(f, `/api/performance/top-categories?${NOVEMBER}&metric=sales`, topCategorySchema.array());
 
       expect(rows).toEqual([
         { name: "Currency", value: "510.00", categoryIds: [currencyId] },
@@ -715,13 +716,13 @@ describe("performance", () => {
         categoryIds: [albionCurrencyId, currencyId].sort(),
       });
 
-      const earlyVolume = await get(
+      const earlySales = await get(
         f,
-        "/api/performance/top-categories?from=2026-11-01&to=2026-11-08&metric=volume&limit=1",
+        "/api/performance/top-categories?from=2026-11-01&to=2026-11-08&metric=sales&limit=1",
         topCategorySchema.array(),
       );
 
-      expect(earlyVolume).toEqual([
+      expect(earlySales).toEqual([
         { name: "Currency", value: "510.00", categoryIds: [albionCurrencyId, currencyId].sort() },
       ]);
     });
@@ -731,7 +732,7 @@ describe("performance", () => {
     const f = await prdScenario();
     const period = "from=2026-11-01&to=2026-11-05";
 
-    expect(await get(f, `/api/performance/top-games?${period}&metric=volume`, topGameSchema.array())).toEqual([]);
+    expect(await get(f, `/api/performance/top-games?${period}&metric=sales`, topGameSchema.array())).toEqual([]);
     expect(await get(f, `/api/performance/top-categories?${period}`, topCategorySchema.array())).toEqual([]);
     expect((await f.agent.get(`/api/performance/profit-by-game?${period}`)).status).toBe(404);
     expect((await f.agent.get(`/api/performance/profit-by-category?${period}`)).status).toBe(404);
@@ -752,7 +753,7 @@ describe("performance", () => {
         .array()
         .parse((await other.get(`/api/performance/top-categories?${NOVEMBER}`)).body);
 
-      expect(summary.transactions).toBe(0);
+      expect(summary).toMatchObject({ totalPurchases: "0.00", totalSales: "0.00" });
       expect(games).toEqual([]);
       expect(categories).toEqual([]);
     });

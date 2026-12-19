@@ -36,7 +36,7 @@ export const PurchasesSalesChart = memo(function PurchasesSalesChart({ series, e
 
   return (
     <ChartCard
-      title={t("purchasesVsSales")}
+      title={t("purchasesAndSales")}
       emptyText={t("noActivity")}
       legend={[
         { label: t("purchases"), color: config.purchases.color },

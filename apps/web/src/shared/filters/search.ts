@@ -2,6 +2,7 @@ import {
   filtersSchema,
   granularitySchema,
   isoDateSchema,
+  performanceFiltersSchema,
   recordKindSchema,
   serviceStatusSchema,
   sortOrderSchema,
@@ -18,6 +19,8 @@ export const PAGE_SIZES = [10, 25, 50, 100] as const;
 export const FILTER_KEYS = filtersSchema.keyof().options;
 
 export type FilterKey = (typeof FILTER_KEYS)[number];
+
+export const PERFORMANCE_FILTER_KEYS = performanceFiltersSchema.keyof().options;
 
 export const BASE_FILTER_KEYS = FILTER_KEYS.filter((key) => key !== "gameId");
 

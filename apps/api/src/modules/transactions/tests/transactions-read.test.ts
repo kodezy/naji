@@ -148,7 +148,7 @@ describe("transactions read path", () => {
       totalPurchases: "1360.00",
       totalSales: "300.00",
       realizedProfit: "100.00",
-      transactions: 3,
+      balance: "-1060.00",
     });
     const unfilteredSummary = await f.agent.get(`/api/performance/summary?${period}&accountId=${f.accountId}`);
     expect(totalsSchema.parse(unfilteredSummary.body).totalPurchases).toBe("1460.00");

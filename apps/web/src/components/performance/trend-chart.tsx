@@ -1,10 +1,11 @@
 import type { Series } from "@naji/schemas";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ChartCard } from "@/components/charts/chart-card";
 import {
+  axisMoney,
   axisPercent,
   CHART_DRAW,
   CHART_HEIGHT_CLASS,
@@ -12,29 +13,47 @@ import {
   formatTick,
   MOBILE_MARGIN,
   tooltipPercent,
+  tooltipSigned,
 } from "@/components/performance/chart-format";
+import { SegmentedToggle } from "@/components/performance/segmented-toggle";
 import { toPoints } from "@/components/performance/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { useLocale } from "@/shared/i18n/store";
 
-type PercentKey = "margin" | "roi";
+const TRENDS = ["cumulativeProfit", "margin", "roi"] as const;
 
-type PercentChartProps = {
-  title: string;
-  dataKey: PercentKey;
-  series: Series | undefined;
-  empty: boolean;
-};
+type Trend = (typeof TRENDS)[number];
 
-export const PercentChart = memo(function PercentChart({ title, dataKey, series, empty }: PercentChartProps) {
+const TREND_LABELS = { cumulativeProfit: "cumulative", margin: "margin", roi: "roi" } as const;
+
+const TREND_TITLES = { cumulativeProfit: "cumulativeProfit", margin: "margin", roi: "roi" } as const;
+
+type TrendChartProps = { series: Series | undefined; empty: boolean };
+
+export const TrendChart = memo(function TrendChart({ series, empty }: TrendChartProps) {
   const { t } = useTranslation("performance");
   const locale = useLocale();
+  const [trend, setTrend] = useState<Trend>("cumulativeProfit");
   const granularity = series?.granularity ?? "day";
-  const config: ChartConfig = { [dataKey]: { label: title, color: "var(--chart-cumulative)" } };
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
+  const percent = trend !== "cumulativeProfit";
+  const title = t(TREND_TITLES[trend]);
+  const config = { [trend]: { label: title, color: "var(--chart-cumulative)" } } satisfies ChartConfig;
 
   return (
-    <ChartCard title={title} emptyText={t("noActivity")} state={!series ? "loading" : empty ? "empty" : "ready"}>
+    <ChartCard
+      title={title}
+      emptyText={t("noActivity")}
+      actions={
+        <SegmentedToggle
+          label={t("trendMetric")}
+          value={trend}
+          options={TRENDS.map((value) => ({ value, label: t(TREND_LABELS[value]) }))}
+          onChange={setTrend}
+        />
+      }
+      state={!series ? "loading" : empty ? "empty" : "ready"}
+    >
       <ChartContainer config={config} className={CHART_HEIGHT_CLASS}>
         <LineChart data={points} margin={MOBILE_MARGIN}>
           <CartesianGrid vertical={false} />
@@ -49,7 +68,7 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
             tickLine={false}
             axisLine={false}
             width={72}
-            tickFormatter={(value: number) => axisPercent(value, locale)}
+            tickFormatter={(value: number) => (percent ? axisPercent(value, locale) : axisMoney(value, locale))}
           />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip
@@ -64,7 +83,9 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
                   <>
                     <span className="flex-1 text-muted-foreground">{title}</span>
                     <span className="tabular font-medium text-foreground">
-                      {tooltipPercent(value == null ? null : Number(value), locale)}
+                      {percent
+                        ? tooltipPercent(value == null ? null : Number(value), locale)
+                        : tooltipSigned(Number(value), locale)}
                     </span>
                   </>
                 )}
@@ -72,9 +93,10 @@ export const PercentChart = memo(function PercentChart({ title, dataKey, series,
             }
           />
           <Line
-            dataKey={dataKey}
+            key={trend}
+            dataKey={trend}
             type="linear"
-            stroke={`var(--color-${dataKey})`}
+            stroke={`var(--color-${trend})`}
             strokeWidth={2}
             dot={false}
             connectNulls

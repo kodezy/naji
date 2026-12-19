@@ -1,31 +1,63 @@
-import type { RankingMetric, TopCustomer } from "@naji/schemas";
+import type { RankingMetric, TopCommunity, TopCustomer } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
 import { RankingCard } from "@/components/performance/ranking-card";
-import type { RankingQuery } from "@/hooks/use-performance";
+import { SegmentedToggle } from "@/components/performance/segmented-toggle";
 import type { FilterSearch } from "@/shared/filters/search";
 
+export type CustomerSubject = "customers" | "communities";
+
 type TopCustomersProps = {
-  ranking: RankingQuery<TopCustomer>;
+  subject: CustomerSubject;
+  customers: TopCustomer[] | undefined;
+  communities: TopCommunity[] | undefined;
   metric: RankingMetric;
   scope: FilterSearch;
+  onSubjectChange: (subject: CustomerSubject) => void;
   onMetricChange: (metric: RankingMetric) => void;
 };
 
-export function TopCustomers({ ranking, metric, scope, onMetricChange }: TopCustomersProps) {
+export function TopCustomers({
+  subject,
+  customers,
+  communities,
+  metric,
+  scope,
+  onSubjectChange,
+  onMetricChange,
+}: TopCustomersProps) {
   const { t } = useTranslation("performance");
+  const rows =
+    subject === "customers"
+      ? customers?.map(({ customerId, name, value }) => ({
+          id: customerId,
+          label: name,
+          value,
+          search: { ...scope, customerId },
+        }))
+      : communities?.map(({ communityId, name, value }) => ({
+          id: communityId,
+          label: name,
+          value,
+          search: { ...scope, communityId },
+        }));
 
   return (
     <RankingCard
       title={t("topCustomers")}
-      emptyText={t("noCustomers")}
-      ranking={ranking}
-      toRow={(row) => ({
-        id: row.customerId,
-        label: row.name,
-        value: row.value,
-        search: { ...scope, customerId: row.customerId },
-      })}
+      emptyText={subject === "customers" ? t("noCustomers") : t("noCommunities")}
+      rows={rows}
+      actions={
+        <SegmentedToggle
+          label={t("rankingSubject")}
+          value={subject}
+          options={[
+            { value: "customers", label: t("customers") },
+            { value: "communities", label: t("communities") },
+          ]}
+          onChange={onSubjectChange}
+        />
+      }
       metric={metric}
       onMetricChange={onMetricChange}
     />

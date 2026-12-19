@@ -191,7 +191,7 @@ describe("transaction record integrity", () => {
       totalPurchases: "100.00",
       totalSales: "80.00",
       realizedProfit: "30.00",
-      transactions: 2,
+      balance: "-20.00",
     });
     expect(late.body).toMatchObject({ costOfSale: "50.00", profit: "20.00" });
   });
