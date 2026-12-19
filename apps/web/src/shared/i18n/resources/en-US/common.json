@@ -6,6 +6,11 @@
   "search": "Search",
   "time": "Time",
   "chooseDateTime": "Choose date and time",
+  "themes": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "discard": {
     "title": "Discard changes?",
     "description": "What you entered will be lost.",

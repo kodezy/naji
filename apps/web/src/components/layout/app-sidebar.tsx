@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Globe, LogOut, UserRound } from "lucide-react";
+import { Globe, LogOut, SunMoon, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccountDialog } from "@/components/account/account-dialog";
 import { LocaleOptions } from "@/components/layout/locale-options";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
+import { ThemeOptions } from "@/components/layout/theme-options";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import {
   DropdownMenu,
@@ -131,6 +132,15 @@ export function AppSidebar() {
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent collisionPadding={8}>
                     <LocaleOptions />
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <SunMoon />
+                    {t("theme")}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent collisionPadding={8}>
+                    <ThemeOptions />
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSeparator />

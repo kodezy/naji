@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AuthLocaleMenu } from "@/components/auth/auth-locale-menu";
+import { AuthThemeMenu } from "@/components/auth/auth-theme-menu";
 import { Reveal } from "@/components/effects/reveal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -14,7 +15,10 @@ type AuthCardProps = {
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   return (
     <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
-      <AuthLocaleMenu />
+      <div className="absolute top-4 right-4 z-10 flex gap-1">
+        <AuthThemeMenu />
+        <AuthLocaleMenu />
+      </div>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 [background-image:linear-gradient(var(--border)_1px,transparent_1px),linear-gradient(90deg,var(--border)_1px,transparent_1px)] [background-size:48px_48px] opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]"

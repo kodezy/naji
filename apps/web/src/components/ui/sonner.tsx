@@ -2,10 +2,14 @@ import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon
 import type * as React from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
+import { useResolvedTheme } from "@/shared/theme/store";
+
 function Toaster({ ...props }: ToasterProps) {
+  const theme = useResolvedTheme();
+
   return (
     <Sonner
-      theme="dark"
+      theme={theme}
       className="toaster group"
       richColors
       icons={{

@@ -1,30 +1,19 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach } from "vitest";
 
+import "./match-media";
 import "@/shared/i18n/i18n";
 import { setLocale } from "@/shared/i18n/store";
+import { setTheme } from "@/shared/theme/store";
 
 beforeEach(() => {
   localStorage.clear();
   setLocale("en-US");
+  setTheme("system");
 });
 
 afterEach(() => {
   localStorage.clear();
-});
-
-Object.defineProperty(window, "matchMedia", {
-  writable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => false,
-  }),
 });
 
 Element.prototype.hasPointerCapture ??= () => false;

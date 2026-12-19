@@ -161,6 +161,17 @@ describe("AppSidebar", () => {
     expect(localStorage.getItem("naji.locale")).toBe("pt-BR");
   });
 
+  it("switches the theme and saves it when Dark is chosen", async () => {
+    await renderSidebar();
+
+    await userEvent.click(screen.getByRole("button", { name: /Jonathan Viebrantz/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Theme" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Dark" }));
+
+    expect(document.documentElement).toHaveClass("dark");
+    expect(localStorage.getItem("naji.theme")).toBe("dark");
+  });
+
   it("lists the pages in order and divides the brand, the pages, and the account menu", async () => {
     const { container } = await renderSidebar();
     const pages = screen
