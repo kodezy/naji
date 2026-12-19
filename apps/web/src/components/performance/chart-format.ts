@@ -81,6 +81,6 @@ export function axisPercent(value: number, locale: Locale): string {
   return formatPercent(value.toFixed(2), locale).text;
 }
 
-export function tooltipPercent(value: number | null, locale: Locale): string {
-  return value === null || Number.isNaN(value) ? "—" : formatPercent(value.toFixed(2), locale).text;
+export function tooltipPercent(value: number, locale: Locale): string {
+  return formatPercent(value.toFixed(2), locale).text;
 }
