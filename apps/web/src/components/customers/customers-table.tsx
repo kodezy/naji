@@ -1,9 +1,7 @@
 import { type CustomerSummary, phoneSchema } from "@naji/schemas";
 import {
   createColumnHelper,
-  createExpandedRowModel,
   createSortedRowModel,
-  rowExpandingFeature,
   rowSortingFeature,
   sortFn_basic,
   sortFn_text,
@@ -11,17 +9,15 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { ExternalLink, SearchX, TriangleAlert, Users } from "lucide-react";
-import { Fragment } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CommunityIcon } from "@/components/communities/community-icon";
-import { CustomerDetails } from "@/components/customers/customer-details";
 import type { CustomerSortKey } from "@/components/customers/customer-sort";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RowActions } from "@/components/ui/row-actions";
-import { RowExpander } from "@/components/ui/row-expander";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,25 +25,21 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
-import { useIsMobile } from "@/hooks/use-mobile";
 import type { RowSelection } from "@/hooks/use-row-selection";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 import { useFormat } from "@/shared/i18n/use-format";
 
 const COLUMNS = [
-  { key: "select", labelKey: undefined, width: "w-9 md:w-10", align: "left", wide: false },
-  { key: "toggle", labelKey: undefined, width: "w-9 md:w-10", align: "left", wide: false },
-  { key: "name", labelKey: "customer", width: "", align: "left", wide: false },
-  { key: "bought", labelKey: "bought", width: "w-32", align: "right", wide: true },
-  { key: "sold", labelKey: "sold", width: "w-32", align: "right", wide: true },
-  { key: "transactions", labelKey: "transactions", width: "w-32", align: "right", wide: true },
-  { key: "profit", labelKey: "realizedProfit", width: "w-36", align: "right", wide: false },
-  { key: "lastTransaction", labelKey: "lastTransaction", width: "w-36", align: "right", wide: true },
-  { key: "actions", labelKey: "actions", width: "w-20", align: "left", wide: false },
+  { key: "select", labelKey: undefined, width: "w-10", align: "left" },
+  { key: "name", labelKey: "customer", width: "", align: "left" },
+  { key: "bought", labelKey: "bought", width: "w-32", align: "right" },
+  { key: "sold", labelKey: "sold", width: "w-32", align: "right" },
+  { key: "transactions", labelKey: "transactions", width: "w-32", align: "right" },
+  { key: "profit", labelKey: "realizedProfit", width: "w-36", align: "right" },
+  { key: "lastTransaction", labelKey: "lastTransaction", width: "w-36", align: "right" },
+  { key: "actions", labelKey: "actions", width: "w-20", align: "left" },
 ] as const;
-
-const WIDE_ONLY = "hidden md:table-cell";
 
 const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
 
@@ -55,8 +47,6 @@ const features = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: { text: sortFn_text, basic: sortFn_basic },
-  rowExpandingFeature,
-  expandedRowModel: createExpandedRowModel(),
 });
 
 const column = createColumnHelper<typeof features, CustomerSummary>();
@@ -90,25 +80,25 @@ type CustomersTableProps = {
   onNew: () => void;
   onClearFilters: () => void;
   onRetry: () => void;
+  selectionBar: ReactNode;
 };
 
 export function CustomersTable(props: CustomersTableProps) {
   const { t } = useTranslation("customers");
   const { data, loading, refreshing, failed, hasFilters, sort } = props;
   const { dateTime, phone } = useFormat();
-  const span = useIsMobile() ? COLUMNS.filter(({ wide }) => !wide).length : COLUMNS.length;
   const empty = !loading && (failed ? !data : data?.length === 0);
   const table = useTable({
     features,
     columns: tableColumns,
     data: data ?? NO_CUSTOMERS,
     getRowId: (customer) => customer.id,
-    getRowCanExpand: () => true,
     state: { sorting: sort ? [{ id: sort.key, desc: sort.order === "desc" }] : [] },
   });
 
   return (
     <div className="overflow-hidden rounded-lg border">
+      {props.selectionBar}
       <div className="h-0.5" aria-hidden={!refreshing}>
         {refreshing && (
           <div
@@ -118,17 +108,15 @@ export function CustomersTable(props: CustomersTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed", !empty && "min-w-88 md:min-w-[1000px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed", !empty && "min-w-[1000px]", refreshing && "opacity-60")}>
         <colgroup>
-          {COLUMNS.map(({ key, width, wide }) => (
-            <col key={key} className={cn(width, wide && "hidden md:table-column")} />
+          {COLUMNS.map(({ key, width }) => (
+            <col key={key} className={width} />
           ))}
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            {COLUMNS.map(({ key, labelKey, align, wide }) => {
-              const className = cn(wide && WIDE_ONLY);
-
+            {COLUMNS.map(({ key, labelKey, align }) => {
               if (key === "select") {
                 return (
                   <TableHead key={key} className="pr-0">
@@ -142,10 +130,10 @@ export function CustomersTable(props: CustomersTableProps) {
                 );
               }
 
-              if (key === "toggle" || key === "actions") {
+              if (key === "actions") {
                 return (
-                  <TableHead key={key} className={className}>
-                    {key === "actions" && <span className="sr-only">{t("actions")}</span>}
+                  <TableHead key={key}>
+                    <span className="sr-only">{t("actions")}</span>
                   </TableHead>
                 );
               }
@@ -155,7 +143,6 @@ export function CustomersTable(props: CustomersTableProps) {
                   key={key}
                   label={labelKey ? t(labelKey) : ""}
                   align={align}
-                  className={className}
                   order={sort?.key === key ? sort.order : undefined}
                   onSort={() => props.onSort(key)}
                 />
@@ -167,8 +154,8 @@ export function CustomersTable(props: CustomersTableProps) {
           {loading &&
             SKELETON_ROWS.map((id) => (
               <TableRow key={id} data-slot="skeleton-row" className="hover:bg-transparent">
-                {COLUMNS.map(({ key, wide }) => (
-                  <TableCell key={key} className={cn(wide && WIDE_ONLY)}>
+                {COLUMNS.map(({ key }) => (
+                  <TableCell key={key}>
                     <Skeleton className="h-4 w-full" />
                   </TableCell>
                 ))}
@@ -176,7 +163,7 @@ export function CustomersTable(props: CustomersTableProps) {
             ))}
           {empty && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={span} className="h-90 p-0">
+              <TableCell colSpan={COLUMNS.length} className="h-90 p-0">
                 <EmptyState
                   kind={failed ? "error" : hasFilters ? "filtered" : "none"}
                   onNew={props.onNew}
@@ -191,90 +178,66 @@ export function CustomersTable(props: CustomersTableProps) {
               const customer = row.original;
               const formattedPhone = customer.phone ? phone(customer.phone) : undefined;
               const savedPhone = phoneSchema.safeParse(customer.phone).data;
-              const open = row.getIsExpanded();
-              const detailId = `customer-${customer.id}-details`;
 
               return (
-                <Fragment key={row.id}>
-                  <TableRow
-                    className="cursor-pointer"
-                    data-state={props.selection.isSelected(customer.id) ? "selected" : undefined}
-                    onClick={row.getToggleExpandedHandler()}
-                  >
-                    <TableCell className="pr-0" onClick={(event) => event.stopPropagation()}>
-                      <Checkbox
-                        aria-label={t("selectRow", { name: customer.name })}
-                        checked={props.selection.isSelected(customer.id)}
-                        onCheckedChange={() => props.selection.toggle(customer.id)}
-                      />
-                    </TableCell>
-                    <TableCell className="pr-0">
-                      <RowExpander
-                        open={open}
-                        label={t("detailsOf", { name: customer.name })}
-                        controls={detailId}
-                        onToggle={() => row.toggleExpanded()}
-                      />
-                    </TableCell>
-                    <TableCell className="overflow-hidden">
-                      <div className="flex min-w-0 flex-col items-start gap-x-2 md:flex-row md:flex-wrap md:items-baseline">
-                        <span className="max-w-full truncate font-medium">{customer.name}</span>
-                        {savedPhone ? (
-                          <a
-                            href={`https://wa.me/${savedPhone.slice(1)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={t("openWhatsApp", { phone: formattedPhone })}
-                            title={t("openWhatsApp", { phone: formattedPhone })}
-                            className="inline-flex min-h-6 min-w-0 max-w-full items-center gap-1 rounded-sm py-1 text-muted-foreground underline underline-offset-2 outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            <span className="min-w-0 truncate">{formattedPhone}</span>
-                            <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
-                          </a>
-                        ) : (
-                          formattedPhone && (
-                            <span className="max-w-full truncate text-muted-foreground">{formattedPhone}</span>
-                          )
-                        )}
-                        <CustomerCommunities communities={customer.communities} />
-                      </div>
-                    </TableCell>
-                    <TableCell className={cn("text-right", WIDE_ONLY)}>
-                      <Money value={customer.totalBought} />
-                    </TableCell>
-                    <TableCell className={cn("text-right", WIDE_ONLY)}>
-                      <Money value={customer.totalSold} />
-                    </TableCell>
-                    <TableCell className={cn("text-right", WIDE_ONLY)}>
-                      <Quantity value={customer.transactions} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <SignedAmount value={customer.realizedProfit} />
-                    </TableCell>
-                    <TableCell className={cn("tabular text-right", WIDE_ONLY)}>
-                      {customer.lastTransactionOn ? (
-                        dateTime(customer.lastTransactionOn)
+                <TableRow key={row.id} data-state={props.selection.isSelected(customer.id) ? "selected" : undefined}>
+                  <TableCell className="pr-0">
+                    <Checkbox
+                      aria-label={t("selectRow", { name: customer.name })}
+                      checked={props.selection.isSelected(customer.id)}
+                      onCheckedChange={() => props.selection.toggle(customer.id)}
+                    />
+                  </TableCell>
+                  <TableCell className="overflow-hidden">
+                    <div className="flex min-w-0 flex-col items-start gap-x-2 md:flex-row md:flex-wrap md:items-baseline">
+                      <span className="max-w-full truncate font-medium">{customer.name}</span>
+                      {savedPhone ? (
+                        <a
+                          href={`https://wa.me/${savedPhone.slice(1)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={t("openWhatsApp", { phone: formattedPhone })}
+                          title={t("openWhatsApp", { phone: formattedPhone })}
+                          className="inline-flex min-h-6 min-w-0 max-w-full items-center gap-1 rounded-sm py-1 text-muted-foreground underline underline-offset-2 outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0"
+                        >
+                          <span className="min-w-0 truncate">{formattedPhone}</span>
+                          <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+                        </a>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        formattedPhone && (
+                          <span className="max-w-full truncate text-muted-foreground">{formattedPhone}</span>
+                        )
                       )}
-                    </TableCell>
-                    <TableCell>
-                      <RowActions
-                        name={customer.name}
-                        onEdit={() => props.onEdit(customer)}
-                        onDelete={() => props.onDelete(customer)}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  {open && (
-                    <TableRow id={detailId} className="bg-muted/20 hover:bg-muted/20">
-                      <TableCell colSpan={span} className="h-auto whitespace-normal p-0">
-                        <CustomerDetails customer={customer} />
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </Fragment>
+                      <CustomerCommunities communities={customer.communities} />
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money value={customer.totalBought} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money value={customer.totalSold} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Quantity value={customer.transactions} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <SignedAmount value={customer.realizedProfit} />
+                  </TableCell>
+                  <TableCell className="tabular text-right">
+                    {customer.lastTransactionOn ? (
+                      dateTime(customer.lastTransactionOn)
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <RowActions
+                      name={customer.name}
+                      onEdit={() => props.onEdit(customer)}
+                      onDelete={() => props.onDelete(customer)}
+                    />
+                  </TableCell>
+                </TableRow>
               );
             })}
         </TableBody>

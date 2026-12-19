@@ -47,6 +47,14 @@ const ana = {
 
 const bruno = { ...ana, id: "cu2", name: "Bruno", phone: null, realizedProfit: "-20.00", lastTransactionOn: null };
 
+let overview: unknown = { active: 5 };
+
+function overviewCalls() {
+  return fetcher.mock.calls
+    .filter(([path]) => path.startsWith("/api/customers/overview?"))
+    .map(([path]) => new URLSearchParams(path.split("?")[1]));
+}
+
 function mutations() {
   return fetcher.mock.calls.filter(([, init]) => init?.method && init.method !== "GET");
 }
@@ -90,7 +98,7 @@ function names(): string[] {
   return screen
     .getAllByRole("row")
     .slice(1)
-    .map((row) => within(row).queryAllByRole("cell")[2]?.textContent?.split("(")[0]?.trim() ?? "");
+    .map((row) => within(row).queryAllByRole("cell")[1]?.textContent?.split("(")[0]?.trim() ?? "");
 }
 
 function text(element: HTMLElement | undefined) {
@@ -100,13 +108,49 @@ function text(element: HTMLElement | undefined) {
 describe("Customers", () => {
   beforeEach(() => {
     fetcher.mockReset();
+    overview = { active: 5 };
     fetcher.mockImplementation(async (path, init) => {
       if (init?.method) {
         return { id: "cu1", name: "Ana", phone: null, communities: [] };
       }
 
+      if (path.startsWith("/api/customers/overview?")) {
+        return overview;
+      }
+
       return path === "/api/customers/cu1" ? ana : path.startsWith("/api/customers") ? [ana, bruno] : [];
     });
+  });
+
+  it("counts the active customers of the chosen period", async () => {
+    renderPage("/?q=an&from=2026-11-01&to=2026-11-30");
+
+    const card = (label: string) => screen.getByText(label, { selector: "p" }).closest("[data-slot=card]");
+
+    await waitFor(() => expect(card("Customers")).toHaveTextContent("5"));
+
+    expect(Object.fromEntries(overviewCalls()[0] ?? [])).toEqual({ q: "an", from: "2026-11-01", to: "2026-11-30" });
+  });
+
+  it("averages the listed profit over the active customers", async () => {
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByText("Profit/customer", { selector: "p" }).closest("[data-slot=card]")).toHaveTextContent(
+        "+$79.05",
+      ),
+    );
+  });
+
+  it("shows zero active customers and no profit per customer", async () => {
+    overview = { active: 0 };
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByText("Customers", { selector: "p" }).closest("[data-slot=card]")).toHaveTextContent("0"),
+    );
+
+    expect(screen.getByText("Profit/customer", { selector: "p" }).closest("[data-slot=card]")).toHaveTextContent("—");
   });
 
   it("lists the summary columns in money format", async () => {
@@ -115,11 +159,11 @@ describe("Customers", () => {
     const row = await rowOf("Ana Souza");
     const cells = within(row).getAllByRole("cell");
 
-    expect(text(cells[3])).toBe("$1,234.50");
-    expect(text(cells[4])).toBe("$2,000.00");
-    expect(cells[5]).toHaveTextContent("7");
-    expect(text(cells[6])).toBe("+$415.25");
-    expect(cells[7]).toHaveTextContent("11/30/2026 12:00 AM");
+    expect(text(cells[2])).toBe("$1,234.50");
+    expect(text(cells[3])).toBe("$2,000.00");
+    expect(cells[4]).toHaveTextContent("7");
+    expect(text(cells[5])).toBe("+$415.25");
+    expect(cells[6]).toHaveTextContent("11/30/2026 12:00 AM");
   });
 
   it("shows a loss with a sign and a dash when there is no transaction", async () => {
@@ -127,11 +171,11 @@ describe("Customers", () => {
 
     const cells = within(await rowOf("Bruno")).getAllByRole("cell");
 
-    expect(text(cells[6])).toBe("−$20.00");
-    expect(cells[7]).toHaveTextContent("—");
+    expect(text(cells[5])).toBe("−$20.00");
+    expect(cells[6]).toHaveTextContent("—");
   });
 
-  it("links the formatted phone to WhatsApp without expanding the customer row", async () => {
+  it("links the formatted phone to WhatsApp", async () => {
     renderPage();
 
     const row = within(await rowOf("Ana Souza"));
@@ -141,17 +185,18 @@ describe("Customers", () => {
     expect(link).toHaveAttribute("href", "https://wa.me/5511999990000");
     expect(link).toHaveAttribute("target", "_blank");
 
-    await userEvent.click(link);
-
-    expect(row.getByRole("button", { name: "Show details of Ana Souza" })).toHaveAttribute("aria-expanded", "false");
     expect(within(await rowOf("Bruno")).queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("preserves the saved country code and zeros and only links E.164 values", async () => {
-    fetcher.mockResolvedValueOnce([
-      { ...ana, phone: "+442079460958" },
-      { ...bruno, phone: "020 7946 0958" },
-    ]);
+    fetcher.mockImplementation(async (path) =>
+      path.startsWith("/api/customers/overview?")
+        ? overview
+        : [
+            { ...ana, phone: "+442079460958" },
+            { ...bruno, phone: "020 7946 0958" },
+          ],
+    );
     renderPage();
 
     const international = within(await rowOf("Ana Souza")).getByRole("link", { name: /WhatsApp/ });
@@ -201,50 +246,21 @@ describe("Customers", () => {
     expect(names()).toEqual(["Ana Souza", "Bruno"]);
   });
 
-  it("expands a row to show its details, collapsing on a second click", async () => {
-    renderPage();
-
-    await userEvent.click(await screen.findByRole("button", { name: "Show details of Ana Souza" }));
-
-    expect(screen.getByRole("button", { name: "Hide details of Ana Souza" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Last transaction", { selector: "dt" })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Hide details of Ana Souza" }));
-
-    expect(screen.queryByText("Last transaction", { selector: "dt" })).not.toBeInTheDocument();
-  });
-
-  it("expands from anywhere on the row but not from the action buttons", async () => {
-    renderPage();
-
-    const row = await rowOf("Ana Souza");
-
-    await userEvent.click(within(row).getAllByRole("cell")[6] as HTMLElement);
-
-    expect(await screen.findByText("Last transaction", { selector: "dt" })).toBeInTheDocument();
-
-    await userEvent.click(within(row).getByRole("button", { name: "Edit Ana Souza" }));
-    await screen.findByRole("dialog", { name: "Edit customer" });
-
-    expect(screen.getByText("Last transaction", { selector: "dt" })).toBeInTheDocument();
-  });
-
   describe("selection", () => {
     const rowsSelected = () =>
       screen.getAllByRole("row").filter((row) => row.getAttribute("data-state") === "selected");
 
-    it("replaces the toolbar with a selection bar and clears it", async () => {
+    it("shows a selection bar on top of the table and clears it", async () => {
       renderPage();
 
       await userEvent.click(await screen.findByRole("checkbox", { name: "Select Ana Souza" }));
 
       expect(screen.getByText("1 selected")).toBeInTheDocument();
-      expect(screen.queryByRole("searchbox", { name: "Search customers" })).not.toBeInTheDocument();
       expect(rowsSelected()).toHaveLength(1);
 
       await userEvent.click(screen.getByRole("button", { name: "Clear selection" }));
 
-      expect(await screen.findByRole("searchbox", { name: "Search customers" })).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByText("1 selected")).not.toBeInTheDocument());
       expect(rowsSelected()).toHaveLength(0);
     });
 
@@ -531,13 +547,17 @@ describe("Customers", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
-  it("starts the toolbar with the search, before the period", async () => {
+  it("orders the search and period above the summary and the table", async () => {
     renderPage();
 
     const search = await screen.findByRole("searchbox", { name: "Search customers" });
     const period = screen.getByRole("button", { name: "Period" });
+    const summary = screen.getByText("Customers", { selector: "p" });
+    const table = screen.getByRole("table");
 
     expect(search.compareDocumentPosition(period) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(period.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(summary.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows the empty state", async () => {

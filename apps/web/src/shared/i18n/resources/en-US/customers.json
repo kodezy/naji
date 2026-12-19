@@ -20,7 +20,6 @@
   "loading": "Loading customers",
   "selectAll": "Select all customers",
   "selectRow": "Select {{name}}",
-  "detailsOf": "details of {{name}}",
   "created": "Customer created",
   "changesSaved": "Changes saved",
   "deleted": "Customer deleted",
@@ -44,5 +43,7 @@
   "noMatches": "No customers match these filters",
   "noMatchesHint": "Try a different period or clear the filters.",
   "empty": "No customers yet",
-  "emptyHint": "People you trade with."
+  "emptyHint": "People you trade with.",
+  "summaryActive": "Customers",
+  "summaryProfitPerCustomer": "Profit/customer"
 }

@@ -85,6 +85,15 @@ export class CustomersRepository {
     }));
   }
 
+  async activeIn(userId: string, customerIds: string[], period: ReturnType<typeof dateRange>) {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["customerId"],
+      where: { userId, AND: [recognizedRecords], customerId: { in: customerIds }, occurredOn: period },
+    });
+
+    return groups.flatMap(({ customerId }) => (customerId ? [customerId] : []));
+  }
+
   private async ownsCommunities(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
     return (await tx.community.count({ where: { userId, id: { in: ids } } })) === ids.length;
   }

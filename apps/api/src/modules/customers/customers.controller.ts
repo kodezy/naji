@@ -24,6 +24,14 @@ export class CustomersController {
     return this.customers.list(user.id, query);
   }
 
+  @Get("overview")
+  overview(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(customersQuerySchema)) query: CustomersQuery,
+  ) {
+    return this.customers.overview(user.id, query);
+  }
+
   @Post("bulk-delete")
   @HttpCode(204)
   removeMany(@CurrentUser() user: SessionUser, @Body(new ZodValidationPipe(bulkDeleteSchema)) body: BulkDeleteInput) {

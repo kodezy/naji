@@ -20,7 +20,6 @@
   "loading": "Carregando clientes",
   "selectAll": "Selecionar todos os clientes",
   "selectRow": "Selecionar {{name}}",
-  "detailsOf": "detalhes de {{name}}",
   "created": "Cliente criado",
   "changesSaved": "Alterações salvas",
   "deleted": "Cliente excluído",
@@ -44,5 +43,7 @@
   "noMatches": "Nenhum cliente combina com estes filtros",
   "noMatchesHint": "Tente outro período ou limpe os filtros.",
   "empty": "Nenhum cliente ainda",
-  "emptyHint": "Pessoas com quem você negocia."
+  "emptyHint": "Pessoas com quem você negocia.",
+  "summaryActive": "Clientes",
+  "summaryProfitPerCustomer": "Lucro/cliente"
 }

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { BulkDeleteCustomersDialog } from "@/components/customers/bulk-delete-customers-dialog";
 import { CustomerForm } from "@/components/customers/customer-form";
 import { CUSTOMER_SORT_ORDERS, DEFAULT_CUSTOMER_SORT } from "@/components/customers/customer-sort";
+import { CustomersSummary } from "@/components/customers/customers-summary";
 import { CustomersTable } from "@/components/customers/customers-table";
 import { DeleteCustomerDialog } from "@/components/customers/delete-customer-dialog";
 import { DateRangePicker } from "@/components/filters/date-range-picker";
@@ -41,25 +42,27 @@ export function CustomersPage() {
         action={<CreateButton label={copy("new")} compact onClick={() => setEditing({})} />}
       />
       <div className="flex flex-col gap-3 p-4 md:p-6">
-        {selection.selected.length > 0 ? (
-          <SelectionBar
-            count={selection.selected.length}
-            kind="customer"
-            onDelete={() => setBulkDeleting(true)}
-            onClear={selection.clear}
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBox label={copy("search")} placeholder={copy("searchPlaceholder")} />
+          <DateRangePicker
+            from={search.from}
+            to={search.to}
+            clearable
+            onChange={({ from, to }) => setPeriod(from, to)}
           />
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchBox label={copy("search")} placeholder={copy("searchPlaceholder")} />
-            <DateRangePicker
-              from={search.from}
-              to={search.to}
-              clearable
-              onChange={({ from, to }) => setPeriod(from, to)}
-            />
-          </div>
-        )}
+        </div>
+        <CustomersSummary search={search} customers={customers.data} />
         <CustomersTable
+          selectionBar={
+            selection.selected.length > 0 && (
+              <SelectionBar
+                count={selection.selected.length}
+                kind="customer"
+                onDelete={() => setBulkDeleting(true)}
+                onClear={selection.clear}
+              />
+            )
+          }
           data={customers.data}
           loading={customers.isPending}
           refreshing={customers.isPlaceholderData}
