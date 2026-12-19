@@ -545,7 +545,7 @@ describe("transactions write path", () => {
     const { app } = await ready;
     const prisma = app.get(PrismaService);
 
-    expect(response.status).toBe(422);
+    expect(response.status).toBe(404);
     expect(await prisma.asset.count({ where: { name: "Dragon Shield" } })).toBe(0);
     expect(await prisma.customer.count()).toBe(0);
   });
@@ -571,7 +571,7 @@ describe("transactions write path", () => {
     expect((await intruder.delete(`/api/transactions/${created.id}`)).status).toBe(404);
   });
 
-  it("refuses references that belong to another game or user", async () => {
+  it("answers 404 for references that belong to another user", async () => {
     const owner = await fixture("owner@mail.com");
     const intruder = await fixture("intruder@mail.com");
     const response = await intruder.agent
@@ -579,21 +579,21 @@ describe("transactions write path", () => {
       .set("Idempotency-Key", randomUUID())
       .send(body(owner));
 
-    expect(response.status).toBe(422);
-    expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
+    expect(response.status).toBe(404);
+    expect(apiErrorSchema.parse(response.body).code).toBe("NOT_FOUND");
   });
 
-  it("rejects a server from another game or user", async () => {
+  it("rejects a server from another game at its field and one from another user as not found", async () => {
     const f = await fixture();
     const otherGame = await f.agent.post("/api/games").send({ name: "Ragnarok" });
     const otherServer = await f.agent.post("/api/servers").send({ gameId: otherGame.body.id, name: "Chaos" });
     const foreign = await fixture("other@mail.com");
+    const wrongGame = await post(f, { serverId: otherServer.body.id });
+    const wrongUser = await post(f, { serverId: foreign.serverId });
 
-    for (const serverId of [otherServer.body.id, foreign.serverId]) {
-      const response = await post(f, { serverId });
-      expect(response.status).toBe(422);
-      expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
-    }
+    expect(wrongGame.status).toBe(422);
+    expect(wrongGame.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "serverId" } });
+    expect(wrongUser.status).toBe(404);
   });
 
   it("protects catalog records that now have transactions", async () => {

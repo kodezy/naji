@@ -413,6 +413,37 @@ describe("service transactions", () => {
       expect(byServer.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "serverId" } });
     });
 
+    it("validates game, account, server and customer references the same way for assets and services", async () => {
+      const { app, prisma, f } = await setup();
+      const other = await createLedgerFixture(app, "other@mail.com");
+      const { id: userId } = await prisma.user.findFirstOrThrow({ where: { email: "player@mail.com" } });
+      const game = await prisma.game.create({ data: { userId, name: "Rubinot" } });
+      const account = await prisma.account.create({ data: { userId, gameId: game.id, name: "Elsewhere" } });
+      const server = await prisma.server.create({ data: { userId, gameId: game.id, name: "Elsewhere" } });
+      const cases = [
+        { overrides: { gameId: other.gameId }, status: 404 },
+        { overrides: { gameId: randomUUID() }, status: 404 },
+        { overrides: { accountId: other.accountId }, status: 404 },
+        { overrides: { serverId: other.serverId }, status: 404 },
+        { overrides: { customerId: randomUUID() }, status: 404 },
+        { overrides: { accountId: account.id }, status: 422, field: "accountId" },
+        { overrides: { serverId: server.id }, status: 422, field: "serverId" },
+      ];
+
+      for (const { overrides, status, field } of cases) {
+        const asset = await postTransaction(f, overrides);
+        const service = await postService(f, overrides);
+
+        expect([asset.status, service.status], JSON.stringify(overrides)).toEqual([status, status]);
+        expect(asset.body.code).toBe(service.body.code);
+        expect(asset.body.details).toEqual(service.body.details);
+
+        if (field) {
+          expect(service.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field } });
+        }
+      }
+    });
+
     it("answers 404 to another user's service on read, edit, delete and bulk delete", async () => {
       const { app, f } = await setup();
       const other = await createLedgerFixture(app, "other@mail.com");

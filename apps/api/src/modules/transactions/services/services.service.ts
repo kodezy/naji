@@ -4,8 +4,9 @@ import { Inject, Injectable } from "@nestjs/common";
 import { fromIsoDateTime } from "../../../shared/date/iso-date.js";
 import { fieldError, invalidReference, notFound } from "../../../shared/http/app-error.js";
 import { uniqueName } from "../../../shared/prisma/unique-violation.js";
+import { ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
-import { TransactionsRepository, type Tx } from "../transactions.repository.js";
+import type { Tx } from "../transactions.repository.js";
 import { serviceAmounts } from "./service-pricing.js";
 import { type ServiceRow, ServicesRepository } from "./services.repository.js";
 
@@ -15,7 +16,7 @@ type ServiceInput = CreateServiceTransactionInput | UpdateServiceTransactionInpu
 export class ServicesService {
   constructor(
     @Inject(ServicesRepository) private readonly services: ServicesRepository,
-    @Inject(TransactionsRepository) private readonly transactions: TransactionsRepository,
+    @Inject(ReferenceResolver) private readonly references: ReferenceResolver,
   ) {}
 
   async create(tx: Tx, userId: string, input: CreateServiceTransactionInput): Promise<TransactionDto> {
@@ -33,16 +34,16 @@ export class ServicesService {
   }
 
   private async resolve(tx: Tx, userId: string, input: ServiceInput): Promise<ServiceRow> {
-    const game = owned(await this.services.findGame(tx, userId, input.gameId));
-    const serviceId = await this.service(tx, userId, game.id, input);
-    const accountId = await this.place(tx, userId, game.id, input.accountId, "account");
-    const serverId = await this.place(tx, userId, game.id, input.serverId, "server");
-    const customerId = await this.customer(tx, userId, input);
+    const gameId = await this.references.game(tx, userId, input.gameId);
+    const serviceId = await this.service(tx, userId, gameId, input);
+    const accountId = await this.references.account(tx, userId, gameId, input.accountId);
+    const serverId = await this.references.server(tx, userId, gameId, input.serverId);
+    const customerId = await this.references.customer(tx, userId, input);
     const { recognized } = serviceAmounts(input);
     const startedAt = fromIsoDateTime(input.startedAt);
 
     return {
-      gameId: game.id,
+      gameId,
       accountId,
       serverId,
       customerId,
@@ -88,47 +89,6 @@ export class ServicesService {
     this.requireSameGame(found.gameId, gameId, "serviceId", "The service does not belong to the game");
 
     return found.id;
-  }
-
-  private async place(
-    tx: Tx,
-    userId: string,
-    gameId: string,
-    id: string | undefined,
-    kind: "account" | "server",
-  ): Promise<string | null> {
-    if (!id) {
-      return null;
-    }
-
-    const found = owned(
-      kind === "account"
-        ? await this.services.findAccount(tx, userId, id)
-        : await this.services.findServer(tx, userId, id),
-    );
-
-    this.requireSameGame(found.gameId, gameId, `${kind}Id`, `The ${kind} does not belong to the game`);
-
-    return found.id;
-  }
-
-  private async customer(tx: Tx, userId: string, input: ServiceInput): Promise<string | null> {
-    if ("newCustomer" in input && input.newCustomer) {
-      const { newCustomer } = input;
-      const customer = await uniqueName(() => this.transactions.createCustomer(tx, userId, newCustomer));
-
-      return customer.id;
-    }
-
-    if (!input.customerId) {
-      return null;
-    }
-
-    if (!(await this.services.customerExists(tx, userId, input.customerId))) {
-      throw notFound();
-    }
-
-    return input.customerId;
   }
 
   private requireSameGame(actual: string, expected: string, field: string, message: string) {

@@ -56,7 +56,7 @@ The authenticated web root leads to `/performance`. Routes in `routes/` only dec
 - `transactions` is the only writer of `Transaction`, `Stock`, `TransactionMedia`, and the one-to-one service record of a service transaction. A transaction has a `recordKind` of `ASSET` or `SERVICE`; a service has no asset, stock, or cost, and the ledger replay reads asset entries only. Deleting an account, server, or asset removes its empty stocks through the database (`ON DELETE CASCADE`); a transaction blocks the delete first. `shared/idempotency` is the only writer of `IdempotencyKey`. Creating a purchase may also insert a new asset or customer in the same ledger transaction so stock stays consistent. Attachments are follow-up writes to the bucket after the record commits: up to five per transaction, enforced under a row lock so concurrent uploads cannot pass the cap, and a repeated `operationId` returns the stored file instead of a second copy. Performance and the customer summary count completed services through `shared/prisma/recognized.ts`, the one place that defines what a recognized record is.
 - `performance`, `inventory`, the customer summary, and the community summary only read.
 
-Every domain table carries `userId` and every query filters by it; another user's resource answers 404.
+Every domain table carries `userId` and every query filters by it; another user's resource answers 404. A write that names a missing or foreign game, account, server, or customer answers 404 for both kinds, and an owned account or server of another game answers `422 INVALID_REFERENCE` with `details.field`.
 
 ## Ledger
 
