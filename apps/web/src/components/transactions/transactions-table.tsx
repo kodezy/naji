@@ -4,7 +4,7 @@ import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CategoryIcon } from "@/components/categories/category-icon";
-import { recordDisplay } from "@/components/transactions/record-display";
+import { recordName } from "@/components/transactions/record-name";
 import { ServiceStatusLabel } from "@/components/transactions/service-status";
 import { TransactionDetails } from "@/components/transactions/transaction-details";
 import { TRANSACTION_SORT_ORDERS } from "@/components/transactions/transaction-sort";
@@ -276,7 +276,7 @@ function TransactionRow({
   const { t } = useTranslation("transactions");
   const { dateTime } = useFormat();
   const detailId = `transaction-${item.id}-details`;
-  const { name } = recordDisplay(item);
+  const name = recordName(item);
   const label =
     item.recordKind === "SERVICE"
       ? t("serviceLabel", { name })

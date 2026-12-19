@@ -5,9 +5,13 @@ import { formatAxisMoney, formatMoney, formatSigned } from "@/shared/format/mone
 import { formatPercent } from "@/shared/format/percent";
 import i18n from "@/shared/i18n/i18n";
 import type { Locale } from "@/shared/i18n/locale";
+import { ARRIVAL_EASE } from "@/shared/motion/ease";
 
 export const CHART_HEIGHT_CLASS = "h-64 w-full aspect-auto";
-export const CHART_DRAW = { animationDuration: 700, animationEasing: "cubic-bezier(0.22, 1, 0.36, 1)" } as const;
+export const CHART_DRAW = {
+  animationDuration: 700,
+  animationEasing: `cubic-bezier(${ARRIVAL_EASE[0]},${ARRIVAL_EASE[1]},${ARRIVAL_EASE[2]},${ARRIVAL_EASE[3]})`,
+} as const;
 export const CHART_DRAW_STAGGER_MS = 100;
 export const MOBILE_MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
 export const DESKTOP_MARGIN = { top: 8, right: 72, bottom: 0, left: 0 };

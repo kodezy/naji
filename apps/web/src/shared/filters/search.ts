@@ -92,6 +92,7 @@ export const gameScopeSearchCodec = {
     }
 
     const params = new URLSearchParams(value);
+
     params.set("gameId", search.gameId);
 
     return `?${params}`;

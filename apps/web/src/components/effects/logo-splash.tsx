@@ -10,8 +10,8 @@ import {
 } from "@/components/effects/logo-splash-session";
 import { NajiMark } from "@/components/effects/naji-mark";
 import { cn } from "@/shared/cn";
+import { ARRIVAL_EASE } from "@/shared/motion/ease";
 
-const ARRIVAL = [0.22, 1, 0.36, 1] as const;
 const FULL_MS = 1000;
 const REDUCED_MS = 400;
 const FLY_AT_MS = 500;
@@ -79,9 +79,9 @@ export function LogoSplash() {
           flight
             ? {
                 opacity: { delay: FLY_S - 0.1, duration: 0.1 },
-                scale: { duration: FLY_S, ease: ARRIVAL },
-                x: { duration: FLY_S, ease: ARRIVAL },
-                y: { duration: FLY_S, ease: ARRIVAL },
+                scale: { duration: FLY_S, ease: ARRIVAL_EASE },
+                x: { duration: FLY_S, ease: ARRIVAL_EASE },
+                y: { duration: FLY_S, ease: ARRIVAL_EASE },
               }
             : { duration: fadeSeconds, ease: "easeOut" }
         }

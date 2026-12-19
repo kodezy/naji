@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { MultiPicker } from "@/components/ui/multi-picker";
+import { MultiPicker } from "@/components/filters/multi-picker";
 import { useCustomers } from "@/hooks/use-catalog";
 import { useRefetchOnFocus } from "@/hooks/use-refetch-on-focus";
 

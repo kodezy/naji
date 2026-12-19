@@ -66,6 +66,7 @@ export async function syncTransactionMedia(options: {
 
 function fileBody({ file, operationId }: StagedUpload): FormData {
   const body = new FormData();
+
   body.append("operationId", operationId);
   body.append("file", file);
 

@@ -1,6 +1,6 @@
 import { motion, type Variants } from "motion/react";
 
-const ARRIVAL = [0.22, 1, 0.36, 1] as const;
+import { ARRIVAL_EASE } from "@/shared/motion/ease";
 
 const outline: Variants = {
   hidden: { fillOpacity: 0, pathLength: 0, strokeOpacity: 1 },
@@ -9,8 +9,8 @@ const outline: Variants = {
     pathLength: 1,
     strokeOpacity: 0,
     transition: {
-      fillOpacity: { delay: 0.3, duration: 0.25, ease: ARRIVAL },
-      pathLength: { duration: 0.5, ease: ARRIVAL },
+      fillOpacity: { delay: 0.3, duration: 0.25, ease: ARRIVAL_EASE },
+      pathLength: { duration: 0.5, ease: ARRIVAL_EASE },
       strokeOpacity: { delay: 0.4, duration: 0.15 },
     },
   },

@@ -1,7 +1,7 @@
 import type { TransactionDto } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
-import { recordDisplay } from "@/components/transactions/record-display";
+import { recordName } from "@/components/transactions/record-name";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDeleteTransaction } from "@/hooks/use-delete-transaction";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
@@ -46,7 +46,7 @@ export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransact
                   : transaction.type === "BUY"
                     ? t("purchase")
                     : t("sale"),
-              name: recordDisplay(transaction).name,
+              name: recordName(transaction),
               when: dateTime(transaction.occurredOn),
             })
           : ""

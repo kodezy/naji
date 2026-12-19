@@ -9,7 +9,6 @@ import {
 import { randomUuid } from "@/shared/id/random-uuid";
 
 export const ATTACHMENT_ACCEPT = ATTACHMENT_EXTENSIONS.map((extension) => `.${extension}`).join(",");
-export const ATTACHMENT_LIMIT = MAX_TRANSACTION_ATTACHMENTS;
 export const ATTACHMENT_MAX_MB = MAX_ATTACHMENT_BYTES / (1024 * 1024);
 
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
@@ -28,10 +27,6 @@ export type FormAttachment = {
   id?: string;
   url?: string;
 };
-
-function extensionOf(name: string): string {
-  return name.slice(name.lastIndexOf(".") + 1).toLowerCase();
-}
 
 export function stageFiles(
   current: FormAttachment[],
@@ -77,6 +72,21 @@ export function attachmentsAreDirty(attachments: FormAttachment[], baselineIds: 
   return savedIds.some((id, index) => id !== baselineIds[index]);
 }
 
+export function stagedAttachment(file: File, operationId: string): FormAttachment {
+  const isImage = IMAGE_EXTENSIONS.has(extensionOf(file.name));
+
+  return {
+    key: randomUuid(),
+    name: file.name,
+    size: file.size,
+    isImage,
+    previewUrl: isImage ? URL.createObjectURL(file) : undefined,
+    failed: false,
+    file,
+    operationId,
+  };
+}
+
 export function revokePreviews(attachments: FormAttachment[]) {
   for (const attachment of attachments) {
     if (attachment.file && attachment.previewUrl) {
@@ -86,7 +96,7 @@ export function revokePreviews(attachments: FormAttachment[]) {
 }
 
 function rejection(file: File, count: number): Rejection["reason"] | undefined {
-  if (count >= ATTACHMENT_LIMIT) {
+  if (count >= MAX_TRANSACTION_ATTACHMENTS) {
     return "cap";
   }
 
@@ -101,17 +111,6 @@ function rejection(file: File, count: number): Rejection["reason"] | undefined {
   return file.size > MAX_ATTACHMENT_BYTES ? "size" : undefined;
 }
 
-export function stagedAttachment(file: File, operationId: string): FormAttachment {
-  const isImage = IMAGE_EXTENSIONS.has(extensionOf(file.name));
-
-  return {
-    key: randomUuid(),
-    name: file.name,
-    size: file.size,
-    isImage,
-    previewUrl: isImage ? URL.createObjectURL(file) : undefined,
-    failed: false,
-    file,
-    operationId,
-  };
+function extensionOf(name: string): string {
+  return name.slice(name.lastIndexOf(".") + 1).toLowerCase();
 }

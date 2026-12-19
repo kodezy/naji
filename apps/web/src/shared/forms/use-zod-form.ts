@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { type FieldErrors, type FieldPath, type FieldValues, type UseFormProps, useForm } from "react-hook-form";
 
-import { zodFormTiming } from "@/shared/forms/zod-form-timing";
 import { useLocale } from "@/shared/i18n/store";
 
 function serverErrors(errors: FieldErrors): Array<[string, { type: "server"; message: string }]> {
@@ -29,7 +28,8 @@ export function useZodForm<
 >(props: UseFormProps<TFieldValues, TContext, TTransformedValues>) {
   const locale = useLocale();
   const form = useForm<TFieldValues, TContext, TTransformedValues>({
-    ...zodFormTiming,
+    mode: "onSubmit",
+    reValidateMode: "onChange",
     ...props,
   });
   const submitted = form.formState.isSubmitted;

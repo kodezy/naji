@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { useId } from "react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ARRIVAL_EASE } from "@/shared/motion/ease";
 
 type SegmentedToggleProps<T extends string> = {
   label: string;
@@ -38,7 +39,7 @@ export function SegmentedToggle<T extends string>({ label, value, options, onCha
             <motion.span
               layoutId={indicatorId}
               className="absolute inset-0 bg-accent group-first/segment:rounded-l-md group-last/segment:rounded-r-md"
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.2, ease: ARRIVAL_EASE }}
               aria-hidden
             />
           )}

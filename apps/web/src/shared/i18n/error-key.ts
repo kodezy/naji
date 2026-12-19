@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 
-import enErrors from "./resources/en-US/errors.json";
+import enErrors from "@/shared/i18n/resources/en-US/errors.json";
 
 type ErrorKey = keyof typeof enErrors;
 

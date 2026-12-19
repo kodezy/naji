@@ -40,6 +40,7 @@ export function persistSidebarWidth(px: number, storage?: Pick<Storage, "setItem
 
   try {
     const target = storage ?? globalThis.localStorage;
+
     target.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(next));
   } catch {
     return next;

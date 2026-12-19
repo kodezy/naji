@@ -1,31 +1,31 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import { isLocale, LOCALES, readSavedLocale, resolveLocale } from "./locale";
-import enAccount from "./resources/en-US/account.json";
-import enAuth from "./resources/en-US/auth.json";
-import enCatalog from "./resources/en-US/catalog.json";
-import enCommon from "./resources/en-US/common.json";
-import enCommunities from "./resources/en-US/communities.json";
-import enCustomers from "./resources/en-US/customers.json";
-import enErrors from "./resources/en-US/errors.json";
-import enFilters from "./resources/en-US/filters.json";
-import enInventory from "./resources/en-US/inventory.json";
-import enLayout from "./resources/en-US/layout.json";
-import enPerformance from "./resources/en-US/performance.json";
-import enTransactions from "./resources/en-US/transactions.json";
-import ptAccount from "./resources/pt-BR/account.json";
-import ptAuth from "./resources/pt-BR/auth.json";
-import ptCatalog from "./resources/pt-BR/catalog.json";
-import ptCommon from "./resources/pt-BR/common.json";
-import ptCommunities from "./resources/pt-BR/communities.json";
-import ptCustomers from "./resources/pt-BR/customers.json";
-import ptErrors from "./resources/pt-BR/errors.json";
-import ptFilters from "./resources/pt-BR/filters.json";
-import ptInventory from "./resources/pt-BR/inventory.json";
-import ptLayout from "./resources/pt-BR/layout.json";
-import ptPerformance from "./resources/pt-BR/performance.json";
-import ptTransactions from "./resources/pt-BR/transactions.json";
+import { isLocale, LOCALES, readSavedLocale, resolveLocale } from "@/shared/i18n/locale";
+import enAccount from "@/shared/i18n/resources/en-US/account.json";
+import enAuth from "@/shared/i18n/resources/en-US/auth.json";
+import enCatalog from "@/shared/i18n/resources/en-US/catalog.json";
+import enCommon from "@/shared/i18n/resources/en-US/common.json";
+import enCommunities from "@/shared/i18n/resources/en-US/communities.json";
+import enCustomers from "@/shared/i18n/resources/en-US/customers.json";
+import enErrors from "@/shared/i18n/resources/en-US/errors.json";
+import enFilters from "@/shared/i18n/resources/en-US/filters.json";
+import enInventory from "@/shared/i18n/resources/en-US/inventory.json";
+import enLayout from "@/shared/i18n/resources/en-US/layout.json";
+import enPerformance from "@/shared/i18n/resources/en-US/performance.json";
+import enTransactions from "@/shared/i18n/resources/en-US/transactions.json";
+import ptAccount from "@/shared/i18n/resources/pt-BR/account.json";
+import ptAuth from "@/shared/i18n/resources/pt-BR/auth.json";
+import ptCatalog from "@/shared/i18n/resources/pt-BR/catalog.json";
+import ptCommon from "@/shared/i18n/resources/pt-BR/common.json";
+import ptCommunities from "@/shared/i18n/resources/pt-BR/communities.json";
+import ptCustomers from "@/shared/i18n/resources/pt-BR/customers.json";
+import ptErrors from "@/shared/i18n/resources/pt-BR/errors.json";
+import ptFilters from "@/shared/i18n/resources/pt-BR/filters.json";
+import ptInventory from "@/shared/i18n/resources/pt-BR/inventory.json";
+import ptLayout from "@/shared/i18n/resources/pt-BR/layout.json";
+import ptPerformance from "@/shared/i18n/resources/pt-BR/performance.json";
+import ptTransactions from "@/shared/i18n/resources/pt-BR/transactions.json";
 
 export const NAMESPACES = [
   "common",
