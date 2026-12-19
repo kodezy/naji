@@ -4,7 +4,7 @@ The visual reference for Naji's web app: identity, tokens, components, layout pa
 
 ## Direction and references
 
-Naji is a tool for inventory, transactions, and profit. The interface is **dark, minimal, and compact**, built for reading data.
+Naji is a tool for transactions, services, inventory, and profit. The interface is **dark, minimal, and compact**, built for reading data.
 
 - **Hierarchy (Linear):** quiet chrome, strong content. One accent, few weights (400, 500, 600), borders and surface steps instead of shadows. The page title and the primary action are the only loud elements on a screen.
 - **Density (Retool):** compact controls and table rows, many rows visible without scrolling, filters always at hand.
