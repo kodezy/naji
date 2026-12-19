@@ -369,7 +369,20 @@ describe("TransactionForm in Service mode", () => {
     expect(screen.getByRole("status")).toHaveTextContent(`Estimated total ${expected}`);
   });
 
-  it("requires the hours of an hourly service, even while it is in progress", async () => {
+  it("saves an hourly service in progress without hours", async () => {
+    await openForm({ initialKind: "SERVICE" });
+
+    await chooseService();
+    await userEvent.click(screen.getByRole("radio", { name: "Hourly" }));
+    await userEvent.type(screen.getByLabelText("Hourly rate"), "80,00");
+    await submit();
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(body()).toMatchObject({ status: "IN_PROGRESS", pricing: "HOURLY", price: "80.00" });
+    expect(body()).not.toHaveProperty("billableMinutes");
+  });
+
+  it("requires the hours of an hourly service once it is completed", async () => {
     await openForm({ initialKind: "SERVICE" });
 
     await chooseService();

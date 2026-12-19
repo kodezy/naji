@@ -145,7 +145,6 @@
   "completeTitle": "Concluir serviço",
   "completeService": "Concluir serviço",
   "hoursWorked": "Horas trabalhadas",
-  "hoursBooked": "Você combinou {{hours}} h. Altere se trabalhou mais ou menos.",
   "serviceCompleted": "Serviço concluído",
   "completeLabel": "Concluir {{name}}",
   "searchServices": "Buscar serviços",

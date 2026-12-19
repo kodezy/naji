@@ -216,7 +216,11 @@ function hoursProblem(
   price: string | null,
   completed: boolean,
 ): readonly [field: "hours" | "price", key: string] | undefined {
-  if (minutes === undefined || minutes < 1) {
+  if (minutes === undefined) {
+    return completed ? ["hours", "enterDuration"] : undefined;
+  }
+
+  if (minutes < 1) {
     return ["hours", "enterDuration"];
   }
 

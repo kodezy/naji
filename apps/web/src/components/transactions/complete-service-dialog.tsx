@@ -47,7 +47,7 @@ type CompleteServiceFormProps = { transaction: ServiceTransactionDto; onDone: ()
 
 function CompleteServiceForm({ transaction, onDone }: CompleteServiceFormProps) {
   const { t } = useTranslation("transactions");
-  const { locale, money, hours: formatBooked } = useFormat();
+  const { locale, money } = useFormat();
   const update = useUpdateTransaction();
   const hourly = transaction.pricing === "HOURLY";
   const schema = useMemo(() => buildFormSchema(locale, "SERVICE"), [locale]);
@@ -88,7 +88,7 @@ function CompleteServiceForm({ transaction, onDone }: CompleteServiceFormProps) 
   return (
     <form onSubmit={form.handleSubmit(submit)} noValidate className="flex min-h-0 flex-1 flex-col">
       <FormDialogBody>
-        {hourly && transaction.billableMinutes !== null && (
+        {hourly && (
           <Field label={t("hoursWorked")} htmlFor="complete-hours" error={errors.hours?.message}>
             <FieldControl>
               <Input
@@ -99,9 +99,6 @@ function CompleteServiceForm({ transaction, onDone }: CompleteServiceFormProps) 
                 {...form.register("hours")}
               />
             </FieldControl>
-            <p className="text-xs text-muted-foreground">
-              {t("hoursBooked", { hours: formatBooked(transaction.billableMinutes) })}
-            </p>
           </Field>
         )}
         <Field label={t("completedAt")} htmlFor="complete-at" error={errors.completedAt?.message}>

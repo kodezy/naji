@@ -245,7 +245,11 @@ describe("service transaction schemas", () => {
     ["a completed service without a completion time", { status: "COMPLETED" }, "completedAt"],
     ["a completion time on unfinished work", { completedAt: "2026-12-01T09:00" }, "completedAt"],
     ["a completion before the start", { status: "COMPLETED", completedAt: "2026-11-30T08:59" }, "completedAt"],
-    ["an hourly service without a duration", { pricing: "HOURLY" }, "billableMinutes"],
+    [
+      "a completed hourly service without a duration",
+      { pricing: "HOURLY", status: "COMPLETED", completedAt: "2026-12-01T09:00" },
+      "billableMinutes",
+    ],
     ["a zero price", { price: "0.00" }, "price"],
     ["a price beyond the storage range", { price: "1000000000000.00" }, "price"],
     ["a duration beyond the bound", { pricing: "HOURLY", billableMinutes: 1_000_001 }, "billableMinutes"],
@@ -267,6 +271,11 @@ describe("service transaction schemas", () => {
     };
 
     expect(createTransactionSchema.safeParse(completed).success).toBe(true);
+  });
+
+  it("accepts an hourly service in progress or canceled without a duration", () => {
+    expect(createTransactionSchema.safeParse({ ...service, pricing: "HOURLY" }).success).toBe(true);
+    expect(createTransactionSchema.safeParse({ ...service, pricing: "HOURLY", status: "CANCELED" }).success).toBe(true);
   });
 
   it("refuses an inline customer on edit", () => {
