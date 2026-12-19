@@ -3,10 +3,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CumulativeProfitChart } from "@/components/performance/cumulative-profit-chart";
-import { PercentChart } from "@/components/performance/percent-chart";
 import { ProfitChart } from "@/components/performance/profit-chart";
 import { PurchasesSalesChart } from "@/components/performance/purchases-sales-chart";
+import { TrendChart } from "@/components/performance/trend-chart";
 
 const series: Series = {
   granularity: "day",
@@ -15,6 +14,7 @@ const series: Series = {
       start: "2026-11-02",
       purchases: "100.00",
       sales: "0.00",
+      serviceSales: "0.00",
       profit: "-10.00",
       cumulativeProfit: "-10.00",
       margin: null,
@@ -24,6 +24,7 @@ const series: Series = {
       start: "2026-11-03",
       purchases: "0.00",
       sales: "80.00",
+      serviceSales: "0.00",
       profit: "40.00",
       cumulativeProfit: "30.00",
       margin: "50.00",
@@ -64,9 +65,9 @@ describe("chart draw", () => {
   });
 
   it.each([
-    ["margin", "Margin", "50.00%"],
-    ["roi", "ROI", "100.00%"],
-  ] as const)("shows the hourly %s tooltip even when the hour has no percentage", async (dataKey, title, percent) => {
+    ["Margin", "50.00%"],
+    ["ROI", "100.00%"],
+  ] as const)("shows the hourly %s tooltip even when the hour has no percentage", async (name, percent) => {
     mockMotion(true);
     mockChartSize();
     const user = userEvent.setup();
@@ -75,7 +76,8 @@ describe("chart draw", () => {
       buckets: series.buckets.map((bucket, index) => ({ ...bucket, start: `2026-11-02T0${index}:00` })),
     };
 
-    render(<PercentChart title={title} dataKey={dataKey} series={hourlySeries} empty={false} />);
+    render(<TrendChart series={hourlySeries} empty={false} />);
+    await user.click(screen.getByRole("radio", { name }));
     await user.tab();
 
     expect(await screen.findByText("11/02/2026 12:00 AM")).toBeVisible();
@@ -91,7 +93,7 @@ describe("chart draw", () => {
     mockMotion(false);
     mockChartSize();
 
-    const cumulative = render(<CumulativeProfitChart series={series} empty={false} />);
+    const cumulative = render(<TrendChart series={series} empty={false} />);
     const purchases = render(<PurchasesSalesChart series={series} empty={false} />);
 
     expect(curves(cumulative.container)).toHaveLength(1);
@@ -106,6 +108,22 @@ describe("chart draw", () => {
     purchases.rerender(<PurchasesSalesChart series={series} empty={false} />);
 
     expect(curves(purchases.container).map((curve) => curve.getAttribute("stroke-dasharray"))).toEqual(before);
+  });
+
+  it("redraws the line for the selected indicator and names the card after it", async () => {
+    mockMotion(true);
+    mockChartSize();
+    const user = userEvent.setup();
+
+    render(<TrendChart series={series} empty={false} />);
+
+    expect(screen.getByText("Cumulative profit")).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Cumulative" })).toBeChecked();
+
+    await user.click(screen.getByRole("radio", { name: "ROI" }));
+
+    expect(screen.getByText("ROI", { selector: "[data-slot=card-title]" })).toBeVisible();
+    expect(screen.queryByText("Cumulative profit")).toBeNull();
   });
 
   it("starts profit bars with no height", () => {
@@ -133,7 +151,7 @@ describe("chart draw", () => {
     mockMotion(true);
     mockChartSize();
 
-    const { container } = render(<CumulativeProfitChart series={series} empty={false} />);
+    const { container } = render(<TrendChart series={series} empty={false} />);
     const [curve] = curves(container);
 
     expect(curve).toBeTruthy();

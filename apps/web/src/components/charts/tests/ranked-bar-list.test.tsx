@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -9,7 +9,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 describe("RankedBarList", () => {
-  it("sizes bars by value and animates width", () => {
+  it("grows bars to their share of the largest value and follows new values", async () => {
     const { rerender } = render(
       <RankedBarList
         items={[
@@ -19,12 +19,10 @@ describe("RankedBarList", () => {
       />,
     );
 
-    const ana = screen.getByText("Ana").closest("a")?.querySelector("[aria-hidden] > div");
-    const bruno = screen.getByText("Bruno").closest("a")?.querySelector("[aria-hidden] > div");
-
-    expect(ana).toHaveStyle({ width: "100%" });
-    expect(bruno).toHaveStyle({ width: "50%" });
-    expect(ana).toHaveClass("transition-[width]");
+    await waitFor(() => {
+      expect(bar("Ana")).toHaveStyle({ width: "100%" });
+      expect(bar("Bruno")).toHaveStyle({ width: "50%" });
+    });
 
     rerender(
       <RankedBarList
@@ -35,7 +33,13 @@ describe("RankedBarList", () => {
       />,
     );
 
-    expect(screen.getByText("Ana").closest("a")?.querySelector("[aria-hidden] > div")).toHaveStyle({ width: "25%" });
-    expect(screen.getByText("Bruno").closest("a")?.querySelector("[aria-hidden] > div")).toHaveStyle({ width: "100%" });
+    await waitFor(() => {
+      expect(bar("Ana")).toHaveStyle({ width: "25%" });
+      expect(bar("Bruno")).toHaveStyle({ width: "100%" });
+    });
   });
 });
+
+function bar(label: string) {
+  return screen.getByText(label).closest("a")?.querySelector("[aria-hidden] > div");
+}

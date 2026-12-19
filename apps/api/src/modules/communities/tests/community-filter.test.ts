@@ -101,7 +101,7 @@ describe("community filter", () => {
     const series = (await f.agent.get(`/api/performance/series?${NOVEMBER}&communityId=${guild}`)).body;
     const sales = z.array(z.object({ sales: z.string() })).parse(series.buckets);
 
-    expect(summary).toMatchObject({ totalSales: "300.00", totalPurchases: "0.00", transactions: 1 });
+    expect(summary).toMatchObject({ totalSales: "300.00", totalPurchases: "0.00", balance: "300.00" });
     expect(sales.reduce((sum, { sales: value }) => sum + Number(value), 0)).toBe(300);
   });
 

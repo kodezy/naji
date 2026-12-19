@@ -3,11 +3,16 @@ import type {
   RankingQuery,
   Series,
   SeriesQuery,
+  ServiceRankingQuery,
+  ServicesOverview,
+  ServicesOverviewQuery,
   TopAsset,
   TopCategory,
   TopCommunity,
   TopCustomer,
   TopGame,
+  TopService,
+  TopServiceCategory,
   Totals,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
@@ -15,11 +20,14 @@ import { Inject, Injectable } from "@nestjs/common";
 import { bucketsFor } from "./buckets.js";
 import {
   toSeries,
+  toServicesOverview,
   toTopAssets,
   toTopCategories,
   toTopCommunities,
   toTopCustomers,
   toTopGames,
+  toTopServiceCategories,
+  toTopServices,
   toTotals,
 } from "./performance.mapper.js";
 import { PerformanceRepository } from "./performance.repository.js";
@@ -97,6 +105,21 @@ export class PerformanceService {
         return category ? [{ ...category, type, value: query.metric === "profit" ? profit : total }] : [];
       }),
       query.limit,
+    );
+  }
+
+  async topServices(userId: string, query: ServiceRankingQuery): Promise<TopService[]> {
+    return toTopServices(await this.performance.completedServices(userId, query), query.limit);
+  }
+
+  async topServiceCategories(userId: string, query: ServiceRankingQuery): Promise<TopServiceCategory[]> {
+    return toTopServiceCategories(await this.performance.completedServices(userId, query), query.limit);
+  }
+
+  async servicesOverview(userId: string, query: ServicesOverviewQuery): Promise<ServicesOverview> {
+    return toServicesOverview(
+      await this.performance.servicesInProgress(userId, query),
+      await this.performance.finishedServices(userId, query),
     );
   }
 }

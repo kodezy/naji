@@ -1,5 +1,11 @@
 import type { Prisma } from "@naji/database";
-import type { PerformanceQuery, RankingQuery } from "@naji/schemas";
+import type {
+  PerformanceFilters,
+  PerformanceQuery,
+  RankingQuery,
+  ServiceRankingQuery,
+  ServicesOverviewQuery,
+} from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { dateRange } from "../../shared/prisma/date-range.js";
@@ -15,13 +21,11 @@ export class PerformanceRepository {
     const groups = await this.prisma.transaction.groupBy({
       by: ["type"],
       where: this.where(userId, query, recognizedRecords),
-      _count: { _all: true },
       _sum: { total: true, profit: true },
     });
 
     return groups.map((group) => ({
       type: recordType(group.type),
-      count: group._count._all,
       total: group._sum.total,
       profit: group._sum.profit,
     }));
@@ -45,22 +49,12 @@ export class PerformanceRepository {
   async totalsByCustomer(userId: string, query: RankingQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["customerId"],
-      where: { ...this.where(userId, query, recognizedRecords), customerId: anyOf(query.customerId) ?? { not: null } },
-      _count: { _all: true },
+      where: { ...this.where(userId, query, recognizedSales), customerId: anyOf(query.customerId) ?? { not: null } },
       _sum: { total: true, profit: true },
     });
 
     return groups.flatMap((group) =>
-      group.customerId
-        ? [
-            {
-              customerId: group.customerId,
-              count: group._count._all,
-              total: group._sum.total,
-              profit: group._sum.profit,
-            },
-          ]
-        : [],
+      group.customerId ? [{ customerId: group.customerId, total: group._sum.total, profit: group._sum.profit }] : [],
     );
   }
 
@@ -158,18 +152,117 @@ export class PerformanceRepository {
     return new Map(assets.map(({ id, categoryId, category }) => [id, { categoryId, name: category.name }]));
   }
 
+  async completedServices(userId: string, query: ServiceRankingQuery) {
+    const rows = await this.prisma.transaction.findMany({
+      where: { ...this.where(userId, query, recognizedSales), recordKind: "SERVICE" },
+      select: {
+        total: true,
+        serviceDetail: {
+          select: {
+            service: {
+              select: {
+                id: true,
+                name: true,
+                gameId: true,
+                serviceTypeId: true,
+                game: { select: { name: true } },
+                serviceType: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return rows.flatMap(({ total, serviceDetail }) =>
+      serviceDetail
+        ? [
+            {
+              serviceId: serviceDetail.service.id,
+              serviceTypeId: serviceDetail.service.serviceTypeId,
+              gameId: serviceDetail.service.gameId,
+              game: serviceDetail.service.game.name,
+              name: serviceDetail.service.name,
+              category: serviceDetail.service.serviceType.name,
+              total,
+            },
+          ]
+        : [],
+    );
+  }
+
+  servicesInProgress(userId: string, query: ServicesOverviewQuery) {
+    return this.prisma.transaction.count({
+      where: {
+        userId,
+        recordKind: "SERVICE",
+        ...this.scopeWhere(query),
+        ...this.searchWhere(query),
+        serviceDetail: { is: { status: "IN_PROGRESS", ...this.serviceTypeWhere(query) } },
+      },
+    });
+  }
+
+  async finishedServices(userId: string, query: ServicesOverviewQuery) {
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        userId,
+        recordKind: "SERVICE",
+        ...this.scopeWhere(query),
+        ...this.searchWhere(query),
+        occurredOn: dateRange(query.from, query.to),
+        serviceDetail: { is: { status: { in: ["COMPLETED", "CANCELED"] }, ...this.serviceTypeWhere(query) } },
+      },
+      select: { serviceDetail: { select: { status: true } } },
+    });
+
+    return rows.flatMap(({ serviceDetail }) => (serviceDetail ? [serviceDetail] : []));
+  }
+
   private where(
     userId: string,
     query: PerformanceQuery,
     scope: Prisma.TransactionWhereInput,
   ): Prisma.TransactionWhereInput {
+    const serviceType = this.serviceTypeWhere(query);
+
     return {
       userId,
       AND: [scope],
-      ...filtersWhere(query),
-      customerId: anyOf(query.customerId),
-      customer: query.communityId ? { communities: { some: { communityId: anyOf(query.communityId) } } } : undefined,
+      ...this.scopeWhere(query),
+      serviceDetail: serviceType ? { is: serviceType } : undefined,
       occurredOn: dateRange(query.from, query.to),
     };
+  }
+
+  private scopeWhere(filters: PerformanceFilters): Prisma.TransactionWhereInput {
+    return {
+      ...filtersWhere(filters),
+      customerId: anyOf(filters.customerId),
+      customer: filters.communityId
+        ? { communities: { some: { communityId: anyOf(filters.communityId) } } }
+        : undefined,
+    };
+  }
+
+  private searchWhere({ q }: ServicesOverviewQuery): Prisma.TransactionWhereInput {
+    if (!q) {
+      return {};
+    }
+
+    const matches = { contains: q, mode: "insensitive" } as const;
+
+    return {
+      OR: [
+        { asset: { name: matches } },
+        { customer: { name: matches } },
+        { description: matches },
+        { serviceDetail: { is: { service: { OR: [{ name: matches }, { serviceType: { name: matches } }] } } } },
+      ],
+    };
+  }
+
+  private serviceTypeWhere({ serviceTypeId }: PerformanceFilters): Prisma.ServiceDetailWhereInput | undefined {
+    return serviceTypeId ? { service: { serviceTypeId: anyOf(serviceTypeId) } } : undefined;
   }
 }

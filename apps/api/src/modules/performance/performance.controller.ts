@@ -4,8 +4,12 @@ import {
   type RankingQuery,
   rankingQuerySchema,
   type SeriesQuery,
+  type ServiceRankingQuery,
+  type ServicesOverviewQuery,
   type SessionUser,
   seriesQuerySchema,
+  serviceRankingQuerySchema,
+  servicesOverviewQuerySchema,
 } from "@naji/schemas";
 import { Controller, Get, Inject, Query } from "@nestjs/common";
 
@@ -62,5 +66,29 @@ export class PerformanceController {
     @Query(new ZodValidationPipe(rankingQuerySchema)) query: RankingQuery,
   ) {
     return this.performance.topCategories(user.id, query);
+  }
+
+  @Get("top-services")
+  topServices(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(serviceRankingQuerySchema)) query: ServiceRankingQuery,
+  ) {
+    return this.performance.topServices(user.id, query);
+  }
+
+  @Get("top-service-categories")
+  topServiceCategories(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(serviceRankingQuerySchema)) query: ServiceRankingQuery,
+  ) {
+    return this.performance.topServiceCategories(user.id, query);
+  }
+
+  @Get("services-overview")
+  servicesOverview(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(servicesOverviewQuerySchema)) query: ServicesOverviewQuery,
+  ) {
+    return this.performance.servicesOverview(user.id, query);
   }
 }

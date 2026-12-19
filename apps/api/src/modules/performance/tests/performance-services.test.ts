@@ -1,4 +1,13 @@
-import { customerSummarySchema, seriesSchema, topCustomerSchema, topGameSchema, totalsSchema } from "@naji/schemas";
+import {
+  customerSummarySchema,
+  seriesSchema,
+  servicesOverviewSchema,
+  topCustomerSchema,
+  topGameSchema,
+  topServiceCategorySchema,
+  topServiceSchema,
+  totalsSchema,
+} from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -66,13 +75,13 @@ describe("performance with services", () => {
       totalPurchases: "0.00",
       totalSales: "0.00",
       realizedProfit: "0.00",
-      transactions: 0,
+      balance: "0.00",
     });
     expect(await summary(f, DECEMBER)).toEqual({
       totalPurchases: "0.00",
       totalSales: "120.00",
       realizedProfit: "120.00",
-      transactions: 1,
+      balance: "120.00",
     });
   });
 
@@ -82,10 +91,10 @@ describe("performance with services", () => {
     await postService(f, { startedAt: "2026-12-02T10:00" });
     await postService(f, { status: "CANCELED", startedAt: "2026-12-03T10:00" });
 
-    expect(await summary(f, DECEMBER)).toMatchObject({ totalSales: "0.00", realizedProfit: "0.00", transactions: 0 });
+    expect(await summary(f, DECEMBER)).toMatchObject({ totalSales: "0.00", realizedProfit: "0.00" });
   });
 
-  it("adds a 120 service to a 100 sale that cost 60 in the summary and the series", async () => {
+  it("adds a 120 service to a 100 sale that cost 60 and keeps ROI on the asset trade", async () => {
     const { f } = await setup();
 
     await postTransaction(f, { quantity: 1, total: "60.00", occurredOn: "2026-12-01T00:00" });
@@ -100,25 +109,32 @@ describe("performance with services", () => {
       totalPurchases: "60.00",
       totalSales: "220.00",
       realizedProfit: "160.00",
-      transactions: 3,
+      balance: "160.00",
     });
     expect(bucket).toMatchObject({
       purchases: "60.00",
       sales: "220.00",
+      serviceSales: "120.00",
       profit: "160.00",
-      margin: "72.73",
-      roi: "266.67",
+      margin: "40.00",
+      roi: "66.67",
     });
   });
 
-  it("gives a bucket with only a service a full margin and no ROI", async () => {
+  it("gives a bucket with only a service no margin and no ROI", async () => {
     const { f } = await setup();
 
     await postService(f, completed({ completedAt: "2026-12-01T10:00" }));
 
     const series = await get(f, `/api/performance/series?${DECEMBER}&granularity=month`, seriesSchema);
 
-    expect(series.buckets[0]).toMatchObject({ sales: "120.00", profit: "120.00", margin: "100.00", roi: null });
+    expect(series.buckets[0]).toMatchObject({
+      sales: "120.00",
+      serviceSales: "120.00",
+      profit: "120.00",
+      margin: null,
+      roi: null,
+    });
   });
 
   it("follows edits, reopening, cancelation and deletion", async () => {
@@ -133,11 +149,11 @@ describe("performance with services", () => {
     expect((await summary(f, DECEMBER)).realizedProfit).toBe("200.00");
 
     await edit(completed({ completedAt: "2027-01-01T00:00" }));
-    expect((await summary(f, DECEMBER)).transactions).toBe(0);
+    expect((await summary(f, DECEMBER)).totalSales).toBe("0.00");
     expect((await summary(f, "from=2027-01-01&to=2027-01-31")).realizedProfit).toBe("120.00");
 
     await edit({ status: "IN_PROGRESS" });
-    expect((await summary(f, WHOLE)).transactions).toBe(0);
+    expect((await summary(f, WHOLE)).totalSales).toBe("0.00");
 
     await edit(completed({ completedAt: "2026-12-05T00:00" }));
     expect((await summary(f, DECEMBER)).realizedProfit).toBe("120.00");
@@ -147,7 +163,7 @@ describe("performance with services", () => {
 
     await edit(completed({ completedAt: "2026-12-05T00:00" }));
     await f.agent.delete(`/api/transactions/${created.id}`);
-    expect((await summary(f, WHOLE)).transactions).toBe(0);
+    expect((await summary(f, WHOLE)).totalSales).toBe("0.00");
   });
 
   it("ranks customers and games with services and keeps an anonymous service in the totals", async () => {
@@ -166,22 +182,22 @@ describe("performance with services", () => {
     await postService(f, completed({ price: "40.00" }));
 
     const customers = await get(f, `/api/performance/top-customers?${DECEMBER}`, z.array(topCustomerSchema));
-    const volume = await get(f, `/api/performance/top-customers?${DECEMBER}&metric=volume`, z.array(topCustomerSchema));
+    const sales = await get(f, `/api/performance/top-customers?${DECEMBER}&metric=sales`, z.array(topCustomerSchema));
     const games = await get(f, `/api/performance/top-games?${DECEMBER}`, z.array(topGameSchema));
 
     expect(customers.map(({ name, value }) => [name, value])).toEqual([
       ["Ana", "90.00"],
       ["Bruno", "30.00"],
     ]);
-    expect(volume.map(({ name, value, transactions }) => [name, value, transactions])).toEqual([
-      ["Ana", "90.00", 1],
-      ["Bruno", "80.00", 1],
+    expect(sales.map(({ name, value }) => [name, value])).toEqual([
+      ["Ana", "90.00"],
+      ["Bruno", "80.00"],
     ]);
     expect(games).toEqual([{ gameId: f.gameId, name: "Tibia", value: "160.00" }]);
     expect(await summary(f, DECEMBER)).toMatchObject({
       totalSales: "210.00",
       realizedProfit: "160.00",
-      transactions: 4,
+      balance: "110.00",
     });
   });
 
@@ -211,10 +227,10 @@ describe("performance with services", () => {
     const byAsset = await summary(f, `${DECEMBER}&assetId=${f.swordId}`);
     const byCategory = await summary(f, `${DECEMBER}&categoryId=${f.categoryId}`);
     const assets = await f.agent.get(`/api/performance/top-assets?${DECEMBER}`);
-    const categories = await f.agent.get(`/api/performance/top-categories?${DECEMBER}&metric=volume`);
+    const categories = await f.agent.get(`/api/performance/top-categories?${DECEMBER}&metric=sales`);
 
-    expect(byAsset).toMatchObject({ totalSales: "80.00", transactions: 2 });
-    expect(byCategory).toMatchObject({ totalSales: "80.00", transactions: 2 });
+    expect(byAsset).toMatchObject({ totalSales: "80.00", balance: "-20.00" });
+    expect(byCategory).toMatchObject({ totalSales: "80.00", balance: "-20.00" });
     expect(assets.body.map(({ value }: { value: string }) => value)).toEqual(["30.00"]);
     expect(categories.body.map(({ value }: { value: string }) => value)).toEqual(["80.00"]);
   });
@@ -235,6 +251,146 @@ describe("performance with services", () => {
     );
 
     expect(stock.body).toMatchObject({ quantity: 2, cost: "100.00" });
+  });
+
+  it("ranks completed services and their categories by revenue in the period", async () => {
+    const { f } = await setup();
+
+    await postService(f, completed({ price: "50.00" }));
+    await postService(f, completed({ price: "70.00" }));
+    await postService(f, completed({ serviceId: f.dwarfQuestId, price: "100.00" }));
+    await postService(f, { serviceId: f.dwarfQuestId, price: "900.00", startedAt: "2026-12-02T10:00" });
+    await postService(f, completed({ price: "300.00", completedAt: "2026-11-30T23:00" }));
+
+    const services = await get(f, `/api/performance/top-services?${DECEMBER}`, z.array(topServiceSchema));
+    const categories = await get(
+      f,
+      `/api/performance/top-service-categories?${DECEMBER}`,
+      z.array(topServiceCategorySchema),
+    );
+
+    expect(services).toEqual([
+      {
+        serviceId: f.nightRunId,
+        serviceTypeId: f.levelId,
+        gameId: f.gameId,
+        game: "Tibia",
+        name: "Night run",
+        category: "Level",
+        value: "120.00",
+        transactions: 2,
+      },
+      {
+        serviceId: f.dwarfQuestId,
+        serviceTypeId: f.questId,
+        gameId: f.gameId,
+        game: "Tibia",
+        name: "Dwarf quest",
+        category: "Quest",
+        value: "100.00",
+        transactions: 1,
+      },
+    ]);
+    expect(categories).toEqual([
+      { name: "Level", value: "120.00", serviceTypeIds: [f.levelId] },
+      { name: "Quest", value: "100.00", serviceTypeIds: [f.questId] },
+    ]);
+  });
+
+  it("narrows the summary and service rankings to a service category and leaves assets out", async () => {
+    const { f } = await setup();
+
+    await postTransaction(f, { quantity: 1, total: "60.00", occurredOn: "2026-12-01T00:00" });
+    await postTransaction(f, { type: "SELL", quantity: 1, total: "100.00", occurredOn: "2026-12-01T09:00" });
+    await postService(f, completed());
+    await postService(f, completed({ serviceId: f.dwarfQuestId, price: "80.00" }));
+
+    const scoped = `${DECEMBER}&serviceTypeId=${f.questId}`;
+    const services = await get(f, `/api/performance/top-services?${scoped}`, z.array(topServiceSchema));
+    const assets = await f.agent.get(`/api/performance/top-assets?${scoped}`);
+
+    expect(await summary(f, scoped)).toEqual({
+      totalPurchases: "0.00",
+      totalSales: "80.00",
+      realizedProfit: "80.00",
+      balance: "80.00",
+    });
+    expect(services.map(({ name }) => name)).toEqual(["Dwarf quest"]);
+    expect(assets.body).toEqual([]);
+  });
+
+  describe("services overview", () => {
+    const overview = (f: LedgerFixture, query = "") =>
+      get(f, `/api/performance/services-overview?${query}`, servicesOverviewSchema);
+
+    it("counts the work in progress in scope, whatever the period", async () => {
+      const { f, customer } = await setup();
+
+      await postService(f, { startedAt: "2025-01-10T10:00", customerId: customer });
+      await postService(f, { pricing: "HOURLY", price: "40.00", billableMinutes: 90, startedAt: "2026-12-02T10:00" });
+      await postService(f, { serviceId: f.dwarfQuestId, price: "500.00", accountId: f.otherAccountId });
+      await postService(f, { status: "CANCELED", price: "999.00" });
+      await postService(f, completed({ price: "999.00" }));
+
+      const inProgress = async (query = "") => (await overview(f, query)).inProgress;
+
+      expect(await inProgress()).toBe(3);
+      expect(await inProgress(DECEMBER)).toBe(3);
+      expect(await inProgress(`serviceTypeId=${f.levelId}`)).toBe(2);
+      expect(await inProgress(`customerId=${customer}`)).toBe(1);
+      expect(await inProgress(`accountId=${f.otherAccountId}`)).toBe(1);
+      expect(await inProgress(`assetId=${f.swordId}`)).toBe(0);
+    });
+
+    it("counts what was completed and canceled by the history date", async () => {
+      const { f } = await setup();
+
+      await postService(f, completed({ startedAt: "2026-12-01T08:00", completedAt: "2026-12-01T10:00" }));
+      await postService(f, completed({ startedAt: "2026-12-02T08:00", completedAt: "2026-12-02T14:30" }));
+      await postService(f, completed({ startedAt: "2026-11-10T08:00", completedAt: "2026-11-10T09:00" }));
+      await postService(f, { status: "CANCELED", startedAt: "2026-12-03T10:00" });
+      await postService(f, { status: "CANCELED", startedAt: "2026-11-03T10:00" });
+      await postService(f, { startedAt: "2026-12-04T10:00" });
+
+      expect(await overview(f, DECEMBER)).toMatchObject({ completed: 2, canceled: 1 });
+      expect(await overview(f, NOVEMBER)).toMatchObject({ completed: 1, canceled: 1 });
+      expect(await overview(f)).toMatchObject({ completed: 3, canceled: 2 });
+    });
+
+    it("honors the same filters as the list", async () => {
+      const { f, customer } = await setup();
+
+      await postService(f, { status: "CANCELED", startedAt: "2026-12-03T10:00", customerId: customer });
+      await postService(f, completed({ customerId: customer }));
+
+      expect(await overview(f, `${DECEMBER}&serviceTypeId=${f.questId}`)).toEqual({
+        inProgress: 0,
+        completed: 0,
+        canceled: 0,
+      });
+      expect(await overview(f, `${DECEMBER}&customerId=${customer}`)).toMatchObject({ completed: 1, canceled: 1 });
+    });
+
+    it("follows the text search of the list by service, category, customer and note", async () => {
+      const { f, customer } = await setup();
+
+      await postService(f, { customerId: customer, description: "Weekend boost" });
+      await postService(f, { serviceId: f.dwarfQuestId, price: "500.00" });
+      await postService(f, completed({ serviceId: f.dwarfQuestId }));
+      await postService(f, { status: "CANCELED", price: "999.00" });
+
+      const counts = async (q: string) => {
+        const { inProgress, completed: done, canceled } = await overview(f, `q=${q}`);
+
+        return [inProgress, done, canceled];
+      };
+
+      expect(await counts("Dwarf")).toEqual([1, 1, 0]);
+      expect(await counts("ana")).toEqual([1, 0, 0]);
+      expect(await counts("weekend")).toEqual([1, 0, 0]);
+      expect(await counts("Level")).toEqual([1, 0, 1]);
+      expect(await counts("nothing")).toEqual([0, 0, 0]);
+    });
   });
 
   describe("customer summaries", () => {
