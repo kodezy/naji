@@ -28,7 +28,7 @@ export const TRANSACTION_INCLUDE = {
 
 export type TransactionWithRelations = Prisma.TransactionGetPayload<{ include: typeof TRANSACTION_INCLUDE }>;
 
-export function mediaUrl(transactionId: string, mediaId: string): string {
+function mediaUrl(transactionId: string, mediaId: string): string {
   return `/api/transactions/${transactionId}/media/${mediaId}`;
 }
 
