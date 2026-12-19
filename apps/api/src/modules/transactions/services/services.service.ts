@@ -7,14 +7,14 @@ import { uniqueName } from "../../../shared/prisma/unique-violation.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import { TransactionsRepository, type Tx } from "../transactions.repository.js";
 import { serviceAmounts } from "./service-pricing.js";
-import { ServiceRecordRepository, type ServiceRow } from "./service-record.repository.js";
+import { type ServiceRow, ServicesRepository } from "./services.repository.js";
 
 type ServiceInput = CreateServiceTransactionInput | UpdateServiceTransactionInput;
 
 @Injectable()
-export class ServiceRecordService {
+export class ServicesService {
   constructor(
-    @Inject(ServiceRecordRepository) private readonly services: ServiceRecordRepository,
+    @Inject(ServicesRepository) private readonly services: ServicesRepository,
     @Inject(TransactionsRepository) private readonly transactions: TransactionsRepository,
   ) {}
 

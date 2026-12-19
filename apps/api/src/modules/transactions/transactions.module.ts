@@ -2,8 +2,8 @@ import { Module } from "@nestjs/common";
 
 import { TransactionMediaRepository } from "./media/media.repository.js";
 import { TransactionMediaService } from "./media/media.service.js";
-import { ServiceRecordRepository } from "./service-record/service-record.repository.js";
-import { ServiceRecordService } from "./service-record/service-record.service.js";
+import { ServicesRepository } from "./services/services.repository.js";
+import { ServicesService } from "./services/services.service.js";
 import { TransactionsController } from "./transactions.controller.js";
 import { TransactionsRepository } from "./transactions.repository.js";
 import { TransactionsService } from "./transactions.service.js";
@@ -13,10 +13,10 @@ import { TransactionsService } from "./transactions.service.js";
   providers: [
     TransactionsRepository,
     TransactionMediaRepository,
-    ServiceRecordRepository,
+    ServicesRepository,
     TransactionsService,
     TransactionMediaService,
-    ServiceRecordService,
+    ServicesService,
   ],
 })
 export class TransactionsModule {}

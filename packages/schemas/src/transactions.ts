@@ -140,7 +140,7 @@ function refineServiceLifecycle(value: ServiceLifecycle, context: z.RefinementCt
     context.addIssue({
       code: "custom",
       path: ["billableMinutes"],
-      message: "Billable duration is required for an hourly service",
+      message: "Billable duration is required to complete an hourly service",
     });
   }
 
