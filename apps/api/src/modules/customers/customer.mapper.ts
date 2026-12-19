@@ -2,7 +2,7 @@ import { type Customer, type CustomerSummary, communityIconSchema } from "@naji/
 
 import { summarizeTrades, type TradeGroup } from "../../shared/money/trade-summary.js";
 
-type CustomerRow = {
+export type CustomerRow = {
   id: string;
   name: string;
   phone: string | null;

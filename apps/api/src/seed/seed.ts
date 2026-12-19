@@ -1,4 +1,5 @@
 import "reflect-metadata";
+
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "../app/app.module.js";
@@ -24,7 +25,6 @@ async function run(): Promise<void> {
 
     if (result.skipped) {
       console.log(`${email} already has data. Use another SEED_EMAIL to seed again.`);
-
       return;
     }
 

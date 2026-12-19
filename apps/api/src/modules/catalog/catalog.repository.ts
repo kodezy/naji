@@ -134,7 +134,7 @@ export class CatalogRepository {
     await this.prisma.category.delete({ where: { id, userId } });
   }
 
-  async countCategoryAssets(userId: string, categoryId: string) {
+  countCategoryAssets(userId: string, categoryId: string) {
     return this.prisma.asset.count({ where: { userId, categoryId } });
   }
 
@@ -144,6 +144,10 @@ export class CatalogRepository {
 
   findServiceType(userId: string, id: string) {
     return this.prisma.serviceType.findFirst({ where: { id, userId } });
+  }
+
+  async serviceTypeInGame(userId: string, id: string, gameId: string) {
+    return (await this.prisma.serviceType.findFirst({ where: { id, userId, gameId }, select: { id: true } })) !== null;
   }
 
   createServiceType(userId: string, { gameId, name, icon }: CreateServiceTypeInput) {
@@ -158,12 +162,8 @@ export class CatalogRepository {
     await this.prisma.serviceType.delete({ where: { id, userId } });
   }
 
-  async countServiceTypeServices(userId: string, serviceTypeId: string) {
+  countServiceTypeServices(userId: string, serviceTypeId: string) {
     return this.prisma.service.count({ where: { userId, serviceTypeId } });
-  }
-
-  async serviceTypeInGame(userId: string, id: string, gameId: string) {
-    return (await this.prisma.serviceType.findFirst({ where: { id, userId, gameId }, select: { id: true } })) !== null;
   }
 
   listServices(userId: string, gameId: string | undefined) {

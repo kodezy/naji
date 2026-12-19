@@ -2,10 +2,6 @@ import { AppError } from "../http/app-error.js";
 
 const UNIQUE_VIOLATION = "P2002";
 
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === UNIQUE_VIOLATION;
-}
-
 export async function uniqueName<T>(
   operation: () => Promise<T>,
   message = "A record with this name already exists",
@@ -20,4 +16,8 @@ export async function uniqueName<T>(
 
     throw error;
   }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === UNIQUE_VIOLATION;
 }

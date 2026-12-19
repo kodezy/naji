@@ -7,14 +7,13 @@ import { APP_CONFIG, type AppConfig } from "../../../shared/config/config.js";
 import { AppError, fieldError, invalidMedia, notFound } from "../../../shared/http/app-error.js";
 import { StorageService } from "../../../shared/storage/storage.service.js";
 import { toMediaDto } from "../transaction.mapper.js";
-import { type Attachment, contentDisposition, validateAttachment } from "./attachment.js";
+import type { Tx } from "../transactions.repository.js";
+import { type Attachment, contentDisposition, type Upload, validateAttachment } from "./attachment.js";
 import { TransactionMediaRepository } from "./media.repository.js";
 
 const OPERATION_ID = /^[A-Za-z0-9-]{8,64}$/;
 
 const SLOTS = Array.from({ length: MAX_TRANSACTION_ATTACHMENTS }, (_, slot) => slot);
-
-type Upload = { buffer: Buffer; originalname: string; size: number };
 
 export type MediaFile = { bytes: Uint8Array; mediaType: string; disposition: string };
 
@@ -106,7 +105,7 @@ export class TransactionMediaService {
   }
 
   private async save(
-    tx: Parameters<Parameters<TransactionMediaRepository["transact"]>[0]>[0],
+    tx: Tx,
     input: {
       userId: string;
       transactionId: string;

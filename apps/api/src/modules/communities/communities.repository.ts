@@ -2,9 +2,9 @@ import type { Prisma } from "@naji/database";
 import type { CreateCommunityInput, UpdateCommunityInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import type { dateRange } from "../../shared/prisma/date-range.js";
+import type { DateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
-import { recognizedRecords, recordType } from "../../shared/prisma/recognized.js";
+import { tradeTotals } from "../../shared/prisma/trade-totals.js";
 
 const WITH_MEMBERS = {
   members: { select: { customer: { select: { id: true, name: true } } } },
@@ -60,27 +60,12 @@ export class CommunitiesRepository {
     await this.prisma.community.delete({ where: { id, userId } });
   }
 
-  private async ownsCustomers(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
-    return (await tx.customer.count({ where: { userId, id: { in: ids } } })) === ids.length;
+  tradeTotals(userId: string, customerIds: string[], period?: DateRange) {
+    return tradeTotals(this.prisma, userId, customerIds, period);
   }
 
-  async tradeTotals(userId: string, customerIds: string[], period?: ReturnType<typeof dateRange>) {
-    const groups = await this.prisma.transaction.groupBy({
-      by: ["customerId", "type"],
-      where: { userId, AND: [recognizedRecords], customerId: { in: customerIds }, occurredOn: period },
-      _count: { _all: true },
-      _sum: { total: true, profit: true },
-      _max: { occurredOn: true },
-    });
-
-    return groups.map((group) => ({
-      customerId: group.customerId,
-      type: recordType(group.type),
-      count: group._count._all,
-      total: group._sum.total,
-      profit: group._sum.profit,
-      lastOn: group._max.occurredOn,
-    }));
+  private async ownsCustomers(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
+    return (await tx.customer.count({ where: { userId, id: { in: ids } } })) === ids.length;
   }
 }
 

@@ -31,7 +31,7 @@ export class ReferenceResolver {
 
     const account = await this.transactions.findAccount(tx, userId, id);
 
-    return this.sameGame(account, gameId, "accountId", "The account does not belong to the game");
+    return inGame(account, gameId, "accountId", "The account does not belong to the game");
   }
 
   async server(tx: Tx, userId: string, gameId: string, id: string | undefined): Promise<string | null> {
@@ -41,7 +41,7 @@ export class ReferenceResolver {
 
     const server = await this.transactions.findServer(tx, userId, id);
 
-    return this.sameGame(server, gameId, "serverId", "The server does not belong to the game");
+    return inGame(server, gameId, "serverId", "The server does not belong to the game");
   }
 
   async customer(tx: Tx, userId: string, input: CustomerInput): Promise<string | null> {
@@ -63,16 +63,21 @@ export class ReferenceResolver {
 
     return customerId;
   }
+}
 
-  private sameGame(found: { id: string; gameId: string } | null, gameId: string, field: string, message: string) {
-    if (!found) {
-      throw notFound();
-    }
-
-    if (found.gameId !== gameId) {
-      throw invalidReference(message, { field });
-    }
-
-    return found.id;
+export function inGame(
+  found: { id: string; gameId: string } | null,
+  gameId: string,
+  field: string,
+  message: string,
+): string {
+  if (!found) {
+    throw notFound();
   }
+
+  if (found.gameId !== gameId) {
+    throw invalidReference(message, { field });
+  }
+
+  return found.id;
 }

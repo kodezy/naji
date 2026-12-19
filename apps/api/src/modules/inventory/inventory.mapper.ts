@@ -9,6 +9,8 @@ import {
 import { type Amount, Decimal } from "../../shared/money/decimal.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
 
+const DAY_MS = 86_400_000;
+
 type StockPileRow = {
   accountId: string | null;
   serverId: string | null;
@@ -26,8 +28,6 @@ export type StockRow = StockPileRow & {
 };
 
 export type TradeDates = { assetId: string; type: "BUY" | "SELL"; first: Date; last: Date };
-
-const DAY_MS = 86_400_000;
 
 type AssetEntry = {
   name: string;
@@ -77,13 +77,6 @@ export function toInventory(stocks: StockRow[], trades: TradeDates[], now: Date)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function idleDays(trades: TradeDates[], now: Date): number {
-  const sale = trades.find(({ type }) => type === "SELL");
-  const since = sale?.last ?? trades.find(({ type }) => type === "BUY")?.first;
-
-  return since ? Math.max(0, Math.floor((now.getTime() - since.getTime()) / DAY_MS)) : 0;
-}
-
 export function toInventoryStock(stock: StockPileRow): InventoryStock {
   const cost = costOf(stock);
 
@@ -100,6 +93,13 @@ export function toInventoryStock(stock: StockPileRow): InventoryStock {
 
 export function byLocation(a: InventoryStock, b: InventoryStock): number {
   return (a.account ?? "").localeCompare(b.account ?? "") || (a.server ?? "").localeCompare(b.server ?? "");
+}
+
+function idleDays(trades: TradeDates[], now: Date): number {
+  const sale = trades.find(({ type }) => type === "SELL");
+  const since = sale?.last ?? trades.find(({ type }) => type === "BUY")?.first;
+
+  return since ? Math.max(0, Math.floor((now.getTime() - since.getTime()) / DAY_MS)) : 0;
 }
 
 function costOf(stock: StockPileRow): Decimal {

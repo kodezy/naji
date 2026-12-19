@@ -28,10 +28,6 @@ export const TRANSACTION_INCLUDE = {
 
 export type TransactionWithRelations = Prisma.TransactionGetPayload<{ include: typeof TRANSACTION_INCLUDE }>;
 
-function mediaUrl(transactionId: string, mediaId: string): string {
-  return `/api/transactions/${transactionId}/media/${mediaId}`;
-}
-
 type MediaRow = { id: string; filename: string; mediaType: string; byteSize: number | null };
 
 export function toMediaDto(
@@ -117,4 +113,8 @@ function toAssetDto(stored: TransactionWithRelations): AssetTransactionDto {
     customer: row.customer,
     media: row.media.map((item) => toMediaDto(row.id, item)),
   };
+}
+
+function mediaUrl(transactionId: string, mediaId: string): string {
+  return `/api/transactions/${transactionId}/media/${mediaId}`;
 }

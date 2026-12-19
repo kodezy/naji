@@ -84,10 +84,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     nodeEnv: env.NODE_ENV || "development",
     host: env.API_HOST || "localhost",
     port,
-    databaseUrl: databaseUrl as string,
-    authSecret: authSecret as string,
-    authUrl: authUrl as string,
-    trustedOrigins: (trustedOrigins as string).split(",").map((origin) => origin.trim()),
+    databaseUrl,
+    authSecret,
+    authUrl,
+    trustedOrigins: trustedOrigins.split(",").map((origin) => origin.trim()),
     rateLimit: {
       nestEnabled: true,
       authEnabled: true,
@@ -99,24 +99,24 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       authSensitiveMax: DEFAULT_AUTH_SENSITIVE_MAX,
     },
     s3: {
-      bucket: bucket as string,
-      region: region as string,
-      accessKeyId: accessKeyId as string,
-      secretAccessKey: secretAccessKey as string,
+      bucket,
+      region,
+      accessKeyId,
+      secretAccessKey,
       ...(endpoint === undefined ? {} : { endpoint }),
       forcePathStyle,
     },
   };
 }
 
-function requireValue(env: NodeJS.ProcessEnv, key: string, problems: string[]): string | undefined {
-  const value = env[key];
+function requireValue(env: NodeJS.ProcessEnv, key: string, problems: string[]): string {
+  const value = env[key] ?? "";
 
   if (!value) {
     problems.push(`${key} (missing)`);
   }
 
-  return value || undefined;
+  return value;
 }
 
 function parsePort(raw: string | undefined, problems: string[]): number {

@@ -1,10 +1,8 @@
-import type { Prisma } from "@naji/database";
 import type { ServicePricing, ServiceStatus } from "@naji/schemas";
 import { Injectable } from "@nestjs/common";
 
 import { TRANSACTION_INCLUDE } from "../transaction.mapper.js";
-
-type Tx = Prisma.TransactionClient;
+import type { Tx } from "../transactions.repository.js";
 
 export type ServiceRow = {
   gameId: string;

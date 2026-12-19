@@ -4,8 +4,7 @@ import type { Prisma } from "@naji/database";
 import { Injectable } from "@nestjs/common";
 
 import { TRANSACTION_INCLUDE } from "../transaction.mapper.js";
-
-type Tx = Prisma.TransactionClient;
+import type { Tx } from "../transactions.repository.js";
 
 export type StockIdentity = {
   gameId: string;

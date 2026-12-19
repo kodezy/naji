@@ -2,9 +2,10 @@ import type { Prisma } from "@naji/database";
 import type { CreateCustomerInput, UpdateCustomerInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import type { dateRange } from "../../shared/prisma/date-range.js";
+import type { DateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
-import { recognizedRecords, recordType } from "../../shared/prisma/recognized.js";
+import { recognizedRecords } from "../../shared/prisma/recognized.js";
+import { tradeTotals } from "../../shared/prisma/trade-totals.js";
 
 type RemoveManyResult = { status: "removed" } | { status: "missing" } | { status: "in-use"; customerIds: string[] };
 
@@ -66,36 +67,17 @@ export class CustomersRepository {
     return (await this.prisma.transaction.count({ where: { userId, customerId: id } })) > 0;
   }
 
-  async tradeTotals(userId: string, customerIds: string[], period?: ReturnType<typeof dateRange>) {
-    const groups = await this.prisma.transaction.groupBy({
-      by: ["customerId", "type"],
-      where: { userId, AND: [recognizedRecords], customerId: { in: customerIds }, occurredOn: period },
-      _count: { _all: true },
-      _sum: { total: true, profit: true },
-      _max: { occurredOn: true },
-    });
-
-    return groups.map((group) => ({
-      customerId: group.customerId,
-      type: recordType(group.type),
-      count: group._count._all,
-      total: group._sum.total,
-      profit: group._sum.profit,
-      lastOn: group._max.occurredOn,
-    }));
+  tradeTotals(userId: string, customerIds: string[], period?: DateRange) {
+    return tradeTotals(this.prisma, userId, customerIds, period);
   }
 
-  async activeIn(userId: string, customerIds: string[], period: ReturnType<typeof dateRange>) {
+  async activeIn(userId: string, customerIds: string[], period: DateRange | undefined) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["customerId"],
       where: { userId, AND: [recognizedRecords], customerId: { in: customerIds }, occurredOn: period },
     });
 
     return groups.flatMap(({ customerId }) => (customerId ? [customerId] : []));
-  }
-
-  private async ownsCommunities(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
-    return (await tx.community.count({ where: { userId, id: { in: ids } } })) === ids.length;
   }
 
   removeMany(userId: string, ids: string[]): Promise<RemoveManyResult> {
@@ -117,6 +99,10 @@ export class CustomersRepository {
 
       return { status: "removed" };
     });
+  }
+
+  private async ownsCommunities(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
+    return (await tx.community.count({ where: { userId, id: { in: ids } } })) === ids.length;
   }
 }
 
