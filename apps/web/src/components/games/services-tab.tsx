@@ -17,18 +17,6 @@ export function ServicesTab({ gameId }: { gameId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <CatalogSection
-        title={t("services")}
-        newLabel={t("kinds.service.new")}
-        canCreate={hasServices}
-        onNew={() => setCreating("services")}
-      >
-        <ServicesList
-          gameId={gameId}
-          creating={creating === "services"}
-          onCreatingChange={(open) => setCreating(open ? "services" : undefined)}
-        />
-      </CatalogSection>
-      <CatalogSection
         title={t("categories")}
         newLabel={t("kinds.serviceCategory.new")}
         canCreate={hasCategories}
@@ -38,6 +26,18 @@ export function ServicesTab({ gameId }: { gameId: string }) {
           gameId={gameId}
           creating={creating === "categories"}
           onCreatingChange={(open) => setCreating(open ? "categories" : undefined)}
+        />
+      </CatalogSection>
+      <CatalogSection
+        title={t("services")}
+        newLabel={t("kinds.service.new")}
+        canCreate={hasServices}
+        onNew={() => setCreating("services")}
+      >
+        <ServicesList
+          gameId={gameId}
+          creating={creating === "services"}
+          onCreatingChange={(open) => setCreating(open ? "services" : undefined)}
         />
       </CatalogSection>
     </div>

@@ -17,18 +17,6 @@ export function AssetsTab({ gameId }: { gameId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <CatalogSection
-        title={t("assets")}
-        newLabel={t("kinds.asset.new")}
-        canCreate={hasAssets}
-        onNew={() => setCreating("assets")}
-      >
-        <AssetsList
-          gameId={gameId}
-          creating={creating === "assets"}
-          onCreatingChange={(open) => setCreating(open ? "assets" : undefined)}
-        />
-      </CatalogSection>
-      <CatalogSection
         title={t("categories")}
         newLabel={t("kinds.category.new")}
         canCreate={hasCategories}
@@ -38,6 +26,18 @@ export function AssetsTab({ gameId }: { gameId: string }) {
           gameId={gameId}
           creating={creating === "categories"}
           onCreatingChange={(open) => setCreating(open ? "categories" : undefined)}
+        />
+      </CatalogSection>
+      <CatalogSection
+        title={t("assets")}
+        newLabel={t("kinds.asset.new")}
+        canCreate={hasAssets}
+        onNew={() => setCreating("assets")}
+      >
+        <AssetsList
+          gameId={gameId}
+          creating={creating === "assets"}
+          onCreatingChange={(open) => setCreating(open ? "assets" : undefined)}
         />
       </CatalogSection>
     </div>
