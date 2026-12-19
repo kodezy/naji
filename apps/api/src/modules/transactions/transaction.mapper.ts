@@ -10,7 +10,7 @@ import {
 import { toIsoDateTime } from "../../shared/date/iso-date.js";
 import { toSafeInteger } from "../../shared/money/quantity.js";
 import { serviceTotal } from "../../shared/money/service-total.js";
-import { assetTrade } from "./ledger/asset-trade.js";
+import { assetTrade } from "./assets/ledger/asset-trade.js";
 
 export const TRANSACTION_INCLUDE = {
   asset: { select: { id: true, name: true } },

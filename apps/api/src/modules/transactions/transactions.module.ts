@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 
+import { AssetsRepository } from "./assets/assets.repository.js";
+import { AssetsService } from "./assets/assets.service.js";
 import { TransactionMediaRepository } from "./media/media.repository.js";
 import { TransactionMediaService } from "./media/media.service.js";
 import { ReferenceResolver } from "./references.js";
@@ -15,7 +17,9 @@ import { TransactionsService } from "./transactions.service.js";
     TransactionsRepository,
     TransactionMediaRepository,
     ReferenceResolver,
+    AssetsRepository,
     ServicesRepository,
+    AssetsService,
     TransactionsService,
     TransactionMediaService,
     ServicesService,

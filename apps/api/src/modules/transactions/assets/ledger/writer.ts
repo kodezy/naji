@@ -1,6 +1,6 @@
 import { Prisma } from "@naji/database";
 
-import { Decimal } from "../../../shared/money/decimal.js";
+import { Decimal } from "../../../../shared/money/decimal.js";
 import { assetTrade } from "./asset-trade.js";
 import { type LedgerEntry, replay } from "./replay.js";
 

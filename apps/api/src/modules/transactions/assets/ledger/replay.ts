@@ -1,4 +1,4 @@
-import { Decimal, round10 } from "../../../shared/money/decimal.js";
+import { Decimal, round10 } from "../../../../shared/money/decimal.js";
 
 export type Balance = { quantity: bigint; cost: Decimal };
 
