@@ -122,22 +122,23 @@ Transaction fields, in form order:
 
 A service is a transaction of kind Service. Fields, in form order:
 
-| Field                                                  | Requirement                                                                                                          |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `Game`                                                 | Required. Determines the options for `Account`, `Server`, and `Service category`.                                    |
-| `Service`                                              | Required, a known service of the selected game, or a new one registered right there with its `Service category`.     |
-| `Status`                                               | A selector: `In progress`, `Completed`, or `Canceled`. Defaults to `In progress`. Edit moves it in either direction. |
-| `Started at`                                           | Required, date and time to the minute in one control. Defaults to now.                                               |
-| `Completed at`                                         | Completed only, date and time, at or after `Started at`. Cleared when the service leaves Completed.                  |
-| `Pricing`                                              | `Fixed` or `Hourly`, with a positive BRL `Price` or hourly rate.                                                     |
-| `Hours`                                                | Hourly only and required, a positive number with up to two decimals (`1.5`), stored as whole minutes.                |
-| `Account`, `Server`, `Customer`, `Note`, `Attachments` | Optional, as on an asset.                                                                                            |
+| Field                                                  | Requirement                                                                                                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Game`                                                 | Required. Determines the options for `Account`, `Server`, and `Service category`.                                                                      |
+| `Service`                                              | Required, a known service of the selected game, or a new one registered right there with its `Service category`.                                       |
+| `Status`                                               | A selector: `In progress`, `Completed`, or `Canceled`. Defaults to `In progress`. Edit moves it in either direction.                                   |
+| `Started at`                                           | Required, date and time to the minute in one control. Defaults to now.                                                                                 |
+| `Completed at`                                         | Completed only, date and time, at or after `Started at`. Cleared when the service leaves Completed.                                                    |
+| `Pricing`                                              | `Fixed` or `Hourly`, with a positive BRL `Price` or hourly rate.                                                                                       |
+| `Hours`                                                | Hourly only, a positive number with up to two decimals (`1.5`), stored as whole minutes. Optional while In progress or Canceled; required to complete. |
+| `Account`, `Server`, `Customer`, `Note`, `Attachments` | Optional, as on an asset.                                                                                                                              |
 
-- The total of a fixed service is its price. The total of an hourly service is rate × minutes ÷ 60, rounded once to cents (half-even), and must be positive when completing. While In progress or Canceled it is only an estimate.
+- The total of a fixed service is its price. The total of an hourly service is rate × minutes ÷ 60, rounded once to cents (half-even), and must be positive when completing. While In progress or Canceled it is only an estimate, and an hourly service without hours has none yet.
 - A service's history date is its completion time when Completed and its start time otherwise. A canceled or in-progress service stays in the history with its agreed price.
-- A Completed service adds its total to `Sales` and `Profit` on its completion date, adds one to `Transactions`, and has zero cost. In progress and Canceled services contribute nothing. Services never touch inventory, stock, or the cost of asset sales.
-- A service has no asset or category: Asset and Category filters, and the asset and category rankings, use assets only.
-- `Services` lists only services, with the views In progress (default), Completed, Canceled, and All, kept in the URL with search, filters, and pagination. An in-progress row offers `Complete`, which opens a small dialog with `Completed at` (now) and, for an hourly service, `Hours worked` filled with the booked hours so they can be corrected before confirming; nothing is saved until the person confirms. `New service` opens the dialog in Service mode.
+- Below the search and filters and above the tabs, a summary shows three counts: services in progress, completed, and canceled. The in-progress count ignores the period; the other two follow it, by history date, and every figure follows the same filters and text search as the list.
+- A Completed service adds its total to `Sales` and `Profit` on its completion date and has zero cost. In progress and Canceled services contribute nothing. Services never touch inventory, stock, or the cost of asset sales.
+- A service has no asset or category: Asset and Category filters, and the asset and category rankings, use assets only. The `Service category` filter, the service rankings, and asset ROI work the other way: the filter and the rankings use services only, and ROI uses assets only.
+- `Services` lists only services, with the views In progress (default), Completed, Canceled, and All, kept in the URL with search, filters, and pagination. An in-progress row offers `Complete`, which opens a small dialog with `Completed at` (now) and, for an hourly service, `Hours worked`, required and filled with the booked hours when there are any; nothing is saved until the person confirms. `New service` opens the dialog in Service mode.
 
 ### Performance
 
@@ -145,20 +146,26 @@ Performance is the signed-in landing page at `/performance` and is called Result
 
 For the selected period and filters:
 
-| Indicator      | Definition                                                                |
-| -------------- | ------------------------------------------------------------------------- |
-| `Purchases`    | Sum of the totals of purchases.                                           |
-| `Sales`        | Sum of the totals of sales and of completed services.                     |
-| `Profit`       | Sum of the realized profits and losses on sales, plus completed services. |
-| `Transactions` | Number of purchases, sales, and completed services registered.            |
+| Indicator   | Definition                                                                |
+| ----------- | ------------------------------------------------------------------------- |
+| `Purchases` | Sum of the totals of purchases.                                           |
+| `Sales`     | Sum of the totals of sales and of completed services.                     |
+| `Profit`    | Sum of the realized profits and losses on sales, plus completed services. |
+| `Balance`   | `Sales` minus `Purchases`: the cash the period left over, or consumed.    |
 
-Performance shows operations by period, realized and cumulative profit, margin and ROI by the same buckets (day, week, or month), and rankings for games, categories, customers, communities, and assets. Each ranking offers realized profit and volume. Top games and Top categories rank up to five groups with sales, and their volume is the sum of sale totals. Assets in separate games rank separately even when their names match. With multiple games in scope, each ranked asset shows its game. A ranking link opens Transactions with the effective dates, compatible filters, and the selected row's narrower filter. Top categories groups categories with the same name across games into one row. Opening that row filters transactions by every category with that name that had activity in the selected scope.
+`Sales` and `Profit` each show how much of them came from completed services, so trading and service work read apart. `Balance` is cash flow and is not profit: a purchase still in stock lowers it.
 
-`Margin` is realized profit divided by sales for that bucket, as a percentage, and is absent when the bucket has no sales. `ROI` is realized profit divided by the cost of those sales (sales minus profit), as a percentage, and is absent when that cost is not positive.
+Performance shows, in this order: the four indicators; a chart of purchases and sales; a chart of profit split into assets and services next to a trend chart; and four rankings for games, customers (or communities), assets (or categories), and services (or service categories). The trend chart follows a selector: `Cumulative` profit, `Margin`, or `ROI`, always by the same buckets (day, week, or month), and its title names the selected indicator.
+
+Each quantity has one name on every chart and card: profit is `Profit`, never a variant of it, and the sales ranking metric is `Sales`. The games, customers, and assets rankings offer `Profit` and `Sales`. The services ranking has no metric: it ranks by the total of completed services. Top games and Top categories rank up to five groups with sales. Top customers ranks by sales to the customer only: purchases from a customer do not count. Assets in separate games rank separately even when their names match. With multiple games in scope, each ranked asset shows its game. The assets ranking switches between assets and categories, and the services ranking between services and service categories. A ranking link opens Transactions with the effective dates, compatible filters, and the selected row's narrower filter. Top categories groups categories with the same name across games into one row. Opening that row filters transactions by every category with that name that had activity in the selected scope.
+
+`Margin` is the realized profit on asset sales divided by those sales for that bucket, as a percentage, and is absent when the bucket has no asset sales. `ROI` is the realized profit on asset sales divided by their cost of sale, as a percentage, and is absent when that cost is not positive. Services have no cost, so they stay out of both: their profit would always read as 100% and hide the trading margin, and a service-only bucket has neither.
+
+Top services ranks up to five services completed in the period by their total, with the service category, the number completed, and the game when several games are in scope. Top service categories groups service categories with the same name across games into one row. A service ranking link opens Transactions with the service kind, the effective dates, compatible filters, and the row's service category (and the service name as the search for a service).
 
 ### Inventory
 
-The `Inventory` page includes each asset with at least one matching stock with units available. Quantity is the sum of the available units across those stocks. The table groups assets by game when several games are in scope and shows each visible group's total stock cost. Expanding an asset shows the stock per account and server. The page filters by `Game`, `Account`, `Server`, `Category`, and `Asset`, and searches by asset name.
+The `Inventory` page includes each asset with at least one matching stock with units available. Quantity is the sum of the available units across those stocks. The table groups assets by game when several games are in scope and shows each visible group's total stock cost. Expanding an asset shows the stock per account and server. Each asset shows the days since its last sale, or since its first purchase when it never sold, and a summary below the filters shows the total cost and the hold time (the mean of those days across the assets listed; the days of an asset idle for more than 30 are in the red). Both follow the filters and the asset search. The page filters by `Game`, `Account`, `Server`, `Category`, and `Asset`, and searches by asset name.
 
 `Inventory` is the current balance, with no period. When it consolidates the same asset across accounts or servers, the average unit cost is the sum of matching stock costs divided by the total quantity on hand. Available units with zero cost count toward that denominator. Each sale uses the average cost of its source stock.
 
@@ -175,7 +182,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - Register customers with a name and an optional phone in E.164, entered with a country calling-code selector (Brazil by default).
 - Select a saved phone number in the customer list to open a WhatsApp chat in a new tab.
 - The customer list shows, per customer: total bought from them, total sold to them, number of transactions, realized profit on sales to them, and the date and time of the last transaction, optionally for a period.
-- A customer detail shows the same summary: bought, sold, transactions, realized profit, and last transaction.
+- Below the search and period filter, a summary counts the customers active in the period (with a recognized transaction) Beside it, the profit per customer (`Profit/customer`) is the realized profit of the listed customers divided by the active ones. The summary follows the name search.
 - A customer is optional on a transaction. Transactions without a customer are left out of customer rankings.
 - A customer can belong to communities, set in the customer form or in the community form. The customer list shows their icons after the phone.
 
@@ -187,11 +194,11 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - Deleting a community is always allowed. It leaves its customers in place and never touches transactions.
 - The community list shows, per community: members, total bought, total sold, number of transactions, realized profit, and the date and time of the last transaction, optionally for a period.
 - A transaction counts for a community through its customer's **current** memberships. Adding or removing a customer from a community changes its past figures. A customer in two communities counts in both, so community figures can add up to more than the Performance totals. Transactions without a customer never count.
-- Top communities ranks by realized profit or by volume (purchases plus sales) and opens Transactions filtered by that community and the period.
+- Communities rank in the Customers card of Performance, which switches between customers and communities. They rank by realized profit or by sales and open Transactions filtered by that community and the period.
 
 ### Filters
 
-`Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, and `Community` (`Transactions` also by `Type`); `Services` filters by `Game`, `Account`, `Server`, `Customer`, and `Service category` (`Transactions` offers `Service category` too, beside the asset `Category`); `Inventory` filters by the same, without `Customer`, without `Community`, and without a period.
+`Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, `Community`, and `Service category` (`Transactions` also by `Type`); `Services` filters by `Game`, `Account`, `Server`, `Customer`, and `Service category`; `Inventory` filters by the same, without `Customer`, without `Community`, and without a period.
 
 - A specific `Account` or `Server` includes only operations with that id, not transactions with no account or server.
 - The `All servers` view also includes transactions with no server.
@@ -268,7 +275,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Create a login with first name, last name, email, and password.                                                                       | The user gets immediate access to their own data. The sidebar shows their initials from that name.                                                                                                              |
 | Open a new entry after registering a purchase.                                                                                        | The form starts in the sole game in scope, or suggests the game of the last purchase when several games are in scope. Account, server, and asset start empty. Switching game clears account, server, and asset. |
-| Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                        | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, Performance shows R$ 360,00 in purchases, R$ 180,00 in sales, and 3 transactions.                    |
+| Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                        | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, Performance shows R$ 360,00 in purchases, R$ 180,00 in sales, and a balance of -R$ 180,00.           |
 | Buy 3.000 units of an asset in the `Currency` category for R$ 100,00, with or without a `Server`.                                     | The chosen stock pile rises by 3.000 units and the entry keeps the total of R$ 100,00.                                                                                                                          |
 | Register an asset without `Server`.                                                                                                   | The entry is accepted. Stock uses the no-server pile for that asset (and account, if any).                                                                                                                      |
 | Sell an asset that has no purchase.                                                                                                   | The sale is saved. The pile stays at zero quantity and cost, and realized profit equals the sale total. A purchase dated before that sale recalculates the profit.                                              |
