@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import type { Prisma } from "@naji/database";
 import type { CreateTransactionInput, TransactionListQuery, TransactionLocationQuery } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
@@ -10,22 +8,6 @@ import { TRANSACTION_INCLUDE } from "./transaction.mapper.js";
 import { transactionListOrder, transactionListScope } from "./transaction-list.js";
 
 export type Tx = Prisma.TransactionClient;
-
-export type StockIdentity = {
-  gameId: string;
-  accountId: string | null;
-  assetId: string;
-  serverId: string | null;
-};
-
-export type TransactionRow = StockIdentity & {
-  customerId: string | null;
-  type: Prisma.TransactionUncheckedCreateInput["type"];
-  quantity: bigint;
-  total: string;
-  occurredOn: Date;
-  description: string | null;
-};
 
 @Injectable()
 export class TransactionsRepository {
@@ -89,18 +71,6 @@ export class TransactionsRepository {
     return tx.game.findFirst({ where: { id, userId } });
   }
 
-  findCategory(tx: Tx, userId: string, gameId: string, id: string) {
-    return tx.category.findFirst({ where: { id, userId, gameId } });
-  }
-
-  createAsset(tx: Tx, userId: string, gameId: string, categoryId: string, name: string) {
-    return tx.asset.create({ data: { userId, gameId, categoryId, name } });
-  }
-
-  findAsset(tx: Tx, userId: string, gameId: string, id: string | undefined) {
-    return tx.asset.findFirst({ where: { id, userId, gameId } });
-  }
-
   findAccount(tx: Tx, userId: string, id: string) {
     return tx.account.findFirst({ where: { id, userId }, select: { id: true, gameId: true } });
   }
@@ -117,48 +87,12 @@ export class TransactionsRepository {
     return tx.customer.create({ data: { userId, ...data } });
   }
 
-  async ensureStock(tx: Tx, userId: string, { gameId, accountId, assetId, serverId }: StockIdentity) {
-    await tx.$executeRaw`
-      INSERT INTO "stock" ("id", "userId", "gameId", "accountId", "assetId", "serverId")
-      VALUES (${randomUUID()}, ${userId}, ${gameId}, ${accountId}::text, ${assetId}, ${serverId}::text)
-      ON CONFLICT ("accountId", "assetId", "serverId") DO NOTHING
-    `;
-
-    const stock = await tx.stock.findFirstOrThrow({ where: { accountId, assetId, serverId } });
-
-    return stock.id;
-  }
-
-  create(tx: Tx, userId: string, stockId: string, row: TransactionRow) {
-    return tx.transaction.create({ data: { userId, stockId, ...row, balanceQuantity: 0n, balanceCost: 0 } });
-  }
-
-  update(tx: Tx, id: string, stockId: string, row: TransactionRow) {
-    return tx.transaction.update({ where: { id }, data: { stockId, ...row } });
-  }
-
-  load(tx: Tx, id: string) {
-    return tx.transaction.findUniqueOrThrow({ where: { id }, include: TRANSACTION_INCLUDE });
-  }
-
   findOwned(tx: Tx, userId: string, id: string) {
     return tx.transaction.findFirst({ where: { id, userId } });
   }
 
   findManyOwned(tx: Tx, userId: string, ids: string[]) {
     return tx.transaction.findMany({ where: { userId, id: { in: ids } } });
-  }
-
-  async currentStockIds(tx: Tx, ids: string[]) {
-    const rows = await tx.transaction.findMany({ where: { id: { in: ids } }, select: { id: true, stockId: true } });
-
-    return new Map(rows.map(({ id, stockId }) => [id, stockId]));
-  }
-
-  async currentStockId(tx: Tx, id: string) {
-    const row = await tx.transaction.findUnique({ where: { id }, select: { stockId: true } });
-
-    return row?.stockId;
   }
 
   async mediaKeys(tx: Tx, transactionIds: string[]) {

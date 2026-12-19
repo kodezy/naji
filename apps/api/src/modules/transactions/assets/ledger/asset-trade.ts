@@ -34,3 +34,7 @@ export function assetTrade<Row extends StoredTransaction>(row: Row): AssetTrade<
 
   return { ...row, stockId, assetId, type, quantity, total, balanceQuantity, balanceCost };
 }
+
+export function assetTrades<Row extends StoredTransaction>(rows: Row[]): AssetTrade<Row>[] {
+  return rows.filter(({ recordKind }) => recordKind === "ASSET").map((row) => assetTrade(row));
+}
