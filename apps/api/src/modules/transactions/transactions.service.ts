@@ -1,12 +1,12 @@
 import {
   type CreateTransactionInput,
   type Suggestion,
-  storedTransactionSchema,
   type TransactionDto,
   type TransactionListQuery,
   type TransactionLocation,
   type TransactionLocationQuery,
   type TransactionPage,
+  transactionSchema,
   type UpdateTransactionInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
@@ -67,7 +67,7 @@ export class TransactionsService {
           ? await idempotent(tx, { userId, key, body: input }, () => this.services.create(tx, userId, input))
           : await idempotent(tx, { userId, key, body: input }, () => this.assets.create(tx, userId, input));
 
-      return storedTransactionSchema.parse(response);
+      return transactionSchema.parse(response);
     });
   }
 

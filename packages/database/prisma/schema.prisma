@@ -365,8 +365,8 @@ model TransactionMedia {
   transactionId     String
   position          Int
   storageKey        String
-  filename          String?
-  mediaType         String?
+  filename          String
+  mediaType         String
   byteSize          Int?
   uploadOperationId String?
   createdAt         DateTime    @default(now())

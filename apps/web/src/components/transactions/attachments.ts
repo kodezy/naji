@@ -18,7 +18,7 @@ export type Rejection = { name: string; reason: "type" | "size" | "empty" | "cap
 
 export type FormAttachment = {
   key: string;
-  name: string | null;
+  name: string;
   size: number | null;
   isImage: boolean;
   previewUrl?: string;
@@ -59,8 +59,8 @@ export function attachmentsFromMedia(media: TransactionMediaDto[]): FormAttachme
     key: item.id,
     name: item.filename,
     size: item.byteSize,
-    isImage: item.mediaType === null || (ATTACHMENT_IMAGE_TYPES as readonly string[]).includes(item.mediaType),
-    previewUrl: item.mediaType === null || item.mediaType.startsWith("image/") ? item.url : undefined,
+    isImage: (ATTACHMENT_IMAGE_TYPES as readonly string[]).includes(item.mediaType),
+    previewUrl: item.mediaType.startsWith("image/") ? item.url : undefined,
     failed: false,
     id: item.id,
     url: item.url,

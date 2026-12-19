@@ -66,7 +66,13 @@ describe("useCreateTransaction", () => {
       }
 
       if (path === "/api/transactions/t1/media" && init?.body instanceof FormData) {
-        return { id: "m1", url: "/api/transactions/t1/media/m1" };
+        return {
+          id: "m1",
+          url: "/api/transactions/t1/media/m1",
+          filename: "photo.jpg",
+          mediaType: "image/jpeg",
+          byteSize: null,
+        };
       }
 
       throw new Error(`unexpected ${init?.method} ${path}`);
@@ -77,7 +83,13 @@ describe("useCreateTransaction", () => {
     const saved = await result.current.mutateAsync({ input, key: "k1", add: [{ file, operationId: "op-1" }] });
 
     expect(saved.transaction.media).toEqual([
-      { id: "m1", url: "/api/transactions/t1/media/m1", filename: null, mediaType: null, byteSize: null },
+      {
+        id: "m1",
+        url: "/api/transactions/t1/media/m1",
+        filename: "photo.jpg",
+        mediaType: "image/jpeg",
+        byteSize: null,
+      },
     ]);
     expect(saved.failedUploads).toEqual([]);
     expect(saved.failedDeletes).toEqual([]);
@@ -105,11 +117,41 @@ describe("useCreateTransaction", () => {
     const filled = {
       ...created,
       media: [
-        { id: "m1", url: "/api/transactions/t1/media/m1" },
-        { id: "m2", url: "/api/transactions/t1/media/m2" },
-        { id: "m3", url: "/api/transactions/t1/media/m3" },
-        { id: "m4", url: "/api/transactions/t1/media/m4" },
-        { id: "m5", url: "/api/transactions/t1/media/m5" },
+        {
+          id: "m1",
+          url: "/api/transactions/t1/media/m1",
+          filename: "photo.jpg",
+          mediaType: "image/jpeg",
+          byteSize: null,
+        },
+        {
+          id: "m2",
+          url: "/api/transactions/t1/media/m2",
+          filename: "photo.jpg",
+          mediaType: "image/jpeg",
+          byteSize: null,
+        },
+        {
+          id: "m3",
+          url: "/api/transactions/t1/media/m3",
+          filename: "photo.jpg",
+          mediaType: "image/jpeg",
+          byteSize: null,
+        },
+        {
+          id: "m4",
+          url: "/api/transactions/t1/media/m4",
+          filename: "photo.jpg",
+          mediaType: "image/jpeg",
+          byteSize: null,
+        },
+        {
+          id: "m5",
+          url: "/api/transactions/t1/media/m5",
+          filename: "photo.jpg",
+          mediaType: "image/jpeg",
+          byteSize: null,
+        },
       ],
     };
 

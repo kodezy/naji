@@ -65,10 +65,6 @@ export async function validateAttachment(file: Upload): Promise<Attachment> {
   };
 }
 
-export function downloadName(filename: string | null, position: number, extension: string): string {
-  return filename ?? `photo-${position + 1}.${extension}`;
-}
-
 export function contentDisposition(disposition: "inline" | "attachment", filename: string): string {
   const ascii = [...filename].map((char) => (isPlainAscii(char) ? char : "_")).join("");
 

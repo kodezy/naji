@@ -32,7 +32,7 @@ function mediaUrl(transactionId: string, mediaId: string): string {
   return `/api/transactions/${transactionId}/media/${mediaId}`;
 }
 
-type MediaRow = { id: string; filename: string | null; mediaType: string | null; byteSize: number | null };
+type MediaRow = { id: string; filename: string; mediaType: string; byteSize: number | null };
 
 export function toMediaDto(
   transactionId: string,

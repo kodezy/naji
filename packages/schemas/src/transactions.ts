@@ -199,9 +199,9 @@ export const updateTransactionSchema = z.discriminatedUnion("recordKind", [
 export const transactionMediaSchema = z.object({
   id: z.string(),
   url: z.string(),
-  filename: z.string().nullable().default(null),
-  mediaType: z.string().nullable().default(null),
-  byteSize: z.number().int().nullable().default(null),
+  filename: z.string(),
+  mediaType: z.string(),
+  byteSize: z.number().int().nullable(),
 });
 
 const relationSchema = z.object({ id: z.string(), name: z.string() });
@@ -260,12 +260,6 @@ export const serviceTransactionSchema = z.object({
 });
 
 export const transactionSchema = z.discriminatedUnion("recordKind", [assetTransactionSchema, serviceTransactionSchema]);
-
-export const storedTransactionSchema = z.preprocess(
-  (value) =>
-    typeof value === "object" && value !== null && !("recordKind" in value) ? { recordKind: "ASSET", ...value } : value,
-  transactionSchema,
-);
 
 const transactionSortSchema = z.enum([
   "occurredOn",

@@ -309,28 +309,6 @@ describe("service transactions", () => {
     expect(await prisma.transaction.count()).toBe(1);
   });
 
-  it("replays a stored response from before the record kind as an asset", async () => {
-    const { f, prisma } = await setup();
-    const key = randomUUID();
-    const body = {
-      gameId: f.gameId,
-      assetId: f.swordId,
-      type: "BUY",
-      quantity: 2,
-      total: "50.00",
-      occurredOn: "2026-11-01T00:00",
-    };
-    const first = await f.agent.post("/api/transactions").set("Idempotency-Key", key).send(body);
-    const { recordKind: _kind, ...legacy } = first.body;
-
-    await prisma.idempotencyKey.updateMany({ where: { key }, data: { response: legacy } });
-
-    const replay = await f.agent.post("/api/transactions").set("Idempotency-Key", key).send(body);
-
-    expect(replay.status).toBe(201);
-    expect(assetTransactionSchema.parse(replay.body)).toEqual(first.body);
-  });
-
   it("rejects asset-only fields on a service and service fields on an asset", async () => {
     const { f } = await setup();
     const service = await postService(f, { quantity: 1 });

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   createAssetTransactionSchema,
   createTransactionSchema,
-  storedTransactionSchema,
   suggestionSchema,
   transactionListQuerySchema,
   transactionLocationQuerySchema,
@@ -280,32 +279,5 @@ describe("service transaction schemas", () => {
 
   it("refuses an inline customer on edit", () => {
     expect(updateTransactionSchema.safeParse({ ...service, newCustomer: { name: "Ana" } }).success).toBe(false);
-  });
-
-  it("reads a stored response without a discriminator as an asset", () => {
-    const stored = {
-      id: "t",
-      type: "BUY",
-      gameId: "g",
-      accountId: null,
-      assetId: "a",
-      serverId: null,
-      customerId: null,
-      quantity: 1,
-      total: "10.00",
-      unitPrice: "10.00",
-      occurredOn: "2026-11-01T00:00",
-      description: null,
-      costOfSale: null,
-      profit: null,
-      createdAt: "2026-11-01T00:00:00.000Z",
-      asset: { id: "a", name: "Sword" },
-      account: null,
-      server: null,
-      customer: null,
-      media: [],
-    };
-
-    expect(storedTransactionSchema.parse(stored)).toEqual({ recordKind: "ASSET", ...stored });
   });
 });

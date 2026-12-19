@@ -93,7 +93,6 @@
   "attachments": "Anexos",
   "attachmentCount": "{{count}} de {{max}} arquivos",
   "attachmentsHelp": "Até {{max}} arquivos de {{size}} MB cada: JPG, PNG, WebP, TXT, YAML ou JSON.",
-  "legacyPhoto": "Foto {{n}}",
   "previewAttachment": "Visualizar {{name}}",
   "downloadAttachment": "Baixar {{name}}",
   "removeAttachment": "Remover {{name}}",
