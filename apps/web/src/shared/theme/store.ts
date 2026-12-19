@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-import { type ResolvedTheme, readSavedTheme, resolveTheme, saveTheme, type Theme } from "./theme";
 import { withViewTransition } from "@/shared/motion/view-transition";
+import { type ResolvedTheme, readSavedTheme, resolveTheme, saveTheme, type Theme } from "@/shared/theme/theme";
 
 type Listener = () => void;
 

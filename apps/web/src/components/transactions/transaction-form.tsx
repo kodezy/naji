@@ -381,7 +381,7 @@ export function TransactionForm({
       notifySuccess(isEdit || committed.current ? t("changesSaved") : t("created"));
       onDone();
     } catch (error) {
-      if (isDuplicateName(error) && isAssetField(error.details)) {
+      if (isDuplicateName(error) && hasField(error.details, "assetId")) {
         if (getValues("gameId") === values.gameId && getValues("newAssetName") === values.newAssetName) {
           setError("assetId", { type: "server", message: error.code }, { shouldFocus: true });
         }
@@ -391,7 +391,7 @@ export function TransactionForm({
         return;
       }
 
-      if (isDuplicateName(error) && isServiceField(error.details)) {
+      if (isDuplicateName(error) && hasField(error.details, "serviceId")) {
         if (getValues("gameId") === values.gameId && getValues("newServiceName") === values.newServiceName) {
           setError("serviceId", { type: "server", message: error.code }, { shouldFocus: true });
         }
@@ -632,14 +632,6 @@ export function TransactionForm({
       <FormDialogFooter submitting={isSubmitting} submitLabel={isEdit ? t("saveChanges") : t("create")} />
     </form>
   );
-}
-
-function isAssetField(details: unknown): boolean {
-  return hasField(details, "assetId");
-}
-
-function isServiceField(details: unknown): boolean {
-  return hasField(details, "serviceId");
 }
 
 function hasField(details: unknown, field: string): boolean {

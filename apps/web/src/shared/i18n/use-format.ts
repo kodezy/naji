@@ -1,10 +1,10 @@
-import { useLocale } from "./store";
 import { formatDate, formatDateTime } from "@/shared/format/date";
 import { formatFileSize } from "@/shared/format/file-size";
 import { formatHours } from "@/shared/format/hours";
 import { formatAxisMoney, formatMoney, formatSigned, maskMoneyInput, parseMoneyInput } from "@/shared/format/money";
 import { formatPhone } from "@/shared/format/phone";
 import { formatQuantity } from "@/shared/format/quantity";
+import { useLocale } from "@/shared/i18n/store";
 
 export function useFormat() {
   const locale = useLocale();

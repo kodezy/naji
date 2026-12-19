@@ -97,6 +97,7 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
 
   function changeGame(ids: string[]) {
     const next = [...new Set(ids)];
+
     if (next.length > MAX_FILTER_IDS && next.length >= scope.gameIds.length) {
       return;
     }
@@ -104,12 +105,14 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
     const gamesLoaded = currentData(scope.gameCatalog) !== undefined;
     const removedGame = scope.gameIds.some((id) => !next.includes(id) && (!gamesLoaded || scope.gameNames.has(id)));
     const narrows = next.length > 0 && (!scope.explicit || removedGame);
+
     if (narrows && waitingForOwnership) {
       setDeferred({ href, ids: next });
       return;
     }
 
     setDeferred(undefined);
+
     return setFilters({ ...compatibleFilters(search, next, ownership), gameId: joinIds(next) });
   }
 
@@ -121,6 +124,7 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
     if (deferred && !pending) {
       setDeferred(undefined);
     }
+
     if (pending) {
       if (!waitingForOwnership && applied.current !== pending) {
         applied.current = pending;
@@ -205,6 +209,7 @@ function compatibleFilters(source: FilterSearch, ids: string[], ownership: Owner
 
   for (const key of GAME_BOUND_FILTER_KEYS) {
     const games = ownership[key];
+
     if (!source[key] || !games) {
       continue;
     }

@@ -9,6 +9,8 @@ import {
   type ServicePricing,
   type ServiceStatus,
   type ServiceTransactionDto,
+  servicePricingSchema,
+  serviceStatusSchema,
   type TransactionDto,
   type TransactionType,
   transactionTypeSchema,
@@ -99,8 +101,8 @@ function looseShape() {
     newServiceName: z.string(),
     newServiceTypeId: z.string(),
     startedAt: z.string(),
-    status: z.enum(["IN_PROGRESS", "COMPLETED", "CANCELED"]),
-    pricing: z.enum(["FIXED", "HOURLY"]),
+    status: serviceStatusSchema,
+    pricing: servicePricingSchema,
     price: z.string(),
     hours: z.string(),
     completedAt: z.string(),
@@ -116,10 +118,7 @@ function buildAssetSchema(locale: Locale) {
     .object({
       ...looseShape(),
       ...sharedShape(),
-      type: transactionTypeSchema,
-      assetId: z.string(),
       newAssetName: z.string().trim(),
-      newAssetCategoryId: z.string(),
       quantity: z.string().refine((value) => parseQuantityInput(value, locale) !== null, {
         message: "Enter a whole number above zero",
         params: { i18n: "enterWholeNumber" },
@@ -163,18 +162,11 @@ function buildServiceSchema(locale: Locale) {
     .object({
       ...looseShape(),
       ...sharedShape(),
-      serviceId: z.string(),
       newServiceName: z.string().trim(),
-      newServiceTypeId: z.string(),
       startedAt: z.string().refine((value) => value.length >= 1, {
         message: "Choose when the work started",
         params: { i18n: "chooseStart" },
       }),
-      status: z.enum(["IN_PROGRESS", "COMPLETED", "CANCELED"]),
-      pricing: z.enum(["FIXED", "HOURLY"]),
-      price: z.string(),
-      hours: z.string(),
-      completedAt: z.string(),
     })
     .superRefine((values, context) => {
       const issue = (path: string, i18n: string) =>
@@ -270,8 +262,8 @@ function serviceDefaults(startedAt: string) {
     newServiceName: "",
     newServiceTypeId: "",
     startedAt,
-    status: "IN_PROGRESS" as ServiceStatus,
-    pricing: "FIXED" as ServicePricing,
+    status: "IN_PROGRESS" as const,
+    pricing: "FIXED" as const,
     price: "",
     hours: "",
     completedAt: "",
@@ -321,13 +313,8 @@ export function toCreateInput(values: TransactionFormValues, locale: Locale): Cr
   const asset = values.assetId
     ? { assetId: values.assetId }
     : { newAsset: { name: values.newAssetName, categoryId: values.newAssetCategoryId } };
-  const customer = values.customerId
-    ? { customerId: values.customerId }
-    : values.newCustomerName
-      ? { newCustomer: { name: values.newCustomerName } }
-      : {};
 
-  return { ...sharedFields(values, locale), ...asset, ...customer };
+  return { ...sharedFields(values, locale), ...asset, ...customerFields(values) };
 }
 
 export function toUpdateInput(values: TransactionFormValues, locale: Locale): UpdateAssetTransactionInput {
@@ -352,17 +339,11 @@ function sharedFields(values: TransactionFormValues, locale: Locale): Shared {
 }
 
 export function toServiceCreateInput(values: TransactionFormValues, locale: Locale): CreateServiceTransactionInput {
-  const customer = values.customerId
-    ? { customerId: values.customerId }
-    : values.newCustomerName
-      ? { newCustomer: { name: values.newCustomerName } }
-      : {};
-
   const service = values.serviceId
     ? { serviceId: values.serviceId }
     : { newService: { name: values.newServiceName, serviceTypeId: values.newServiceTypeId } };
 
-  return { ...serviceFields(values, locale), ...service, ...customer };
+  return { ...serviceFields(values, locale), ...service, ...customerFields(values) };
 }
 
 export function toServiceUpdateInput(values: TransactionFormValues, locale: Locale): UpdateServiceTransactionInput {
@@ -386,4 +367,12 @@ function serviceFields(values: TransactionFormValues, locale: Locale) {
     completedAt: values.status === "COMPLETED" ? values.completedAt : undefined,
     description: values.description || undefined,
   };
+}
+
+function customerFields({ customerId, newCustomerName }: TransactionFormValues) {
+  if (customerId) {
+    return { customerId };
+  }
+
+  return newCustomerName ? { newCustomer: { name: newCustomerName } } : {};
 }

@@ -1,3 +1,4 @@
+import { MAX_TRANSACTION_ATTACHMENTS } from "@naji/schemas";
 import { FileText, Paperclip, X } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -5,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { AttachmentPreview, type PreviewTarget } from "@/components/transactions/attachment-preview";
 import {
   ATTACHMENT_ACCEPT,
-  ATTACHMENT_LIMIT,
   ATTACHMENT_MAX_MB,
   type FormAttachment,
   type Rejection,
@@ -28,7 +28,7 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<PreviewTarget>();
-  const canAdd = attachments.length < ATTACHMENT_LIMIT;
+  const canAdd = attachments.length < MAX_TRANSACTION_ATTACHMENTS;
 
   function applyFiles(files: File[]) {
     const staged = stageFiles(attachments, files);
@@ -99,11 +99,11 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
       <span aria-hidden className="text-sm leading-none font-medium">
         {t("attachments")}
         <span className="ml-2 text-xs font-normal text-muted-foreground">
-          {t("attachmentCount", { count: attachments.length, max: ATTACHMENT_LIMIT })}
+          {t("attachmentCount", { count: attachments.length, max: MAX_TRANSACTION_ATTACHMENTS })}
         </span>
       </span>
       <p id="tx-attachments-help" className="text-xs text-muted-foreground">
-        {t("attachmentsHelp", { max: ATTACHMENT_LIMIT, size: ATTACHMENT_MAX_MB })}
+        {t("attachmentsHelp", { max: MAX_TRANSACTION_ATTACHMENTS, size: ATTACHMENT_MAX_MB })}
       </p>
       <Button type="button" variant="outline" size="sm" disabled={!canAdd} asChild>
         <label htmlFor="tx-attachments" className={cn(!canAdd && "pointer-events-none opacity-50")}>
@@ -184,7 +184,7 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
         <ul id="tx-attachments-error" role="alert" className="flex flex-col gap-0.5 text-xs text-destructive">
           {rejections.map(({ name, reason }) => (
             <li key={`${name}-${reason}`}>
-              {t(`rejected.${reason}`, { name, max: ATTACHMENT_LIMIT, size: ATTACHMENT_MAX_MB })}
+              {t(`rejected.${reason}`, { name, max: MAX_TRANSACTION_ATTACHMENTS, size: ATTACHMENT_MAX_MB })}
             </li>
           ))}
         </ul>

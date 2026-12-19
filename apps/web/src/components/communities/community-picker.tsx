@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { CommunityIcon } from "@/components/communities/community-icon";
-import { MultiPicker } from "@/components/ui/multi-picker";
+import { MultiPicker } from "@/components/filters/multi-picker";
 import { useCommunities } from "@/hooks/use-catalog";
 import { useRefetchOnFocus } from "@/hooks/use-refetch-on-focus";
 
