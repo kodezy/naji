@@ -15,7 +15,7 @@ const OPERATION_ID = /^[A-Za-z0-9-]{8,64}$/;
 
 const SLOTS = Array.from({ length: MAX_TRANSACTION_ATTACHMENTS }, (_, slot) => slot);
 
-export type MediaFile = { bytes: Uint8Array; mediaType: string; disposition: string };
+type MediaFile = { bytes: Uint8Array; mediaType: string; disposition: string };
 
 @Injectable()
 export class TransactionMediaService {
