@@ -7,6 +7,27 @@ datasource db {
   provider = "postgresql"
 }
 
+enum TransactionType {
+  BUY
+  SELL
+}
+
+enum RecordKind {
+  ASSET
+  SERVICE
+}
+
+enum ServiceStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELED
+}
+
+enum ServicePricing {
+  FIXED
+  HOURLY
+}
+
 model User {
   id                  String              @id
   name                String
@@ -219,27 +240,6 @@ model CustomerCommunity {
   @@id([customerId, communityId])
   @@index([userId, communityId])
   @@map("customerCommunity")
-}
-
-enum TransactionType {
-  BUY
-  SELL
-}
-
-enum RecordKind {
-  ASSET
-  SERVICE
-}
-
-enum ServiceStatus {
-  IN_PROGRESS
-  COMPLETED
-  CANCELED
-}
-
-enum ServicePricing {
-  FIXED
-  HOURLY
 }
 
 model Stock {
