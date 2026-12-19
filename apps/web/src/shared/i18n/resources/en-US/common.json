@@ -29,6 +29,8 @@
     "selected_one": "{{count}} selected",
     "selected_other": "{{count}} selected",
     "clear": "Clear selection",
+    "clearShort": "Clear",
+    "deleteShort": "Delete ({{count}})",
     "customer": {
       "toolbar": "Selected customers",
       "delete_one": "Delete customer",
