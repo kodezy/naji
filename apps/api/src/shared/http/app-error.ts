@@ -34,7 +34,7 @@ export function kindMismatch(): AppError {
   return new AppError(422, "RECORD_KIND_MISMATCH", "The record kind of a transaction cannot be changed");
 }
 
-export type MediaRejection = "unsupported-type" | "too-large" | "empty" | "invalid-content" | "extension-mismatch";
+type MediaRejection = "unsupported-type" | "too-large" | "empty" | "invalid-content" | "extension-mismatch";
 
 export function invalidMedia(reason: MediaRejection = "invalid-content"): AppError {
   return new AppError(422, "INVALID_MEDIA", "The file is not a supported attachment", { reason });

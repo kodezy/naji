@@ -1,9 +1,7 @@
-import type { Prisma } from "@naji/database";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
-
-type Tx = Prisma.TransactionClient;
+import type { Tx } from "../transactions.repository.js";
 
 export type NewMedia = {
   id: string;

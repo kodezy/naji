@@ -2,9 +2,9 @@ import type { CreateServiceTransactionInput, TransactionDto, UpdateServiceTransa
 import { Inject, Injectable } from "@nestjs/common";
 
 import { fromIsoDateTime } from "../../../shared/date/iso-date.js";
-import { fieldError, invalidReference, notFound } from "../../../shared/http/app-error.js";
+import { fieldError } from "../../../shared/http/app-error.js";
 import { uniqueName } from "../../../shared/prisma/unique-violation.js";
-import { ReferenceResolver } from "../references.js";
+import { inGame, ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
 import { serviceAmounts } from "./service-pricing.js";
@@ -62,17 +62,14 @@ export class ServicesService {
   private async service(tx: Tx, userId: string, gameId: string, input: ServiceInput): Promise<string> {
     if ("newService" in input && input.newService) {
       const { newService } = input;
-      const serviceType = owned(await this.services.findServiceType(tx, userId, newService.serviceTypeId));
-
-      this.requireSameGame(
-        serviceType.gameId,
+      const serviceTypeId = inGame(
+        await this.services.findServiceType(tx, userId, newService.serviceTypeId),
         gameId,
         "serviceTypeId",
         "The service category does not belong to the game",
       );
-
       const created = await uniqueName(
-        () => this.services.createService(tx, userId, gameId, serviceType.id, newService.name),
+        () => this.services.createService(tx, userId, gameId, serviceTypeId, newService.name),
         undefined,
         { field: "serviceId" },
       );
@@ -84,24 +81,11 @@ export class ServicesService {
       throw fieldError("serviceId", "Choose a service");
     }
 
-    const found = owned(await this.services.findService(tx, userId, input.serviceId));
-
-    this.requireSameGame(found.gameId, gameId, "serviceId", "The service does not belong to the game");
-
-    return found.id;
+    return inGame(
+      await this.services.findService(tx, userId, input.serviceId),
+      gameId,
+      "serviceId",
+      "The service does not belong to the game",
+    );
   }
-
-  private requireSameGame(actual: string, expected: string, field: string, message: string) {
-    if (actual !== expected) {
-      throw invalidReference(message, { field });
-    }
-  }
-}
-
-function owned<T>(row: T | null): T {
-  if (!row) {
-    throw notFound();
-  }
-
-  return row;
 }

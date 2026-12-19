@@ -8,9 +8,9 @@ import {
 import { Inject, Injectable } from "@nestjs/common";
 
 import { inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
-import { dateRange } from "../../shared/prisma/date-range.js";
+import { type DateRange, dateRange } from "../../shared/prisma/date-range.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
-import { toCustomer, toCustomerSummary } from "./customer.mapper.js";
+import { type CustomerRow, toCustomer, toCustomerSummary } from "./customer.mapper.js";
 import { CustomersRepository } from "./customers.repository.js";
 
 const DUPLICATE_CUSTOMER = "A customer with this name already exists";
@@ -89,11 +89,7 @@ export class CustomersService {
     }
   }
 
-  private async summarize(
-    userId: string,
-    customers: Parameters<typeof toCustomerSummary>[0][],
-    period?: ReturnType<typeof dateRange>,
-  ) {
+  private async summarize(userId: string, customers: CustomerRow[], period?: DateRange) {
     const totals = await this.customers.tradeTotals(
       userId,
       customers.map(({ id }) => id),
@@ -103,9 +99,7 @@ export class CustomersService {
     return customers.map((customer) =>
       toCustomerSummary(
         customer,
-        totals
-          .filter(({ customerId }) => customerId === customer.id)
-          .map(({ type, count, total, profit, lastOn }) => ({ type, count, total, profit, lastOn })),
+        totals.filter(({ customerId }) => customerId === customer.id),
       ),
     );
   }

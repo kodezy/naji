@@ -28,7 +28,7 @@ Implemented:
 - `shared/config`: `loadConfig`, the `AppConfig` type, and a global `ConfigModule` exposing the validated env under the `APP_CONFIG` token.
 - `seed/`: the `pnpm db:seed` entry, a second process that boots a standalone Nest context and writes the demo account only through the real services (so stock and average cost stay correct). Refuses to run in production and skips users that already have data.
 - `shared/http`: `AppError`, `HttpErrorFilter` (maps errors to `apiErrorSchema`), `ZodValidationPipe`, `OriginGuard`.
-- `shared/prisma`: `PrismaService` and query helpers: `filtersWhere` (the shared filters for performance and inventory), `dateRange`, and `uniqueName`.
+- `shared/prisma`: `PrismaService` and query helpers: `filtersWhere` (the shared filters for performance and inventory), `dateRange`, `uniqueName`, and `tradeTotals` (the per-customer trade totals behind the customer and community summaries).
 - `shared/idempotency`: `idempotent(tx, { userId, key, body }, work)` claims the `Idempotency-Key` inside the caller's database transaction, replays the stored response for the same body, and refuses a different body with `422 IDEMPOTENCY_KEY_REUSED`; the `IdempotencyKey` decorator reads the header. An endpoint opts in by wrapping its write with it.
 - `shared/money`: Decimal precision, quantity conversion, and the total of a service from its pricing, shared by the ledger and the mappers.
 - `shared/date`: calendar dates as `YYYY-MM-DD`, and trade timestamps to the minute as `YYYY-MM-DDTHH:mm`.

@@ -59,6 +59,7 @@ export function transactionListScope(
 
   if (query.q) {
     const pattern = `%${query.q}%`;
+
     filters.push(
       Prisma.sql`(a.name ILIKE ${pattern} OR sv.name ILIKE ${pattern} OR st.name ILIKE ${pattern} OR c.name ILIKE ${pattern} OR t.description ILIKE ${pattern})`,
     );

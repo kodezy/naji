@@ -28,10 +28,9 @@ export type Attachment = {
   filename: string;
   mediaType: string;
   extension: Extension;
-  isImage: boolean;
 };
 
-type Upload = { buffer: Buffer; originalname: string; size: number };
+export type Upload = { buffer: Buffer; originalname: string; size: number };
 
 export async function validateAttachment(file: Upload): Promise<Attachment> {
   const extension = extensionOf(file.originalname);
@@ -48,9 +47,7 @@ export async function validateAttachment(file: Upload): Promise<Attachment> {
     throw invalidMedia("too-large");
   }
 
-  const isImage = extension in IMAGE_FORMATS;
-
-  if (isImage) {
+  if (extension in IMAGE_FORMATS) {
     await requireImage(file.buffer, IMAGE_FORMATS[extension as keyof typeof IMAGE_FORMATS]);
   } else {
     requireText(file.buffer);
@@ -61,7 +58,6 @@ export async function validateAttachment(file: Upload): Promise<Attachment> {
     filename: displayName(file.originalname),
     mediaType: MEDIA_TYPES[extension],
     extension,
-    isImage,
   };
 }
 
