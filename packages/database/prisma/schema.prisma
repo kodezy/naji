@@ -8,30 +8,30 @@ datasource db {
 }
 
 model User {
-  id               String             @id
-  name             String
-  email            String
-  emailVerified    Boolean            @default(false)
-  image            String?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  sessions         Session[]
-  authAccounts     AuthAccount[]
-  games            Game[]
-  accounts         Account[]
-  servers          Server[]
-  categories       Category[]
-  assets           Asset[]
-  customers        Customer[]
-  communities      Community[]
+  id                  String              @id
+  name                String
+  email               String
+  emailVerified       Boolean             @default(false)
+  image               String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  sessions            Session[]
+  authAccounts        AuthAccount[]
+  games               Game[]
+  accounts            Account[]
+  servers             Server[]
+  categories          Category[]
+  assets              Asset[]
+  customers           Customer[]
+  communities         Community[]
   customerCommunities CustomerCommunity[]
-  stocks           Stock[]
-  transactions     Transaction[]
-  transactionMedia TransactionMedia[]
-  idempotencyKeys  IdempotencyKey[]
-  serviceTypes     ServiceType[]
-  services         Service[]
-  serviceDetails   ServiceDetail[]
+  stocks              Stock[]
+  transactions        Transaction[]
+  transactionMedia    TransactionMedia[]
+  idempotencyKeys     IdempotencyKey[]
+  serviceTypes        ServiceType[]
+  services            Service[]
+  serviceDetails      ServiceDetail[]
 
   @@unique([email])
   @@map("user")
@@ -177,13 +177,13 @@ model Asset {
 }
 
 model Customer {
-  id           String        @id @default(uuid())
+  id           String              @id @default(uuid())
   userId       String
   name         String
   phone        String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
   communities  CustomerCommunity[]
 

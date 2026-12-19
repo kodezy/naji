@@ -3,6 +3,8 @@ import { z } from "zod";
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 export const PROFILE_PHOTO_MAX_CHARS = 80_000;
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 const PERSON_NAME_MAX = 50;
 
