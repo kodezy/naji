@@ -4,7 +4,7 @@ import { Decimal } from "../../../shared/money/decimal.js";
 import { toSeries, toTopCategories, toTopGames } from "../performance.mapper.js";
 
 describe("toSeries percents", () => {
-  it("computes margin and roi and leaves them empty when the denominator is not positive", () => {
+  it("accumulates margin and roi from the first asset sale and leaves them empty while the denominator is not positive", () => {
     const { buckets } = toSeries(
       "day",
       ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04"],
@@ -38,8 +38,33 @@ describe("toSeries percents", () => {
 
     expect(buckets[0]).toMatchObject({ margin: null, roi: null });
     expect(buckets[1]).toMatchObject({ margin: "100.00", roi: null });
+    expect(buckets[2]).toMatchObject({ margin: "56.52", roi: "130.00" });
+    expect(buckets[3]).toMatchObject({ margin: "25.93", roi: "35.00" });
+  });
+
+  it("carries margin and roi through days without sales and keeps services out", () => {
+    const { buckets } = toSeries(
+      "day",
+      ["2026-11-01", "2026-11-02", "2026-11-03"],
+      [
+        {
+          occurredOn: new Date("2026-11-01T00:00:00.000Z"),
+          type: "SELL",
+          total: new Decimal("150.00"),
+          profit: new Decimal("50.00"),
+        },
+        {
+          occurredOn: new Date("2026-11-03T00:00:00.000Z"),
+          type: "SERVICE",
+          total: new Decimal("90.00"),
+          profit: new Decimal("90.00"),
+        },
+      ],
+    );
+
+    expect(buckets[0]).toMatchObject({ margin: "33.33", roi: "50.00" });
+    expect(buckets[1]).toMatchObject({ margin: "33.33", roi: "50.00" });
     expect(buckets[2]).toMatchObject({ margin: "33.33", roi: "50.00" });
-    expect(buckets[3]).toMatchObject({ margin: "-150.00", roi: "-60.00" });
   });
 });
 

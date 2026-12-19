@@ -186,7 +186,7 @@ describe("performance", () => {
         margin: "33.33",
         roi: "50.00",
       });
-      expect(buckets[29]?.cumulativeProfit).toBe("60.00");
+      expect(buckets[29]).toMatchObject({ cumulativeProfit: "60.00", margin: "33.33", roi: "50.00" });
     });
 
     it("groups recorded times into hours and includes empty hours across midnight", async () => {

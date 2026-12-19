@@ -101,13 +101,16 @@ export function toSeries(granularity: Granularity, starts: string[], groups: Ser
   }
 
   let cumulative = ZERO;
+  let cumulativeAssetSales = ZERO;
+  let cumulativeAssetProfit = ZERO;
 
   const buckets = Array.from(sums, ([start, entry]): Bucket => {
-    cumulative = cumulative.plus(entry.profit);
-
     const assetSales = entry.sales.minus(entry.serviceSales);
     const assetProfit = entry.profit.minus(entry.serviceSales);
-    const assetCost = assetSales.minus(assetProfit);
+
+    cumulative = cumulative.plus(entry.profit);
+    cumulativeAssetSales = cumulativeAssetSales.plus(assetSales);
+    cumulativeAssetProfit = cumulativeAssetProfit.plus(assetProfit);
 
     return {
       start,
@@ -116,8 +119,8 @@ export function toSeries(granularity: Granularity, starts: string[], groups: Ser
       serviceSales: money(entry.serviceSales),
       profit: money(entry.profit),
       cumulativeProfit: money(cumulative),
-      margin: percentOf(assetProfit, assetSales),
-      roi: percentOf(assetProfit, assetCost),
+      margin: percentOf(cumulativeAssetProfit, cumulativeAssetSales),
+      roi: percentOf(cumulativeAssetProfit, cumulativeAssetSales.minus(cumulativeAssetProfit)),
     };
   });
 
