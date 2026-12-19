@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { flushSync } from "react-dom";
 import { z } from "zod";
 
 import i18n from "./i18n";
 import { isLocale, type Locale, saveLocale } from "./locale";
+import { withViewTransition } from "@/shared/motion/view-transition";
 
 type Listener = () => void;
 
@@ -26,20 +26,10 @@ function applyLocale(locale: Locale): void {
   void i18n.changeLanguage(locale);
   applyZodLocale(locale);
 
-  if (typeof document !== "undefined") {
-    document.documentElement.lang = locale;
-  }
+  document.documentElement.lang = locale;
 
   saveLocale(locale);
   emit();
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function canViewTransition(): boolean {
-  return typeof document !== "undefined" && typeof document.startViewTransition === "function";
 }
 
 function getLocale(): Locale {
@@ -47,17 +37,9 @@ function getLocale(): Locale {
 }
 
 export function setLocale(locale: Locale): void {
-  if (canViewTransition() && !prefersReducedMotion()) {
-    document.startViewTransition(() => {
-      flushSync(() => {
-        applyLocale(locale);
-      });
-    });
-
-    return;
-  }
-
-  applyLocale(locale);
+  withViewTransition("locale", () => {
+    applyLocale(locale);
+  });
 }
 
 function subscribeLocale(listener: Listener): () => void {

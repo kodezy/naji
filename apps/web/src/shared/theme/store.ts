@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { type ResolvedTheme, readSavedTheme, resolveTheme, saveTheme, type Theme } from "./theme";
+import { withViewTransition } from "@/shared/motion/view-transition";
 
 type Listener = () => void;
 
@@ -43,7 +44,9 @@ function subscribeTheme(listener: Listener): () => void {
 
 export function setTheme(theme: Theme): void {
   saveTheme(theme);
-  applySnapshot(createSnapshot(theme));
+  withViewTransition("theme", () => {
+    applySnapshot(createSnapshot(theme));
+  });
 }
 
 export function useTheme(): Theme {

@@ -92,51 +92,13 @@
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 560ms;
-  animation-fill-mode: both;
-  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-  mix-blend-mode: normal;
-  transform-origin: left center;
+  animation-duration: 150ms;
+  animation-timing-function: ease-out;
 }
 
-::view-transition-old(root) {
-  z-index: 2;
-  animation-name: naji-page-turn-out;
-  box-shadow: 18px 0 48px -12px rgb(0 0 0 / 0.28);
-}
-
-::view-transition-new(root) {
-  z-index: 1;
-  animation-name: naji-page-turn-in;
-}
-
-@keyframes naji-page-turn-out {
-  from {
-    transform: perspective(2200px) rotateY(0deg);
-    filter: brightness(1);
-  }
-
-  80% {
-    opacity: 1;
-  }
-
-  to {
-    transform: perspective(2200px) rotateY(-84deg);
-    filter: brightness(0.82);
-    opacity: 0;
-  }
-}
-
-@keyframes naji-page-turn-in {
-  from {
-    transform: scale(0.985);
-    filter: brightness(0.9);
-  }
-
-  to {
-    transform: scale(1);
-    filter: brightness(1);
-  }
+:root[data-switch="theme"]::view-transition-old(root),
+:root[data-switch="theme"]::view-transition-new(root) {
+  animation-duration: 220ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

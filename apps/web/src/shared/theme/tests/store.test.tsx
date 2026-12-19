@@ -97,4 +97,25 @@ describe("theme store", () => {
 
     document.documentElement.style.removeProperty("--background");
   });
+
+  it("switches inside a view transition tagged as a theme switch", async () => {
+    stubSystem(false);
+    const { setTheme } = await loadStore();
+    const startViewTransition = vi.fn((update: () => void) => {
+      update();
+
+      return { finished: Promise.resolve() };
+    });
+
+    Object.defineProperty(document, "startViewTransition", { configurable: true, value: startViewTransition });
+
+    act(() => {
+      setTheme("dark");
+    });
+
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+    expect(document.documentElement).toHaveClass("dark");
+
+    Reflect.deleteProperty(document, "startViewTransition");
+  });
 });
