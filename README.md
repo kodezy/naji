@@ -5,7 +5,7 @@
 <h1 align="center">Naji</h1>
 
 <p align="center">
-  Track trades, inventory, customers, and profit across games.
+  Know your profit. Track trades, services, inventory, customers, and communities across games.
 </p>
 
 <p align="center">
@@ -20,12 +20,14 @@
 
 ## Features
 
-- Purchases and sales per game, account, and server, with the stock and weighted-average cost recalculated on every change.
-- Average acquisition costs and realized profit are calculated from the amounts you record.
-- Retroactive edits and deletes update later balances and profits. A sale can be recorded before its purchase; the pile's quantity may go negative, and a purchase dated before the sale recalculates the profit.
-- Performance shows indicators, purchases vs sales, realized and cumulative profit, margin and ROI over the period, and rankings for games, categories, customers, and assets. Inventory shows current stock.
+- Purchases and sales of items, characters, and currencies per game, account, and server, with stock and weighted-average cost recalculated on every change.
+- Services, fixed or hourly, tracked from in progress to completed, and counted in sales and profit.
+- Realized profit, margin, and ROI per period, with rankings for games, customers, communities, assets, and services.
+- Inventory with the cost tied up in stock and how long each asset has been held.
+- Customers and communities with their own summaries, and a catalog of games, accounts, servers, categories, assets, and services.
+- Retroactive edits and deletes reprice later balances and profits. A sale can be recorded before its purchase; the pile's quantity may go negative, and a purchase dated before the sale recalculates the profit.
 - Filters and period kept in the URL, so a reload or a shared link restores the same view.
-- Customers with their own summaries, and a catalog of games, accounts, servers, categories, and assets.
+- Interface in English and Portuguese (Brazil).
 
 ## Setup
 

@@ -1,18 +1,18 @@
 # PRODUCT.md
 
-Naji is a ledger for people who trade items, characters, and currencies in MMORPGs. It is the only product document; behavior not yet built is described as the promise.
+Naji is trading management for virtual economies, starting with games. It records the trades and services of people who make money in games, and the customers and communities they work with, and shows stock, acquisition cost, and profit in one place. It is the only product document; behavior not yet built is described as the promise.
 
 ## Problem
 
-People who buy and sell items, characters, and currencies in MMORPGs need to know how much they hold in each account, how much they paid for the stock, and how much they earned from sales. Purchases and sales made on different dates must stay linked through acquisition cost, even when the stock comes from several purchases.
+People who buy and sell items, characters, and currencies in games, or sell their time as a service, need to know how much they hold in each account, how much they paid for the stock, and how much they earned. Purchases and sales made on different dates must stay linked through acquisition cost, even when the stock comes from several purchases.
 
 ## Goal
 
-Centralize the record of trades already made, so the user can follow stock, average acquisition cost, and realized profit in one place.
+Centralize the record of operations already made, so the user can see how much they earned in a period, how much is tied up in stock, and which game, asset, customer, or community returns the most.
 
 The MVP works when a user can create a login, register a purchase, sell part of the lot, and see the remaining balance and the realized profit in Performance.
 
-The first audience is resellers who trade mainly MMORPG items and need to track stock and profit by game, account, and server.
+The first audience is people who resell items, characters, and currencies, or sell services in games, mainly MMORPGs, and need to track stock and profit by game, account, and server.
 
 <!-- impeccable:product-schema 1 -->
 
@@ -22,11 +22,13 @@ web
 
 ## Users
 
-A solo reseller who records trades right after making them. Desktop is the main setting, but logging and checking stock from a phone is a real use, so the web app must work well on small screens.
+A solo reseller or service seller who records operations right after making them. Desktop is the main setting, but logging and checking stock from a phone is a real use, so the web app must work well on small screens.
 
 ## Positioning
 
-Naji speaks the vocabulary of MMORPG trading: games, accounts, servers, items, characters, and in-game currencies are first-class concepts, not generic transaction categories. A spreadsheet or general finance app does not model stock per game, account, and server.
+Naji speaks the vocabulary of game trading, born in MMORPGs: games, accounts, servers, items, characters, and in-game currencies are first-class concepts, not generic transaction categories. A spreadsheet or general finance app does not model stock per game, account, and server.
+
+Naji is a specialized tool, not a general finance app. Profit is the realized profit from the amounts the user records; fees and other costs are not modeled. Naji shows the numbers; it does not recommend or predict.
 
 ## Operating Context
 
@@ -65,7 +67,7 @@ Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil
 | Concept            | Definition                                                                                                                      |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `User`             | A person who signs in and owns their data.                                                                                      |
-| `Game`             | An MMORPG registered by the user.                                                                                               |
+| `Game`             | A game registered by the user.                                                                                                  |
 | `Account`          | An MMORPG account linked to a game. Organizes entries and identifies the balance available per account.                         |
 | `Server`           | The server on which a trade takes place. Omitted server is a separate stock pile.                                               |
 | `Category`         | A classification of a game's assets, such as `Item`, `Character`, or `Currency`. A new game starts with those three.            |
@@ -129,7 +131,7 @@ A service is a transaction of kind Service. Fields, in form order:
 | `Status`                                               | A selector: `In progress`, `Completed`, or `Canceled`. Defaults to `In progress`. Edit moves it in either direction.                                   |
 | `Started at`                                           | Required, date and time to the minute in one control. Defaults to now.                                                                                 |
 | `Completed at`                                         | Completed only, date and time, at or after `Started at`. Cleared when the service leaves Completed.                                                    |
-| `Pricing`                                              | `Fixed` or `Hourly`, with a positive BRL `Price` or hourly rate.                                                                                       |
+| `Pricing`                                              | `Fixed` or `Hourly`, with a positive `Price` or hourly rate.                                                                                           |
 | `Hours`                                                | Hourly only, a positive number with up to two decimals (`1.5`), stored as whole minutes. Optional while In progress or Canceled; required to complete. |
 | `Account`, `Server`, `Customer`, `Note`, `Attachments` | Optional, as on an asset.                                                                                                                              |
 
