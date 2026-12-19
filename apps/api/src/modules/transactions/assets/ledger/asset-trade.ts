@@ -14,7 +14,7 @@ type StoredTransaction = { id: string; recordKind: "ASSET" | "SERVICE" } & {
   [Column in keyof AssetColumns]: AssetColumns[Column] | null;
 };
 
-export type AssetTrade<Row extends StoredTransaction> = Omit<Row, keyof AssetColumns> & AssetColumns;
+type AssetTrade<Row extends StoredTransaction> = Omit<Row, keyof AssetColumns> & AssetColumns;
 
 export function assetTrade<Row extends StoredTransaction>(row: Row): AssetTrade<Row> {
   const { stockId, assetId, type, quantity, total, balanceQuantity, balanceCost } = row;

@@ -3,7 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 import type { Tx } from "../transactions.repository.js";
 
-export type NewMedia = {
+type NewMedia = {
   id: string;
   userId: string;
   transactionId: string;

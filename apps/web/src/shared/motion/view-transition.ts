@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 
-export type SwitchKind = "locale" | "theme";
+type SwitchKind = "locale" | "theme";
 
 function canAnimate(): boolean {
   return (
