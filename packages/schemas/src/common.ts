@@ -4,15 +4,10 @@ export const NAME_MAX_LENGTH = 100;
 export const DEFAULT_PAGE_SIZE = 25;
 export const MAX_FILTER_IDS = 50;
 export const MAX_BULK_IDS = 100;
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 export const idSchema = z.string().min(1);
 
-export const uniqueIdsSchema = z
-  .array(idSchema)
-  .max(MAX_FILTER_IDS)
-  .refine((ids) => new Set(ids).size === ids.length, "Ids must be unique");
+export const uniqueIdsSchema = z.array(idSchema).max(MAX_FILTER_IDS).refine(hasUniqueIds, "Ids must be unique");
 export const nameSchema = z.string().trim().min(1).max(NAME_MAX_LENGTH);
 export const searchSchema = z.string().trim().min(1).optional();
 export const amountSchema = z.string();
@@ -55,11 +50,7 @@ export function isPeriodOrdered({ from, to }: { from?: string; to?: string }): b
 }
 
 export const bulkDeleteSchema = z.strictObject({
-  ids: z
-    .array(idSchema)
-    .min(1)
-    .max(MAX_BULK_IDS)
-    .refine((ids) => new Set(ids).size === ids.length, "Ids must be unique"),
+  ids: z.array(idSchema).min(1).max(MAX_BULK_IDS).refine(hasUniqueIds, "Ids must be unique"),
 });
 
 const filterIdsInput = z.string().transform((value) =>
@@ -93,3 +84,7 @@ export type SortOrder = z.infer<typeof sortOrderSchema>;
 export type BulkDeleteInput = z.infer<typeof bulkDeleteSchema>;
 export type Filters = z.infer<typeof filtersSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
+
+function hasUniqueIds(ids: string[]): boolean {
+  return new Set(ids).size === ids.length;
+}

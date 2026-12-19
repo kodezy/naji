@@ -24,12 +24,11 @@ export const MAX_TRANSACTION_ATTACHMENTS = 5;
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 export const ATTACHMENT_EXTENSIONS = ["txt", "yaml", "yml", "json", "jpg", "jpeg", "png", "webp"] as const;
 export const ATTACHMENT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const MAX_BILLABLE_MINUTES = 1_000_000;
+export const MAX_SERVICE_AMOUNT = 999_999_999_999.99;
 
 const quantitySchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const descriptionSchema = z.string().trim().max(DESCRIPTION_MAX_LENGTH);
-
-export const MAX_BILLABLE_MINUTES = 1_000_000;
-export const MAX_SERVICE_AMOUNT = 999_999_999_999.99;
 
 export const transactionTypeSchema = z.enum(["BUY", "SELL"]);
 export const recordKindSchema = z.enum(["ASSET", "SERVICE"]);
