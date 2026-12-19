@@ -67,7 +67,7 @@ describe("chart draw", () => {
   it.each([
     ["Margin", "50.00%"],
     ["ROI", "100.00%"],
-  ] as const)("shows the hourly %s tooltip even when the hour has no percentage", async (name, percent) => {
+  ] as const)("shows the hourly %s tooltip even before the first asset sale", async (name, percent) => {
     mockMotion(true);
     mockChartSize();
     const user = userEvent.setup();
@@ -81,7 +81,7 @@ describe("chart draw", () => {
     await user.tab();
 
     expect(await screen.findByText("11/02/2026 12:00 AM")).toBeVisible();
-    expect(screen.getByText("—")).toBeVisible();
+    expect(screen.getByText("No asset sales yet")).toBeVisible();
 
     await user.keyboard("{ArrowRight}");
 
@@ -124,6 +124,20 @@ describe("chart draw", () => {
 
     expect(screen.getByText("ROI", { selector: "[data-slot=card-title]" })).toBeVisible();
     expect(screen.queryByText("Cumulative profit")).toBeNull();
+  });
+
+  it("marks the only percentage with a dot so the chart is not read as empty", async () => {
+    mockMotion(true);
+    mockChartSize();
+    const user = userEvent.setup();
+
+    const { container } = render(<TrendChart series={series} empty={false} />);
+
+    expect(container.querySelectorAll(".recharts-line-dots circle")).toHaveLength(0);
+
+    await user.click(screen.getByRole("radio", { name: "Margin" }));
+
+    expect(container.querySelectorAll(".recharts-line-dots circle")).toHaveLength(1);
   });
 
   it("starts profit bars with no height", () => {

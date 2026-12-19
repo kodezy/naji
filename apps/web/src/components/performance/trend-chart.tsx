@@ -37,6 +37,8 @@ export const TrendChart = memo(function TrendChart({ series, empty }: TrendChart
   const granularity = series?.granularity ?? "day";
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
   const percent = trend !== "cumulativeProfit";
+  const color = `var(--color-${trend})`;
+  const lone = percent && points.filter((point) => point[trend] !== null).length === 1;
   const title = t(TREND_TITLES[trend]);
   const config = { [trend]: { label: title, color: "var(--chart-cumulative)" } } satisfies ChartConfig;
 
@@ -83,9 +85,11 @@ export const TrendChart = memo(function TrendChart({ series, empty }: TrendChart
                   <>
                     <span className="flex-1 text-muted-foreground">{title}</span>
                     <span className="tabular font-medium text-foreground">
-                      {percent
-                        ? tooltipPercent(value == null ? null : Number(value), locale)
-                        : tooltipSigned(Number(value), locale)}
+                      {value == null
+                        ? t("noAssetSales")
+                        : percent
+                          ? tooltipPercent(Number(value), locale)
+                          : tooltipSigned(Number(value), locale)}
                     </span>
                   </>
                 )}
@@ -96,10 +100,9 @@ export const TrendChart = memo(function TrendChart({ series, empty }: TrendChart
             key={trend}
             dataKey={trend}
             type="linear"
-            stroke={`var(--color-${trend})`}
+            stroke={color}
             strokeWidth={2}
-            dot={false}
-            connectNulls
+            dot={lone ? { r: 3, fill: color, strokeWidth: 0 } : false}
             activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
             {...CHART_DRAW}
           />
