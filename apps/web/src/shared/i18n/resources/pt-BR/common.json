@@ -6,6 +6,11 @@
   "search": "Buscar",
   "time": "Hora",
   "chooseDateTime": "Escolha data e hora",
+  "themes": {
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Escuro"
+  },
   "discard": {
     "title": "Descartar alterações?",
     "description": "O que você preencheu será perdido.",

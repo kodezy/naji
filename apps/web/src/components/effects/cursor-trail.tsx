@@ -19,7 +19,6 @@ export function CursorTrail() {
     }
 
     const points: Point[] = [];
-    const color = getComputedStyle(document.documentElement).getPropertyValue("--foreground").trim() || "#f4f4f5";
     let frame = 0;
 
     function resize() {
@@ -33,7 +32,6 @@ export function CursorTrail() {
       element.height = window.innerHeight * ratio;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.lineCap = "round";
-      context.strokeStyle = color;
     }
 
     function draw(now: number) {
@@ -46,6 +44,7 @@ export function CursorTrail() {
       }
 
       context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      context.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--foreground");
 
       for (let index = 1; index < points.length; index += 1) {
         const from = points[index - 1];

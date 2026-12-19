@@ -4,7 +4,7 @@ The visual reference for Naji's web app: identity, tokens, components, layout pa
 
 ## Direction and references
 
-Naji is a tool for transactions, services, inventory, and profit. The interface is **dark, minimal, and compact**, built for reading data.
+Naji is a tool for transactions, services, inventory, and profit. The interface is **minimal and compact**, built for reading data, in a dark and a light theme.
 
 - **Hierarchy (Linear):** quiet chrome, strong content. One accent, few weights (400, 500, 600), borders and surface steps instead of shadows. The page title and the primary action are the only loud elements on a screen.
 - **Density (Retool):** compact controls and table rows, many rows visible without scrolling, filters always at hand.
@@ -40,9 +40,9 @@ Values carry their meaning without color; color only reinforces it.
 
 ## Tokens
 
-Defined as hex in `apps/web/src/styles/tokens.css` (`:root`) and exposed to Tailwind through `@theme inline` as `--color-*`. Components use tokens (`bg-card`, `text-muted-foreground`), never raw colors. `apps/web/src/styles/tokens.test.ts` guards the names, the accent, and the contrast floors below.
+Defined as hex in `apps/web/src/styles/tokens.css` (`:root` for light, `.dark` for dark) and exposed to Tailwind through `@theme inline` as `--color-*`. Components use tokens (`bg-card`, `text-muted-foreground`), never raw colors. `apps/web/src/styles/tokens.test.ts` guards the names, the accent, and the contrast floors below.
 
-The app has one theme, dark (`<html class="dark">`, `color-scheme: dark`). shadcn's `secondary` and `accent` tokens are **neutral hover and selection surfaces**, not the brand accent.
+The app has two themes, selected as **System** (default, follows `prefers-color-scheme` live), **Light**, or **Dark** from the account menu (sidebar) and the auth screens. `shared/theme` owns the choice (`localStorage` key `naji.theme`) and toggles `<html class="dark">`; `color-scheme` follows from the tokens, and `<meta name="theme-color">` follows `--background`. A small inline script in `index.html` applies the class before first paint. Switching is instant. The table below is the dark theme; the light theme follows it. shadcn's `secondary` and `accent` tokens are **neutral hover and selection surfaces**, not the brand accent.
 
 | Token                                       | Value                     | Scale           | Use                                                               | Contrast                                   |
 | ------------------------------------------- | ------------------------- | --------------- | ----------------------------------------------------------------- | ------------------------------------------ |
@@ -81,7 +81,34 @@ The app has one theme, dark (`<html class="dark">`, `color-scheme: dark`). shadc
 | `glow`                                      | `rgb(244 244 245 / 0.32)` | zinc-100 at 32% | Card border glow near the pointer                                 |                                            |
 | `radius`                                    | `6px`                     |                 | `rounded-md`, `rounded-lg`; `rounded-sm` is 4px, `rounded-xl` 8px |                                            |
 
-Decisions within the spec's ranges:
+Light theme (`:root`), same names and roles; `apps/web/src/styles/tests/tokens.test.ts` guards its contrast floors too:
+
+| Token                                     | Value                          | Scale       | Contrast                                 |
+| ----------------------------------------- | ------------------------------ | ----------- | ---------------------------------------- |
+| `background`                              | `#FAFAFA`                      | zinc-50     |                                          |
+| `foreground`, `card-foreground`           | `#09090B`                      | zinc-950    | 19.06:1 on `background`                  |
+| `card`, `popover`                         | `#FFFFFF`                      | white       |                                          |
+| `muted`, `secondary`, `accent`            | `#F4F4F5`                      | zinc-100    |                                          |
+| `muted-foreground`                        | `#52525B`                      | zinc-600    | 7.41:1 on `background`, 7.73:1 on `card` |
+| `border`                                  | `#E4E4E7`                      | zinc-200    |                                          |
+| `input`                                   | `#D4D4D8`                      | zinc-300    |                                          |
+| `primary`                                 | `#84CC16`                      | lime-500    | Fill only; dark text on it is 10.07:1    |
+| `ring`, `sidebar-primary`, `sidebar-ring` | `#4D7C0F`                      | lime-700    | 4.78:1 on `background`                   |
+| `destructive`                             | `#DC2626`                      | red-600     | White text on it is 4.83:1               |
+| `profit`                                  | `#047857`                      | emerald-700 | 5.25:1 on `background`                   |
+| `loss`                                    | `#B91C1C`                      | red-700     | 6.20:1 on `background`                   |
+| `chart-purchases`, `chart-profit`         | `#059669`                      | emerald-600 | 3.77:1 on `card`                         |
+| `chart-sales`, `chart-loss`               | `#DC2626`                      | red-600     | 4.83:1 on `card`                         |
+| `chart-cumulative`                        | `#27272A`                      | zinc-800    | 14.89:1 on `card`                        |
+| `chart-services`                          | `#0284C7`                      | sky-600     | 4.10:1 on `card`                         |
+| `sidebar`                                 | `#F4F4F5`                      | zinc-100    |                                          |
+| `sidebar-foreground`                      | `#3F3F46`                      | zinc-700    | 9.50:1 on `sidebar`                      |
+| `sidebar-accent`, `sidebar-border`        | `#E4E4E7`                      | zinc-200    |                                          |
+| `spotlight`, `glow`                       | `rgb(9 9 11 / 0.06)`, `/ 0.28` | zinc-950    |                                          |
+
+Lime-400 fails as a ring or an active icon on a light canvas (1.6:1), so the light theme takes a darker lime for those (lime-700) and lime-500 for the primary fill, still with dark text.
+
+Decisions within the spec's ranges (dark theme):
 
 - `input` is zinc-700, one step above the spec's zinc-800, so control borders stay visible on the canvas.
 - `destructive-foreground` is dark (`#09090B`): white on red-500 is 3.76:1 and fails 4.5:1.
@@ -136,7 +163,7 @@ Component notes:
 - **Account dialog:** Profile and Security use the shared underline tabs in two equal columns. Switching panels preserves edits.
 - **Destructive confirms:** the confirm button of any dialog that loses data (delete, discard) is `destructive`; the safe choice is `outline` and takes the initial focus. The confirm button shows a spinner while pending and the dialog ignores close until it settles.
 - **Icons:** Lucide icons mark every nav item and its page title (muted), each stat card label, Buy/Sell in the form toggle, auth fields (user, mail, lock, show/hide password), and Save buttons (check, spinner while submitting). Transaction fields already have labels, so they have no prefix icons: Date uses the picker trigger's calendar icon, Total shows the currency symbol in the mask. Icons are `muted-foreground` unless they sit in a button.
-- **Toasts:** `Toaster` (Sonner) is mounted once in `apps/web/src/app/providers.tsx`, dark theme, `popover` surface, no close button (toasts dismiss themselves and by swipe). `TooltipProvider` is mounted there too. Every action error is a red toast, never inline text: `notifyError(message)` (8s) uses `--error-bg`, `--error-text`, and `--error-border` (Sonner `richColors`; success, info, and warning keep the neutral surface) (`destructive` text and border on the `popover` surface), and the message names what did not happen and why ("Category not deleted: it is in use by assets."). Success is `notifySuccess`, neutral: "{Noun} created", "Changes saved", "{Noun} deleted", "{N} {nouns} deleted". Field errors are the exception: they stay next to the field with `aria-describedby` (a duplicate name is a field error in the form that has the field). Load failures are not toasts; they use the framed error state.
+- **Toasts:** `Toaster` (Sonner) is mounted once in `apps/web/src/app/providers.tsx`, following the active theme, `popover` surface, no close button (toasts dismiss themselves and by swipe). `TooltipProvider` is mounted there too. Every action error is a red toast, never inline text: `notifyError(message)` (8s) uses `--error-bg`, `--error-text`, and `--error-border` (Sonner `richColors`; success, info, and warning keep the neutral surface) (`destructive` text and border on the `popover` surface), and the message names what did not happen and why ("Category not deleted: it is in use by assets."). Success is `notifySuccess`, neutral: "{Noun} created", "Changes saved", "{Noun} deleted", "{N} {nouns} deleted". Field errors are the exception: they stay next to the field with `aria-describedby` (a duplicate name is a field error in the form that has the field). Load failures are not toasts; they use the framed error state.
 - **Calendar:** weeks start on Monday in Brazil and Sunday in the United States. Month and weekday names follow the language. Selected days use `foreground` on `background`, range middles use `accent`. Performance weekly buckets stay Monday through Sunday.
 
 ## Layout patterns

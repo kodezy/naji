@@ -11,7 +11,7 @@ export function AuthLocaleMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="absolute top-4 right-4 z-10" aria-label={t("language")}>
+        <Button variant="ghost" size="icon" aria-label={t("language")}>
           <Globe />
         </Button>
       </DropdownMenuTrigger>
