@@ -20,7 +20,7 @@ import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { assetTrade } from "./ledger/asset-trade.js";
 import { isBefore, lockStocks, type Position, rebuildFrom } from "./ledger/writer.js";
 import { TransactionMediaService } from "./media/media.service.js";
-import { ServiceRecordService } from "./service-record/service-record.service.js";
+import { ServicesService } from "./services/services.service.js";
 import { toTransactionDto } from "./transaction.mapper.js";
 import { type StockIdentity, type TransactionRow, TransactionsRepository, type Tx } from "./transactions.repository.js";
 
@@ -41,7 +41,7 @@ export class TransactionsService {
   constructor(
     @Inject(TransactionsRepository) private readonly transactions: TransactionsRepository,
     @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
-    @Inject(ServiceRecordService) private readonly services: ServiceRecordService,
+    @Inject(ServicesService) private readonly services: ServicesService,
   ) {}
 
   async list(userId: string, query: TransactionListQuery): Promise<TransactionPage> {

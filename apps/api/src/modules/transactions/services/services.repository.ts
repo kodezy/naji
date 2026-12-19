@@ -23,7 +23,7 @@ export type ServiceRow = {
 };
 
 @Injectable()
-export class ServiceRecordRepository {
+export class ServicesRepository {
   findGame(tx: Tx, userId: string, id: string) {
     return tx.game.findFirst({ where: { id, userId }, select: { id: true } });
   }
