@@ -29,7 +29,7 @@ export type FormAttachment = {
   url?: string;
 };
 
-export function extensionOf(name: string): string {
+function extensionOf(name: string): string {
   return name.slice(name.lastIndexOf(".") + 1).toLowerCase();
 }
 
