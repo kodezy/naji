@@ -23,6 +23,7 @@ import { RowExpander } from "@/components/ui/row-expander";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableEmptyRow } from "@/components/ui/table-empty-row";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import type { SortState } from "@/hooks/use-table-sort";
@@ -155,11 +156,9 @@ export function InventoryTable(props: InventoryTableProps) {
                 </TableRow>
               ))}
             {empty && (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={COLUMNS.length} className="h-90 p-0">
-                  <InventoryEmpty {...props} />
-                </TableCell>
-              </TableRow>
+              <TableEmptyRow colSpan={COLUMNS.length} className="h-90">
+                <InventoryEmpty {...props} />
+              </TableEmptyRow>
             )}
           </TableBody>
         )}
