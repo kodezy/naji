@@ -7,7 +7,7 @@ import { APP_CONFIG, type AppConfig } from "../../../shared/config/config.js";
 import { AppError, fieldError, invalidMedia, notFound } from "../../../shared/http/app-error.js";
 import { StorageService } from "../../../shared/storage/storage.service.js";
 import { toMediaDto } from "../transaction.mapper.js";
-import { type Attachment, contentDisposition, downloadName, validateAttachment } from "./attachment.js";
+import { type Attachment, contentDisposition, validateAttachment } from "./attachment.js";
 import { TransactionMediaRepository } from "./media.repository.js";
 
 const OPERATION_ID = /^[A-Za-z0-9-]{8,64}$/;
@@ -74,10 +74,8 @@ export class TransactionMediaService {
       throw notFound();
     }
 
-    const mediaType = row.mediaType ?? "image/jpeg";
+    const { mediaType } = row;
     const isImage = mediaType.startsWith("image/");
-    const extension = row.storageKey.split(".").pop() ?? "jpg";
-    const name = downloadName(row.filename, row.position, extension);
 
     try {
       const bytes = await this.storage.get(this.bucket, row.storageKey);
@@ -85,7 +83,7 @@ export class TransactionMediaService {
       return {
         bytes,
         mediaType,
-        disposition: contentDisposition(isImage && !download ? "inline" : "attachment", name),
+        disposition: contentDisposition(isImage && !download ? "inline" : "attachment", row.filename),
       };
     } catch {
       throw notFound();

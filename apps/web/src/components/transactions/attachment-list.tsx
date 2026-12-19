@@ -10,16 +10,13 @@ export function AttachmentList({ media }: { media: TransactionMediaDto[] }) {
   const { t } = useTranslation("transactions");
   const { fileSize } = useFormat();
   const [preview, setPreview] = useState<PreviewTarget>();
-  let legacyNumber = 0;
 
   return (
     <>
       <ul aria-label={t("attachments")} className="flex min-w-0 flex-col gap-1.5 md:flex-1">
         {media.map((item) => {
-          legacyNumber += item.filename === null ? 1 : 0;
-
-          const name = item.filename ?? t("legacyPhoto", { n: legacyNumber });
-          const isImage = item.mediaType === null || item.mediaType.startsWith("image/");
+          const name = item.filename;
+          const isImage = item.mediaType.startsWith("image/");
           const size = item.byteSize === null ? null : fileSize(item.byteSize);
 
           return (

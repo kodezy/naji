@@ -287,9 +287,27 @@ describe("TransactionsTable", () => {
       data: page([
         transaction({
           media: [
-            { id: "m1", url: "/api/transactions/t1/media/m1", filename: null, mediaType: null, byteSize: null },
-            { id: "m2", url: "/api/transactions/t1/media/m2", filename: null, mediaType: null, byteSize: null },
-            { id: "m3", url: "/api/transactions/t1/media/m3", filename: null, mediaType: null, byteSize: null },
+            {
+              id: "m1",
+              url: "/api/transactions/t1/media/m1",
+              filename: "photo.jpg",
+              mediaType: "image/jpeg",
+              byteSize: null,
+            },
+            {
+              id: "m2",
+              url: "/api/transactions/t1/media/m2",
+              filename: "photo.jpg",
+              mediaType: "image/jpeg",
+              byteSize: null,
+            },
+            {
+              id: "m3",
+              url: "/api/transactions/t1/media/m3",
+              filename: "photo.jpg",
+              mediaType: "image/jpeg",
+              byteSize: null,
+            },
           ],
         }),
         transaction({ id: "t2" }),
@@ -356,7 +374,15 @@ describe("TransactionsTable", () => {
       data: page([
         transaction({
           description: "Paid in gold",
-          media: [{ id: "m1", url: "/api/transactions/t1/media/m1", filename: null, mediaType: null, byteSize: null }],
+          media: [
+            {
+              id: "m1",
+              url: "/api/transactions/t1/media/m1",
+              filename: "photo.jpg",
+              mediaType: "image/jpeg",
+              byteSize: null,
+            },
+          ],
         }),
       ]),
     });
@@ -376,7 +402,7 @@ describe("TransactionsTable", () => {
     expect(within(details).getByText("Main")).toBeInTheDocument();
     expect(within(details).getByText("Antica")).toBeInTheDocument();
     expect(await within(details).findByText("Tibia")).toBeInTheDocument();
-    expect(within(details).getByRole("button", { name: "Preview Photo 1" })).toBeInTheDocument();
+    expect(within(details).getByRole("button", { name: "Preview photo.jpg" })).toBeInTheDocument();
   });
 
   it("shows the unit price and total paid for an expanded purchase", () => {

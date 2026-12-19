@@ -29,7 +29,6 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<PreviewTarget>();
   const canAdd = attachments.length < ATTACHMENT_LIMIT;
-  let legacyNumber = 0;
 
   function applyFiles(files: File[]) {
     const staged = stageFiles(attachments, files);
@@ -115,9 +114,7 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
       {attachments.length > 0 && (
         <ul className="flex w-full flex-col gap-1.5 text-left">
           {attachments.map((attachment) => {
-            legacyNumber += attachment.name === null ? 1 : 0;
-
-            const label = attachment.name ?? t("legacyPhoto", { n: legacyNumber });
+            const label = attachment.name;
             const target = attachment.isImage && attachment.previewUrl;
 
             return (
