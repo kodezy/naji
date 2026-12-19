@@ -1,6 +1,6 @@
 import type { ServiceTransactionDto, TransactionDto, TransactionPage, TransactionSort } from "@naji/schemas";
 import { Check, ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CategoryIcon } from "@/components/categories/category-icon";
@@ -57,7 +57,7 @@ const SERVICE_COLUMNS = [
   { key: "status", labelKey: "status", width: "w-32", align: "left" },
   { key: "customer", labelKey: "customer", width: "w-36", align: "left" },
   { key: "game", labelKey: "game", width: "w-36", align: "left" },
-  { key: "price", labelKey: "priceOrRate", width: "w-28", align: "right" },
+  { key: "price", labelKey: "price", width: "w-28", align: "right" },
   { key: "total", labelKey: "total", width: "w-24", align: "right" },
   { key: "actions", labelKey: "actions", width: "w-28", align: "left" },
 ] as const;
@@ -96,6 +96,7 @@ type TransactionsTableProps = {
   onClearFilters: () => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
+  selectionBar?: ReactNode;
 };
 
 export function TransactionsTable(props: TransactionsTableProps) {
@@ -110,6 +111,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
 
   return (
     <div className="@container overflow-hidden rounded-lg border">
+      {props.selectionBar}
       <div className="h-0.5" aria-hidden={!refreshing}>
         {refreshing && (
           <div
@@ -314,9 +316,6 @@ function TransactionRow({
             <TableCell className="overflow-hidden">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-medium">{name}</span>
-                {item.recordKind === "SERVICE" && (
-                  <ServiceStatusLabel status={item.status} className="shrink-0 text-xs text-muted-foreground" />
-                )}
                 {item.media.length > 0 && (
                   <span
                     role="img"

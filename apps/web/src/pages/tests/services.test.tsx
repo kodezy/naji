@@ -110,6 +110,18 @@ function writes() {
   return fetcher.mock.calls.filter(([, init]) => init?.method === "PATCH" || init?.method === "POST");
 }
 
+const OVERVIEW = {
+  inProgress: 3,
+  completed: 6,
+  canceled: 2,
+};
+
+function overviewCalls() {
+  return fetcher.mock.calls
+    .filter(([path]) => path.startsWith("/api/performance/services-overview?"))
+    .map(([path]) => new URLSearchParams(path.split("?")[1]));
+}
+
 const catalog: Record<string, unknown> = {
   "/api/games": [
     { id: "g1", name: "Tibia" },
@@ -135,7 +147,28 @@ describe("ServicesPage", () => {
         return pageOf([hunt]);
       }
 
+      if (path.startsWith("/api/performance/services-overview?")) {
+        return OVERVIEW;
+      }
+
       return catalog[path] ?? [];
+    });
+  });
+
+  it("summarizes in progress, completed and canceled services below the controls", async () => {
+    renderPage("/?q=hunt&customerId=cu1&from=2026-12-01&to=2026-12-31&status=COMPLETED");
+
+    const card = (label: string) => screen.getByText(label, { selector: "p" }).closest("[data-slot=card]");
+
+    await waitFor(() => expect(card("In progress")).toHaveTextContent("3"));
+
+    expect(card("Completed")).toHaveTextContent("6");
+    expect(card("Canceled")).toHaveTextContent("2");
+    expect(Object.fromEntries(overviewCalls()[0] ?? [])).toEqual({
+      q: "hunt",
+      customerId: "cu1",
+      from: "2026-12-01",
+      to: "2026-12-31",
     });
   });
 
@@ -217,16 +250,7 @@ describe("ServicesPage", () => {
     const huntRow = within(rows.find((row) => within(row).queryByText("Demon hunt")) as HTMLElement);
     const questRow = within(rows.find((row) => within(row).queryByText("Escort run")) as HTMLElement);
 
-    for (const header of [
-      "Started at",
-      "Completed at",
-      "Service",
-      "Status",
-      "Customer",
-      "Game",
-      "Price or rate",
-      "Total",
-    ]) {
+    for (const header of ["Started at", "Completed at", "Service", "Status", "Customer", "Game", "Price", "Total"]) {
       expect(screen.getByRole("columnheader", { name: header })).toBeInTheDocument();
     }
 
@@ -265,7 +289,6 @@ describe("ServicesPage", () => {
     const hours = within(dialog).getByLabelText("Hours worked");
 
     expect(hours).toHaveValue("1.5");
-    expect(within(dialog).getByText("You booked 1.5 h. Change it if you worked more or less.")).toBeInTheDocument();
     expect(within(dialog).getByRole("status")).toHaveTextContent("Total $120.00");
     expect(writes()).toHaveLength(0);
 
@@ -313,6 +336,35 @@ describe("ServicesPage", () => {
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(JSON.parse(String(writes()[0]?.[1]?.body))).toMatchObject({ status: "COMPLETED", pricing: "FIXED" });
     expect(JSON.parse(String(writes()[0]?.[1]?.body))).not.toHaveProperty("billableMinutes");
+  });
+
+  it("asks for the hours when completing an hourly service that has none yet", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "PATCH") {
+        return done;
+      }
+
+      return path.startsWith("/api/transactions?")
+        ? pageOf([{ ...hunt, billableMinutes: null, calculatedTotal: null }])
+        : (catalog[path] ?? []);
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Complete service" });
+    const hours = within(dialog).getByLabelText("Hours worked");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Complete service" }));
+
+    expect(await within(dialog).findByText("Enter the hours for this service")).toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+
+    await userEvent.type(hours, "2");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Complete service" }));
+
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(JSON.parse(String(writes()[0]?.[1]?.body))).toMatchObject({ status: "COMPLETED", billableMinutes: 120 });
   });
 
   it("leaves the record untouched when the completion dialog is dismissed", async () => {
