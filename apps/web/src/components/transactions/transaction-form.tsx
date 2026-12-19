@@ -114,6 +114,7 @@ export function TransactionForm({
   const pastePending = useRef(false);
   const autoLocation = useRef<{ accountId: string; serverId: string }>(undefined);
   const stashedLocation = useRef<{ accountId: string; serverId: string }>(undefined);
+  const stashedNewAsset = useRef<{ name: string; categoryId: string }>(undefined);
   const stockLocationSelected = useRef(false);
   const filledStockForAsset = useRef<string | undefined>(undefined);
   const [attachments, setAttachments] = useState<FormAttachment[]>(() =>
@@ -257,6 +258,7 @@ export function TransactionForm({
     setValue("newServiceTypeId", "");
     autoLocation.current = undefined;
     stashedLocation.current = undefined;
+    stashedNewAsset.current = undefined;
     clearErrors(["assetId", "newAssetCategoryId", "serviceId", "newServiceTypeId", "accountId", "serverId"]);
   }
 
@@ -312,9 +314,19 @@ export function TransactionForm({
     onChange(next);
 
     if (next === "SELL" && newAssetName) {
+      stashedNewAsset.current = { name: newAssetName, categoryId: getValues("newAssetCategoryId") };
       setValue("newAssetName", "");
       setValue("newAssetCategoryId", "");
       clearErrors(["assetId", "newAssetCategoryId"]);
+    }
+
+    if (next === "BUY" && stashedNewAsset.current) {
+      if (!getValues("assetId") && !getValues("newAssetName")) {
+        setValue("newAssetName", stashedNewAsset.current.name, { shouldDirty: true });
+        setValue("newAssetCategoryId", stashedNewAsset.current.categoryId, { shouldDirty: true });
+      }
+
+      stashedNewAsset.current = undefined;
     }
   }
 
