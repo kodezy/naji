@@ -21,6 +21,7 @@ import { RowActions } from "@/components/ui/row-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableEmptyRow } from "@/components/ui/table-empty-row";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
@@ -162,16 +163,14 @@ export function CustomersTable(props: CustomersTableProps) {
               </TableRow>
             ))}
           {empty && (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={COLUMNS.length} className="h-90 p-0">
-                <EmptyState
-                  kind={failed ? "error" : hasFilters ? "filtered" : "none"}
-                  onNew={props.onNew}
-                  onClearFilters={props.onClearFilters}
-                  onRetry={props.onRetry}
-                />
-              </TableCell>
-            </TableRow>
+            <TableEmptyRow colSpan={COLUMNS.length} className="h-90">
+              <EmptyState
+                kind={failed ? "error" : hasFilters ? "filtered" : "none"}
+                onNew={props.onNew}
+                onClearFilters={props.onClearFilters}
+                onRetry={props.onRetry}
+              />
+            </TableEmptyRow>
           )}
           {!loading &&
             table.getRowModel().rows.map((row) => {

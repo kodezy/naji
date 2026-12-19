@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableEmptyRow } from "@/components/ui/table-empty-row";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
@@ -110,7 +111,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
   const gameNames = new Map(games.map((game) => [game.id, game.name]));
 
   return (
-    <div className="@container overflow-hidden rounded-lg border">
+    <div className="overflow-hidden rounded-lg border">
       {props.selectionBar}
       <div className="h-0.5" aria-hidden={!refreshing}>
         {refreshing && (
@@ -164,21 +165,17 @@ export function TransactionsTable(props: TransactionsTableProps) {
         <TableBody>
           {loading && <SkeletonRows count={pageSize} columns={columns} />}
           {!loading && emptyKind && (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={columns.length} className="p-0" style={{ height: EMPTY_ROWS * ROW_HEIGHT_PX }}>
-                <div className="sticky left-0 h-full w-[calc(100cqw-2px)] max-w-full">
-                  <TransactionsEmpty
-                    copy={props.emptyCopy}
-                    kind={emptyKind}
-                    hasGames={props.hasGames}
-                    clearFiltersLabel={props.clearFiltersLabel}
-                    onClearFilters={props.onClearFilters}
-                    onRetry={props.onRetry}
-                    onNew={props.onNew}
-                  />
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableEmptyRow colSpan={columns.length} style={{ height: EMPTY_ROWS * ROW_HEIGHT_PX }}>
+              <TransactionsEmpty
+                copy={props.emptyCopy}
+                kind={emptyKind}
+                hasGames={props.hasGames}
+                clearFiltersLabel={props.clearFiltersLabel}
+                onClearFilters={props.onClearFilters}
+                onRetry={props.onRetry}
+                onNew={props.onNew}
+              />
+            </TableEmptyRow>
           )}
           {!loading &&
             !emptyKind &&

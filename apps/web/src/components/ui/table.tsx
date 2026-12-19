@@ -4,7 +4,7 @@ import { cn } from "@/shared/cn";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div data-slot="table-container" className="@container relative w-full overflow-x-auto">
       <table data-slot="table" className={cn("w-full caption-bottom text-table", className)} {...props} />
     </div>
   );
