@@ -76,6 +76,7 @@ describe("inventory", () => {
         quantity: 3,
         cost: "360.0000000000",
         averageCost: "120.00",
+        idleDays: expect.any(Number),
         stocks: [
           {
             accountId: f.otherAccountId,
@@ -98,6 +99,32 @@ describe("inventory", () => {
         ],
       },
     ]);
+  });
+
+  it("counts the days without a sale per asset and restarts the count on each sale", async () => {
+    const { app } = await ready;
+    const f = await createLedgerFixture(app);
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 16);
+    const idle = async () => Object.fromEntries((await inventory(f)).map(({ name, idleDays }) => [name, idleDays]));
+
+    await postTransaction(f, { quantity: 4, total: "400.00", occurredOn: daysAgo(50) });
+    await postTransaction(f, {
+      quantity: 5,
+      total: "50.00",
+      occurredOn: daysAgo(12),
+      assetId: f.goldId,
+      serverId: undefined,
+    });
+
+    expect(await idle()).toEqual({ Sword: 50, Gold: 12 });
+
+    await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: daysAgo(35) });
+
+    expect(await idle()).toEqual({ Sword: 35, Gold: 12 });
+
+    await postTransaction(f, { type: "SELL", quantity: 1, total: "150.00", occurredOn: daysAgo(3) });
+
+    expect(await idle()).toEqual({ Sword: 3, Gold: 12 });
   });
 
   it("lists a currency stock without a server", async () => {

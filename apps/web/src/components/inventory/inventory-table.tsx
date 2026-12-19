@@ -1,4 +1,4 @@
-import { INVENTORY_COST_SCALE, type InventoryAsset, type InventoryStock, type SortOrder } from "@naji/schemas";
+import { type InventoryAsset, type InventoryStock, type SortOrder, STALLED_DAYS } from "@naji/schemas";
 import {
   createColumnHelper,
   createExpandedRowModel,
@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CategoryIcon } from "@/components/categories/category-icon";
+import { fromCostUnits, toCostUnits } from "@/components/inventory/cost-units";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { Button } from "@/components/ui/button";
@@ -34,15 +35,17 @@ const COLUMNS = [
   { key: "quantity", labelKey: "quantity", width: "w-28", align: "right" },
   { key: "averageCost", labelKey: "averageCost", width: "w-36", align: "right" },
   { key: "cost", labelKey: "cost", width: "w-36", align: "right" },
+  { key: "idleDays", labelKey: "idleDays", width: "w-44", align: "right" },
 ] as const;
 
-type InventorySortKey = "asset" | "quantity" | "averageCost" | "cost";
+type InventorySortKey = "asset" | "quantity" | "averageCost" | "cost" | "idleDays";
 
 export const INVENTORY_SORT_ORDERS: Record<InventorySortKey, SortOrder> = {
   asset: "asc",
   quantity: "desc",
   averageCost: "desc",
   cost: "desc",
+  idleDays: "desc",
 };
 
 const features = tableFeatures({
@@ -60,6 +63,7 @@ const tableColumns = column.columns([
   column.accessor((asset) => asset.quantity, { id: "quantity", sortFn: "basic" }),
   column.accessor((asset) => Number(asset.averageCost), { id: "averageCost", sortFn: "basic" }),
   column.accessor((asset) => toCostUnits(asset.cost), { id: "cost", sortFn: "basic" }),
+  column.accessor((asset) => asset.idleDays, { id: "idleDays", sortFn: "basic" }),
 ]);
 
 const NO_ASSETS: InventoryAsset[] = [];
@@ -115,7 +119,7 @@ export function InventoryTable(props: InventoryTableProps) {
 
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <Table className={cn("table-fixed transition-opacity", !empty && "min-w-[640px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed transition-opacity", !empty && "min-w-[820px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width }) => (
             <col key={key} className={width} />
@@ -209,6 +213,7 @@ export function InventoryTable(props: InventoryTableProps) {
                     <TableCell className="text-right font-medium">
                       <span className="sr-only">{t("subtotal")}</span> <Money value={fromCostUnits(group.cost)} />
                     </TableCell>
+                    <TableCell />
                   </TableRow>
                 )}
                 {open &&
@@ -269,6 +274,9 @@ function InventoryAssetRow({
         <TableCell className="text-right">
           <Money value={asset.cost} />
         </TableCell>
+        <TableCell className={cn("tabular text-right", asset.idleDays > STALLED_DAYS && "text-loss")}>
+          {t("days", { count: asset.idleDays })}
+        </TableCell>
       </TableRow>
       {open &&
         asset.stocks.map((stock, index) => (
@@ -292,6 +300,7 @@ function InventoryAssetRow({
             <TableCell className="text-right">
               <Money value={stock.cost} />
             </TableCell>
+            <TableCell />
           </TableRow>
         ))}
     </>
@@ -351,17 +360,4 @@ function InventoryEmpty({
 
 function stockPlace(stock: InventoryStock, empty: string) {
   return [stock.account, stock.server].filter(Boolean).join(" · ") || empty;
-}
-
-function toCostUnits(cost: string): bigint {
-  const [whole, fraction = ""] = cost.split(".");
-
-  return BigInt(whole + fraction.padEnd(INVENTORY_COST_SCALE, "0"));
-}
-
-function fromCostUnits(units: bigint): string {
-  const sign = units < 0n ? "-" : "";
-  const digits = (units < 0n ? -units : units).toString().padStart(INVENTORY_COST_SCALE + 1, "0");
-
-  return `${sign}${digits.slice(0, -INVENTORY_COST_SCALE)}.${digits.slice(-INVENTORY_COST_SCALE)}`;
 }
