@@ -120,7 +120,7 @@ describe("duplicate protection", () => {
     const { post, prisma } = await fixture();
     const key = randomUUID();
 
-    expect((await post(key, { accountId: randomUUID() })).status).toBe(422);
+    expect((await post(key, { accountId: randomUUID() })).status).toBe(404);
     expect(await prisma.idempotencyKey.count()).toBe(0);
     expect((await post(key)).status).toBe(201);
     expect(await prisma.transaction.count()).toBe(1);

@@ -1,0 +1,78 @@
+import type { CreateTransactionInput } from "@naji/schemas";
+import { Inject, Injectable } from "@nestjs/common";
+
+import { invalidReference, notFound } from "../../shared/http/app-error.js";
+import { uniqueName } from "../../shared/prisma/unique-violation.js";
+import { TransactionsRepository, type Tx } from "./transactions.repository.js";
+
+type CustomerInput = {
+  customerId?: string;
+  newCustomer?: NonNullable<CreateTransactionInput["newCustomer"]>;
+};
+
+@Injectable()
+export class ReferenceResolver {
+  constructor(@Inject(TransactionsRepository) private readonly transactions: TransactionsRepository) {}
+
+  async game(tx: Tx, userId: string, gameId: string): Promise<string> {
+    const game = await this.transactions.findGame(tx, userId, gameId);
+
+    if (!game) {
+      throw notFound();
+    }
+
+    return game.id;
+  }
+
+  async account(tx: Tx, userId: string, gameId: string, id: string | undefined): Promise<string | null> {
+    if (!id) {
+      return null;
+    }
+
+    const account = await this.transactions.findAccount(tx, userId, id);
+
+    return this.sameGame(account, gameId, "accountId", "The account does not belong to the game");
+  }
+
+  async server(tx: Tx, userId: string, gameId: string, id: string | undefined): Promise<string | null> {
+    if (!id) {
+      return null;
+    }
+
+    const server = await this.transactions.findServer(tx, userId, id);
+
+    return this.sameGame(server, gameId, "serverId", "The server does not belong to the game");
+  }
+
+  async customer(tx: Tx, userId: string, input: CustomerInput): Promise<string | null> {
+    const { newCustomer, customerId } = input;
+
+    if (newCustomer) {
+      const customer = await uniqueName(() => this.transactions.createCustomer(tx, userId, newCustomer));
+
+      return customer.id;
+    }
+
+    if (!customerId) {
+      return null;
+    }
+
+    if (!(await this.transactions.customerExists(tx, userId, customerId))) {
+      throw notFound();
+    }
+
+    return customerId;
+  }
+
+  private sameGame(found: { id: string; gameId: string } | null, gameId: string, field: string, message: string) {
+    if (!found) {
+      throw notFound();
+    }
+
+    if (found.gameId !== gameId) {
+      throw invalidReference(message, { field });
+    }
+
+    return found.id;
+  }
+}

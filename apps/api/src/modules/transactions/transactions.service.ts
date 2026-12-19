@@ -20,6 +20,7 @@ import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { assetTrade } from "./ledger/asset-trade.js";
 import { isBefore, lockStocks, type Position, rebuildFrom } from "./ledger/writer.js";
 import { TransactionMediaService } from "./media/media.service.js";
+import { ReferenceResolver } from "./references.js";
 import { ServicesService } from "./services/services.service.js";
 import { toTransactionDto } from "./transaction.mapper.js";
 import { type StockIdentity, type TransactionRow, TransactionsRepository, type Tx } from "./transactions.repository.js";
@@ -42,6 +43,7 @@ export class TransactionsService {
     @Inject(TransactionsRepository) private readonly transactions: TransactionsRepository,
     @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
     @Inject(ServicesService) private readonly services: ServicesService,
+    @Inject(ReferenceResolver) private readonly references: ReferenceResolver,
   ) {}
 
   async list(userId: string, query: TransactionListQuery): Promise<TransactionPage> {
@@ -216,18 +218,13 @@ export class TransactionsService {
   }
 
   private async resolveReferences(tx: Tx, userId: string, input: TransactionFields): Promise<References> {
-    const game = await this.transactions.findGame(tx, userId, input.gameId);
+    const gameId = await this.references.game(tx, userId, input.gameId);
+    const accountId = await this.references.account(tx, userId, gameId, input.accountId);
+    const assetId = await this.resolveAsset(tx, userId, gameId, input);
+    const serverId = await this.references.server(tx, userId, gameId, input.serverId);
+    const customerId = await this.references.customer(tx, userId, input);
 
-    if (!game) {
-      throw invalidReference("The game does not exist");
-    }
-
-    const accountId = await this.resolveAccount(tx, userId, game.id, input.accountId);
-    const assetId = await this.resolveAsset(tx, userId, game.id, input);
-    const serverId = await this.resolveServer(tx, userId, game.id, input.serverId);
-    const customerId = await this.resolveCustomer(tx, userId, input);
-
-    return { gameId: game.id, accountId, assetId, serverId, customerId };
+    return { gameId, accountId, assetId, serverId, customerId };
   }
 
   private async resolveAsset(tx: Tx, userId: string, gameId: string, input: TransactionFields) {
@@ -256,50 +253,6 @@ export class TransactionsService {
     }
 
     return asset.id;
-  }
-
-  private async resolveAccount(tx: Tx, userId: string, gameId: string, accountId: string | undefined) {
-    if (!accountId) {
-      return null;
-    }
-
-    if (!(await this.transactions.accountInGame(tx, userId, gameId, accountId))) {
-      throw invalidReference("The account does not belong to the game");
-    }
-
-    return accountId;
-  }
-
-  private async resolveServer(tx: Tx, userId: string, gameId: string, serverId: string | undefined) {
-    if (!serverId) {
-      return null;
-    }
-
-    if (!(await this.transactions.serverInGame(tx, userId, gameId, serverId))) {
-      throw invalidReference("The server does not belong to the game");
-    }
-
-    return serverId;
-  }
-
-  private async resolveCustomer(tx: Tx, userId: string, input: TransactionFields): Promise<string | null> {
-    const { newCustomer } = input;
-
-    if (newCustomer) {
-      const customer = await uniqueName(() => this.transactions.createCustomer(tx, userId, newCustomer));
-
-      return customer.id;
-    }
-
-    if (!input.customerId) {
-      return null;
-    }
-
-    if (!(await this.transactions.customerExists(tx, userId, input.customerId))) {
-      throw invalidReference("The customer does not exist");
-    }
-
-    return input.customerId;
   }
 
   private async findOwned(tx: Tx, userId: string, id: string) {

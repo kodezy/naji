@@ -101,12 +101,12 @@ export class TransactionsRepository {
     return tx.asset.findFirst({ where: { id, userId, gameId } });
   }
 
-  async accountInGame(tx: Tx, userId: string, gameId: string, id: string) {
-    return (await tx.account.findFirst({ where: { id, userId, gameId }, select: { id: true } })) !== null;
+  findAccount(tx: Tx, userId: string, id: string) {
+    return tx.account.findFirst({ where: { id, userId }, select: { id: true, gameId: true } });
   }
 
-  async serverInGame(tx: Tx, userId: string, gameId: string, id: string) {
-    return (await tx.server.findFirst({ where: { id, userId, gameId }, select: { id: true } })) !== null;
+  findServer(tx: Tx, userId: string, id: string) {
+    return tx.server.findFirst({ where: { id, userId }, select: { id: true, gameId: true } });
   }
 
   async customerExists(tx: Tx, userId: string, id: string) {
