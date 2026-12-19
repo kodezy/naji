@@ -12,18 +12,24 @@ export function SelectionBar({ count, kind, onDelete, onClear }: SelectionBarPro
     <div
       role="toolbar"
       aria-label={t(`selection.${kind}.toolbar`)}
-      className="flex min-h-11 flex-wrap items-center gap-2 border-b px-3 py-1"
+      className="flex min-h-11 items-center gap-2 border-b px-3 py-1"
     >
-      <p aria-live="polite" className="tabular text-sm font-medium">
+      <p aria-live="polite" className="tabular mr-auto text-sm font-medium whitespace-nowrap">
         {t("selection.selected", { count })}
       </p>
       <Button variant="outline" onClick={onClear}>
         <X />
-        {t("selection.clear")}
+        <span aria-hidden="true" className="md:hidden">
+          {t("selection.clearShort")}
+        </span>
+        <span className="sr-only md:not-sr-only">{t("selection.clear")}</span>
       </Button>
       <Button variant="outline" className="text-destructive hover:text-destructive" onClick={onDelete}>
         <Trash2 />
-        {t(`selection.${kind}.delete`, { count })}
+        <span aria-hidden="true" className="md:hidden">
+          {t("selection.deleteShort", { count })}
+        </span>
+        <span className="sr-only md:not-sr-only">{t(`selection.${kind}.delete`, { count })}</span>
       </Button>
     </div>
   );
