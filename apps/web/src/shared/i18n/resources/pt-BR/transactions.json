@@ -140,7 +140,6 @@
   "recordName": "Nome",
   "perHour": "{{value}}/hora",
   "hoursValue": "{{value}} h",
-  "priceOrRate": "Preço ou valor",
   "complete": "Concluir",
   "completeTitle": "Concluir serviço",
   "completeService": "Concluir serviço",
@@ -162,5 +161,8 @@
     "ALL": "Nenhum serviço ainda"
   },
   "emptyServicesHint": "Registre o trabalho que você faz para outros jogadores.",
-  "noMatchesServices": "Nenhum serviço encontrado"
+  "noMatchesServices": "Nenhum serviço encontrado",
+  "summaryInProgress": "Em andamento",
+  "summaryCompleted": "Concluídos",
+  "summaryCanceled": "Cancelados"
 }

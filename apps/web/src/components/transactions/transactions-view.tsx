@@ -36,6 +36,8 @@ type TransactionsViewProps = {
   status?: ServiceStatus;
   newKind?: RecordKind;
   toolbar: ReactNode;
+  summary?: ReactNode;
+  tabs?: ReactNode;
   action: (open: () => void) => ReactNode;
 };
 
@@ -47,6 +49,8 @@ export function TransactionsView({
   status,
   newKind,
   toolbar,
+  summary,
+  tabs,
   action,
 }: TransactionsViewProps) {
   const { t: filters } = useTranslation("filters");
@@ -145,20 +149,22 @@ export function TransactionsView({
     setPanel({ open: true, kind: newKind });
   }
 
+  const selectionBar = selection.selected.length > 0 && (
+    <SelectionBar
+      count={selection.selected.length}
+      kind="transaction"
+      onDelete={() => setBulkDeleting(true)}
+      onClear={selection.clear}
+    />
+  );
+
   return (
     <>
       <PageHeader title={title} action={action(openNew)} />
       <div className="flex flex-col gap-3 p-4 md:p-6">
-        {selection.selected.length > 0 ? (
-          <SelectionBar
-            count={selection.selected.length}
-            kind="transaction"
-            onDelete={() => setBulkDeleting(true)}
-            onClear={selection.clear}
-          />
-        ) : (
-          toolbar
-        )}
+        {toolbar}
+        {summary}
+        {tabs}
         {(linkUnavailable || (locatingId && location.isError)) && (
           <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm">
             {trade(linkUnavailable ? "linkedUnavailable" : "linkedLoadFailed")}
@@ -170,6 +176,7 @@ export function TransactionsView({
           </div>
         )}
         <TransactionsTable
+          selectionBar={selectionBar}
           data={transactions.data}
           selection={selection}
           sort={sort}

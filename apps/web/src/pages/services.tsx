@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-import { DEFAULT_SERVICE_VIEW, ServicesToolbar } from "@/components/transactions/services-toolbar";
+import { ServicesSummary } from "@/components/transactions/services-summary";
+import { DEFAULT_SERVICE_VIEW, ServicesTabs, ServicesToolbar } from "@/components/transactions/services-toolbar";
 import { TransactionsView } from "@/components/transactions/transactions-view";
 import { CreateButton } from "@/components/ui/create-button";
 import { useFilters } from "@/hooks/use-filters";
@@ -25,6 +26,8 @@ export function ServicesPage() {
         newLabel: trade("newService"),
       }}
       toolbar={<ServicesToolbar />}
+      summary={<ServicesSummary />}
+      tabs={<ServicesTabs />}
       action={(open) => <CreateButton label={trade("newService")} compact onClick={open} />}
     />
   );

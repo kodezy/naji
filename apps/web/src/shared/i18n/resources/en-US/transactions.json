@@ -140,7 +140,6 @@
   "recordName": "Name",
   "perHour": "{{value}}/hour",
   "hoursValue": "{{value}} h",
-  "priceOrRate": "Price or rate",
   "complete": "Complete",
   "completeTitle": "Complete service",
   "completeService": "Complete service",
@@ -162,5 +161,8 @@
     "ALL": "No services yet"
   },
   "emptyServicesHint": "Record the work you do for other players.",
-  "noMatchesServices": "No services match"
+  "noMatchesServices": "No services match",
+  "summaryInProgress": "In progress",
+  "summaryCompleted": "Completed",
+  "summaryCanceled": "Canceled"
 }

@@ -435,7 +435,6 @@ describe("TransactionsPage", () => {
       await userEvent.click(await screen.findByRole("checkbox", { name: "Select all transactions on this page" }));
 
       expect(screen.getByText("2 selected")).toBeInTheDocument();
-      expect(screen.queryByRole("searchbox", { name: "Search transactions" })).not.toBeInTheDocument();
 
       await userEvent.click(screen.getByRole("button", { name: "Delete transactions" }));
       await userEvent.click(

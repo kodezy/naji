@@ -24,7 +24,7 @@ export const PERFORMANCE_FILTER_KEYS = performanceFiltersSchema.keyof().options;
 
 export const BASE_FILTER_KEYS = FILTER_KEYS.filter((key) => key !== "gameId");
 
-export const RECORD_FILTER_KEYS = ["recordKind", "serviceTypeId"] as const;
+const RECORD_FILTER_KEYS = ["recordKind", "serviceTypeId"] as const;
 
 export const SECONDARY_FILTER_KEYS = [...BASE_FILTER_KEYS, ...RECORD_FILTER_KEYS] as const;
 

@@ -417,7 +417,7 @@ describe("TransactionsTable", () => {
   });
 
   describe("service rows", () => {
-    it("shows the service name with its status, a Service type and empty numeric cells until completion", () => {
+    it("shows the service name without a status, a Service type and empty numeric cells until completion", () => {
       renderTable({ data: page([service()]) });
 
       const row = screen.getByRole("row", { name: /Demon hunt/ });
@@ -425,7 +425,7 @@ describe("TransactionsTable", () => {
 
       expect(within(row).getByText("Service")).toBeInTheDocument();
       expect(within(row).getByText("Demon hunt")).toBeInTheDocument();
-      expect(within(row).getByText("In progress")).toBeInTheDocument();
+      expect(within(row).queryByText("In progress")).not.toBeInTheDocument();
       expect(cells.filter((cell) => cell.textContent === "—").length).toBeGreaterThanOrEqual(6);
       expect(within(row).queryByText("$80.00")).not.toBeInTheDocument();
     });
@@ -455,7 +455,7 @@ describe("TransactionsTable", () => {
 
       const row = screen.getByRole("row", { name: /Demon hunt/ });
 
-      expect(within(row).getByText("Completed")).toBeInTheDocument();
+      expect(within(row).queryByText("Completed")).not.toBeInTheDocument();
       expect(within(row).getByText("12/01/2026 1:00 AM")).toBeInTheDocument();
       expect(within(row).getByText("$120.00")).toBeInTheDocument();
       expect(within(row).getByText("+$120.00")).toBeInTheDocument();
