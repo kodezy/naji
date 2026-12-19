@@ -753,6 +753,40 @@ describe("TransactionForm", () => {
     expect(screen.queryByRole("option", { name: /Create/ })).not.toBeInTheDocument();
   });
 
+  it("restores the new asset and its category when going back to Buy from Sell", async () => {
+    renderForm();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
+    await userEvent.click(await screen.findByRole("option", { name: "Create 'Fire Axe'" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Category" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Item" }));
+
+    await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
+
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Buy" }));
+
+    expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Item");
+    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Fire Axe");
+  });
+
+  it("does not restore the new asset after an existing asset is chosen on Sell", async () => {
+    renderForm();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
+    await userEvent.click(await screen.findByRole("option", { name: "Create 'Fire Axe'" }));
+
+    await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
+    await pickAsset("Magic Sword");
+    await userEvent.click(screen.getByRole("radio", { name: "Buy" }));
+
+    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Magic Sword");
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
+  });
+
   it("shows validation errors and sends nothing", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
