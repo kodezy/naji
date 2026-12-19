@@ -12,7 +12,7 @@ export function SelectionBar({ count, kind, onDelete, onClear }: SelectionBarPro
     <div
       role="toolbar"
       aria-label={t(`selection.${kind}.toolbar`)}
-      className="flex min-h-9 flex-wrap items-center gap-2"
+      className="flex min-h-11 flex-wrap items-center gap-2 border-b px-3 py-1"
     >
       <p aria-live="polite" className="tabular text-sm font-medium">
         {t("selection.selected", { count })}

@@ -1,4 +1,4 @@
-import { customerSummarySchema } from "@naji/schemas";
+import { customerSummarySchema, customersOverviewSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -102,5 +102,55 @@ describe("customer summaries", () => {
 
     expect((await intruder.get(`/api/customers/${customer}`)).status).toBe(404);
     expect(z.array(customerSummarySchema).parse((await intruder.get("/api/customers")).body)).toEqual([]);
+  });
+
+  describe("overview", () => {
+    async function overview(f: Awaited<ReturnType<typeof seeded>>["f"], query: string) {
+      const response = await f.agent.get(`/api/customers/overview?${query}`);
+
+      expect(response.status).toBe(200);
+
+      return customersOverviewSchema.parse(response.body);
+    }
+
+    async function withCarla() {
+      const { f, customer } = await seeded();
+      const carla = (await f.agent.post("/api/customers").send({ name: "Carla" })).body.id as string;
+
+      await postTransaction(f, {
+        type: "SELL",
+        quantity: 1,
+        total: "90.00",
+        occurredOn: "2026-11-12T00:00",
+        customerId: carla,
+      });
+
+      return { f, customer };
+    }
+
+    it("counts who was active in the period", async () => {
+      const { f } = await withCarla();
+
+      expect(await overview(f, "from=2026-11-01&to=2026-11-30")).toEqual({ active: 2 });
+      expect(await overview(f, "from=2026-10-01&to=2026-10-31")).toEqual({ active: 1 });
+      expect(await overview(f, "from=2026-12-01&to=2026-12-31")).toEqual({ active: 0 });
+      expect(await overview(f, "")).toEqual({ active: 2 });
+    });
+
+    it("follows the name search", async () => {
+      const { f } = await withCarla();
+
+      expect(await overview(f, "from=2026-11-01&to=2026-11-30&q=car")).toEqual({ active: 1 });
+    });
+
+    it("never counts another user's customers", async () => {
+      await withCarla();
+      const { app } = await ready;
+      const intruder = await signUp(app, "intruder@mail.com");
+
+      expect(
+        customersOverviewSchema.parse((await intruder.get("/api/customers/overview?from=2026-11-01")).body),
+      ).toEqual({ active: 0 });
+    });
   });
 });

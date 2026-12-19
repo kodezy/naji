@@ -52,10 +52,13 @@ export const customerSummarySchema = customerSchema.extend({
   lastTransactionOn: isoDateTimeSchema.nullable(),
 });
 
+export const customersOverviewSchema = z.object({ active: z.number().int() });
+
 export const customersInUseDetailsSchema = z.object({ customerIds: z.array(z.string()) });
 
 export type CreateCustomerInput = z.infer<typeof createCustomerSchema>;
 export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>;
 export type CustomersQuery = z.infer<typeof customersQuerySchema>;
+export type CustomersOverview = z.infer<typeof customersOverviewSchema>;
 export type Customer = z.infer<typeof customerSchema>;
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;

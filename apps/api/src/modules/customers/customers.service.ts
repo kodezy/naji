@@ -1,5 +1,6 @@
 import {
   type CreateCustomerInput,
+  type CustomersOverview,
   type CustomersQuery,
   customersInUseDetailsSchema,
   type UpdateCustomerInput,
@@ -21,6 +22,17 @@ export class CustomersService {
 
   async list(userId: string, { q, from, to }: CustomersQuery) {
     return this.summarize(userId, await this.customers.list(userId, q), dateRange(from, to));
+  }
+
+  async overview(userId: string, { q, from, to }: CustomersQuery): Promise<CustomersOverview> {
+    const customers = await this.customers.list(userId, q);
+    const active = await this.customers.activeIn(
+      userId,
+      customers.map(({ id }) => id),
+      dateRange(from, to),
+    );
+
+    return { active: active.length };
   }
 
   async get(userId: string, id: string) {
