@@ -10,7 +10,10 @@ export class InventoryService {
   constructor(@Inject(InventoryRepository) private readonly inventory: InventoryRepository) {}
 
   async list(userId: string, query: InventoryQuery): Promise<InventoryAsset[]> {
-    return toInventory(await this.inventory.stocksInHand(userId, query));
+    const stocks = await this.inventory.stocksInHand(userId, query);
+    const trades = await this.inventory.tradeDates(userId, [...new Set(stocks.map(({ assetId }) => assetId))]);
+
+    return toInventory(stocks, trades, new Date());
   }
 
   async balance(userId: string, query: InventoryBalanceQuery): Promise<InventoryBalance> {

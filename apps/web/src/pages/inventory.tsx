@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { FilterBar } from "@/components/filters/filter-bar";
 import { SearchBox } from "@/components/filters/search-box";
+import { InventorySummary } from "@/components/inventory/inventory-summary";
 import { INVENTORY_SORT_ORDERS, InventoryTable } from "@/components/inventory/inventory-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
@@ -37,6 +38,7 @@ export function InventoryPage() {
           <SearchBox label={t("search")} placeholder={t("searchPlaceholder")} />
           <FilterBar keys={INVENTORY_FILTER_KEYS} />
         </div>
+        {assets?.length !== 0 && <InventorySummary assets={assets} />}
         <InventoryTable
           sort={sort}
           onSort={toggle}

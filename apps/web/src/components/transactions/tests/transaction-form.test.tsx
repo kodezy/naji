@@ -424,6 +424,7 @@ describe("TransactionForm", () => {
             quantity: 1200,
             cost: "1200.00",
             averageCost: "1.00",
+            idleDays: 0,
             stocks: [],
           },
         ];

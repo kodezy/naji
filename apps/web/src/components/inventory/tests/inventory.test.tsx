@@ -38,6 +38,7 @@ const SWORD: InventoryAsset = {
   quantity: 3,
   cost: "360.10",
   averageCost: "120.03",
+  idleDays: 41,
   stocks: [
     {
       accountId: "a2",
@@ -70,6 +71,7 @@ const GOLD: InventoryAsset = {
   quantity: 500,
   cost: "50.20",
   averageCost: "0.10",
+  idleDays: 1,
   stocks: [
     {
       accountId: "a1",
@@ -107,6 +109,12 @@ function assetNames() {
     .getAllByRole("row")
     .slice(1)
     .map((row) => within(row).getAllByRole("cell")[1]?.textContent ?? "");
+}
+
+async function cardText(label: string) {
+  const card = (await screen.findByText(label, { selector: "p" })).closest("[data-slot=card]") as HTMLElement;
+
+  return card.textContent?.replaceAll("\u00a0", " ");
 }
 
 function renderInventory(url = "/inventory") {
@@ -165,6 +173,36 @@ describe("InventoryPage", () => {
   beforeEach(() => {
     fetcher.mockReset();
     respondWith([GOLD, SWORD]);
+  });
+
+  it("sums the stock cost and averages the idle days, and shows each asset's days without a sale", async () => {
+    renderInventory();
+
+    await waitFor(async () => expect(await cardText("Total cost")).toContain("$410.30"));
+
+    expect(await cardText("Hold time")).toContain("21 days");
+
+    const sword = screen.getByRole("row", { name: /Sword/ });
+    const gold = screen.getByRole("row", { name: /Gold/ });
+
+    expect(within(sword).getByText("41 days")).toHaveClass("text-loss");
+    expect(within(gold).getByText("1 day")).not.toHaveClass("text-loss");
+  });
+
+  it("follows the asset search in the summary", async () => {
+    renderInventory("/inventory?q=gold");
+
+    await waitFor(async () => expect(await cardText("Total cost")).toContain("$50.20"));
+
+    expect(await cardText("Hold time")).toContain("1 day");
+  });
+
+  it("hides the summary when there is no stock", async () => {
+    respondWith([]);
+    renderInventory();
+
+    expect(await screen.findByText("No stock yet")).toBeInTheDocument();
+    expect(screen.queryByText("Total cost", { selector: "p" })).not.toBeInTheDocument();
   });
 
   it("expands an asset into its stock per account and server", async () => {

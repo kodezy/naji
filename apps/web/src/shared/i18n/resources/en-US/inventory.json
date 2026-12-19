@@ -14,5 +14,10 @@
   "noMatches": "No stock matches these filters",
   "noMatchesHint": "Try other filters or clear them.",
   "empty": "No stock yet",
-  "emptyHint": "Record a purchase to see what you hold."
+  "emptyHint": "Record a purchase to see what you hold.",
+  "idleDays": "Idle time",
+  "days_one": "{{count}} day",
+  "days_other": "{{count}} days",
+  "summaryCost": "Total cost",
+  "summaryHold": "Hold time"
 }

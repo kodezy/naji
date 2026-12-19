@@ -25,6 +25,10 @@ export type StockRow = StockPileRow & {
   asset: { name: string; category: { name: string; icon: string } };
 };
 
+export type TradeDates = { assetId: string; type: "BUY" | "SELL"; first: Date; last: Date };
+
+const DAY_MS = 86_400_000;
+
 type AssetEntry = {
   name: string;
   category: string;
@@ -36,7 +40,7 @@ type AssetEntry = {
   stocks: InventoryStock[];
 };
 
-export function toInventory(stocks: StockRow[]): InventoryAsset[] {
+export function toInventory(stocks: StockRow[], trades: TradeDates[], now: Date): InventoryAsset[] {
   const byAsset = new Map<string, AssetEntry>();
 
   for (const stock of stocks) {
@@ -64,9 +68,20 @@ export function toInventory(stocks: StockRow[]): InventoryAsset[] {
       quantity: toSafeInteger(quantity),
       cost: cost.toFixed(INVENTORY_COST_SCALE),
       averageCost: averageCost(cost, quantity),
+      idleDays: idleDays(
+        trades.filter((trade) => trade.assetId === assetId),
+        now,
+      ),
       stocks: assetStocks.sort(byLocation),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function idleDays(trades: TradeDates[], now: Date): number {
+  const sale = trades.find(({ type }) => type === "SELL");
+  const since = sale?.last ?? trades.find(({ type }) => type === "BUY")?.first;
+
+  return since ? Math.max(0, Math.floor((now.getTime() - since.getTime()) / DAY_MS)) : 0;
 }
 
 export function toInventoryStock(stock: StockPileRow): InventoryStock {

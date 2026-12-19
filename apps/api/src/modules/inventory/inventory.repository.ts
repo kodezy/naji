@@ -41,6 +41,21 @@ export class InventoryRepository {
     return entry?.balanceQuantity ?? 0n;
   }
 
+  async tradeDates(userId: string, assetIds: string[]) {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["assetId", "type"],
+      where: { userId, assetId: { in: assetIds } },
+      _min: { occurredOn: true },
+      _max: { occurredOn: true },
+    });
+
+    return groups.flatMap(({ assetId, type, _min, _max }) =>
+      assetId && type && _min.occurredOn && _max.occurredOn
+        ? [{ assetId, type, first: _min.occurredOn, last: _max.occurredOn }]
+        : [],
+    );
+  }
+
   assetStocksInHand(userId: string, assetId: string) {
     return this.prisma.stock.findMany({
       where: { userId, assetId, quantity: { gt: 0n } },

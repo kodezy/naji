@@ -5,6 +5,8 @@ import { amountSchema, filtersSchema, idSchema, isoDateTimeSchema } from "./comm
 
 export const INVENTORY_COST_SCALE = 10;
 
+export const STALLED_DAYS = 30;
+
 export const inventoryQuerySchema = filtersSchema.omit({ customerId: true, communityId: true });
 
 export const inventoryStockSchema = z.object({
@@ -27,6 +29,7 @@ export const inventoryAssetSchema = z.object({
   quantity: z.number().int().positive(),
   cost: amountSchema,
   averageCost: amountSchema,
+  idleDays: z.number().int().nonnegative(),
   stocks: z.array(inventoryStockSchema),
 });
 
