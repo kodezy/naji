@@ -136,7 +136,7 @@ function refineServiceLifecycle(value: ServiceLifecycle, context: z.RefinementCt
     });
   }
 
-  if (value.pricing === "HOURLY" && value.billableMinutes === undefined) {
+  if (value.pricing === "HOURLY" && completed && value.billableMinutes === undefined) {
     context.addIssue({
       code: "custom",
       path: ["billableMinutes"],
@@ -335,5 +335,4 @@ export type TransactionListQuery = z.infer<typeof transactionListQuerySchema>;
 export type TransactionLocationQuery = z.infer<typeof transactionLocationQuerySchema>;
 export type TransactionLocation = z.infer<typeof transactionLocationSchema>;
 export type TransactionPage = z.infer<typeof transactionPageSchema>;
-export type AssetTransactionPage = z.infer<typeof assetTransactionPageSchema>;
 export type Suggestion = z.infer<typeof suggestionSchema>;

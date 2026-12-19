@@ -136,9 +136,27 @@ describe("service transactions", () => {
     expect((await postService(f, { name: "Night run" })).status).toBe(400);
   });
 
-  it("refuses an hourly service without hours, even before it is completed", async () => {
+  it("accepts an hourly service in progress without hours and has no estimate yet", async () => {
     const { f } = await setup();
     const response = await postService(f, { pricing: "HOURLY", price: "80.00" });
+
+    expect(response.status).toBe(201);
+    expect(parseService(response.body)).toMatchObject({
+      pricing: "HOURLY",
+      billableMinutes: null,
+      calculatedTotal: null,
+      total: null,
+    });
+  });
+
+  it("refuses an hourly service without hours when it is created already completed", async () => {
+    const { f } = await setup();
+    const response = await postService(f, {
+      pricing: "HOURLY",
+      price: "80.00",
+      status: "COMPLETED",
+      completedAt: "2026-11-30T10:00",
+    });
 
     expect(response.status).toBe(400);
     expect(apiErrorSchema.parse(response.body).details).toEqual(

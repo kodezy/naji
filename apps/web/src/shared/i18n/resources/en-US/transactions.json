@@ -145,7 +145,6 @@
   "completeTitle": "Complete service",
   "completeService": "Complete service",
   "hoursWorked": "Hours worked",
-  "hoursBooked": "You booked {{hours}} h. Change it if you worked more or less.",
   "serviceCompleted": "Service completed",
   "completeLabel": "Complete {{name}}",
   "searchServices": "Search services",
