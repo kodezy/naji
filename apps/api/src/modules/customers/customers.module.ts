@@ -9,5 +9,6 @@ import { CustomersService } from "./customers.service.js";
   imports: [TransactionsModule],
   controllers: [CustomersController],
   providers: [CustomersRepository, CustomersService],
+  exports: [CustomersService],
 })
 export class CustomersModule {}

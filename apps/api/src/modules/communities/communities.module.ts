@@ -7,5 +7,6 @@ import { CommunitiesService } from "./communities.service.js";
 @Module({
   controllers: [CommunitiesController],
   providers: [CommunitiesRepository, CommunitiesService],
+  exports: [CommunitiesService],
 })
 export class CommunitiesModule {}

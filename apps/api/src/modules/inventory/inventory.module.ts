@@ -7,5 +7,6 @@ import { InventoryService } from "./inventory.service.js";
 @Module({
   controllers: [InventoryController],
   providers: [InventoryRepository, InventoryService],
+  exports: [InventoryService],
 })
 export class InventoryModule {}

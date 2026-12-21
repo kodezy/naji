@@ -7,5 +7,6 @@ import { PerformanceService } from "./performance.service.js";
 @Module({
   controllers: [PerformanceController],
   providers: [PerformanceRepository, PerformanceService],
+  exports: [PerformanceService],
 })
 export class PerformanceModule {}

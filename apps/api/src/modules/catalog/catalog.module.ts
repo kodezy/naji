@@ -21,5 +21,6 @@ import { ServicesController } from "./services.controller.js";
     AssetsController,
   ],
   providers: [CatalogRepository, CatalogService],
+  exports: [CatalogService],
 })
 export class CatalogModule {}

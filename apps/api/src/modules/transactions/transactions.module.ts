@@ -12,7 +12,6 @@ import { TransactionsRepository } from "./transactions.repository.js";
 import { TransactionsService } from "./transactions.service.js";
 
 @Module({
-  exports: [TransactionsService, TransactionMediaService],
   controllers: [TransactionsController],
   providers: [
     TransactionsRepository,
@@ -25,5 +24,6 @@ import { TransactionsService } from "./transactions.service.js";
     TransactionMediaService,
     ServicesService,
   ],
+  exports: [TransactionsService, TransactionMediaService],
 })
 export class TransactionsModule {}
