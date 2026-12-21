@@ -7,6 +7,8 @@ import type {
   CreateServerInput,
   CreateServiceInput,
   CreateServiceTypeInput,
+  DeleteGameWithRecordsInput,
+  GameDeletionImpact,
   GameScopedQuery,
   UpdateAccountInput,
   UpdateAssetInput,
@@ -18,8 +20,10 @@ import type {
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
+import { conflict, inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
+import { TransactionMediaService } from "../transactions/media/media.service.js";
+import { TransactionsService } from "../transactions/transactions.service.js";
 import { toAccount, toAsset, toCategory, toGame, toServer, toService, toServiceType } from "./catalog.mapper.js";
 import { CatalogRepository } from "./catalog.repository.js";
 
@@ -37,7 +41,11 @@ const DEFAULT_SERVICE_TYPES = [
 
 @Injectable()
 export class CatalogService {
-  constructor(@Inject(CatalogRepository) private readonly catalog: CatalogRepository) {}
+  constructor(
+    @Inject(CatalogRepository) private readonly catalog: CatalogRepository,
+    @Inject(TransactionsService) private readonly transactions: TransactionsService,
+    @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
+  ) {}
 
   async listGames(userId: string) {
     const games = await this.catalog.listGames(userId);
@@ -64,11 +72,47 @@ export class CatalogService {
   async deleteGame(userId: string, id: string) {
     await this.findGame(userId, id);
 
-    if ((await this.catalog.countGameContents(userId, id)) > 0) {
+    if (Object.values(await this.catalog.gameContents(userId, id)).some((count) => count > 0)) {
       throw inUse("The game still has accounts, servers, assets, services, or transactions");
     }
 
     await this.catalog.deleteGame(userId, id);
+  }
+
+  async gameDeletionImpact(userId: string, id: string): Promise<GameDeletionImpact> {
+    await this.findGame(userId, id);
+
+    return this.catalog.gameContents(userId, id);
+  }
+
+  async deleteGameWithRecords(userId: string, id: string, { name, ...impact }: DeleteGameWithRecordsInput) {
+    const keys = await this.catalog.transact(async (tx) => {
+      await this.transactions.lockStocksOfGame(tx, userId, id);
+
+      const game = await this.catalog.lockGame(tx, userId, id);
+
+      if (!game) {
+        throw notFound();
+      }
+
+      if (game.name !== name) {
+        throw conflict("The game name changed. Open the dialog again to confirm the current name");
+      }
+
+      const current = await this.catalog.gameContents(userId, id, tx);
+
+      if (Object.entries(current).some(([kind, count]) => impact[kind as keyof GameDeletionImpact] !== count)) {
+        throw conflict("The game records changed. Review the deletion again");
+      }
+
+      const keys = await this.transactions.removeForGame(tx, userId, id, current.transactions);
+
+      await this.catalog.deleteGameWithContents(tx, userId, id);
+
+      return keys;
+    });
+
+    await this.media.discard(keys);
   }
 
   async listAccounts(userId: string, { gameId }: GameScopedQuery) {

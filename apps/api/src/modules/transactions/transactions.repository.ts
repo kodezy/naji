@@ -8,7 +8,7 @@ import { TRANSACTION_INCLUDE } from "./transaction.mapper.js";
 import { transactionListOrder, transactionListScope } from "./transaction-list.js";
 
 export type Tx = Prisma.TransactionClient;
-export type TransactionRemoval = { ids: string[] } | { customerId: string };
+export type TransactionRemoval = { ids: string[] } | { customerId: string } | { gameId: string };
 
 @Injectable()
 export class TransactionsRepository {
@@ -102,7 +102,11 @@ export class TransactionsRepository {
 
   async lockForRemoval(tx: Tx, userId: string, scope: TransactionRemoval) {
     const filter =
-      "ids" in scope ? Prisma.sql`"id" = ANY(${scope.ids}::text[])` : Prisma.sql`"customerId" = ${scope.customerId}`;
+      "ids" in scope
+        ? Prisma.sql`"id" = ANY(${scope.ids}::text[])`
+        : "customerId" in scope
+          ? Prisma.sql`"customerId" = ${scope.customerId}`
+          : Prisma.sql`"gameId" = ${scope.gameId}`;
 
     await tx.$queryRaw`
       SELECT "id" FROM "transaction" WHERE "userId" = ${userId} AND ${filter} ORDER BY "id" FOR UPDATE
@@ -121,8 +125,22 @@ export class TransactionsRepository {
   async removeMany(tx: Tx, userId: string, scope: TransactionRemoval) {
     await tx.transaction.deleteMany({ where: { userId, ...removalWhere(scope) } });
   }
+
+  async lockStocksOfGame(tx: Tx, userId: string, gameId: string) {
+    await tx.$queryRaw`
+      SELECT "id" FROM "stock" WHERE "userId" = ${userId} AND "gameId" = ${gameId} ORDER BY "id" FOR UPDATE
+    `;
+  }
+
+  async removeStocksOfGame(tx: Tx, userId: string, gameId: string) {
+    await tx.stock.deleteMany({ where: { userId, gameId } });
+  }
 }
 
 function removalWhere(scope: TransactionRemoval): Prisma.TransactionWhereInput {
-  return "ids" in scope ? { id: { in: scope.ids } } : { customerId: scope.customerId };
+  if ("ids" in scope) {
+    return { id: { in: scope.ids } };
+  }
+
+  return "customerId" in scope ? { customerId: scope.customerId } : { gameId: scope.gameId };
 }

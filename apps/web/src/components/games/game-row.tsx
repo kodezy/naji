@@ -1,32 +1,14 @@
 import type { Game } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { useTranslation } from "react-i18next";
 
+import { DeleteGameDialog } from "@/components/games/delete-game-dialog";
 import { GameNameEditor } from "@/components/games/game-name-editor";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RowActions } from "@/components/ui/row-actions";
-import { useDeleteCatalogItem } from "@/hooks/use-catalog-mutations";
-import { describeApiError } from "@/shared/api/describe-error";
-import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 export function GameRow({ game, summary }: { game: Game; summary: ReactNode }) {
-  const { t } = useTranslation("catalog");
-  const { t: common } = useTranslation("common");
-  const remove = useDeleteCatalogItem("games");
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
-  async function confirmDelete() {
-    try {
-      await remove.mutateAsync(game.id);
-      notifySuccess(t("gameDeleted"));
-    } catch (failure) {
-      notifyError(t("gameNotDeleted", { reason: describeApiError(failure) }));
-    }
-
-    setDeleting(false);
-  }
 
   if (editing) {
     return (
@@ -47,15 +29,7 @@ export function GameRow({ game, summary }: { game: Game; summary: ReactNode }) {
         <span className="tabular text-sm text-muted-foreground">{summary}</span>
       </Link>
       <RowActions name={game.name} onEdit={() => setEditing(true)} onDelete={() => setDeleting(true)} />
-      <ConfirmDialog
-        open={deleting}
-        title={t("deleteGameTitle", { name: game.name })}
-        description={t("deleteGameDescription")}
-        confirmLabel={common("delete")}
-        pending={remove.isPending}
-        onConfirm={confirmDelete}
-        onOpenChange={setDeleting}
-      />
+      {deleting && <DeleteGameDialog game={game} onClose={() => setDeleting(false)} />}
     </li>
   );
 }

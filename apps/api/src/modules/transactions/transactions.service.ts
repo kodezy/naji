@@ -98,6 +98,29 @@ export class TransactionsService {
     return this.removeRows(tx, userId, { customerId }, impact);
   }
 
+  lockStocksOfGame(tx: Tx, userId: string, gameId: string): Promise<void> {
+    return this.transactions.lockStocksOfGame(tx, userId, gameId);
+  }
+
+  async removeForGame(tx: Tx, userId: string, gameId: string, expected: number): Promise<string[]> {
+    const scope = { gameId };
+    const rows = await this.transactions.findForRemoval(tx, userId, scope);
+
+    await this.assets.lock(tx, assetTrades(rows));
+    await this.transactions.lockForRemoval(tx, userId, scope);
+
+    if ((await this.transactions.findForRemoval(tx, userId, scope)).length !== expected) {
+      throw conflict("The transactions changed. Review the deletion again");
+    }
+
+    const keys = await this.transactions.mediaKeys(tx, userId, scope);
+
+    await this.transactions.removeMany(tx, userId, scope);
+    await this.transactions.removeStocksOfGame(tx, userId, gameId);
+
+    return keys;
+  }
+
   private async removeRows(tx: Tx, userId: string, scope: TransactionRemoval, impact?: CustomerDeletionImpact) {
     const rows = await this.transactions.findForRemoval(tx, userId, scope);
 

@@ -1,6 +1,8 @@
 import {
   type CreateGameInput,
   createGameSchema,
+  type DeleteGameWithRecordsInput,
+  deleteGameWithRecordsSchema,
   type SessionUser,
   type UpdateGameInput,
   updateGameSchema,
@@ -37,6 +39,21 @@ export class GamesController {
     @Body(new ZodValidationPipe(updateGameSchema)) body: UpdateGameInput,
   ) {
     return this.catalog.updateGame(user.id, id, body);
+  }
+
+  @Get(":id/deletion-impact")
+  deletionImpact(@CurrentUser() user: SessionUser, @Param("id") id: string) {
+    return this.catalog.gameDeletionImpact(user.id, id);
+  }
+
+  @Post(":id/delete-with-records")
+  @HttpCode(204)
+  removeWithRecords(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(deleteGameWithRecordsSchema)) body: DeleteGameWithRecordsInput,
+  ) {
+    return this.catalog.deleteGameWithRecords(user.id, id, body);
   }
 
   @Delete(":id")

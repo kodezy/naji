@@ -75,6 +75,9 @@ const data: Record<string, unknown> = {
     { id: "sv2", gameId: "g1", serviceTypeId: "s2", name: "Elf quest" },
     { id: "sv3", gameId: "g2", serviceTypeId: "s3", name: "Escort run" },
   ],
+  "/api/games/g1/deletion-impact": { accounts: 2, servers: 1, assets: 2, services: 2, transactions: 14 },
+  "/api/games/g2/deletion-impact": { accounts: 0, servers: 0, assets: 1, services: 0, transactions: 0 },
+  "/api/games/g4/deletion-impact": { accounts: 0, servers: 0, assets: 0, services: 0, transactions: 0 },
   "/api/assets": [
     { id: "gold", gameId: "g1", categoryId: "c3", name: "Gold" },
     { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword" },
@@ -148,12 +151,27 @@ describe("Games", () => {
     wrap(<GamesPage />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Delete MapleStory" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: "Delete" });
 
+    await waitFor(() => expect(confirm).toBeEnabled());
+
+    expect(within(dialog).queryByLabelText(/to confirm/)).not.toBeInTheDocument();
+    expect(within(dialog).getByText("permanently").tagName).toBe("STRONG");
+
+    await userEvent.click(confirm);
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
-    expect(mutations()[0]?.[0]).toBe("/api/games/g4");
-    expect(mutations()[0]?.[1]?.method).toBe("DELETE");
+    expect(mutations()[0]?.[0]).toBe("/api/games/g4/delete-with-records");
+    expect(mutations()[0]?.[1]?.method).toBe("POST");
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({
+      accounts: 0,
+      servers: 0,
+      assets: 0,
+      services: 0,
+      transactions: 0,
+      name: "MapleStory",
+    });
     expect(await screen.findByText("Game deleted")).toBeInTheDocument();
   });
 
@@ -548,10 +566,45 @@ describe("Games", () => {
     expect(screen.getByText("Dwarf hunt")).toBeInTheDocument();
   });
 
-  it("refuses to delete a game that is in use and says why", async () => {
+  it("deletes a game with its records only after typing its name", async () => {
+    wrap(<GamesPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete Tibia" }));
+    const dialog = await screen.findByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: "Delete game and records" });
+    const name = await within(dialog).findByLabelText("Type Tibia to confirm");
+
+    expect(dialog).toHaveTextContent(
+      "This game and 2 accounts, 1 server, 2 assets, 2 services, and 14 transactions with their attachments will be permanently deleted.",
+    );
+    expect(within(dialog).getByText("permanently").tagName).toBe("STRONG");
+    expect(confirm).toBeDisabled();
+
+    await userEvent.type(name, "tibia");
+
+    expect(confirm).toBeDisabled();
+
+    await userEvent.clear(name);
+    await userEvent.type(name, "Tibia");
+    await userEvent.click(confirm);
+    await waitFor(() => expect(mutations()).toHaveLength(1));
+
+    expect(mutations()[0]?.[0]).toBe("/api/games/g1/delete-with-records");
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({
+      accounts: 2,
+      servers: 1,
+      assets: 2,
+      services: 2,
+      transactions: 14,
+      name: "Tibia",
+    });
+    expect(await screen.findByText("Game and records deleted")).toBeInTheDocument();
+  });
+
+  it("closes and says nothing was deleted when the game's records changed", async () => {
     fetcher.mockImplementation(async (path, init) => {
-      if (init?.method === "DELETE") {
-        throw new ApiRequestError(409, { code: "IN_USE", message: "The game still has accounts" });
+      if (init?.method === "POST") {
+        throw new ApiRequestError(409, { code: "CONFLICT", message: "The game records changed" });
       }
 
       return init?.method ? {} : (data[path] ?? []);
@@ -559,9 +612,12 @@ describe("Games", () => {
     wrap(<GamesPage />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Delete Tibia" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog");
 
-    expect(await screen.findByText(/Game not deleted/)).toBeInTheDocument();
+    await userEvent.type(await within(dialog).findByLabelText("Type Tibia to confirm"), "Tibia");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete game and records" }));
+
+    expect(await screen.findByText(/Nothing was deleted. The game or its records changed/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Tibia/ })).toBeInTheDocument();
   });
 
