@@ -5,6 +5,7 @@ import type { Response } from "express";
 import { AppError } from "../../shared/http/app-error.js";
 import { AccessTokenAuth, type AccessTokenRequest } from "../auth/access-token.guard.js";
 import { createMcpServer } from "./mcp.server.js";
+import { getMe } from "./tools/me.js";
 
 @Controller("mcp")
 @AccessTokenAuth()
@@ -12,7 +13,7 @@ export class McpController {
   @Post()
   @HttpCode(200)
   async handle(@Req() request: AccessTokenRequest, @Res() response: Response): Promise<void> {
-    const server = createMcpServer(request.user);
+    const server = createMcpServer(request.user, [getMe]);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
 
     response.on("close", () => {
