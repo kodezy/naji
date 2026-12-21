@@ -36,6 +36,12 @@ describe("loadConfig", () => {
     expect(loadConfig(validEnv)).toMatchObject({ nodeEnv: "development", host: "localhost", port: 3000 });
   });
 
+  it("defaults the OAuth access token lifetime to 15 minutes and reads OAUTH_ACCESS_TOKEN_TTL_SEC", () => {
+    expect(loadConfig(validEnv).oauth.accessTokenTtlSec).toBe(900);
+    expect(loadConfig({ ...validEnv, OAUTH_ACCESS_TOKEN_TTL_SEC: "60" }).oauth.accessTokenTtlSec).toBe(60);
+    expect(() => loadConfig({ ...validEnv, OAUTH_ACCESS_TOKEN_TTL_SEC: "0" })).toThrow(/OAUTH_ACCESS_TOKEN_TTL_SEC/);
+  });
+
   it("reads host and port from API_HOST and API_PORT", () => {
     expect(loadConfig({ ...validEnv, API_HOST: "0.0.0.0", API_PORT: "4000" })).toMatchObject({
       host: "0.0.0.0",

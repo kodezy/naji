@@ -25,6 +25,7 @@ export type AppConfig = {
   authSecret: string;
   authUrl: string;
   trustedOrigins: string[];
+  oauth: { accessTokenTtlSec: number };
   rateLimit: RateLimitConfig;
   mail: MailConfig;
   s3: {
@@ -46,6 +47,7 @@ const DEFAULT_RATE_LIMIT_AUTH_WINDOW_SEC = 60;
 const DEFAULT_RATE_LIMIT_AUTH_MAX = 60;
 const DEFAULT_AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
 const DEFAULT_AUTH_SENSITIVE_MAX = 5;
+const DEFAULT_OAUTH_ACCESS_TOKEN_TTL_SEC = 15 * 60;
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const problems: string[] = [];
@@ -74,6 +76,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     "RATE_LIMIT_AUTH_MAX",
     problems,
   );
+  const accessTokenTtlSec = parseOptionalPositiveInt(
+    env.OAUTH_ACCESS_TOKEN_TTL_SEC,
+    DEFAULT_OAUTH_ACCESS_TOKEN_TTL_SEC,
+    "OAUTH_ACCESS_TOKEN_TTL_SEC",
+    problems,
+  );
   const mail = loadMailConfig(env, problems);
   const bucket = requireValue(env, "S3_BUCKET", problems);
   const region = requireValue(env, "S3_REGION", problems);
@@ -98,6 +106,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     authSecret,
     authUrl,
     trustedOrigins: trustedOrigins.split(",").map((origin) => origin.trim()),
+    oauth: { accessTokenTtlSec },
     rateLimit: {
       nestEnabled: true,
       authEnabled: true,

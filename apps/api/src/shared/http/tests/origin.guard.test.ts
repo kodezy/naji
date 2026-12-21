@@ -1,7 +1,9 @@
-import type { ExecutionContext } from "@nestjs/common";
+import { type ExecutionContext, SetMetadata } from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
 import { describe, expect, it } from "vitest";
 
 import { loadConfig } from "../../config/config.js";
+import { ACCESS_TOKEN_AUTH_KEY } from "../access-token-auth.js";
 import { AppError } from "../app-error.js";
 import { OriginGuard } from "../origin.guard.js";
 
@@ -20,12 +22,32 @@ const config = loadConfig({
   MAIL_FROM: "Naji <no-reply@naji.dev>",
 });
 
-const guard = new OriginGuard(config);
+const guard = new OriginGuard(config, new Reflector());
 
-function contextFor(method: string, headers: Record<string, string>): ExecutionContext {
+class PlainController {
+  handler(): void {}
+}
+
+class TokenController {
+  handler(): void {}
+}
+
+SetMetadata(ACCESS_TOKEN_AUTH_KEY, true)(TokenController.prototype, "handler", {
+  value: TokenController.prototype.handler,
+});
+
+function contextFor(
+  method: string,
+  headers: Record<string, string>,
+  controller: typeof PlainController = PlainController,
+): ExecutionContext {
   const request = { method, headers };
 
-  return { switchToHttp: () => ({ getRequest: () => request }) } as ExecutionContext;
+  return {
+    switchToHttp: () => ({ getRequest: () => request }),
+    getHandler: () => controller.prototype.handler,
+    getClass: () => controller,
+  } as unknown as ExecutionContext;
 }
 
 function rejection(context: ExecutionContext): unknown {
@@ -90,5 +112,9 @@ describe("OriginGuard", () => {
         }),
       ),
     ).toMatchObject({ status: 403, code: "INVALID_ORIGIN" });
+  });
+
+  it("lets a POST on an access-token route pass without an origin", () => {
+    expect(guard.canActivate(contextFor("POST", {}, TokenController))).toBe(true);
   });
 });
