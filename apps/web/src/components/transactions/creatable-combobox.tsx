@@ -88,6 +88,7 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
                     close();
                   }}
                 >
+                  <Check className={cn(value === "" && !pendingName ? "opacity-100" : "opacity-0")} />
                   {emptyOption}
                 </CommandItem>
               )}
