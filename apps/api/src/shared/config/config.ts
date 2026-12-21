@@ -3,6 +3,8 @@ type RateLimitConfig = {
   authEnabled: boolean;
   ttlMs: number;
   limit: number;
+  mcpTtlMs: number;
+  mcpLimit: number;
   authWindowSec: number;
   authMax: number;
   authSensitiveWindowSec: number;
@@ -43,6 +45,8 @@ export const APP_CONFIG = Symbol("APP_CONFIG");
 const MIN_SECRET_LENGTH = 32;
 const DEFAULT_RATE_LIMIT_WINDOW_SEC = 60;
 const DEFAULT_RATE_LIMIT_MAX = 300;
+const DEFAULT_RATE_LIMIT_MCP_WINDOW_SEC = 60;
+const DEFAULT_RATE_LIMIT_MCP_MAX = 1200;
 const DEFAULT_RATE_LIMIT_AUTH_WINDOW_SEC = 60;
 const DEFAULT_RATE_LIMIT_AUTH_MAX = 60;
 const DEFAULT_AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
@@ -64,6 +68,18 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     problems,
   );
   const limit = parseOptionalPositiveInt(env.RATE_LIMIT_MAX, DEFAULT_RATE_LIMIT_MAX, "RATE_LIMIT_MAX", problems);
+  const mcpWindowSec = parseOptionalPositiveInt(
+    env.RATE_LIMIT_MCP_WINDOW_SEC,
+    DEFAULT_RATE_LIMIT_MCP_WINDOW_SEC,
+    "RATE_LIMIT_MCP_WINDOW_SEC",
+    problems,
+  );
+  const mcpLimit = parseOptionalPositiveInt(
+    env.RATE_LIMIT_MCP_MAX,
+    DEFAULT_RATE_LIMIT_MCP_MAX,
+    "RATE_LIMIT_MCP_MAX",
+    problems,
+  );
   const authWindowSec = parseOptionalPositiveInt(
     env.RATE_LIMIT_AUTH_WINDOW_SEC,
     DEFAULT_RATE_LIMIT_AUTH_WINDOW_SEC,
@@ -112,6 +128,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       authEnabled: true,
       ttlMs: windowSec * 1000,
       limit,
+      mcpTtlMs: mcpWindowSec * 1000,
+      mcpLimit,
       authWindowSec,
       authMax,
       authSensitiveWindowSec: DEFAULT_AUTH_SENSITIVE_WINDOW_SEC,

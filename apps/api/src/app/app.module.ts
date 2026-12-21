@@ -1,5 +1,5 @@
 import { type DynamicModule, Module } from "@nestjs/common";
-import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, Reflector } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 
 import { AuthModule } from "../modules/auth/auth.module.js";
@@ -13,6 +13,7 @@ import { PerformanceModule } from "../modules/performance/performance.module.js"
 import { TransactionsModule } from "../modules/transactions/transactions.module.js";
 import type { AppConfig } from "../shared/config/config.js";
 import { ConfigModule } from "../shared/config/config.module.js";
+import { usesAccessTokenAuth } from "../shared/http/access-token-auth.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
 import { OriginGuard } from "../shared/http/origin.guard.js";
 import type { MailSender } from "../shared/mail/mail.js";
@@ -42,16 +43,30 @@ import { StorageModule } from "../shared/storage/storage.module.js";
 })
 export class AppModule {
   static register(config: AppConfig, mailSender?: MailSender): DynamicModule {
+    const reflector = new Reflector();
+
     return {
       module: AppModule,
       imports: [
         ConfigModule.forRoot(config),
         MailModule.forRoot(mailSender),
         ThrottlerModule.forRoot({
-          skipIf: () => !config.rateLimit.nestEnabled,
           getTracker: (req) => String(req.ip ?? ""),
-          generateKey: (_context, tracker) => tracker,
-          throttlers: [{ ttl: config.rateLimit.ttlMs, limit: config.rateLimit.limit }],
+          generateKey: (_context, tracker, throttlerName) => `${throttlerName}:${tracker}`,
+          throttlers: [
+            {
+              name: "default",
+              ttl: config.rateLimit.ttlMs,
+              limit: config.rateLimit.limit,
+              skipIf: (context) => !config.rateLimit.nestEnabled || usesAccessTokenAuth(reflector, context),
+            },
+            {
+              name: "mcp",
+              ttl: config.rateLimit.mcpTtlMs,
+              limit: config.rateLimit.mcpLimit,
+              skipIf: (context) => !config.rateLimit.nestEnabled || !usesAccessTokenAuth(reflector, context),
+            },
+          ],
         }),
       ],
     };

@@ -59,11 +59,20 @@ describe("loadConfig", () => {
       authEnabled: true,
       ttlMs: 60_000,
       limit: 300,
+      mcpTtlMs: 60_000,
+      mcpLimit: 1200,
       authWindowSec: 60,
       authMax: 60,
       authSensitiveWindowSec: 900,
       authSensitiveMax: 5,
     });
+  });
+
+  it("reads the MCP bucket from RATE_LIMIT_MCP_WINDOW_SEC and RATE_LIMIT_MCP_MAX", () => {
+    expect(
+      loadConfig({ ...validEnv, RATE_LIMIT_MCP_WINDOW_SEC: "10", RATE_LIMIT_MCP_MAX: "7" }).rateLimit,
+    ).toMatchObject({ mcpTtlMs: 10_000, mcpLimit: 7 });
+    expect(() => loadConfig({ ...validEnv, RATE_LIMIT_MCP_MAX: "0" })).toThrow(/RATE_LIMIT_MCP_MAX/);
   });
 
   it("reads RATE_LIMIT_MAX from the environment", () => {
