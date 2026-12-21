@@ -742,37 +742,39 @@ describe("TransactionForm", () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   });
 
-  it("does not offer to create an asset on a sell", async () => {
+  it("creates an asset on a sale with a zero-stock warning", async () => {
     renderForm();
-    await screen.findByRole("combobox", { name: "Game" });
 
-    await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Sell" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Asset" }));
     await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
-
-    expect(screen.queryByRole("option", { name: /Create/ })).not.toBeInTheDocument();
-  });
-
-  it("restores the new asset and its category when going back to Buy from Sell", async () => {
-    renderForm();
-
-    await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));
-    await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
     await userEvent.click(await screen.findByRole("option", { name: "Create 'Fire Axe'" }));
+
+    expect(screen.getByText("0 available")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stock warning" })).toBeInTheDocument();
+
     await userEvent.click(screen.getByRole("combobox", { name: "Category" }));
     await userEvent.click(await screen.findByRole("option", { name: "Item" }));
 
-    await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
-
-    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
-
     await userEvent.click(screen.getByRole("radio", { name: "Buy" }));
-
-    expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Item");
+    expect(screen.queryByRole("button", { name: "Stock warning" })).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Fire Axe");
+    expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Item");
+
+    await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
+    await userEvent.type(screen.getByLabelText("Total"), "10000");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+
+    const [, init] = postCalls()[0] ?? [];
+    const payload = JSON.parse(String(init?.body));
+
+    expect(payload).toMatchObject({ type: "SELL", newAsset: { name: "Fire Axe", categoryId: "c1" }, total: "100.00" });
+    expect(payload).not.toHaveProperty("assetId");
   });
 
-  it("does not restore the new asset after an existing asset is chosen on Sell", async () => {
+  it("keeps the existing asset after replacing a new asset and switching trade type", async () => {
     renderForm();
 
     await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));

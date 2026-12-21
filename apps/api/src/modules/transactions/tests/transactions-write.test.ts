@@ -471,6 +471,36 @@ describe("transactions write path", () => {
     });
   });
 
+  it("registers a new asset on a sale with zero stock and reuses it when retried", async () => {
+    const f = await fixture();
+    const key = randomUUID();
+    const input = body(f, {
+      type: "SELL",
+      assetId: undefined,
+      newAsset: { name: " Dragon Shield ", categoryId: f.categoryId },
+      quantity: 2,
+      total: "300.00",
+    });
+
+    const sale = await f.agent.post("/api/transactions").set("Idempotency-Key", key).send(input);
+
+    expect(sale.status).toBe(201);
+
+    const created = assetTransactionSchema.parse(sale.body);
+    expect(created).toMatchObject({
+      type: "SELL",
+      asset: { name: "Dragon Shield" },
+      costOfSale: "0.00",
+      profit: "300.00",
+    });
+    expect(await stockOf(f, f.accountId, created.assetId)).toEqual({ quantity: 0n, cost: "0.00" });
+
+    const retry = await f.agent.post("/api/transactions").set("Idempotency-Key", key).send(input);
+
+    expect(retry.status).toBe(201);
+    expect(retry.body).toEqual(sale.body);
+  });
+
   it("lets only one case-insensitive asset creation win across catalog and inline writes", async () => {
     const f = await fixture();
     const { app } = await ready;

@@ -113,7 +113,6 @@ export function TransactionForm({
   const pastePending = useRef(false);
   const autoLocation = useRef<{ accountId: string; serverId: string }>(undefined);
   const stashedLocation = useRef<{ accountId: string; serverId: string }>(undefined);
-  const stashedNewAsset = useRef<{ name: string; categoryId: string }>(undefined);
   const stockLocationSelected = useRef(false);
   const filledStockForAsset = useRef<string | undefined>(undefined);
   const [attachments, setAttachments] = useState<FormAttachment[]>(() =>
@@ -158,7 +157,7 @@ export function TransactionForm({
     occurredOn: saleDate,
     serverId: selling ? serverId || undefined : undefined,
   });
-  const available = balance.data?.quantityAtDate;
+  const available = isNewSale && newAssetName ? 0 : balance.data?.quantityAtDate;
   const saleQuantity = parseQuantityInput(quantity, locale);
   const excess = available !== undefined && saleQuantity !== null ? saleQuantity - available : 0;
 
@@ -257,7 +256,6 @@ export function TransactionForm({
     setValue("newServiceTypeId", "");
     autoLocation.current = undefined;
     stashedLocation.current = undefined;
-    stashedNewAsset.current = undefined;
     clearErrors(["assetId", "newAssetCategoryId", "serviceId", "newServiceTypeId", "accountId", "serverId"]);
   }
 
@@ -295,26 +293,6 @@ export function TransactionForm({
 
     clearErrors();
     setKind(next);
-  }
-
-  function changeType(next: TransactionType, onChange: (value: TransactionType) => void) {
-    onChange(next);
-
-    if (next === "SELL" && newAssetName) {
-      stashedNewAsset.current = { name: newAssetName, categoryId: getValues("newAssetCategoryId") };
-      setValue("newAssetName", "");
-      setValue("newAssetCategoryId", "");
-      clearErrors(["assetId", "newAssetCategoryId"]);
-    }
-
-    if (next === "BUY" && stashedNewAsset.current) {
-      if (!getValues("assetId") && !getValues("newAssetName")) {
-        setValue("newAssetName", stashedNewAsset.current.name, { shouldDirty: true });
-        setValue("newAssetCategoryId", stashedNewAsset.current.categoryId, { shouldDirty: true });
-      }
-
-      stashedNewAsset.current = undefined;
-    }
   }
 
   function changeTotal(value: string, inputType: string, onChange: (next: string) => void) {
@@ -463,7 +441,7 @@ export function TransactionForm({
                 value={field.value}
                 aria-label={t("type")}
                 className="w-full"
-                onValueChange={(next) => next && changeType(next as TransactionType, field.onChange)}
+                onValueChange={(next) => next && field.onChange(next)}
               >
                 <ToggleGroupItem value="BUY" className={typeToggleClass("BUY")}>
                   <ArrowDownLeft />
@@ -521,7 +499,7 @@ export function TransactionForm({
             optionStock={optionStock}
             saleStock={isNewSale ? { loading: balance.isLoading, available, excess } : undefined}
             hasGame={Boolean(gameId)}
-            isEdit={isEdit}
+            allowCreate={!isEdit}
             maskTotal={changeTotal}
             onTotalPaste={() => {
               pastePending.current = true;
