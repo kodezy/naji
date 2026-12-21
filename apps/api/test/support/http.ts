@@ -31,11 +31,14 @@ export function loadTestConfig(): AppConfig {
   });
 }
 
-export async function testApp(): Promise<{ app: INestApplication; http: TestAgent; outbox: Outbox }> {
+export async function testApp(
+  configure?: (config: AppConfig) => void,
+): Promise<{ app: INestApplication; http: TestAgent; outbox: Outbox }> {
   const config = loadTestConfig();
 
   config.rateLimit.nestEnabled = false;
   config.rateLimit.authEnabled = false;
+  configure?.(config);
 
   const outbox = createOutbox();
   const app = await createApp(config, outbox);

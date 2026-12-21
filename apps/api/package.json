@@ -13,6 +13,9 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1186.0",
+    "@better-auth/mcp": "1.7.31",
+    "@better-auth/oauth-provider": "1.7.31",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@naji/database": "workspace:*",
     "@naji/schemas": "workspace:*",
     "@nestjs/common": "12.6.3",
@@ -21,7 +24,7 @@
     "@nestjs/throttler": "6.8.0",
     "@prisma/adapter-pg": "7.10.1",
     "argon2": "0.45.2",
-    "better-auth": "1.7.29",
+    "better-auth": "1.7.31",
     "express": "5.3.0",
     "multer": "2.5.0",
     "nodemailer": "10.6.8",

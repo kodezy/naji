@@ -9,6 +9,7 @@ const repoRoot = path.resolve(import.meta.dirname, "../..");
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, repoRoot, "");
+  const apiOrigin = `http://${env.API_HOST || "localhost"}:${env.API_PORT || 3000}`;
 
   return {
     plugins: [
@@ -29,7 +30,8 @@ export default defineConfig(({ mode }) => {
       port: Number(env.WEB_PORT || 5173),
       strictPort: true,
       proxy: {
-        "/api": `http://${env.API_HOST || "localhost"}:${env.API_PORT || 3000}`,
+        "/api": apiOrigin,
+        "/.well-known": apiOrigin,
       },
     },
     test: {

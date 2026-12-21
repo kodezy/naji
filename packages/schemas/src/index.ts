@@ -4,5 +4,6 @@ export * from "./common.js";
 export * from "./communities.js";
 export * from "./customers.js";
 export * from "./inventory.js";
+export * from "./mcp.js";
 export * from "./performance.js";
 export * from "./transactions.js";

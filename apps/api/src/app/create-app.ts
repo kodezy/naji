@@ -20,10 +20,12 @@ export async function createApp(
   app.enableShutdownHooks();
   app.set("trust proxy", 1);
   app.setGlobalPrefix("api");
-  app
-    .getHttpAdapter()
-    .getInstance()
-    .all("/api/auth/*splat", toNodeHandler(app.get<Auth>(AUTH)));
+
+  const authHandler = toNodeHandler(app.get<Auth>(AUTH));
+  const server = app.getHttpAdapter().getInstance();
+
+  server.all("/api/auth/*splat", authHandler);
+  server.all("/.well-known/*splat", authHandler);
   app.use(express.json());
 
   return app;
