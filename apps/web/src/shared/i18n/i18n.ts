@@ -7,6 +7,7 @@ import enAuth from "@/shared/i18n/resources/en-US/auth.json";
 import enCatalog from "@/shared/i18n/resources/en-US/catalog.json";
 import enCommon from "@/shared/i18n/resources/en-US/common.json";
 import enCommunities from "@/shared/i18n/resources/en-US/communities.json";
+import enConnect from "@/shared/i18n/resources/en-US/connect.json";
 import enCustomers from "@/shared/i18n/resources/en-US/customers.json";
 import enErrors from "@/shared/i18n/resources/en-US/errors.json";
 import enFilters from "@/shared/i18n/resources/en-US/filters.json";
@@ -19,6 +20,7 @@ import ptAuth from "@/shared/i18n/resources/pt-BR/auth.json";
 import ptCatalog from "@/shared/i18n/resources/pt-BR/catalog.json";
 import ptCommon from "@/shared/i18n/resources/pt-BR/common.json";
 import ptCommunities from "@/shared/i18n/resources/pt-BR/communities.json";
+import ptConnect from "@/shared/i18n/resources/pt-BR/connect.json";
 import ptCustomers from "@/shared/i18n/resources/pt-BR/customers.json";
 import ptErrors from "@/shared/i18n/resources/pt-BR/errors.json";
 import ptFilters from "@/shared/i18n/resources/pt-BR/filters.json";
@@ -32,6 +34,7 @@ export const NAMESPACES = [
   "layout",
   "auth",
   "account",
+  "connect",
   "performance",
   "filters",
   "inventory",
@@ -48,6 +51,7 @@ const resources = {
     layout: enLayout,
     auth: enAuth,
     account: enAccount,
+    connect: enConnect,
     performance: enPerformance,
     filters: enFilters,
     inventory: enInventory,
@@ -62,6 +66,7 @@ const resources = {
     layout: ptLayout,
     auth: ptAuth,
     account: ptAccount,
+    connect: ptConnect,
     performance: ptPerformance,
     filters: ptFilters,
     inventory: ptInventory,

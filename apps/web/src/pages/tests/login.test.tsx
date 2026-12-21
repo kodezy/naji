@@ -23,6 +23,30 @@ describe("LoginPage", () => {
     sendVerificationEmail.mockReset();
   });
 
+  it("passes the authorization url of a pending request to onSignedIn", async () => {
+    signIn.mockResolvedValue({ data: { redirect: true, url: "/connect?sig=1" }, error: null } as never);
+    const onSignedIn = vi.fn();
+    render(<LoginPage onSignedIn={onSignedIn} onConfirmationSent={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith("/connect?sig=1"));
+  });
+
+  it("calls onSignedIn without a url when there is no pending request", async () => {
+    signIn.mockResolvedValue({ data: { redirect: false, token: "t" }, error: null } as never);
+    const onSignedIn = vi.fn();
+    render(<LoginPage onSignedIn={onSignedIn} onConfirmationSent={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith(undefined));
+  });
+
   it("shows field errors and does not sign in on an empty submit", async () => {
     render(
       <>
