@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { z } from "zod";
 
+import { ConnectedAppsPanel } from "@/components/account/connected-apps-panel";
 import { PasswordForm } from "@/components/account/password-form";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import { Button } from "@/components/ui/button";
@@ -68,9 +69,10 @@ export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) 
     >
       <Tabs defaultValue="profile" className="flex min-h-0 flex-1 flex-col gap-0">
         <div className="px-5 pt-4">
-          <TabsList aria-label={t("title")} className="grid grid-cols-2 [&_button]:wrap-anywhere">
+          <TabsList aria-label={t("title")} className="grid grid-cols-3 [&_button]:wrap-anywhere">
             <TabsTrigger value="profile">{t("profile")}</TabsTrigger>
             <TabsTrigger value="security">{t("security")}</TabsTrigger>
+            <TabsTrigger value="apps">{t("connections")}</TabsTrigger>
           </TabsList>
         </div>
         <div className="grid min-h-0 flex-1">
@@ -79,6 +81,9 @@ export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) 
           </TabsContent>
           <TabsContent value="security" forceMount className={STACKED_TAB}>
             <PasswordForm onDirtyChange={setSecurityDirty} />
+          </TabsContent>
+          <TabsContent value="apps" forceMount className={STACKED_TAB}>
+            <ConnectedAppsPanel />
           </TabsContent>
         </div>
       </Tabs>
