@@ -136,9 +136,7 @@ export async function connectMcp(
 
   const authorizationUrl = new URL(provider.authorizationUrl);
 
-  if (options.requestScope !== undefined) {
-    authorizationUrl.searchParams.set("scope", options.requestScope);
-  }
+  authorizationUrl.searchParams.set("scope", options.requestScope ?? scope);
 
   const redirect = await approve(agent, authorizationUrl, options.consent ?? { accept: true });
   const code = redirect.searchParams.get("code");

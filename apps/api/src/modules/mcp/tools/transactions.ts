@@ -1,4 +1,13 @@
-import { suggestionSchema, transactionListQuerySchema, transactionPageSchema, transactionSchema } from "@naji/schemas";
+import { randomUUID } from "node:crypto";
+
+import {
+  createTransactionInputSchema,
+  suggestionSchema,
+  transactionListQuerySchema,
+  transactionPageSchema,
+  transactionSchema,
+  updateTransactionInputSchema,
+} from "@naji/schemas";
 import { z } from "zod";
 
 import type { TransactionsService } from "../../transactions/transactions.service.js";
@@ -33,6 +42,26 @@ export function transactionTools(transactions: TransactionsService): RegisteredT
       input: z.object({}),
       output: suggestionSchema,
       run: (user) => transactions.suggestion(user.id),
+    }),
+    defineTool({
+      name: "create_transaction",
+      title: "Create a transaction",
+      effect: "create",
+      description:
+        "Records a purchase, a sale, or a service. Pass an idempotencyKey (a UUID you generate) whenever the call may be retried: the same key and body returns the stored result, and the same key with another body fails with IDEMPOTENCY_KEY_REUSED.",
+      input: createTransactionInputSchema,
+      output: transactionSchema,
+      run: (user, { idempotencyKey, data }) => transactions.create(user.id, idempotencyKey ?? randomUUID(), data),
+    }),
+    defineTool({
+      name: "update_transaction",
+      title: "Update a transaction",
+      effect: "update",
+      description:
+        "Changes a recorded trade or service, for example to complete a service in progress. Editing a past trade recalculates later balances and profit.",
+      input: updateTransactionInputSchema,
+      output: transactionSchema,
+      run: (user, { id, data }) => transactions.update(user.id, id, data),
     }),
   ];
 }

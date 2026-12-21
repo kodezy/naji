@@ -1,10 +1,14 @@
 import {
   type CatalogItem,
   type CatalogKind,
+  type CreateCatalogItemInput,
   catalogItemSchema,
+  createCatalogItemInputSchema,
   getCatalogItemInputSchema,
   itemsOf,
   listCatalogInputSchema,
+  type UpdateCatalogItemInput,
+  updateCatalogItemInputSchema,
 } from "@naji/schemas";
 
 import type { CatalogService } from "../../catalog/catalog.service.js";
@@ -53,5 +57,62 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
       output: catalogItemSchema,
       run: async (user, { kind, id }) => gets[kind](user.id, id),
     }),
+    defineTool({
+      name: "create_catalog_item",
+      title: "Create a catalog item",
+      effect: "create",
+      description:
+        "Creates one catalog item of the given kind with its data. Creating a game also creates its default categories and service types. Names are unique per scope, ignoring case.",
+      input: createCatalogItemInputSchema,
+      output: catalogItemSchema,
+      run: (user, input) => create(catalog, user.id, input),
+    }),
+    defineTool({
+      name: "update_catalog_item",
+      title: "Update a catalog item",
+      effect: "update",
+      description: "Changes one catalog item of the given kind. Send only the fields to change.",
+      input: updateCatalogItemInputSchema,
+      output: catalogItemSchema,
+      run: (user, input) => update(catalog, user.id, input),
+    }),
   ];
+}
+
+function create(catalog: CatalogService, userId: string, input: CreateCatalogItemInput): Promise<CatalogItem> {
+  switch (input.kind) {
+    case "game":
+      return catalog.createGame(userId, input.data);
+    case "account":
+      return catalog.createAccount(userId, input.data);
+    case "server":
+      return catalog.createServer(userId, input.data);
+    case "category":
+      return catalog.createCategory(userId, input.data);
+    case "service_type":
+      return catalog.createServiceType(userId, input.data);
+    case "asset":
+      return catalog.createAsset(userId, input.data);
+    case "service":
+      return catalog.createService(userId, input.data);
+  }
+}
+
+function update(catalog: CatalogService, userId: string, input: UpdateCatalogItemInput): Promise<CatalogItem> {
+  switch (input.kind) {
+    case "game":
+      return catalog.updateGame(userId, input.id, input.data);
+    case "account":
+      return catalog.updateAccount(userId, input.id, input.data);
+    case "server":
+      return catalog.updateServer(userId, input.id, input.data);
+    case "category":
+      return catalog.updateCategory(userId, input.id, input.data);
+    case "service_type":
+      return catalog.updateServiceType(userId, input.id, input.data);
+    case "asset":
+      return catalog.updateAsset(userId, input.id, input.data);
+    case "service":
+      return catalog.updateService(userId, input.id, input.data);
+  }
 }
