@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  bulkDeleteSchema,
   createTransactionInputSchema,
+  removedSchema,
   suggestionSchema,
   transactionListQuerySchema,
   transactionPageSchema,
@@ -62,6 +64,20 @@ export function transactionTools(transactions: TransactionsService): RegisteredT
       input: updateTransactionInputSchema,
       output: transactionSchema,
       run: (user, { id, data }) => transactions.update(user.id, id, data),
+    }),
+    defineTool({
+      name: "delete_transactions",
+      title: "Delete transactions",
+      effect: "delete",
+      description:
+        "Permanently deletes 1 to 100 trades, all or nothing; one id deletes a single trade. Deleting trades rewrites stock balances and profit from that point on.",
+      input: bulkDeleteSchema,
+      output: removedSchema,
+      run: async (user, { ids }) => {
+        await transactions.removeMany(user.id, ids);
+
+        return { removed: ids };
+      },
     }),
   ];
 }

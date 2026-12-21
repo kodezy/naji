@@ -7,6 +7,7 @@ import {
   getCatalogItemInputSchema,
   itemsOf,
   listCatalogInputSchema,
+  removedSchema,
   type UpdateCatalogItemInput,
   updateCatalogItemInputSchema,
 } from "@naji/schemas";
@@ -76,6 +77,20 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
       output: catalogItemSchema,
       run: (user, input) => update(catalog, user.id, input),
     }),
+    defineTool({
+      name: "delete_catalog_item",
+      title: "Delete a catalog item",
+      effect: "delete",
+      description:
+        "Permanently deletes one catalog item by kind and id. Fails with IN_USE while the item is still referenced by other records.",
+      input: getCatalogItemInputSchema,
+      output: removedSchema,
+      run: async (user, { kind, id }) => {
+        await remove(catalog, user.id, kind, id);
+
+        return { removed: [id] };
+      },
+    }),
   ];
 }
 
@@ -114,5 +129,24 @@ function update(catalog: CatalogService, userId: string, input: UpdateCatalogIte
       return catalog.updateAsset(userId, input.id, input.data);
     case "service":
       return catalog.updateService(userId, input.id, input.data);
+  }
+}
+
+function remove(catalog: CatalogService, userId: string, kind: CatalogKind, id: string): Promise<void> {
+  switch (kind) {
+    case "game":
+      return catalog.deleteGame(userId, id);
+    case "account":
+      return catalog.deleteAccount(userId, id);
+    case "server":
+      return catalog.deleteServer(userId, id);
+    case "category":
+      return catalog.deleteCategory(userId, id);
+    case "service_type":
+      return catalog.deleteServiceType(userId, id);
+    case "asset":
+      return catalog.deleteAsset(userId, id);
+    case "service":
+      return catalog.deleteService(userId, id);
   }
 }
