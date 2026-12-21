@@ -3,6 +3,7 @@ import supertest from "supertest";
 
 import { createApp } from "../../src/app/create-app.js";
 import { type AppConfig, loadConfig } from "../../src/shared/config/config.js";
+import { createOutbox, type Outbox } from "./outbox.js";
 import { ensureTestStorageEnv } from "./test-env.js";
 
 const TEST_ORIGIN = "http://localhost:5173";
@@ -22,25 +23,26 @@ export function loadTestConfig(): AppConfig {
 
   return loadConfig({
     BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-00",
+    ...process.env,
     BETTER_AUTH_URL: TEST_ORIGIN,
     TRUSTED_ORIGINS: TEST_ORIGIN,
-    ...process.env,
     DATABASE_URL: process.env.DATABASE_URL_TEST,
     S3_BUCKET: S3_BUCKET_TEST,
   });
 }
 
-export async function testApp(): Promise<{ app: INestApplication; http: TestAgent }> {
+export async function testApp(): Promise<{ app: INestApplication; http: TestAgent; outbox: Outbox }> {
   const config = loadTestConfig();
 
   config.rateLimit.nestEnabled = false;
   config.rateLimit.authEnabled = false;
 
-  const app = await createApp(config);
+  const outbox = createOutbox();
+  const app = await createApp(config, outbox);
 
   await app.init();
 
-  return { app, http: newAgent(app) };
+  return { app, http: newAgent(app), outbox };
 }
 
 export function newAgent(app: INestApplication): TestAgent {

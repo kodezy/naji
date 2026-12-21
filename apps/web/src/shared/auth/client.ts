@@ -1,3 +1,13 @@
+import { LOCALE_HEADER } from "@naji/schemas";
 import { createAuthClient } from "better-auth/react";
 
-export const authClient = createAuthClient({ basePath: "/api/auth" });
+import { getLocale } from "@/shared/i18n/store";
+
+export const authClient = createAuthClient({
+  basePath: "/api/auth",
+  fetchOptions: {
+    onRequest: ({ headers }) => {
+      headers.set(LOCALE_HEADER, getLocale());
+    },
+  },
+});

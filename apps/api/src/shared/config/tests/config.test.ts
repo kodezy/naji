@@ -11,12 +11,16 @@ const validEnv = {
   S3_REGION: "us-east-1",
   S3_ACCESS_KEY_ID: "naji",
   S3_SECRET_ACCESS_KEY: "naji-minio-dev-secret",
+  SMTP_HOST: "localhost",
+  SMTP_PORT: "1025",
+  SMTP_SECURE: "false",
+  MAIL_FROM: "Naji <no-reply@naji.dev>",
 };
 
 describe("loadConfig", () => {
   it("lists every missing required key", () => {
     expect(() => loadConfig({})).toThrow(
-      /DATABASE_URL.*BETTER_AUTH_SECRET.*BETTER_AUTH_URL.*TRUSTED_ORIGINS.*S3_BUCKET.*S3_REGION.*S3_ACCESS_KEY_ID.*S3_SECRET_ACCESS_KEY/s,
+      /DATABASE_URL.*BETTER_AUTH_SECRET.*BETTER_AUTH_URL.*TRUSTED_ORIGINS.*SMTP_HOST.*SMTP_PORT.*SMTP_SECURE.*MAIL_FROM.*S3_BUCKET.*S3_REGION.*S3_ACCESS_KEY_ID.*S3_SECRET_ACCESS_KEY/s,
     );
   });
 
@@ -94,5 +98,31 @@ describe("loadConfig", () => {
       loadConfig({ ...validEnv, S3_ENDPOINT: "http://127.0.0.1:9000", S3_FORCE_PATH_STYLE: "false" }).s3.forcePathStyle,
     ).toBe(false);
     expect(loadConfig({ ...validEnv, S3_FORCE_PATH_STYLE: "true" }).s3.forcePathStyle).toBe(true);
+  });
+
+  it("reads the SMTP settings and the sender", () => {
+    expect(loadConfig(validEnv).mail).toEqual({
+      host: "localhost",
+      port: 1025,
+      secure: false,
+      from: "Naji <no-reply@naji.dev>",
+    });
+  });
+
+  it("enables SMTP authentication only with a user and a password", () => {
+    expect(loadConfig({ ...validEnv, SMTP_USER: "resend", SMTP_PASSWORD: "key" }).mail.auth).toEqual({
+      user: "resend",
+      pass: "key",
+    });
+    expect(() => loadConfig({ ...validEnv, SMTP_USER: "resend" })).toThrow(/SMTP_USER and SMTP_PASSWORD/);
+    expect(() => loadConfig({ ...validEnv, SMTP_PASSWORD: "key" })).toThrow(/SMTP_USER and SMTP_PASSWORD/);
+  });
+
+  it.each(["abc", "0", "65536"])("rejects invalid SMTP_PORT %s", (port) => {
+    expect(() => loadConfig({ ...validEnv, SMTP_PORT: port })).toThrow(/SMTP_PORT/);
+  });
+
+  it("rejects an SMTP_SECURE that is not true or false", () => {
+    expect(() => loadConfig({ ...validEnv, SMTP_SECURE: "yes" })).toThrow(/SMTP_SECURE/);
   });
 });

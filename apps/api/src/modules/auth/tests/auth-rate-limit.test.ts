@@ -2,8 +2,9 @@ import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { resetDatabase } from "../../../../test/support/db.js";
-import { loadTestConfig, type TestAgent } from "../../../../test/support/http.js";
+import { loadTestConfig, newAgent, type TestAgent } from "../../../../test/support/http.js";
 import { signUp } from "../../../../test/support/ledger-fixture.js";
+import { createOutbox } from "../../../../test/support/outbox.js";
 import { createApp } from "../../../app/create-app.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
@@ -26,7 +27,7 @@ describe("Better Auth rate limit", () => {
     config.rateLimit.nestEnabled = false;
     config.rateLimit.authEnabled = true;
     config.rateLimit.authSensitiveMax = 2;
-    app = await createApp(config);
+    app = await createApp(config, createOutbox());
     await app.init();
   });
 
@@ -52,6 +53,25 @@ describe("Better Auth rate limit", () => {
     expect([first.status, second.status]).toEqual([200, 200]);
     expect(third.status).toBe(429);
     expect(third.body).toMatchObject({ message: "Too many requests. Please try again later." });
+  });
+
+  it.each([
+    ["/api/auth/send-verification-email", { callbackURL: "/login" }],
+    ["/api/auth/request-password-reset", { redirectTo: "/reset-password" }],
+  ])("returns 429 on the third call to %s from the same IP", async (path, extra) => {
+    const ip = freshIp();
+    const statuses = [];
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const response = await newAgent(app)
+        .post(path)
+        .set("X-Forwarded-For", ip)
+        .send({ email: "nobody@mail.com", ...extra });
+
+      statuses.push(response.status);
+    }
+
+    expect(statuses).toEqual([200, 200, 429]);
   });
 
   it("still answers get-session after the sign-in quota is exhausted", async () => {

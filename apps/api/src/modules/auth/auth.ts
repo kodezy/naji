@@ -7,6 +7,8 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import type { z } from "zod";
 
 import type { AppConfig } from "../../shared/config/config.js";
+import type { MailSender } from "../../shared/mail/mail.js";
+import { createAuthMail } from "./auth-mail.js";
 
 export const AUTH = Symbol("AUTH");
 
@@ -14,8 +16,12 @@ export type Auth = ReturnType<typeof createAuth>;
 
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7;
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
+const EMAIL_VERIFICATION_EXPIRES_IN_SECONDS = 60 * 60 * 24;
+const RESET_PASSWORD_EXPIRES_IN_SECONDS = 60 * 60;
 
-export function createAuth(prisma: PrismaClient, config: AppConfig) {
+export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSender) {
+  const authMail = createAuthMail(mail, config.authUrl);
+
   return betterAuth({
     basePath: "/api/auth",
     baseURL: config.authUrl,
@@ -25,14 +31,23 @@ export function createAuth(prisma: PrismaClient, config: AppConfig) {
     account: { modelName: "authAccount" },
     emailAndPassword: {
       enabled: true,
-      autoSignIn: true,
-      requireEmailVerification: false,
+      requireEmailVerification: true,
       minPasswordLength: PASSWORD_MIN_LENGTH,
       maxPasswordLength: PASSWORD_MAX_LENGTH,
+      resetPasswordTokenExpiresIn: RESET_PASSWORD_EXPIRES_IN_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: authMail.sendResetPassword,
+      onExistingUserSignUp: authMail.onExistingUserSignUp,
       password: {
         hash: (password) => argon2.hash(password, { type: argon2.argon2id }),
         verify: ({ hash, password }) => argon2.verify(hash, password),
       },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: EMAIL_VERIFICATION_EXPIRES_IN_SECONDS,
+      sendVerificationEmail: authMail.sendVerificationEmail,
     },
     session: {
       expiresIn: SESSION_EXPIRES_IN_SECONDS,
@@ -56,6 +71,14 @@ export function createAuth(prisma: PrismaClient, config: AppConfig) {
           max: config.rateLimit.authSensitiveMax,
         },
         "/change-password": {
+          window: config.rateLimit.authSensitiveWindowSec,
+          max: config.rateLimit.authSensitiveMax,
+        },
+        "/send-verification-email": {
+          window: config.rateLimit.authSensitiveWindowSec,
+          max: config.rateLimit.authSensitiveMax,
+        },
+        "/request-password-reset": {
           window: config.rateLimit.authSensitiveWindowSec,
           max: config.rateLimit.authSensitiveMax,
         },

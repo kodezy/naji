@@ -7,12 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 type AuthCardProps = {
   title: string;
-  description: string;
-  children: ReactNode;
+  description: ReactNode;
+  mark?: ReactNode;
+  centered?: boolean;
+  children?: ReactNode;
   footer: ReactNode;
 };
 
-export function AuthCard({ title, description, children, footer }: AuthCardProps) {
+export function AuthCard({ title, description, mark, centered, children, footer }: AuthCardProps) {
   return (
     <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
       <div className="absolute top-4 right-4 z-10 flex gap-1">
@@ -33,11 +35,12 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
           <span className="text-lg font-semibold">Naji</span>
         </div>
         <Card>
-          <CardHeader>
+          <CardHeader className={centered ? "justify-items-center text-center" : undefined}>
+            {mark}
             <CardTitle className="text-base font-semibold">{title}</CardTitle>
             <CardDescription>{description}</CardDescription>
           </CardHeader>
-          <CardContent>{children}</CardContent>
+          {children && <CardContent>{children}</CardContent>}
         </Card>
         <p className="text-center text-sm text-muted-foreground">{footer}</p>
       </Reveal>

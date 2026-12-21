@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { changePasswordSchema, displayName, signInSchema, signUpSchema } from "../auth.js";
+import {
+  changePasswordSchema,
+  displayName,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  signInSchema,
+  signUpSchema,
+} from "../auth.js";
 
 describe("auth schemas", () => {
   it("trims and lowercases the email", () => {
@@ -54,5 +61,26 @@ describe("auth schemas", () => {
 
   it("requires a valid new password on change", () => {
     expect(changePasswordSchema.safeParse({ currentPassword: "12345678", newPassword: "short" }).success).toBe(false);
+  });
+
+  it("trims and lowercases the email to reset", () => {
+    expect(forgotPasswordSchema.parse({ email: "  User@Mail.com " }).email).toBe("user@mail.com");
+    expect(forgotPasswordSchema.safeParse({ email: "user@" }).success).toBe(false);
+  });
+
+  it("accepts a new password that matches its confirmation", () => {
+    expect(resetPasswordSchema.safeParse({ newPassword: "12345678", confirmPassword: "12345678" }).success).toBe(true);
+  });
+
+  it.each([7, 129])("rejects a new password of %i characters", (length) => {
+    const password = "x".repeat(length);
+
+    expect(resetPasswordSchema.safeParse({ newPassword: password, confirmPassword: password }).success).toBe(false);
+  });
+
+  it("flags a confirmation that does not match on its own field", () => {
+    const result = resetPasswordSchema.safeParse({ newPassword: "12345678", confirmPassword: "87654321" });
+
+    expect(result.error?.issues).toMatchObject([{ path: ["confirmPassword"], message: "passwordsMismatch" }]);
   });
 });

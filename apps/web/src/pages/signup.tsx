@@ -8,10 +8,10 @@ import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 
 type SignUpPageProps = {
-  onSignedUp: () => void;
+  onCreated: (email: string) => void;
 };
 
-export function SignUpPage({ onSignedUp }: SignUpPageProps) {
+export function SignUpPage({ onCreated }: SignUpPageProps) {
   const { t } = useTranslation("auth");
 
   async function signUp(values: SignUpInput) {
@@ -25,7 +25,7 @@ export function SignUpPage({ onSignedUp }: SignUpPageProps) {
       return authClientErrorMessage(error, t("couldNotCreateAccount"));
     }
 
-    onSignedUp();
+    onCreated(values.email);
   }
 
   return (

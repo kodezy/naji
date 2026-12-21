@@ -47,7 +47,7 @@ Requires Node.js 26, pnpm, and Docker.
 
 3. Set `BETTER_AUTH_SECRET` in `.env` to a random string of 32 or more characters.
 
-4. Start Postgres (dev and test databases) and MinIO (S3 API on port 9000):
+4. Start Postgres (dev and test databases), MinIO (S3 API on port 9000), and Mailpit (SMTP on 1025; the inbox with the confirmation and reset emails is at http://localhost:8025):
 
    ```bash
    docker compose up -d
@@ -99,8 +99,12 @@ The API integration tests use the `naji_test` database from the same Postgres co
 
 `compose.prod.yaml` runs Postgres, the migrations, the API, and Caddy, which serves the SPA, terminates TLS, and proxies `/api`. Object storage is AWS S3 or R2 via host `S3_*`; there is no MinIO in production.
 
+Email goes through SMTP. For Resend, add the domain in its dashboard, publish the DKIM and SPF records it shows plus a DMARC record (`v=DMARC1; p=none` at `_dmarc`), wait until the domain is verified, and create an API key. Then set `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, `SMTP_PASSWORD=<api key>`, and `MAIL_FROM` on that domain (for example `Naji <no-reply@domain>`). `DOMAIN` is also the host of the links in the emails.
+
 ```bash
-POSTGRES_PASSWORD=<password> BETTER_AUTH_SECRET=<secret> DOMAIN=<domain> docker compose -f compose.prod.yaml up -d --build
+POSTGRES_PASSWORD=<password> BETTER_AUTH_SECRET=<secret> DOMAIN=<domain> \
+SMTP_HOST=<host> SMTP_PORT=<port> SMTP_SECURE=<true|false> SMTP_USER=<user> SMTP_PASSWORD=<password> MAIL_FROM=<sender> \
+docker compose -f compose.prod.yaml up -d --build
 ```
 
 ## Docs

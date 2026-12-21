@@ -14,6 +14,10 @@ const config = loadConfig({
   S3_REGION: "us-east-1",
   S3_ACCESS_KEY_ID: "naji",
   S3_SECRET_ACCESS_KEY: "naji-minio-dev-secret",
+  SMTP_HOST: "localhost",
+  SMTP_PORT: "1025",
+  SMTP_SECURE: "false",
+  MAIL_FROM: "Naji <no-reply@naji.dev>",
 });
 
 const guard = new OriginGuard(config);

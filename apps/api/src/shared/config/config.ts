@@ -9,6 +9,14 @@ type RateLimitConfig = {
   authSensitiveMax: number;
 };
 
+type MailConfig = {
+  host: string;
+  port: number;
+  secure: boolean;
+  auth?: { user: string; pass: string };
+  from: string;
+};
+
 export type AppConfig = {
   nodeEnv: string;
   host: string;
@@ -18,6 +26,7 @@ export type AppConfig = {
   authUrl: string;
   trustedOrigins: string[];
   rateLimit: RateLimitConfig;
+  mail: MailConfig;
   s3: {
     bucket: string;
     region: string;
@@ -45,7 +54,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const authSecret = requireValue(env, "BETTER_AUTH_SECRET", problems);
   const authUrl = requireValue(env, "BETTER_AUTH_URL", problems);
   const trustedOrigins = requireValue(env, "TRUSTED_ORIGINS", problems);
-  const port = parsePort(env.API_PORT, problems);
+  const port = parsePort(env.API_PORT, "API_PORT", 3000, problems);
   const windowSec = parseOptionalPositiveInt(
     env.RATE_LIMIT_WINDOW_SEC,
     DEFAULT_RATE_LIMIT_WINDOW_SEC,
@@ -65,12 +74,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     "RATE_LIMIT_AUTH_MAX",
     problems,
   );
+  const mail = loadMailConfig(env, problems);
   const bucket = requireValue(env, "S3_BUCKET", problems);
   const region = requireValue(env, "S3_REGION", problems);
   const accessKeyId = requireValue(env, "S3_ACCESS_KEY_ID", problems);
   const secretAccessKey = requireValue(env, "S3_SECRET_ACCESS_KEY", problems);
   const endpoint = env.S3_ENDPOINT?.trim() || undefined;
-  const forcePathStyle = parseForcePathStyle(env.S3_FORCE_PATH_STYLE, endpoint !== undefined, problems);
+  const forcePathStyle = parseBoolean(env.S3_FORCE_PATH_STYLE, endpoint !== undefined, "S3_FORCE_PATH_STYLE", problems);
 
   if (authSecret && authSecret.length < MIN_SECRET_LENGTH) {
     problems.push(`BETTER_AUTH_SECRET (must be at least ${MIN_SECRET_LENGTH} characters)`);
@@ -98,6 +108,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       authSensitiveWindowSec: DEFAULT_AUTH_SENSITIVE_WINDOW_SEC,
       authSensitiveMax: DEFAULT_AUTH_SENSITIVE_MAX,
     },
+    mail,
     s3: {
       bucket,
       region,
@@ -107,6 +118,21 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       forcePathStyle,
     },
   };
+}
+
+function loadMailConfig(env: NodeJS.ProcessEnv, problems: string[]): MailConfig {
+  const host = requireValue(env, "SMTP_HOST", problems);
+  const port = parsePort(requireValue(env, "SMTP_PORT", problems), "SMTP_PORT", 0, problems);
+  const secure = parseBoolean(requireValue(env, "SMTP_SECURE", problems), false, "SMTP_SECURE", problems);
+  const from = requireValue(env, "MAIL_FROM", problems);
+  const user = env.SMTP_USER?.trim() ?? "";
+  const pass = env.SMTP_PASSWORD ?? "";
+
+  if (Boolean(user) !== Boolean(pass)) {
+    problems.push("SMTP_USER and SMTP_PASSWORD (set both or neither)");
+  }
+
+  return { host, port, secure, ...(user && pass ? { auth: { user, pass } } : {}), from };
 }
 
 function requireValue(env: NodeJS.ProcessEnv, key: string, problems: string[]): string {
@@ -119,15 +145,15 @@ function requireValue(env: NodeJS.ProcessEnv, key: string, problems: string[]): 
   return value;
 }
 
-function parsePort(raw: string | undefined, problems: string[]): number {
+function parsePort(raw: string | undefined, key: string, fallback: number, problems: string[]): number {
   if (!raw) {
-    return 3000;
+    return fallback;
   }
 
   const port = Number(raw);
 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    problems.push("API_PORT (must be an integer between 1 and 65535)");
+    problems.push(`${key} (must be an integer between 1 and 65535)`);
   }
 
   return port;
@@ -147,9 +173,9 @@ function parseOptionalPositiveInt(raw: string | undefined, fallback: number, key
   return value;
 }
 
-function parseForcePathStyle(raw: string | undefined, hasEndpoint: boolean, problems: string[]): boolean {
+function parseBoolean(raw: string | undefined, fallback: boolean, key: string, problems: string[]): boolean {
   if (!raw) {
-    return hasEndpoint;
+    return fallback;
   }
 
   if (raw === "true") {
@@ -160,7 +186,7 @@ function parseForcePathStyle(raw: string | undefined, hasEndpoint: boolean, prob
     return false;
   }
 
-  problems.push("S3_FORCE_PATH_STYLE (must be true or false)");
+  problems.push(`${key} (must be true or false)`);
 
-  return hasEndpoint;
+  return fallback;
 }
