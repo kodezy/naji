@@ -119,6 +119,44 @@ describe("Games", () => {
     expect(screen.getByRole("link", { name: /MapleStory/ })).toHaveTextContent("0 accounts · 0 servers · 0 assets");
   });
 
+  it("renames a game from its row without opening it", async () => {
+    wrap(<GamesPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Tibia" }));
+    await userEvent.clear(screen.getByLabelText("Game name"));
+    await userEvent.type(screen.getByLabelText("Game name"), "Tibia Classic{Enter}");
+
+    await waitFor(() => expect(mutations()).toHaveLength(1));
+
+    expect(mutations()[0]?.[0]).toBe("/api/games/g1");
+    expect(mutations()[0]?.[1]?.method).toBe("PATCH");
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Tibia Classic" });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("keeps the name when the rename is cancelled with Escape", async () => {
+    wrap(<GamesPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Tibia" }));
+    await userEvent.type(screen.getByLabelText("Game name"), " Classic{Escape}");
+
+    expect(mutations()).toHaveLength(0);
+    expect(await screen.findByRole("link", { name: /Tibia/ })).toBeInTheDocument();
+  });
+
+  it("deletes a game from its row after confirming", async () => {
+    wrap(<GamesPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete MapleStory" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(mutations()).toHaveLength(1));
+
+    expect(mutations()[0]?.[0]).toBe("/api/games/g4");
+    expect(mutations()[0]?.[1]?.method).toBe("DELETE");
+    expect(await screen.findByText("Game deleted")).toBeInTheDocument();
+  });
+
   it("requires a name before creating a game", async () => {
     wrap(<GamesPage />);
 
@@ -508,6 +546,23 @@ describe("Games", () => {
 
     expect(await screen.findByText(/Service not deleted/)).toBeInTheDocument();
     expect(screen.getByText("Dwarf hunt")).toBeInTheDocument();
+  });
+
+  it("refuses to delete a game that is in use and says why", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "DELETE") {
+        throw new ApiRequestError(409, { code: "IN_USE", message: "The game still has accounts" });
+      }
+
+      return init?.method ? {} : (data[path] ?? []);
+    });
+    wrap(<GamesPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete Tibia" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText(/Game not deleted/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Tibia/ })).toBeInTheDocument();
   });
 
   it("says when the game does not exist", async () => {
