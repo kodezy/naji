@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { AppError } from "../../../shared/http/app-error.js";
-import type { AccessTokenUser } from "../../auth/access-token.guard.js";
+import type { AccessTokenUser } from "../../auth/oauth/access-token.guard.js";
 import { createMcpServer } from "../mcp.server.js";
 import { getMe } from "../tools/me.js";
 import { defineTool, type McpEffect } from "../tools/tool.js";

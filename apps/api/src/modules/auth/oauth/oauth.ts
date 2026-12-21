@@ -1,0 +1,38 @@
+import { mcp } from "@better-auth/mcp";
+import { MCP_SCOPES } from "@naji/schemas";
+
+import type { AppConfig } from "../../../shared/config/config.js";
+
+export const MCP_PATH = "/api/mcp";
+
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+export function mcpPlugin(config: AppConfig) {
+  const resource = `${config.authUrl}${MCP_PATH}`;
+
+  return mcp({
+    loginPage: "/login",
+    consentPage: "/connect",
+    resource,
+    resources: [{ identifier: resource, allowedScopes: [...MCP_SCOPES] }],
+    scopes: [...MCP_SCOPES, "offline_access"],
+    accessTokenExpiresIn: config.oauth.accessTokenTtlSec,
+    rateLimit: {
+      register: { window: config.rateLimit.authSensitiveWindowSec, max: config.rateLimit.authSensitiveMax },
+    },
+    allowDynamicClientRegistration: true,
+    allowUnauthenticatedClientRegistration: true,
+    clientRegistrationAllowedScopes: [...MCP_SCOPES],
+    allowInsecureRedirectUri: (url) => LOOPBACK_HOSTS.has(url.hostname),
+  });
+}
+
+export function withRefreshScope(query: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  const scopes = typeof query?.scope === "string" ? query.scope.split(" ").filter(Boolean) : [];
+
+  if (!scopes.some((scope) => scope.startsWith("mcp:")) || scopes.includes("offline_access")) {
+    return query;
+  }
+
+  return { ...query, scope: [...scopes, "offline_access"].join(" ") };
+}

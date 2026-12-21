@@ -3,7 +3,7 @@ import { All, Controller, HttpCode, Inject, Post, Req, Res } from "@nestjs/commo
 import type { Response } from "express";
 
 import { AppError } from "../../shared/http/app-error.js";
-import { AccessTokenAuth, type AccessTokenRequest } from "../auth/access-token.guard.js";
+import { AccessTokenAuth, type AccessTokenRequest } from "../auth/oauth/access-token.guard.js";
 import { RealtimeService } from "../realtime/realtime.service.js";
 import { createMcpServer } from "./mcp.server.js";
 import { MCP_TOOLS } from "./mcp.tools.js";

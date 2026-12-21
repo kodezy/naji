@@ -17,6 +17,7 @@ import { TransactionsService } from "../transactions/transactions.service.js";
 import { McpController } from "./mcp.controller.js";
 import { MCP_TOOLS } from "./mcp.tools.js";
 import { catalogTools } from "./tools/catalog.js";
+import { communityTools } from "./tools/communities.js";
 import { customerTools } from "./tools/customers.js";
 import { inventoryTools } from "./tools/inventory.js";
 import { getMe } from "./tools/me.js";
@@ -59,7 +60,8 @@ import { transactionTools } from "./tools/transactions.js";
         ...transactionTools(transactions),
         ...inventoryTools(inventory),
         ...performanceTools(performance),
-        ...customerTools(customers, communities),
+        ...customerTools(customers),
+        ...communityTools(communities),
       ],
     },
   ],
