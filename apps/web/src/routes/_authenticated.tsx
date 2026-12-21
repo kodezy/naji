@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authenticated")({
     const session = await context.queryClient.fetchQuery(sessionQueryOptions);
 
     if (!session) {
-      throw redirect({ to: "/login", search: { redirect: location.href } });
+      throw redirect({ to: "/login", search: location.href === "/" ? undefined : { redirect: location.href } });
     }
   },
   component: AppShell,

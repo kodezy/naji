@@ -64,15 +64,27 @@ describe("router", () => {
     },
   );
 
-  it("sends a signed-out visitor to sign in and keeps the page they asked for", async () => {
+  it("sends a signed-out visitor from the home page to a clean sign-in URL", async () => {
     getSession.mockResolvedValue({ data: null, error: null } as never);
-    const testRouter = createTestRouter("/inventory");
+    const testRouter = createTestRouter("/");
 
     await testRouter.load();
 
-    expect(testRouter.state.location.pathname).toBe("/login");
-    expect(testRouter.state.location.search).toEqual({ redirect: "/inventory" });
+    expect(testRouter.state.location.href).toBe("/login");
   });
+
+  it.each(["/inventory", "/inventory?gameId=game-1#stock", "/?source=bookmark"])(
+    "sends a signed-out visitor to sign in and preserves %s as the destination",
+    async (path) => {
+      getSession.mockResolvedValue({ data: null, error: null } as never);
+      const testRouter = createTestRouter(path);
+
+      await testRouter.load();
+
+      expect(testRouter.state.location.pathname).toBe("/login");
+      expect(testRouter.state.location.search).toEqual({ redirect: path });
+    },
+  );
 
   it("sends a signed-in person away from the sign-in page", async () => {
     getSession.mockResolvedValue({ data: session, error: null } as never);
