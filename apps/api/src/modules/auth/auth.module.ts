@@ -4,11 +4,16 @@ import { APP_CONFIG, type AppConfig } from "../../shared/config/config.js";
 import { MAIL_SENDER, type MailSender } from "../../shared/mail/mail.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { AUTH, createAuth } from "./auth.js";
+import { ConnectionsController } from "./connections.controller.js";
+import { ConnectionsRepository } from "./connections.repository.js";
+import { ConnectionsService } from "./connections.service.js";
 import { MeController } from "./me.controller.js";
 
 @Module({
-  controllers: [MeController],
+  controllers: [MeController, ConnectionsController],
   providers: [
+    ConnectionsRepository,
+    ConnectionsService,
     {
       provide: AUTH,
       inject: [PrismaService, APP_CONFIG, MAIL_SENDER],

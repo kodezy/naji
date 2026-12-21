@@ -2,6 +2,7 @@ export * from "./auth.js";
 export * from "./catalog.js";
 export * from "./common.js";
 export * from "./communities.js";
+export * from "./connections.js";
 export * from "./customers.js";
 export * from "./inventory.js";
 export * from "./mcp.js";
