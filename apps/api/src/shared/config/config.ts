@@ -28,6 +28,7 @@ export type AppConfig = {
   authUrl: string;
   trustedOrigins: string[];
   oauth: { accessTokenTtlSec: number };
+  realtime: { heartbeatMs: number; lifetimeMs: number };
   rateLimit: RateLimitConfig;
   mail: MailConfig;
   s3: {
@@ -52,6 +53,8 @@ const DEFAULT_RATE_LIMIT_AUTH_MAX = 60;
 const DEFAULT_AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
 const DEFAULT_AUTH_SENSITIVE_MAX = 5;
 const DEFAULT_OAUTH_ACCESS_TOKEN_TTL_SEC = 15 * 60;
+const REALTIME_HEARTBEAT_MS = 25_000;
+const REALTIME_LIFETIME_MS = 15 * 60_000;
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const problems: string[] = [];
@@ -123,6 +126,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     authUrl,
     trustedOrigins: trustedOrigins.split(",").map((origin) => origin.trim()),
     oauth: { accessTokenTtlSec },
+    realtime: { heartbeatMs: REALTIME_HEARTBEAT_MS, lifetimeMs: REALTIME_LIFETIME_MS },
     rateLimit: {
       nestEnabled: true,
       authEnabled: true,

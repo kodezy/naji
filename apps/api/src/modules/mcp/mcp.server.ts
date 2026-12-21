@@ -23,7 +23,11 @@ const INSTRUCTIONS = [
 
 const logger = new Logger("McpTool");
 
-export function createMcpServer(user: AccessTokenUser, tools: readonly RegisteredTool[]): Server {
+export function createMcpServer(
+  user: AccessTokenUser,
+  tools: readonly RegisteredTool[],
+  onChange: (userId: string) => void = () => undefined,
+): Server {
   const server = new Server(
     { name: "naji", version: "1.0.0" },
     { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
@@ -50,7 +54,13 @@ export function createMcpServer(user: AccessTokenUser, tools: readonly Registere
       throw new McpError(ErrorCode.InvalidParams, `Unknown tool: ${request.params.name}`);
     }
 
-    return callTool(user, tool, request.params.arguments ?? {});
+    const result = await callTool(user, tool, request.params.arguments ?? {});
+
+    if (tool.effect !== "read" && !result.isError) {
+      onChange(user.id);
+    }
+
+    return result;
   });
 
   return server;

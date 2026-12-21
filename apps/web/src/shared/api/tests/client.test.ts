@@ -80,6 +80,17 @@ describe("apiFetch", () => {
     });
   });
 
+  it("reads how long a rate limit lasts from Retry-After", async () => {
+    const response = new Response(JSON.stringify({ code: "RATE_LIMITED", message: "Too many requests" }), {
+      status: 429,
+      headers: { "Retry-After": "42" },
+    });
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+
+    await expect(apiFetch("/api/games")).rejects.toMatchObject({ retryAfterMs: 42_000 });
+  });
+
   it("does not retry a 401 or a 429 and still retries a 500 once", () => {
     const unauthenticated = new ApiRequestError(401, { code: "UNAUTHENTICATED", message: "Authentication required" });
     const limited = new ApiRequestError(429, { code: "RATE_LIMITED", message: "Too many requests" });

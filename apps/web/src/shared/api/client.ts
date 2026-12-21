@@ -8,13 +8,15 @@ export class ApiRequestError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details: unknown;
+  readonly retryAfterMs: number;
 
-  constructor(status: number, error: ApiError) {
+  constructor(status: number, error: ApiError, retryAfterMs = 0) {
     super(apiErrorMessage(error.code, error.message));
     this.name = "ApiRequestError";
     this.status = status;
     this.code = error.code;
     this.details = error.details;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -43,7 +45,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       ? parsed.data
       : { code: "UNKNOWN_ERROR", message: response.statusText || "Request failed" };
 
-    throw new ApiRequestError(response.status, error);
+    throw new ApiRequestError(response.status, error, Number(response.headers.get("Retry-After")) * 1000);
   }
 
   return body as T;
