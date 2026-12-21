@@ -21,6 +21,8 @@ export class StorageService implements OnModuleInit, OnModuleDestroy {
         secretAccessKey: config.s3.secretAccessKey,
       },
       forcePathStyle: config.s3.forcePathStyle,
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
       ...(config.s3.endpoint === undefined ? {} : { endpoint: config.s3.endpoint }),
     });
   }
