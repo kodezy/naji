@@ -11,6 +11,7 @@ import { InventoryModule } from "../inventory/inventory.module.js";
 import { InventoryService } from "../inventory/inventory.service.js";
 import { PerformanceModule } from "../performance/performance.module.js";
 import { PerformanceService } from "../performance/performance.service.js";
+import { RealtimeModule } from "../realtime/realtime.module.js";
 import { TransactionsModule } from "../transactions/transactions.module.js";
 import { TransactionsService } from "../transactions/transactions.service.js";
 import { McpController } from "./mcp.controller.js";
@@ -31,6 +32,7 @@ import { transactionTools } from "./tools/transactions.js";
     PerformanceModule,
     InventoryModule,
     TransactionsModule,
+    RealtimeModule,
   ],
   controllers: [McpController],
   providers: [

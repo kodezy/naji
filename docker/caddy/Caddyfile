@@ -32,7 +32,8 @@ www.{$DOMAIN} {
 }
 
 {$DOMAIN} {
-	encode zstd gzip
+	@compressible not path /api/realtime
+	encode @compressible zstd gzip
 
 	header {
 		Strict-Transport-Security "max-age=86400"

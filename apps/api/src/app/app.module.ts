@@ -1,5 +1,5 @@
 import { type DynamicModule, Module } from "@nestjs/common";
-import { APP_FILTER, APP_GUARD, Reflector } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, Reflector } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 
 import { AuthModule } from "../modules/auth/auth.module.js";
@@ -10,6 +10,8 @@ import { CustomersModule } from "../modules/customers/customers.module.js";
 import { InventoryModule } from "../modules/inventory/inventory.module.js";
 import { McpModule } from "../modules/mcp/mcp.module.js";
 import { PerformanceModule } from "../modules/performance/performance.module.js";
+import { RealtimeInterceptor } from "../modules/realtime/realtime.interceptor.js";
+import { RealtimeModule } from "../modules/realtime/realtime.module.js";
 import { TransactionsModule } from "../modules/transactions/transactions.module.js";
 import type { AppConfig } from "../shared/config/config.js";
 import { ConfigModule } from "../shared/config/config.module.js";
@@ -33,12 +35,14 @@ import { StorageModule } from "../shared/storage/storage.module.js";
     InventoryModule,
     TransactionsModule,
     McpModule,
+    RealtimeModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: HttpErrorFilter },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useClass: SessionGuard },
+    { provide: APP_INTERCEPTOR, useClass: RealtimeInterceptor },
   ],
 })
 export class AppModule {
