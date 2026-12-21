@@ -165,3 +165,5 @@ export const updateTransactionInputSchema = z.object({ id: idSchema, data: updat
 export type CreateCatalogItemInput = z.infer<typeof createCatalogItemInputSchema>;
 
 export type UpdateCatalogItemInput = z.infer<typeof updateCatalogItemInputSchema>;
+
+export const removedSchema = z.object({ removed: z.array(z.string()) });

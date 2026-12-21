@@ -1,4 +1,5 @@
 import {
+  bulkDeleteSchema,
   communitiesQuerySchema,
   communitySchema,
   communitySummarySchema,
@@ -9,6 +10,7 @@ import {
   customersOverviewSchema,
   customersQuerySchema,
   itemsOf,
+  removedSchema,
   updateCommunityInputSchema,
   updateCustomerInputSchema,
 } from "@naji/schemas";
@@ -91,6 +93,33 @@ export function customerTools(customers: CustomersService, communities: Communit
       input: updateCommunityInputSchema,
       output: communitySchema,
       run: (user, { id, data }) => communities.update(user.id, id, data),
+    }),
+    defineTool({
+      name: "delete_customers",
+      title: "Delete customers",
+      effect: "delete",
+      description:
+        "Permanently deletes 1 to 100 customers, all or nothing. Their transactions stay in the history without a customer.",
+      input: bulkDeleteSchema,
+      output: removedSchema,
+      run: async (user, { ids }) => {
+        await customers.removeMany(user.id, ids);
+
+        return { removed: ids };
+      },
+    }),
+    defineTool({
+      name: "delete_community",
+      title: "Delete a community",
+      effect: "delete",
+      description: "Permanently deletes a community. Its customers stay.",
+      input: z.object({ id: z.string().min(1) }),
+      output: removedSchema,
+      run: async (user, { id }) => {
+        await communities.remove(user.id, id);
+
+        return { removed: [id] };
+      },
     }),
   ];
 }
