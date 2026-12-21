@@ -69,6 +69,9 @@ export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSe
         resources: [{ identifier: mcpResource, allowedScopes: [...MCP_SCOPES] }],
         scopes: [...MCP_SCOPES, "offline_access"],
         accessTokenExpiresIn: config.oauth.accessTokenTtlSec,
+        rateLimit: {
+          register: { window: config.rateLimit.authSensitiveWindowSec, max: config.rateLimit.authSensitiveMax },
+        },
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
         clientRegistrationAllowedScopes: [...MCP_SCOPES],
@@ -97,10 +100,6 @@ export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSe
           max: config.rateLimit.authSensitiveMax,
         },
         "/send-verification-email": {
-          window: config.rateLimit.authSensitiveWindowSec,
-          max: config.rateLimit.authSensitiveMax,
-        },
-        "/oauth2/register": {
           window: config.rateLimit.authSensitiveWindowSec,
           max: config.rateLimit.authSensitiveMax,
         },

@@ -130,3 +130,126 @@ describe("shared testApp is not rate limited", () => {
     expect([first.status, second.status, third.status]).toEqual([200, 200, 200]);
   });
 });
+
+describe("MCP rate limit", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const config = loadTestConfig();
+
+    config.rateLimit.nestEnabled = true;
+    config.rateLimit.limit = 2;
+    config.rateLimit.mcpLimit = 3;
+    config.rateLimit.authEnabled = false;
+    app = await createApp(config, createOutbox());
+    await app.init();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(app.get(PrismaService));
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  function mcp(ip: string, token: string) {
+    return newAgent(app)
+      .post("/api/mcp")
+      .unset("Origin")
+      .set({ "X-Forwarded-For": ip, Authorization: `Bearer ${token}`, Accept: "application/json, text/event-stream" })
+      .send({ jsonrpc: "2.0", id: 1, method: "ping" });
+  }
+
+  it("answers RATE_LIMITED after its own max, counting random bearer values against the same IP", async () => {
+    const ip = freshIp();
+    const statuses = [];
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      statuses.push((await mcp(ip, randomUUID())).status);
+    }
+
+    expect(statuses).toEqual([401, 401, 401, 429]);
+    expect(apiErrorSchema.parse((await mcp(ip, randomUUID())).body).code).toBe("RATE_LIMITED");
+  });
+
+  it("does not let the web bucket starve MCP, nor MCP the web", async () => {
+    const ip = freshIp();
+    const agent = await signUp(app, "buckets@mail.com");
+    const web = (): Promise<number> =>
+      agent
+        .get("/api/me")
+        .set("X-Forwarded-For", ip)
+        .then(({ status }) => status);
+
+    expect([await web(), await web(), await web()]).toEqual([200, 200, 429]);
+    expect((await mcp(ip, randomUUID())).status).toBe(401);
+
+    const other = freshIp();
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await mcp(other, randomUUID());
+    }
+
+    expect((await mcp(other, randomUUID())).status).toBe(429);
+    expect(
+      await agent
+        .get("/api/me")
+        .set("X-Forwarded-For", other)
+        .then(({ status }) => status),
+    ).toBe(200);
+  });
+});
+
+describe("OAuth endpoints rate limit", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const config = loadTestConfig();
+
+    config.rateLimit.nestEnabled = false;
+    config.rateLimit.authEnabled = true;
+    config.rateLimit.authSensitiveMax = 2;
+    app = await createApp(config, createOutbox());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("limits client registration with the sensitive rule", async () => {
+    const ip = freshIp();
+    const register = () =>
+      newAgent(app)
+        .post("/api/auth/oauth2/register")
+        .set("X-Forwarded-For", ip)
+        .send({ redirect_uris: ["http://localhost:9999/callback"], token_endpoint_auth_method: "none" })
+        .then(({ status }) => status);
+
+    const statuses = [await register(), await register(), await register()];
+
+    expect(statuses[2]).toBe(429);
+    expect(statuses.slice(0, 2)).not.toContain(429);
+  });
+
+  it("limits the token endpoint with the plugin default of 20 per minute", async () => {
+    const ip = freshIp();
+    const exchange = () =>
+      newAgent(app)
+        .post("/api/auth/oauth2/token")
+        .set("X-Forwarded-For", ip)
+        .set("Content-Type", "application/x-www-form-urlencoded")
+        .send("grant_type=refresh_token&refresh_token=x&client_id=y")
+        .then(({ status }) => status);
+
+    const statuses: number[] = [];
+
+    for (let attempt = 0; attempt < 21; attempt++) {
+      statuses.push(await exchange());
+    }
+
+    expect(statuses[20]).toBe(429);
+    expect(statuses.slice(0, 20)).not.toContain(429);
+  });
+});
