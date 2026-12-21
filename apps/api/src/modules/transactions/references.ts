@@ -57,7 +57,7 @@ export class ReferenceResolver {
       return null;
     }
 
-    if (!(await this.transactions.customerExists(tx, userId, customerId))) {
+    if (!(await this.transactions.lockCustomerReference(tx, userId, customerId))) {
       throw notFound();
     }
 

@@ -54,7 +54,15 @@ export const customerSummarySchema = customerSchema.extend({
 
 export const customersOverviewSchema = z.object({ active: z.number().int() });
 
-export const customersInUseDetailsSchema = z.object({ customerIds: z.array(z.string()) });
+export const customerDeletionImpactSchema = z.object({
+  transactions: z.int().nonnegative(),
+  games: z.int().nonnegative(),
+});
+
+export const deleteCustomerWithTransactionsSchema = customerDeletionImpactSchema.extend({ name: nameSchema }).strict();
+
+export type CustomerDeletionImpact = z.infer<typeof customerDeletionImpactSchema>;
+export type DeleteCustomerWithTransactionsInput = z.infer<typeof deleteCustomerWithTransactionsSchema>;
 
 export type CreateCustomerInput = z.infer<typeof createCustomerSchema>;
 export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>;

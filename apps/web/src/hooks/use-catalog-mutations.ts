@@ -40,7 +40,7 @@ export function useUpdateCatalogItem<R extends CatalogResource>(resource: R) {
   });
 }
 
-export function useDeleteCatalogItem(resource: CatalogResource) {
+export function useDeleteCatalogItem(resource: Exclude<CatalogResource, "customers">) {
   const invalidate = useInvalidateCatalog(resource);
 
   return useMutation({

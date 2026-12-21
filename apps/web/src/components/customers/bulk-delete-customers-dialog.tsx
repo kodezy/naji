@@ -1,9 +1,9 @@
-import { type CustomerSummary, customersInUseDetailsSchema } from "@naji/schemas";
+import type { CustomerSummary } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useBulkDeleteCustomers } from "@/hooks/use-bulk-delete";
-import { ApiRequestError } from "@/shared/api/client";
+import { useBulkDeleteCustomers, useCustomerDeletionImpact } from "@/hooks/use-customers";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type BulkDeleteCustomersDialogProps = {
@@ -17,46 +17,51 @@ export function BulkDeleteCustomersDialog({ customers, open, onClose, onDeleted 
   const { t } = useTranslation("customers");
   const { t: common } = useTranslation("common");
   const remove = useBulkDeleteCustomers();
-  const count = customers.length;
+  const ids = customers.map(({ id }) => id);
+  const count = ids.length;
+  const impact = useCustomerDeletionImpact(ids, open);
+  const ready = impact.isSuccess && !impact.isFetching;
+  const transactions = impact.data?.transactions ?? 0;
 
   async function confirm() {
-    try {
-      await remove.mutateAsync(customers.map(({ id }) => id));
-      notifySuccess(t("bulkDeleted", { count }));
-      onDeleted();
-    } catch (failure) {
-      notifyError(describeFailure(failure, customers, t));
+    if (!ready) {
+      return;
     }
 
-    onClose();
+    try {
+      await remove.mutateAsync(ids);
+      notifySuccess(t("bulkDeleted", { count }));
+      onDeleted();
+      onClose();
+    } catch {
+      notifyError(t("bulkFailed", { count }));
+    }
   }
+
+  const description = impact.isError
+    ? t("deletionImpactFailed")
+    : !ready
+      ? t("deletionImpactLoading")
+      : transactions > 0
+        ? t("keepTransactions", { count: transactions })
+        : t("bulkDescription");
 
   return (
     <ConfirmDialog
       open={open}
       title={t("bulkTitle", { count })}
-      description={t("bulkDescription")}
+      description={description}
       confirmLabel={common("delete")}
+      confirmDisabled={!ready}
       pending={remove.isPending}
       onConfirm={confirm}
       onOpenChange={(next) => !next && onClose()}
-    />
+    >
+      {impact.isError && (
+        <Button variant="outline" onClick={() => impact.refetch()}>
+          {t("tryAgain")}
+        </Button>
+      )}
+    </ConfirmDialog>
   );
-}
-
-function describeFailure(
-  failure: unknown,
-  customers: CustomerSummary[],
-  t: ReturnType<typeof useTranslation<"customers">>["t"],
-): string {
-  if (failure instanceof ApiRequestError && failure.code === "IN_USE") {
-    const details = customersInUseDetailsSchema.safeParse(failure.details);
-    const names = details.success
-      ? customers.filter(({ id }) => details.data.customerIds.includes(id)).map(({ name }) => name)
-      : [];
-
-    return names.length > 0 ? t("inUseNamed", { count: names.length, names: names.join(", ") }) : t("inUseSome");
-  }
-
-  return t("bulkFailed", { count: customers.length });
 }

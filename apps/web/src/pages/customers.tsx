@@ -1,4 +1,4 @@
-import type { CustomerSummary } from "@naji/schemas";
+import { type CustomerSummary, MAX_BULK_IDS } from "@naji/schemas";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -17,6 +17,7 @@ import { useCustomerSummaries } from "@/hooks/use-customers";
 import { useFilters } from "@/hooks/use-filters";
 import { useRowSelection } from "@/hooks/use-row-selection";
 import { useTableSort } from "@/hooks/use-table-sort";
+import { notifyError } from "@/shared/feedback/notify";
 
 type Editing = { customer?: CustomerSummary } | undefined;
 
@@ -34,6 +35,15 @@ export function CustomersPage() {
     JSON.stringify({ ...search, expanded: undefined }),
   );
   const hasFilters = search.q !== undefined || search.from !== undefined || search.to !== undefined;
+
+  function openBulkDelete() {
+    if (selection.selected.length > MAX_BULK_IDS) {
+      notifyError(copy("bulkSelectionLimit", { limit: MAX_BULK_IDS }));
+      return;
+    }
+
+    setBulkDeleting(true);
+  }
 
   return (
     <>
@@ -58,7 +68,7 @@ export function CustomersPage() {
               <SelectionBar
                 count={selection.selected.length}
                 kind="customer"
-                onDelete={() => setBulkDeleting(true)}
+                onDelete={openBulkDelete}
                 onClear={selection.clear}
               />
             )
@@ -89,7 +99,7 @@ export function CustomersPage() {
         onClose={() => setBulkDeleting(false)}
         onDeleted={selection.clear}
       />
-      <DeleteCustomerDialog customer={deleting} onClose={() => setDeleting(undefined)} />
+      {deleting && <DeleteCustomerDialog customer={deleting} onClose={() => setDeleting(undefined)} />}
     </>
   );
 }

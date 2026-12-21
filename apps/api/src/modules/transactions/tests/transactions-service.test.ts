@@ -517,22 +517,37 @@ describe("service transactions", () => {
       });
     });
 
-    it("blocks deleting a registry record, a customer or a game that a service uses in any status", async () => {
+    it("keeps service transactions after customer deletion and protects their catalog references", async () => {
       const { f } = await setup();
       const customer = (await f.agent.post("/api/customers").send({ name: "Ana" })).body;
+      const bookings = [];
 
       for (const status of ["IN_PROGRESS", "CANCELED"]) {
-        await postService(f, { status, accountId: f.otherAccountId, serverId: f.serverId, customerId: customer.id });
+        const response = await postService(f, {
+          status,
+          accountId: f.otherAccountId,
+          serverId: f.serverId,
+          customerId: customer.id,
+        });
+
+        bookings.push(serviceTransactionSchema.parse(response.body));
+      }
+
+      expect((await f.agent.delete(`/api/customers/${customer.id}`)).status).toBe(204);
+
+      for (const booking of bookings) {
+        const response = await f.agent.get(`/api/transactions/${booking.id}`);
+
+        expect(serviceTransactionSchema.parse(response.body)).toEqual({ ...booking, customer: null, customerId: null });
       }
 
       const results = await Promise.all([
         f.agent.delete(`/api/accounts/${f.otherAccountId}`),
         f.agent.delete(`/api/servers/${f.serverId}`),
-        f.agent.delete(`/api/customers/${customer.id}`),
         f.agent.delete(`/api/service-types/${f.levelId}`),
       ]);
 
-      expect(results.map(({ status }) => status)).toEqual([409, 409, 409, 409]);
+      expect(results.map(({ status }) => status)).toEqual([409, 409, 409]);
     });
   });
 });

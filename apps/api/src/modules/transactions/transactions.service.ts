@@ -1,5 +1,6 @@
 import {
   type CreateTransactionInput,
+  type CustomerDeletionImpact,
   type Suggestion,
   type TransactionDto,
   type TransactionListQuery,
@@ -11,14 +12,14 @@ import {
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { kindMismatch, notFound } from "../../shared/http/app-error.js";
+import { conflict, kindMismatch, notFound } from "../../shared/http/app-error.js";
 import { idempotent } from "../../shared/idempotency/idempotency.js";
 import { AssetsService } from "./assets/assets.service.js";
 import { assetTrade, assetTrades } from "./assets/ledger/asset-trade.js";
 import { TransactionMediaService } from "./media/media.service.js";
 import { ServicesService } from "./services/services.service.js";
 import { toTransactionDto } from "./transaction.mapper.js";
-import { TransactionsRepository, type Tx } from "./transactions.repository.js";
+import { type TransactionRemoval, TransactionsRepository, type Tx } from "./transactions.repository.js";
 
 @Injectable()
 export class TransactionsService {
@@ -87,43 +88,42 @@ export class TransactionsService {
     });
   }
 
-  async remove(userId: string, id: string): Promise<void> {
-    const keys = await this.transactions.transact(async (tx) => {
-      const existing = await this.findOwned(tx, userId, id);
-      const trades = assetTrades([existing]);
-      const keys = await this.transactions.mediaKeys(tx, [id]);
-
-      await this.assets.lock(tx, trades);
-      await this.transactions.remove(tx, id);
-      await this.assets.rebuild(tx, trades);
-
-      return keys;
-    });
+  async removeMany(userId: string, ids: string[]): Promise<void> {
+    const keys = await this.transactions.transact((tx) => this.removeRows(tx, userId, { ids }));
 
     await this.media.discard(keys);
   }
 
-  async removeMany(userId: string, ids: string[]): Promise<void> {
-    const keys = await this.transactions.transact(async (tx) => {
-      const rows = await this.transactions.findManyOwned(tx, userId, ids);
+  removeForCustomer(tx: Tx, userId: string, customerId: string, impact: CustomerDeletionImpact): Promise<string[]> {
+    return this.removeRows(tx, userId, { customerId }, impact);
+  }
 
-      if (rows.length !== ids.length) {
-        throw notFound();
-      }
+  private async removeRows(tx: Tx, userId: string, scope: TransactionRemoval, impact?: CustomerDeletionImpact) {
+    const rows = await this.transactions.findForRemoval(tx, userId, scope);
 
-      const trades = assetTrades(rows);
+    if ("ids" in scope && rows.length !== scope.ids.length) {
+      throw notFound();
+    }
 
-      await this.assets.lock(tx, trades);
+    await this.assets.lock(tx, assetTrades(rows));
+    await this.transactions.lockForRemoval(tx, userId, scope);
 
-      const keys = await this.transactions.mediaKeys(tx, ids);
+    const locked = await this.transactions.findForRemoval(tx, userId, scope);
 
-      await this.transactions.removeMany(tx, userId, ids);
-      await this.assets.rebuild(tx, trades);
+    if (
+      locked.length !== rows.length ||
+      (impact &&
+        (locked.length !== impact.transactions || new Set(locked.map(({ gameId }) => gameId)).size !== impact.games))
+    ) {
+      throw conflict("The transactions changed. Review the deletion again");
+    }
 
-      return keys;
-    });
+    const keys = await this.transactions.mediaKeys(tx, userId, scope);
 
-    await this.media.discard(keys);
+    await this.transactions.removeMany(tx, userId, scope);
+    await this.assets.rebuild(tx, assetTrades(locked));
+
+    return keys;
   }
 
   private async findOwned(tx: Tx, userId: string, id: string) {

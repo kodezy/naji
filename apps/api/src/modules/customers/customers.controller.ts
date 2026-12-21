@@ -5,6 +5,8 @@ import {
   type CustomersQuery,
   createCustomerSchema,
   customersQuerySchema,
+  type DeleteCustomerWithTransactionsInput,
+  deleteCustomerWithTransactionsSchema,
   type SessionUser,
   type UpdateCustomerInput,
   updateCustomerSchema,
@@ -30,6 +32,25 @@ export class CustomersController {
     @Query(new ZodValidationPipe(customersQuerySchema)) query: CustomersQuery,
   ) {
     return this.customers.overview(user.id, query);
+  }
+
+  @Post("deletion-impact")
+  @HttpCode(200)
+  deletionImpact(
+    @CurrentUser() user: SessionUser,
+    @Body(new ZodValidationPipe(bulkDeleteSchema)) body: BulkDeleteInput,
+  ) {
+    return this.customers.deletionImpact(user.id, body.ids);
+  }
+
+  @Post(":id/delete-with-transactions")
+  @HttpCode(204)
+  removeWithTransactions(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(deleteCustomerWithTransactionsSchema)) body: DeleteCustomerWithTransactionsInput,
+  ) {
+    return this.customers.removeWithTransactions(user.id, id, body);
   }
 
   @Post("bulk-delete")
@@ -63,6 +84,6 @@ export class CustomersController {
   @Delete(":id")
   @HttpCode(204)
   remove(@CurrentUser() user: SessionUser, @Param("id") id: string) {
-    return this.customers.remove(user.id, id);
+    return this.customers.removeMany(user.id, [id]);
   }
 }

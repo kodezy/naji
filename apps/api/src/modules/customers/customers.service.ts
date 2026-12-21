@@ -1,15 +1,18 @@
-import {
-  type CreateCustomerInput,
-  type CustomersOverview,
-  type CustomersQuery,
-  customersInUseDetailsSchema,
-  type UpdateCustomerInput,
+import type {
+  CreateCustomerInput,
+  CustomerDeletionImpact,
+  CustomersOverview,
+  CustomersQuery,
+  DeleteCustomerWithTransactionsInput,
+  UpdateCustomerInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
+import { conflict, invalidReference, notFound } from "../../shared/http/app-error.js";
 import { type DateRange, dateRange } from "../../shared/prisma/date-range.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
+import { TransactionMediaService } from "../transactions/media/media.service.js";
+import { TransactionsService } from "../transactions/transactions.service.js";
 import { type CustomerRow, toCustomer, toCustomerSummary } from "./customer.mapper.js";
 import { CustomersRepository } from "./customers.repository.js";
 
@@ -18,7 +21,11 @@ const MISSING_COMMUNITY = "A community does not exist";
 
 @Injectable()
 export class CustomersService {
-  constructor(@Inject(CustomersRepository) private readonly customers: CustomersRepository) {}
+  constructor(
+    @Inject(CustomersRepository) private readonly customers: CustomersRepository,
+    @Inject(TransactionsService) private readonly transactions: TransactionsService,
+    @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
+  ) {}
 
   async list(userId: string, { q, from, to }: CustomersQuery) {
     return this.summarize(userId, await this.customers.list(userId, q), dateRange(from, to));
@@ -64,29 +71,46 @@ export class CustomersService {
     return toCustomer(customer);
   }
 
-  async remove(userId: string, id: string) {
-    await this.find(userId, id);
+  async deletionImpact(userId: string, ids: string[]): Promise<CustomerDeletionImpact> {
+    const { customers, games, transactions } = await this.customers.deletionImpact(userId, ids);
 
-    if (await this.customers.hasTransactions(userId, id)) {
-      throw inUse("The customer has transactions");
-    }
-
-    await this.customers.remove(userId, id);
-  }
-
-  async removeMany(userId: string, ids: string[]) {
-    const result = await this.customers.removeMany(userId, ids);
-
-    if (result.status === "missing") {
+    if (customers !== ids.length) {
       throw notFound();
     }
 
-    if (result.status === "in-use") {
-      throw inUse(
-        "Some customers have transactions",
-        customersInUseDetailsSchema.parse({ customerIds: result.customerIds }),
-      );
-    }
+    return { games, transactions };
+  }
+
+  async removeMany(userId: string, ids: string[]) {
+    await this.customers.transact(async (tx) => {
+      if ((await this.customers.lock(tx, userId, ids)).length !== ids.length) {
+        throw notFound();
+      }
+
+      await this.customers.remove(tx, userId, ids);
+    });
+  }
+
+  async removeWithTransactions(userId: string, id: string, { name, ...impact }: DeleteCustomerWithTransactionsInput) {
+    const keys = await this.customers.transact(async (tx) => {
+      const [customer] = await this.customers.lock(tx, userId, [id]);
+
+      if (!customer) {
+        throw notFound();
+      }
+
+      if (customer.name !== name) {
+        throw conflict("The customer name changed. Open the dialog again to confirm the current name");
+      }
+
+      const keys = await this.transactions.removeForCustomer(tx, userId, id, impact);
+
+      await this.customers.remove(tx, userId, [id]);
+
+      return keys;
+    });
+
+    await this.media.discard(keys);
   }
 
   private async summarize(userId: string, customers: CustomerRow[], period?: DateRange) {
