@@ -18,6 +18,7 @@ const INSTRUCTIONS = [
   "Money is a decimal string such as 1250.50, quantities are integers, period bounds are YYYY-MM-DD, and trade timestamps are YYYY-MM-DDTHH:mm in the person's local time, with no time zone.",
   "You have no clock of your own: get_me returns the current time in UTC. Convert it to the person's time zone before using it in a trade or a period, and ask for the time zone when you do not know it.",
   "Resolve every name to an id with the list tools before using it; never guess an id.",
+  "Filters that take several ids take them as one comma-separated string.",
 ].join(" ");
 
 const logger = new Logger("McpTool");
@@ -67,7 +68,9 @@ async function callTool(user: AccessTokenUser, tool: RegisteredTool, args: unkno
       throw new AppError(400, "VALIDATION_ERROR", "Invalid request", parsed.error.issues);
     }
 
-    const result = tool.output.parse(await tool.run(user, parsed.data));
+    const result = await tool.run(user, parsed.data);
+
+    tool.output.parse(result);
 
     audit(user, tool, "ok");
 
