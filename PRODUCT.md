@@ -53,6 +53,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 | **Game catalog**     | Each game has its own accounts and servers, plus known assets and known services, each with a category and an icon. |
 | **Customers**        | Register the people you trade with and see a summary per customer.                                                  |
 | **Communities**      | Register where you trade, link customers to those places, and see figures per community.                            |
+| **Assistant access** | Connect an AI app such as Claude or ChatGPT with one URL, choose what it may do, and disconnect it at any time.     |
 
 The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades already made; it does not buy or sell inside the games.
 
@@ -201,6 +202,14 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - A transaction counts for a community through its customer's **current** memberships. Adding or removing a customer from a community changes its past figures. A customer in two communities counts in both, so community figures can add up to more than the Performance totals. Transactions without a customer never count.
 - Communities rank in the Customers card of Performance, which switches between customers and communities. They rank by realized profit or by sales and open Transactions filtered by that community and the period.
 
+### Assistant access
+
+- From Account, Connections, copy the Naji address and add it to an AI app. The app asks to connect; Naji shows who is asking, where the approval returns to, and the account, and the person chooses an access level: Read, Read and write, or Full access. Only the levels the app asked for are offered, Read and write is preselected, and Full access never is.
+- The app then works on all of that person's data at the approved level, with the same rules as the web: stock, average cost, and profit stay consistent, another user's data stays out of reach, and a retried create does not duplicate.
+- Read covers the catalog, transactions, inventory, performance, and customers. Read and write adds creating and editing. Full access adds deleting. Attachments stay in the web.
+- Connected apps are listed with their level and date. Disconnecting asks for confirmation and removes the app's access; it can ask to connect again.
+- Open screens refresh by themselves after any change, whether it came from another tab or an assistant.
+
 ### Filters
 
 `Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, `Community`, and `Service category` (`Transactions` also by `Type`); `Services` filters by `Game`, `Account`, `Server`, `Customer`, and `Service category`; `Inventory` filters by the same, without `Customer`, without `Community`, and without a period.
@@ -269,6 +278,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 - Sessions expire. Signing out invalidates the ended session so it cannot be reused.
 - Data changes are protected against unauthorized and forged requests.
 - Excess requests from one IP are refused with HTTP 429.
+- An app never gets more access than the person approved or than it requested, and a disconnected app can no longer renew its access.
 - A create, edit, or delete updates history, stock, and results consistently, with no partial changes.
 - Concurrent operations on the same stock apply in one write, so two sales cannot each observe a stale balance.
 - Resubmitting the same purchase or sale request with the same data returns the original result and changes stock and history once. If the submission key is reused with different data, the request is refused.
