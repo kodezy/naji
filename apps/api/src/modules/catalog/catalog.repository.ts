@@ -1,3 +1,4 @@
+import type { Prisma } from "@naji/database";
 import type {
   CreateAssetInput,
   CreateCategoryInput,
@@ -58,16 +59,36 @@ export class CatalogRepository {
     await this.prisma.game.delete({ where: { id, userId } });
   }
 
-  async countGameContents(userId: string, gameId: string) {
+  async gameContents(userId: string, gameId: string, db: Prisma.TransactionClient | PrismaService = this.prisma) {
     const [accounts, servers, assets, services, transactions] = await Promise.all([
-      this.prisma.account.count({ where: { userId, gameId } }),
-      this.prisma.server.count({ where: { userId, gameId } }),
-      this.prisma.asset.count({ where: { userId, gameId } }),
-      this.prisma.service.count({ where: { userId, gameId } }),
-      this.prisma.transaction.count({ where: { userId, gameId } }),
+      db.account.count({ where: { userId, gameId } }),
+      db.server.count({ where: { userId, gameId } }),
+      db.asset.count({ where: { userId, gameId } }),
+      db.service.count({ where: { userId, gameId } }),
+      db.transaction.count({ where: { userId, gameId } }),
     ]);
 
-    return accounts + servers + assets + services + transactions;
+    return { accounts, servers, assets, services, transactions };
+  }
+
+  transact<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(operation);
+  }
+
+  async lockGame(tx: Prisma.TransactionClient, userId: string, id: string) {
+    const [game] = await tx.$queryRaw<{ id: string; name: string }[]>`
+      SELECT "id", "name" FROM "game" WHERE "userId" = ${userId} AND "id" = ${id} FOR UPDATE
+    `;
+
+    return game;
+  }
+
+  async deleteGameWithContents(tx: Prisma.TransactionClient, userId: string, gameId: string) {
+    await tx.service.deleteMany({ where: { userId, gameId } });
+    await tx.asset.deleteMany({ where: { userId, gameId } });
+    await tx.account.deleteMany({ where: { userId, gameId } });
+    await tx.server.deleteMany({ where: { userId, gameId } });
+    await tx.game.delete({ where: { id: gameId, userId } });
   }
 
   listAccounts(userId: string, gameId: string | undefined) {

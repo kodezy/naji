@@ -46,6 +46,16 @@ export const categoryIconSchema = z.enum(CATEGORY_ICON_KEYS);
 export const createGameSchema = z.strictObject({ name: nameSchema });
 export const updateGameSchema = z.strictObject({ name: nameSchema });
 
+export const gameDeletionImpactSchema = z.object({
+  accounts: z.int().nonnegative(),
+  servers: z.int().nonnegative(),
+  assets: z.int().nonnegative(),
+  services: z.int().nonnegative(),
+  transactions: z.int().nonnegative(),
+});
+
+export const deleteGameWithRecordsSchema = gameDeletionImpactSchema.extend({ name: nameSchema }).strict();
+
 export const createAccountSchema = z.strictObject({ gameId: idSchema, name: nameSchema });
 export const updateAccountSchema = z.strictObject({ name: nameSchema });
 
@@ -122,6 +132,8 @@ export const serviceSchema = z.object({
 export type CategoryIcon = z.infer<typeof categoryIconSchema>;
 export type CreateGameInput = z.infer<typeof createGameSchema>;
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;
+export type GameDeletionImpact = z.infer<typeof gameDeletionImpactSchema>;
+export type DeleteGameWithRecordsInput = z.infer<typeof deleteGameWithRecordsSchema>;
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
 export type CreateServerInput = z.infer<typeof createServerSchema>;
