@@ -1,7 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import { Swords, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { GameRow } from "@/components/games/game-row";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,20 +61,17 @@ export function GamesList({ onNew }: { onNew: () => void }) {
         const assetCount = assets.filter((asset) => asset.gameId === game.id).length;
 
         return (
-          <li key={game.id}>
-            <Link
-              to="/games/$gameId"
-              params={{ gameId: game.id }}
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
-            >
-              <span className="min-w-0 flex-1 truncate font-medium">{game.name}</span>
-              <span className="tabular text-sm text-muted-foreground">
+          <GameRow
+            key={game.id}
+            game={game}
+            summary={
+              <>
                 <Count value={accountCount} countKey="accountCount" /> ·{" "}
                 <Count value={serverCount} countKey="serverCount" /> ·{" "}
                 <Count value={assetCount} countKey="assetCount" />
-              </span>
-            </Link>
-          </li>
+              </>
+            }
+          />
         );
       })}
     </ul>
