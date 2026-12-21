@@ -17,6 +17,8 @@ type ConfirmDialogProps = {
   open: boolean;
   title: string;
   description: ReactNode;
+  children?: ReactNode;
+  confirmDisabled?: boolean;
   confirmLabel: string;
   cancelLabel?: string;
   pending?: boolean;
@@ -28,6 +30,8 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  children,
+  confirmDisabled = false,
   confirmLabel,
   cancelLabel,
   pending = false,
@@ -38,14 +42,15 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => (pending ? undefined : onOpenChange(next))}>
-      <AlertDialogContent>
+      <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto wrap-anywhere">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{cancelLabel ?? t("cancel")}</AlertDialogCancel>
-          <Button variant="destructive" disabled={pending} onClick={onConfirm}>
+          <Button variant="destructive" disabled={pending || confirmDisabled} onClick={onConfirm}>
             {pending && <Loader2 className="animate-spin" />}
             {confirmLabel}
           </Button>

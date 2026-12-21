@@ -608,14 +608,4 @@ describe("transactions write path", () => {
       expect(apiErrorSchema.parse(response.body).code).toBe("IN_USE");
     }
   });
-
-  it("protects a customer with transactions", async () => {
-    const f = await fixture();
-    const created = assetTransactionSchema.parse((await post(f, { newCustomer: { name: "Ana" } })).body);
-    const customerId = created.customerId ?? "";
-    const response = await f.agent.delete(`/api/customers/${customerId}`);
-
-    expect(response.status).toBe(409);
-    expect(apiErrorSchema.parse(response.body).code).toBe("IN_USE");
-  });
 });

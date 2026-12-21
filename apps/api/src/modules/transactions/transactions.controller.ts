@@ -134,6 +134,6 @@ export class TransactionsController {
   @Delete(":id")
   @HttpCode(204)
   remove(@CurrentUser() user: SessionUser, @Param("id") id: string) {
-    return this.transactions.remove(user.id, id);
+    return this.transactions.removeMany(user.id, [id]);
   }
 }

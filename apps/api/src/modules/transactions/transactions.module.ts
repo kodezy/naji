@@ -12,6 +12,7 @@ import { TransactionsRepository } from "./transactions.repository.js";
 import { TransactionsService } from "./transactions.service.js";
 
 @Module({
+  exports: [TransactionsService, TransactionMediaService],
   controllers: [TransactionsController],
   providers: [
     TransactionsRepository,

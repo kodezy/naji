@@ -7,8 +7,6 @@ import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { recognizedRecords } from "../../shared/prisma/recognized.js";
 import { tradeTotals } from "../../shared/prisma/trade-totals.js";
 
-type RemoveManyResult = { status: "removed" } | { status: "missing" } | { status: "in-use"; customerIds: string[] };
-
 const WITH_COMMUNITIES = {
   communities: { select: { community: { select: { id: true, name: true, icon: true } } } },
 } as const;
@@ -59,12 +57,37 @@ export class CustomersRepository {
     });
   }
 
-  async remove(userId: string, id: string) {
-    await this.prisma.customer.delete({ where: { id, userId } });
+  transact<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(operation);
   }
 
-  async hasTransactions(userId: string, id: string) {
-    return (await this.prisma.transaction.count({ where: { userId, customerId: id } })) > 0;
+  async lock(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
+    return tx.$queryRaw<{ id: string; name: string }[]>`
+      SELECT "id", "name" FROM "customer"
+      WHERE "userId" = ${userId} AND "id" = ANY(${ids}::text[])
+      ORDER BY "id" FOR UPDATE
+    `;
+  }
+
+  remove(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
+    return tx.customer.deleteMany({ where: { userId, id: { in: ids } } });
+  }
+
+  async deletionImpact(userId: string, ids: string[]) {
+    const [customers, games] = await this.prisma.$transaction([
+      this.prisma.customer.count({ where: { userId, id: { in: ids } } }),
+      this.prisma.transaction.groupBy({
+        by: ["gameId"],
+        where: { userId, customerId: { in: ids } },
+        _count: true,
+      }),
+    ]);
+
+    return {
+      customers,
+      games: games.length,
+      transactions: games.reduce((total, game) => total + game._count, 0),
+    };
   }
 
   tradeTotals(userId: string, customerIds: string[], period?: DateRange) {
@@ -78,27 +101,6 @@ export class CustomersRepository {
     });
 
     return groups.flatMap(({ customerId }) => (customerId ? [customerId] : []));
-  }
-
-  removeMany(userId: string, ids: string[]): Promise<RemoveManyResult> {
-    return this.prisma.$transaction(async (tx) => {
-      if ((await tx.customer.count({ where: { userId, id: { in: ids } } })) !== ids.length) {
-        return { status: "missing" };
-      }
-
-      const used = await tx.transaction.groupBy({
-        by: ["customerId"],
-        where: { userId, customerId: { in: ids } },
-      });
-
-      if (used.length > 0) {
-        return { status: "in-use", customerIds: used.flatMap(({ customerId }) => (customerId ? [customerId] : [])) };
-      }
-
-      await tx.customer.deleteMany({ where: { userId, id: { in: ids } } });
-
-      return { status: "removed" };
-    });
   }
 
   private async ownsCommunities(tx: Prisma.TransactionClient, userId: string, ids: string[]) {

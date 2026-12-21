@@ -291,7 +291,7 @@ model Transaction {
   account         Account?           @relation(fields: [accountId], references: [id], onDelete: Restrict)
   asset           Asset?             @relation(fields: [assetId], references: [id], onDelete: Restrict)
   server          Server?            @relation(fields: [serverId], references: [id], onDelete: Restrict)
-  customer        Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customer        Customer?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
   media           TransactionMedia[]
   serviceDetail   ServiceDetail?
 

@@ -56,7 +56,9 @@ function overviewCalls() {
 }
 
 function mutations() {
-  return fetcher.mock.calls.filter(([, init]) => init?.method && init.method !== "GET");
+  return fetcher.mock.calls.filter(
+    ([path, init]) => path !== "/api/customers/deletion-impact" && init?.method && init.method !== "GET",
+  );
 }
 
 function renderPage(url = "/") {
@@ -110,6 +112,10 @@ describe("Customers", () => {
     fetcher.mockReset();
     overview = { active: 5 };
     fetcher.mockImplementation(async (path, init) => {
+      if (path === "/api/customers/deletion-impact") {
+        return { transactions: 12, games: 2 };
+      }
+
       if (init?.method) {
         return { id: "cu1", name: "Ana", phone: null, communities: [] };
       }
@@ -285,6 +291,9 @@ describe("Customers", () => {
 
       const dialog = await screen.findByRole("alertdialog", { name: "Delete 2 customers?" });
 
+      expect(
+        await within(dialog).findByText("12 transactions will stay in the history without a customer."),
+      ).toBeInTheDocument();
       await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
       await waitFor(() => expect(mutations()).toHaveLength(1));
@@ -295,14 +304,44 @@ describe("Customers", () => {
       expect(screen.queryByText("2 selected")).not.toBeInTheDocument();
     });
 
-    it("names the customers with transactions and keeps the selection when nothing is deleted", async () => {
-      fetcher.mockImplementation(async (path, init) => {
-        if (init?.method === "POST") {
-          throw new ApiRequestError(409, {
-            code: "IN_USE",
-            message: "In use",
-            details: { customerIds: ["cu1"] },
-          });
+    it("lets users adjust a selection that exceeds the bulk delete limit", async () => {
+      const customers = Array.from({ length: 101 }, (_, index) => ({
+        ...ana,
+        id: String(index),
+        name: `Customer ${index}`,
+      }));
+
+      fetcher.mockImplementation(async (path) => {
+        if (path === "/api/customers/deletion-impact") return { transactions: 0, games: 0 };
+
+        return path.startsWith("/api/customers/overview?") ? overview : customers;
+      });
+      renderPage();
+
+      await userEvent.click(await screen.findByRole("checkbox", { name: "Select all customers" }));
+      await userEvent.click(screen.getByRole("button", { name: "Delete customers" }));
+
+      expect(await screen.findByText("Select up to 100 customers to delete at once.")).toBeInTheDocument();
+      expect(screen.getByText("101 selected")).toBeInTheDocument();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(fetcher.mock.calls.some(([path]) => path === "/api/customers/deletion-impact")).toBe(false);
+
+      await userEvent.click(screen.getByRole("checkbox", { name: "Select Customer 0" }));
+      await userEvent.click(screen.getByRole("button", { name: "Delete customers" }));
+
+      const dialog = await screen.findByRole("alertdialog", { name: "Delete 100 customers?" });
+
+      await waitFor(() => expect(within(dialog).getByRole("button", { name: "Delete" })).toBeEnabled());
+    });
+
+    it("keeps the selection when nothing is deleted", async () => {
+      fetcher.mockImplementation(async (path) => {
+        if (path === "/api/customers/deletion-impact") {
+          return { transactions: 12, games: 2 };
+        }
+
+        if (path === "/api/customers/bulk-delete") {
+          throw new ApiRequestError(404, { code: "NOT_FOUND", message: "Resource not found" });
         }
 
         return path.startsWith("/api/customers") ? [ana, bruno] : [];
@@ -311,9 +350,13 @@ describe("Customers", () => {
 
       await userEvent.click(await screen.findByRole("checkbox", { name: "Select all customers" }));
       await userEvent.click(screen.getByRole("button", { name: "Delete customers" }));
-      await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+      const dialog = await screen.findByRole("alertdialog");
+      await within(dialog).findByText("12 transactions will stay in the history without a customer.");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-      expect(await screen.findByText("Nothing was deleted: Ana Souza has transactions.")).toBeInTheDocument();
+      expect(
+        await screen.findByText("Nothing was deleted: could not delete the customers. Try again."),
+      ).toBeInTheDocument();
       expect(screen.getByText("2 selected")).toBeInTheDocument();
     });
 
@@ -500,22 +543,46 @@ describe("Customers", () => {
     expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Ana S.", phone: null });
   });
 
-  it("explains a delete blocked by transactions", async () => {
-    fetcher.mockImplementation(async (path, init) => {
-      if (init?.method === "DELETE") {
-        throw new ApiRequestError(409, { code: "IN_USE", message: "In use" });
-      }
+  it("keeps all transactions by default and previews the full history outside the selected period", async () => {
+    renderPage("/?from=2026-11-01&to=2026-11-30");
 
-      return path === "/api/customers/cu1" ? ana : [ana, bruno];
-    });
+    await userEvent.click(await screen.findByRole("button", { name: "Delete Ana Souza" }));
+    const dialog = await screen.findByRole("alertdialog");
 
+    expect(
+      await within(dialog).findByText("12 transactions will stay in the history without a customer."),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: "Delete customer only" })).toBeChecked();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Customer deleted")).toBeInTheDocument();
+    expect(mutations()).toEqual([["/api/customers/cu1", { method: "DELETE" }]]);
+  });
+
+  it("requires the customer name before deleting all transactions", async () => {
     renderPage();
 
     await userEvent.click(await screen.findByRole("button", { name: "Delete Ana Souza" }));
-    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(await within(dialog).findByRole("radio", { name: "Delete customer and transactions" }));
 
-    expect(await screen.findByText(/Customer not deleted: .*is in use by transactions/)).toBeInTheDocument();
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/12 transactions and their attachments will be permanently deleted across 2 games/),
+    ).toBeInTheDocument();
+    const confirm = within(dialog).getByRole("button", { name: "Delete customer and transactions" });
+    const name = within(dialog).getByLabelText("Type Ana Souza to confirm");
+
+    expect(confirm).toBeDisabled();
+    await userEvent.type(name, "ana souza");
+    expect(confirm).toBeDisabled();
+    await userEvent.clear(name);
+    await userEvent.type(name, "Ana Souza");
+    await userEvent.click(confirm);
+
+    expect(await screen.findByText("Customer and transactions deleted")).toBeInTheDocument();
+    expect(mutations()[0]?.[0]).toBe("/api/customers/cu1/delete-with-transactions");
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Ana Souza", transactions: 12, games: 2 });
   });
 
   it("links an invalid name to its message", async () => {

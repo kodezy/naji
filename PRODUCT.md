@@ -303,7 +303,8 @@ The original PRD left three behaviors open. These are the decisions.
 - Deleting is rejected when transactions or child records are linked. A stock left empty by deleted or moved transactions does not count; deleting its account, server, or asset removes it.
 - The game of an account, server, or asset cannot change.
 - Changing an asset's category is allowed when the category belongs to the same game, and does not affect inventory.
-- Deleting a customer with transactions is rejected; editing name and phone is free.
+- Deleting a customer, individually or in bulk, keeps their transactions in the history without a customer. Editing name and phone is free.
+- When deleting an individual customer, the owner can also delete their transactions and attachments across all games. The confirmation shows the full history count, requires the customer's name, and warns that stock, costs, and profit are recalculated for the affected stocks.
 
 **Precision and rounding**
 

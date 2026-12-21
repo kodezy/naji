@@ -1,10 +1,20 @@
-import { apiErrorSchema, type CommunityIcon, customerSchema, customersInUseDetailsSchema } from "@naji/schemas";
+import {
+  apiErrorSchema,
+  assetTransactionSchema,
+  type CommunityIcon,
+  customerDeletionImpactSchema,
+  customerSchema,
+  gameSchema,
+  serviceSchema,
+  serviceTypeSchema,
+  transactionSchema,
+} from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { resetDatabase } from "../../../../test/support/db.js";
 import { type TestAgent, testApp } from "../../../../test/support/http.js";
-import { createLedgerFixture, postTransaction, signUp } from "../../../../test/support/ledger-fixture.js";
+import { createLedgerFixture, postService, postTransaction, signUp } from "../../../../test/support/ledger-fixture.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 describe("customers", () => {
@@ -88,6 +98,88 @@ describe("customers", () => {
     expect((await agent.get(`/api/customers/${ana.id}`)).status).toBe(404);
   });
 
+  it("deletes the customer and their memberships while keeping transaction amounts and stock", async () => {
+    const { app } = await ready;
+    const f = await createLedgerFixture(app);
+    const ana = await createCustomer(f.agent, { name: "Ana" });
+    const guild = (await f.agent.post("/api/communities").send({ name: "Guild" })).body.id;
+    expect((await f.agent.patch(`/api/customers/${ana.id}`).send({ communityIds: [guild] })).status).toBe(200);
+    await postTransaction(f, { quantity: 2, total: "80.00" });
+    const sale = assetTransactionSchema.parse(
+      (await postTransaction(f, { type: "SELL", customerId: ana.id, total: "100.00" })).body,
+    );
+    const prisma = app.get(PrismaService);
+    const stocks = await prisma.stock.findMany();
+
+    expect((await f.agent.delete(`/api/customers/${ana.id}`)).status).toBe(204);
+    expect((await f.agent.get(`/api/customers/${ana.id}`)).status).toBe(404);
+    expect((await f.agent.get("/api/communities")).body).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: guild })]),
+    );
+    expect(await prisma.customerCommunity.count()).toBe(0);
+    expect(await prisma.stock.findMany()).toEqual(stocks);
+    expect(assetTransactionSchema.parse((await f.agent.get(`/api/transactions/${sale.id}`)).body)).toEqual({
+      ...sale,
+      customer: null,
+      customerId: null,
+    });
+  });
+
+  it("deletes a customer's transactions across games and reprices sales that remain", async () => {
+    const { app } = await ready;
+    const f = await createLedgerFixture(app);
+    const ana = await createCustomer(f.agent, { name: "Ana" });
+    const bia = await createCustomer(f.agent, { name: "Bia" });
+    const buy = transactionSchema.parse((await postTransaction(f, { customerId: ana.id, total: "100.00" })).body);
+    await postTransaction(f, { quantity: 2, total: "80.00" });
+    const sale = assetTransactionSchema.parse(
+      (await postTransaction(f, { type: "SELL", customerId: bia.id, total: "100.00" })).body,
+    );
+    const secondGame = gameSchema.parse((await f.agent.post("/api/games").send({ name: "Ragnarok" })).body);
+    const [serviceType] = serviceTypeSchema
+      .array()
+      .parse((await f.agent.get(`/api/service-types?gameId=${secondGame.id}`)).body);
+    const service = serviceSchema.parse(
+      (
+        await f.agent.post("/api/services").send({
+          gameId: secondGame.id,
+          serviceTypeId: serviceType?.id,
+          name: "Level up",
+        })
+      ).body,
+    );
+    const booking = transactionSchema.parse(
+      (await postService(f, { gameId: secondGame.id, serviceId: service.id, customerId: ana.id })).body,
+    );
+    const impact = customerDeletionImpactSchema.parse(
+      (await f.agent.post("/api/customers/deletion-impact").send({ ids: [ana.id] })).body,
+    );
+    const url = `/api/customers/${ana.id}/delete-with-transactions`;
+    const stranger = await signedUp("stranger@mail.com");
+
+    expect(impact).toEqual({ transactions: 2, games: 2 });
+    expect((await stranger.post("/api/customers/deletion-impact").send({ ids: [ana.id] })).status).toBe(404);
+    expect((await stranger.post(url).send({ ...impact, name: ana.name })).status).toBe(404);
+    expect((await f.agent.post(url).send({ ...impact, name: "Different name" })).status).toBe(409);
+    expect((await f.agent.post(url).send({ ...impact, transactions: 1, name: ana.name })).status).toBe(409);
+    expect((await f.agent.get(`/api/transactions/${buy.id}`)).status).toBe(200);
+    expect((await f.agent.get(`/api/customers/${ana.id}`)).status).toBe(200);
+
+    expect((await f.agent.post(url).send({ ...impact, name: ana.name })).status).toBe(204);
+    expect((await f.agent.get(`/api/customers/${ana.id}`)).status).toBe(404);
+    expect((await f.agent.get(`/api/transactions/${buy.id}`)).status).toBe(404);
+    expect((await f.agent.get(`/api/transactions/${booking.id}`)).status).toBe(404);
+    expect(assetTransactionSchema.parse((await f.agent.get(`/api/transactions/${sale.id}`)).body)).toMatchObject({
+      customer: { id: bia.id },
+      costOfSale: "40.00",
+      profit: "60.00",
+    });
+    const stock = await app.get(PrismaService).stock.findFirstOrThrow({ where: { assetId: f.swordId } });
+
+    expect(stock.quantity).toBe(1n);
+    expect(stock.cost.toFixed(2)).toBe("40.00");
+  });
+
   describe("bulk delete", () => {
     it("deletes several customers at once", async () => {
       const agent = await signedUp();
@@ -102,21 +194,18 @@ describe("customers", () => {
       expect(left.map(({ id }) => id)).toEqual([caio.id]);
     });
 
-    it("refuses all of them when some have transactions and names those", async () => {
+    it("keeps transactions without their customer when deleting in bulk", async () => {
       const { app } = await ready;
       const f = await createLedgerFixture(app);
       const ana = await createCustomer(f.agent, { name: "Ana" });
       const bia = await createCustomer(f.agent, { name: "Bia" });
 
-      await postTransaction(f, { customerId: ana.id, quantity: 1, total: "100.00" });
-
+      const trade = transactionSchema.parse((await postTransaction(f, { customerId: ana.id })).body);
       const response = await f.agent.post("/api/customers/bulk-delete").send({ ids: [ana.id, bia.id] });
-      const error = apiErrorSchema.parse(response.body);
 
-      expect(response.status).toBe(409);
-      expect(error.code).toBe("IN_USE");
-      expect(customersInUseDetailsSchema.parse(error.details)).toEqual({ customerIds: [ana.id] });
-      expect(z.array(customerSchema).parse((await f.agent.get("/api/customers")).body)).toHaveLength(2);
+      expect(response.status).toBe(204);
+      expect(z.array(customerSchema).parse((await f.agent.get("/api/customers")).body)).toHaveLength(0);
+      expect(transactionSchema.parse((await f.agent.get(`/api/transactions/${trade.id}`)).body).customer).toBeNull();
     });
 
     it("returns 404 for an unknown or foreign id and deletes nothing", async () => {

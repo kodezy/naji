@@ -1,4 +1,4 @@
-import type { Prisma } from "@naji/database";
+import { Prisma } from "@naji/database";
 import type { CreateTransactionInput, TransactionListQuery, TransactionLocationQuery } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -8,6 +8,7 @@ import { TRANSACTION_INCLUDE } from "./transaction.mapper.js";
 import { transactionListOrder, transactionListScope } from "./transaction-list.js";
 
 export type Tx = Prisma.TransactionClient;
+export type TransactionRemoval = { ids: string[] } | { customerId: string };
 
 @Injectable()
 export class TransactionsRepository {
@@ -79,8 +80,12 @@ export class TransactionsRepository {
     return tx.server.findFirst({ where: { id, userId }, select: { id: true, gameId: true } });
   }
 
-  async customerExists(tx: Tx, userId: string, id: string) {
-    return (await tx.customer.findFirst({ where: { id, userId }, select: { id: true } })) !== null;
+  async lockCustomerReference(tx: Tx, userId: string, id: string) {
+    const customers = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "customer" WHERE "userId" = ${userId} AND "id" = ${id} FOR KEY SHARE
+    `;
+
+    return customers.length > 0;
   }
 
   createCustomer(tx: Tx, userId: string, data: NonNullable<CreateTransactionInput["newCustomer"]>) {
@@ -91,24 +96,33 @@ export class TransactionsRepository {
     return tx.transaction.findFirst({ where: { id, userId } });
   }
 
-  findManyOwned(tx: Tx, userId: string, ids: string[]) {
-    return tx.transaction.findMany({ where: { userId, id: { in: ids } } });
+  findForRemoval(tx: Tx, userId: string, scope: TransactionRemoval) {
+    return tx.transaction.findMany({ where: { userId, ...removalWhere(scope) } });
   }
 
-  async mediaKeys(tx: Tx, transactionIds: string[]) {
+  async lockForRemoval(tx: Tx, userId: string, scope: TransactionRemoval) {
+    const filter =
+      "ids" in scope ? Prisma.sql`"id" = ANY(${scope.ids}::text[])` : Prisma.sql`"customerId" = ${scope.customerId}`;
+
+    await tx.$queryRaw`
+      SELECT "id" FROM "transaction" WHERE "userId" = ${userId} AND ${filter} ORDER BY "id" FOR UPDATE
+    `;
+  }
+
+  async mediaKeys(tx: Tx, userId: string, scope: TransactionRemoval) {
     const media = await tx.transactionMedia.findMany({
-      where: { transactionId: { in: transactionIds } },
+      where: { userId, transaction: { userId, ...removalWhere(scope) } },
       select: { storageKey: true },
     });
 
     return media.map(({ storageKey }) => storageKey);
   }
 
-  async remove(tx: Tx, id: string) {
-    await tx.transaction.delete({ where: { id } });
+  async removeMany(tx: Tx, userId: string, scope: TransactionRemoval) {
+    await tx.transaction.deleteMany({ where: { userId, ...removalWhere(scope) } });
   }
+}
 
-  async removeMany(tx: Tx, userId: string, ids: string[]) {
-    await tx.transaction.deleteMany({ where: { userId, id: { in: ids } } });
-  }
+function removalWhere(scope: TransactionRemoval): Prisma.TransactionWhereInput {
+  return "ids" in scope ? { id: { in: scope.ids } } : { customerId: scope.customerId };
 }

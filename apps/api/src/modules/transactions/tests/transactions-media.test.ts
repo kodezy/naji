@@ -338,6 +338,24 @@ describe("transaction attachments HTTP", () => {
       expect((await stranger.delete(uploaded.url)).status).toBe(404);
     });
 
+    it("removes stored attachments when deleting a customer with their transactions", async () => {
+      const f = await fixture();
+      const customer = (await f.agent.post("/api/customers").send({ name: "Ana" })).body;
+      const id = assetTransactionSchema.parse((await postTransaction(f, { customerId: customer.id })).body).id;
+      const uploaded = transactionMediaSchema.parse(
+        (await attach(f.agent, mediaUrl(id), text("a"), { filename: "a.txt" })).body,
+      );
+      const { storageKey } = await rowOf(uploaded.id);
+
+      const response = await f.agent
+        .post(`/api/customers/${customer.id}/delete-with-transactions`)
+        .send({ name: "Ana", transactions: 1, games: 1 });
+
+      expect(response.status).toBe(204);
+      expect((await f.agent.get(uploaded.url)).status).toBe(404);
+      await expect(storage.get(testBucket as string, storageKey)).rejects.toMatchObject({ name: "NoSuchKey" });
+    });
+
     it("removes every stored object with a single and a bulk delete", async () => {
       const f = await fixture();
       const first = await create(f);
