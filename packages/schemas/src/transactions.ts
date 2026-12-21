@@ -83,10 +83,6 @@ export const createAssetTransactionSchema = z
       context.addIssue({ code: "custom", path: ["assetId"], message: "Provide exactly one of assetId or newAsset" });
     }
 
-    if (value.newAsset && value.type !== "BUY") {
-      context.addIssue({ code: "custom", path: ["newAsset"], message: "A new asset is only allowed on a purchase" });
-    }
-
     refineOneCustomer(value, context);
   });
 

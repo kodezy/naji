@@ -23,17 +23,18 @@ type AssetFieldsProps = {
   optionStock: ComponentProps<typeof CreatableCombobox>["optionStock"];
   saleStock: SaleStock | undefined;
   hasGame: boolean;
-  isEdit: boolean;
+  allowCreate: boolean;
   maskTotal: (value: string, inputType: string, onChange: (next: string) => void) => void;
   onTotalPaste: () => void;
 };
 
 export function AssetFields(props: AssetFieldsProps) {
-  const { form, errors, assets, categories, optionStock, saleStock, hasGame, isEdit, maskTotal, onTotalPaste } = props;
+  const { form, errors, assets, categories, optionStock, saleStock, hasGame, allowCreate, maskTotal, onTotalPaste } =
+    props;
   const { t } = useTranslation("transactions");
   const { money, quantity: formatQuantity } = useFormat();
   const { control, setValue, clearErrors } = form;
-  const [type, newAssetName] = useWatch({ control, name: ["type", "newAssetName"] });
+  const newAssetName = useWatch({ control, name: "newAssetName" });
 
   function changeAsset(id: string) {
     setValue("assetId", id, { shouldDirty: true, shouldValidate: true });
@@ -82,7 +83,7 @@ export function AssetFields(props: AssetFieldsProps) {
                 pendingName={newAssetName}
                 options={assets}
                 optionStock={optionStock}
-                allowCreate={!isEdit && type === "BUY"}
+                allowCreate={allowCreate}
                 disabled={!hasGame}
                 triggerRef={field.ref}
                 onSelect={changeAsset}

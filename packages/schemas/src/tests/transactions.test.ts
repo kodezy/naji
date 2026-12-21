@@ -25,8 +25,8 @@ describe("createTransactionSchema", () => {
     expect(createTransactionSchema.safeParse({ ...base, assetId: "x" }).success).toBe(true);
   });
 
-  it("accepts a new asset on a buy and a new customer", () => {
-    const input = { ...base, newAsset: { name: " Sword ", categoryId: "c" }, newCustomer: { name: "Ana" } };
+  it.each(["BUY", "SELL"])("accepts a new asset and customer on %s", (type) => {
+    const input = { ...base, type, newAsset: { name: " Sword ", categoryId: "c" }, newCustomer: { name: "Ana" } };
 
     expect(createAssetTransactionSchema.parse(input).newAsset?.name).toBe("Sword");
   });
@@ -36,12 +36,6 @@ describe("createTransactionSchema", () => {
     expect(
       createTransactionSchema.safeParse({ ...base, assetId: "x", newAsset: { name: "S", categoryId: "c" } }).success,
     ).toBe(false);
-  });
-
-  it("refuses a new asset on a sell", () => {
-    const input = { ...base, type: "SELL", newAsset: { name: "S", categoryId: "c" } };
-
-    expect(createTransactionSchema.safeParse(input).success).toBe(false);
   });
 
   it("refuses both customerId and newCustomer", () => {
