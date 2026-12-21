@@ -1,35 +1,113 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import {
+  CallToolRequestSchema,
+  type CallToolResult,
+  ErrorCode,
+  ListToolsRequestSchema,
+  McpError,
+} from "@modelcontextprotocol/sdk/types.js";
+import { Logger } from "@nestjs/common";
 import { z } from "zod";
 
+import { AppError } from "../../shared/http/app-error.js";
 import type { AccessTokenUser } from "../auth/access-token.guard.js";
+import { allows, annotationsOf, levelOf, type RegisteredTool } from "./tools/tool.js";
 
-const NOW_LENGTH = "YYYY-MM-DDTHH:mm".length;
+const INSTRUCTIONS = [
+  "Naji tracks trades of item, character, and currency in virtual economies, with stock, average cost, and realized profit.",
+  "Money is a decimal string such as 1250.50, quantities are integers, period bounds are YYYY-MM-DD, and trade timestamps are YYYY-MM-DDTHH:mm in the person's local time, with no time zone.",
+  "You have no clock of your own: get_me returns the current time in UTC. Convert it to the person's time zone before using it in a trade or a period, and ask for the time zone when you do not know it.",
+  "Resolve every name to an id with the list tools before using it; never guess an id.",
+].join(" ");
 
-export function createMcpServer(user: AccessTokenUser): McpServer {
-  const server = new McpServer({ name: "naji", version: "1.0.0" });
+const logger = new Logger("McpTool");
 
-  server.registerTool(
-    "get_me",
-    {
-      title: "Get the signed-in user",
-      description: "Returns the user this connection acts as, the access level, and the current UTC time.",
-      outputSchema: {
-        user: z.object({ id: z.string(), email: z.string(), name: z.string() }),
-        level: z.enum(["read", "write", "delete"]),
-        now: z.string(),
-      },
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    () => {
-      const result = {
-        user: { id: user.id, email: user.email, name: user.name },
-        level: user.level,
-        now: new Date().toISOString().slice(0, NOW_LENGTH),
-      };
-
-      return { structuredContent: result, content: [{ type: "text", text: JSON.stringify(result) }] };
-    },
+export function createMcpServer(user: AccessTokenUser, tools: readonly RegisteredTool[]): Server {
+  const server = new Server(
+    { name: "naji", version: "1.0.0" },
+    { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
   );
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: tools
+      .filter((tool) => allows(user.level, levelOf(tool)))
+      .map((tool) => ({
+        name: tool.name,
+        title: tool.title,
+        description: tool.description,
+        inputSchema: objectSchema(tool.input, "input"),
+        outputSchema: objectSchema(tool.output, "output"),
+        annotations: annotationsOf(tool.effect),
+      })),
+  }));
+
+  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const tool = byName.get(request.params.name);
+
+    if (!tool) {
+      throw new McpError(ErrorCode.InvalidParams, `Unknown tool: ${request.params.name}`);
+    }
+
+    return callTool(user, tool, request.params.arguments ?? {});
+  });
 
   return server;
+}
+
+async function callTool(user: AccessTokenUser, tool: RegisteredTool, args: unknown): Promise<CallToolResult> {
+  try {
+    if (!allows(user.level, levelOf(tool))) {
+      throw new AppError(403, "FORBIDDEN_SCOPE", "The access level of this connection does not allow this tool");
+    }
+
+    const parsed = tool.input.safeParse(args);
+
+    if (!parsed.success) {
+      throw new AppError(400, "VALIDATION_ERROR", "Invalid request", parsed.error.issues);
+    }
+
+    const result = tool.output.parse(await tool.run(user, parsed.data));
+
+    audit(user, tool, "ok");
+
+    return {
+      structuredContent: result as Record<string, unknown>,
+      content: [{ type: "text", text: JSON.stringify(result) }],
+    };
+  } catch (error) {
+    return failure(user, tool, error);
+  }
+}
+
+function failure(user: AccessTokenUser, tool: RegisteredTool, error: unknown): CallToolResult {
+  const body = errorBody(error);
+
+  audit(user, tool, body.code);
+
+  return { isError: true, content: [{ type: "text", text: JSON.stringify(body) }] };
+}
+
+function errorBody(error: unknown): { code: string; message: string; details?: unknown } {
+  if (error instanceof AppError) {
+    return {
+      code: error.code,
+      message: error.message,
+      ...(error.details === undefined ? {} : { details: error.details }),
+    };
+  }
+
+  logger.error(error instanceof Error ? error.stack : String(error));
+
+  return { code: "INTERNAL_ERROR", message: "Unexpected error" };
+}
+
+function audit(user: AccessTokenUser, tool: RegisteredTool, outcome: string): void {
+  logger.log(JSON.stringify({ userId: user.id, clientId: user.clientId, tool: tool.name, outcome }));
+}
+
+function objectSchema(schema: z.ZodType, io: "input" | "output"): { type: "object" } & Record<string, unknown> {
+  const { $schema: _, ...json } = z.toJSONSchema(schema, { io, unrepresentable: "any" });
+
+  return { ...json, type: "object" };
 }
