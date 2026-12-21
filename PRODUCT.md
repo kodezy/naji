@@ -76,7 +76,7 @@ Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil
 | `Customer`         | Optional counterpart of a transaction: a person you buy from or sell to.                                                        |
 | `Community`        | A place where trades are negotiated, such as a WhatsApp group or a Discord server. Customers can belong to several.             |
 | `Service`          | Work the player performs in a game, such as a dwarf quest. Doing it is a transaction of kind Service.                           |
-| `Service category` | A classification of a game's services. A new game starts with `Level`, `Quest`, and `Skill`, each with an icon.                 |
+| `Service category` | A classification of a game's services. A new game starts with `Level`, `Quest`, `Skill`, and `Intermediary`, each with an icon. |
 | `Transaction`      | The record of a purchase (`Buy`) or sale (`Sell`) already made, or of a service. It may include up to five private attachments. |
 | `Inventory`        | Quantity and acquisition cost of the assets that remain in stock.                                                               |
 | `Stock`            | Quantity and acquisition cost of one asset in one game, account, and server combination, also called a stock pile.              |
@@ -179,7 +179,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 ### Categories
 
 - Each game owns its categories. Creating a game also creates `Item`, `Character`, and `Currency`, and further categories are added on that game. Pick an icon for each from a curated Lucide set. The icon marks the category's assets wherever they are listed.
-- Each game also owns service categories, created with `Level`, `Quest`, and `Skill`, each with its own icon. Service categories can be renamed, are unique within their game, take an icon from the same set as asset categories, and cannot be deleted while a service uses them.
+- Each game also owns service categories, created with `Level`, `Quest`, `Skill`, and `Intermediary`, each with its own icon. Service categories can be renamed, are unique within their game, take an icon from the same set as asset categories, and cannot be deleted while a service uses them.
 - Each game owns its known services, each with a name and a service category. A service name is unique within its game regardless of letter case, can be renamed, can move to another service category of its game, and cannot be deleted while a transaction uses it. A rename or a category change shows on the service's past transactions. A new service can also be registered while recording a service, by name and category, and cannot be created from an edit.
 - A game's page has four tabs: Accounts, Servers, Assets, and Services. Assets holds the known assets and the asset categories; Services holds the known services and the service categories.
 - Accounts, servers, categories, assets, and services are managed on the game. A user cannot have two games whose names differ only by letter case. Account, server, and category names are unique within their game. Asset names are unique within their game regardless of letter case.

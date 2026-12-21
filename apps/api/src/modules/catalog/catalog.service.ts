@@ -37,6 +37,7 @@ const DEFAULT_SERVICE_TYPES = [
   { name: "Level", icon: "trending-up" },
   { name: "Quest", icon: "scroll-text" },
   { name: "Skill", icon: "wand-sparkles" },
+  { name: "Intermediary", icon: "handshake" },
 ] as const;
 
 @Injectable()

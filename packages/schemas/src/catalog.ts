@@ -23,6 +23,7 @@ export const CATEGORY_ICON_KEYS = [
   "shirt",
   "footprints",
   "key-round",
+  "handshake",
   "sparkles",
   "trending-up",
   "flame",

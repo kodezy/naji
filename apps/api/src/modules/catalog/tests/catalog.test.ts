@@ -342,13 +342,14 @@ describe("catalog", () => {
       return z.array(serviceTypeSchema).parse(response.body);
     }
 
-    it("gives every new game Level, Quest and Skill with icons, and none to another game's list", async () => {
+    it("gives every new game Level, Quest, Skill and Intermediary with icons, and none to another game's list", async () => {
       const agent = await signedUp();
       const first = await createGame(agent);
       const second = await createGame(agent, "Rubinot");
 
       for (const game of [first, second]) {
         expect((await serviceTypesOf(agent, game.id)).map(({ name, gameId }) => `${gameId}:${name}`)).toEqual([
+          `${game.id}:Intermediary`,
           `${game.id}:Level`,
           `${game.id}:Quest`,
           `${game.id}:Skill`,
@@ -356,11 +357,12 @@ describe("catalog", () => {
       }
 
       expect((await serviceTypesOf(agent, first.id)).map(({ icon }) => icon)).toEqual([
+        "handshake",
         "trending-up",
         "scroll-text",
         "wand-sparkles",
       ]);
-      expect(z.array(serviceTypeSchema).parse((await agent.get("/api/service-types")).body)).toHaveLength(6);
+      expect(z.array(serviceTypeSchema).parse((await agent.get("/api/service-types")).body)).toHaveLength(8);
     });
 
     it("stores the icon on create, defaults it to tag, and changes it alone", async () => {
@@ -408,7 +410,7 @@ describe("catalog", () => {
     it("deletes an unused category and refuses one a service references", async () => {
       const agent = await signedUp();
       const game = await createGame(agent);
-      const [level, other] = await serviceTypesOf(agent, game.id);
+      const [, level, other] = await serviceTypesOf(agent, game.id);
       const service = await agent
         .post("/api/services")
         .send({ gameId: game.id, serviceTypeId: level?.id, name: "Night run" });
@@ -419,7 +421,7 @@ describe("catalog", () => {
       expect(blocked.status).toBe(409);
       expect(apiErrorSchema.parse(blocked.body).code).toBe("IN_USE");
       expect(released.status).toBe(204);
-      expect(await serviceTypesOf(agent, game.id)).toHaveLength(2);
+      expect(await serviceTypesOf(agent, game.id)).toHaveLength(3);
     });
 
     it("validates the game and keeps categories private to their owner", async () => {
