@@ -60,15 +60,11 @@
   }
 }
 
-.success-check-circle,
-.success-check-mark {
-  stroke-dasharray: 1;
-  animation: success-check-draw 360ms ease-out both;
-}
-
-.success-check-mark {
-  animation-duration: 240ms;
-  animation-delay: 280ms;
+@media (prefers-reduced-motion: no-preference) {
+  .success-check-mark {
+    stroke-dasharray: 1;
+    animation: success-check-draw 240ms ease-out 280ms both;
+  }
 }
 
 @keyframes auth-glow {

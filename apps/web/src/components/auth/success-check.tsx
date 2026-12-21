@@ -7,9 +7,9 @@ export function SuccessCheck() {
       strokeWidth="1.25"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="mb-1 size-14"
+      className="mb-1 size-18"
     >
-      <circle cx="12" cy="12" r="10" pathLength="1" className="success-check-circle stroke-border" />
+      <circle cx="12" cy="12" r="10" className="fill-muted" />
       <path d="M7.5 12.5l3 3 6-6.5" pathLength="1" className="success-check-mark stroke-foreground" />
     </svg>
   );
