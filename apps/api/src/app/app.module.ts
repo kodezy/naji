@@ -14,6 +14,8 @@ import type { AppConfig } from "../shared/config/config.js";
 import { ConfigModule } from "../shared/config/config.module.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
 import { OriginGuard } from "../shared/http/origin.guard.js";
+import type { MailSender } from "../shared/mail/mail.js";
+import { MailModule } from "../shared/mail/mail.module.js";
 import { PrismaModule } from "../shared/prisma/prisma.module.js";
 import { StorageModule } from "../shared/storage/storage.module.js";
 
@@ -37,11 +39,12 @@ import { StorageModule } from "../shared/storage/storage.module.js";
   ],
 })
 export class AppModule {
-  static register(config: AppConfig): DynamicModule {
+  static register(config: AppConfig, mailSender?: MailSender): DynamicModule {
     return {
       module: AppModule,
       imports: [
         ConfigModule.forRoot(config),
+        MailModule.forRoot(mailSender),
         ThrottlerModule.forRoot({
           skipIf: () => !config.rateLimit.nestEnabled,
           getTracker: (req) => String(req.ip ?? ""),

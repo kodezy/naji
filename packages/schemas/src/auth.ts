@@ -5,6 +5,8 @@ export const PASSWORD_MAX_LENGTH = 128;
 export const PROFILE_PHOTO_MAX_CHARS = 80_000;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const EMAIL_LOCALES = ["pt-BR", "en-US"] as const;
+export const LOCALE_HEADER = "x-naji-locale";
 
 const PERSON_NAME_MAX = 50;
 
@@ -28,6 +30,21 @@ export const signInSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
 });
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+export const resetPasswordSchema = z
+  .object({
+    newPassword: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((values) => values.newPassword === values.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "passwordsMismatch",
+    params: { i18n: "passwordsMismatch" },
+  });
 
 export const changePasswordSchema = z.object({
   currentPassword: passwordSchema,
@@ -60,5 +77,6 @@ export function displayName(firstName: string, lastName: string): string {
   return `${firstName} ${lastName}`;
 }
 
+export type EmailLocale = (typeof EMAIL_LOCALES)[number];
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SessionUser = z.infer<typeof sessionUserSchema>;

@@ -3,8 +3,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { resetDatabase } from "../../../../test/support/db.js";
-import { newAgent, type TestAgent, testApp } from "../../../../test/support/http.js";
-import { createLedgerFixture, postTransaction } from "../../../../test/support/ledger-fixture.js";
+import { type TestAgent, testApp } from "../../../../test/support/http.js";
+import { createLedgerFixture, postTransaction, signUp } from "../../../../test/support/ledger-fixture.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 describe("customers", () => {
@@ -24,14 +24,8 @@ describe("customers", () => {
 
   async function signedUp(email = "player@mail.com"): Promise<TestAgent> {
     const { app } = await ready;
-    const agent = newAgent(app);
-    const response = await agent
-      .post("/api/auth/sign-up/email")
-      .send({ email, password: "correct-horse-battery", name: "Test User" });
 
-    expect(response.status).toBe(200);
-
-    return agent;
+    return signUp(app, email);
   }
 
   async function createCustomer(agent: TestAgent, body: { name: string; phone?: string }) {

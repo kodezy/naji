@@ -50,6 +50,27 @@
   }
 }
 
+@keyframes success-check-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.success-check-circle,
+.success-check-mark {
+  stroke-dasharray: 1;
+  animation: success-check-draw 360ms ease-out both;
+}
+
+.success-check-mark {
+  animation-duration: 240ms;
+  animation-delay: 280ms;
+}
+
 @keyframes auth-glow {
   from {
     opacity: 0.55;

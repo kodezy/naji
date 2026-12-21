@@ -17,7 +17,7 @@ type EmailFieldProps = {
   autoFocus?: boolean;
 };
 
-type PasswordKind = "password" | "confirmPassword";
+type PasswordKind = "password" | "newPassword" | "confirmPassword";
 
 type PasswordFieldProps = {
   register: UseFormRegisterReturn;

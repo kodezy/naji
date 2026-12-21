@@ -6,4 +6,8 @@ export function ensureTestStorageEnv(): void {
   process.env.S3_ACCESS_KEY_ID ??= "naji";
   process.env.S3_SECRET_ACCESS_KEY ??= "naji-minio-dev-secret";
   process.env.S3_BUCKET_TEST ??= "naji-test";
+  process.env.SMTP_HOST ??= "localhost";
+  process.env.SMTP_PORT ??= "1025";
+  process.env.SMTP_SECURE ??= "false";
+  process.env.MAIL_FROM ??= "Naji <no-reply@naji.test>";
 }

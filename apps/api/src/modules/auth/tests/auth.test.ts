@@ -32,7 +32,13 @@ describe("auth", () => {
 
     expect(response.status).toBe(200);
 
-    return { app, agent, cookies: response.get("Set-Cookie") ?? [] };
+    await app.get(PrismaService).user.update({ where: { email: email.toLowerCase() }, data: { emailVerified: true } });
+
+    const signIn = await agent.post("/api/auth/sign-in/email").send({ email, password: PASSWORD });
+
+    expect(signIn.status).toBe(200);
+
+    return { app, agent, cookies: signIn.get("Set-Cookie") ?? [] };
   }
 
   async function signedInAgent(app: INestApplication, email = "player@mail.com"): Promise<TestAgent> {
@@ -84,16 +90,6 @@ describe("auth", () => {
 
     await signedInAgent(app, "user@mail.com");
 
-    expect(await userCount(app)).toBe(1);
-  });
-
-  it("rejects a duplicate sign-up", async () => {
-    const { app } = await signedUpAgent();
-    const response = await newAgent(app)
-      .post("/api/auth/sign-up/email")
-      .send({ email: "player@mail.com", password: PASSWORD, name: "Test User" });
-
-    expect(response.ok).toBe(false);
     expect(await userCount(app)).toBe(1);
   });
 

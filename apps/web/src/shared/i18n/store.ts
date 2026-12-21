@@ -32,7 +32,7 @@ function applyLocale(locale: Locale): void {
   emit();
 }
 
-function getLocale(): Locale {
+export function getLocale(): Locale {
   return current;
 }
 

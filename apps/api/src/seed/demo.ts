@@ -52,6 +52,8 @@ export async function seedDemo(
   const existing = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
   const userId = existing?.id ?? (await auth.api.signUpEmail({ body: { email, password, name: "Demo" } })).user.id;
 
+  await prisma.user.update({ where: { id: userId }, data: { emailVerified: true } });
+
   if ((await catalog.listGames(userId)).length > 0) {
     return { skipped: true, transactions: 0 };
   }

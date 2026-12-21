@@ -45,7 +45,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 
 | Feature              | Description                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Sign Up / Log In** | Create a login, access your own data, and end the session.                                                          |
+| **Sign Up / Log In** | Create a login, confirm the email, access your own data, recover a forgotten password, and end the session.         |
 | **Transactions**     | Register, view, search, filter, edit, and delete purchases, sales, and services.                                    |
 | **Services**         | Track the work you do for others, from in progress to completed, and see it count in sales and profit.              |
 | **Performance**      | Follow financial indicators and activity by period.                                                                 |
@@ -56,7 +56,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 
 The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades already made; it does not buy or sell inside the games.
 
-Out of scope: initial stock entry, transfers between accounts, swaps between assets, fees on operations, and email confirmation at sign-up.
+Out of scope: initial stock entry, transfers between accounts, swaps between assets, fees on operations, changing the email of an account, magic links, social login, two-factor, and marketing or notification emails.
 
 ## Money format
 
@@ -86,7 +86,10 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 
 ### Sign Up / Log In
 
-- Create a login with first name, last name, email, and password, with immediate access after sign-up.
+- Create a login with first name, last name, email, and password. Sign-up sends a confirmation link and does not sign in; sign-in stays blocked until the email is confirmed, and opening the link confirms it and signs in.
+- Resend the confirmation link, after 60 seconds on screen. A sign-in with the right password and an unconfirmed email sends nothing: the sign-in screen says the email is not confirmed and asks whether to send the link, then shows the "check your email" screen once the person agrees.
+- Sign up with an email that already has an account looks like any other sign-up. The owner of that account gets an email with a link to sign in and one to reset the password.
+- "Forgot password?" on sign-in asks for an email and always answers "if an account exists, we sent a link". The link works once for 1 hour, sets a new password, and signs out every session of the account. Resetting does not confirm the email.
 - Sign in and sign out.
 - Restrict access to the data of the authenticated user.
 - Open Account from the user menu to change the name, profile photo, and password. A password change invalidates the other sessions.
@@ -275,7 +278,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 
 | Scenario                                                                                                                              | Expected result                                                                                                                                                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create a login with first name, last name, email, and password.                                                                       | The user gets immediate access to their own data. The sidebar shows their initials from that name.                                                                                                              |
+| Create a login with first name, last name, email, and password.                                                                       | The user sees "check your email" and gets no session. After opening the link they are signed in, with their own data. The sidebar shows their initials from that name.                                          |
 | Open a new entry after registering a purchase.                                                                                        | The form starts in the sole game in scope, or suggests the game of the last purchase when several games are in scope. Account, server, and asset start empty. Switching game clears account, server, and asset. |
 | Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                        | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, Performance shows R$ 360,00 in purchases, R$ 180,00 in sales, and a balance of -R$ 180,00.           |
 | Buy 3.000 units of an asset in the `Currency` category for R$ 100,00, with or without a `Server`.                                     | The chosen stock pile rises by 3.000 units and the entry keeps the total of R$ 100,00.                                                                                                                          |

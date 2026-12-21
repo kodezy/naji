@@ -4,6 +4,7 @@ import { assetSchema, categorySchema, gameSchema, serviceSchema, serviceTypeSche
 import type { INestApplication } from "@nestjs/common";
 import { z } from "zod";
 
+import { PrismaService } from "../../src/shared/prisma/prisma.service.js";
 import { newAgent, type TestAgent } from "./http.js";
 
 export type LedgerFixture = {
@@ -23,12 +24,19 @@ export type LedgerFixture = {
 
 export async function signUp(app: INestApplication, email = "player@mail.com"): Promise<TestAgent> {
   const agent = newAgent(app);
-  const response = await agent
-    .post("/api/auth/sign-up/email")
-    .send({ email, password: "correct-horse-battery", name: "Test User" });
+  const credentials = { email, password: "correct-horse-battery" };
+  const response = await agent.post("/api/auth/sign-up/email").send({ ...credentials, name: "Test User" });
 
   if (response.status !== 200) {
     throw new Error(`Sign-up failed with ${response.status}`);
+  }
+
+  await app.get(PrismaService).user.update({ where: { email: email.toLowerCase() }, data: { emailVerified: true } });
+
+  const signIn = await agent.post("/api/auth/sign-in/email").send(credentials);
+
+  if (signIn.status !== 200) {
+    throw new Error(`Sign-in failed with ${signIn.status}`);
   }
 
   return agent;

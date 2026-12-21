@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 
 import { SignUpPage } from "@/pages/signup";
-import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
+import { sessionQueryOptions } from "@/shared/auth/session";
 
 export const Route = createFileRoute("/signup")({
   beforeLoad: async ({ context }) => {
@@ -16,12 +16,10 @@ export const Route = createFileRoute("/signup")({
 
 function SignUpRoute() {
   const router = useRouter();
-  const { queryClient } = Route.useRouteContext();
 
-  function signedUp() {
-    queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
-    router.history.push("/");
+  function created(email: string) {
+    void router.navigate({ to: "/check-email", search: { email } });
   }
 
-  return <SignUpPage onSignedUp={signedUp} />;
+  return <SignUpPage onCreated={created} />;
 }

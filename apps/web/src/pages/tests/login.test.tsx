@@ -11,20 +11,22 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@/shared/auth/client", () => ({
-  authClient: { signIn: { email: vi.fn() } },
+  authClient: { signIn: { email: vi.fn() }, sendVerificationEmail: vi.fn() },
 }));
 
 const signIn = vi.mocked(authClient.signIn.email);
+const sendVerificationEmail = vi.mocked(authClient.sendVerificationEmail);
 
 describe("LoginPage", () => {
   beforeEach(() => {
     signIn.mockReset();
+    sendVerificationEmail.mockReset();
   });
 
   it("shows field errors and does not sign in on an empty submit", async () => {
     render(
       <>
-        <LoginPage onSignedIn={vi.fn()} />
+        <LoginPage onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />
         <Toaster />
       </>,
     );
@@ -40,7 +42,7 @@ describe("LoginPage", () => {
     const onSignedIn = vi.fn();
     render(
       <>
-        <LoginPage onSignedIn={onSignedIn} />
+        <LoginPage onSignedIn={onSignedIn} onConfirmationSent={vi.fn()} />
         <Toaster />
       </>,
     );
@@ -57,7 +59,7 @@ describe("LoginPage", () => {
     signIn.mockResolvedValue({ data: null, error: { message: "Invalid email or password" } } as never);
     render(
       <>
-        <LoginPage onSignedIn={vi.fn()} />
+        <LoginPage onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />
         <Toaster />
       </>,
     );
@@ -80,7 +82,7 @@ describe("LoginPage", () => {
     } as never);
     render(
       <>
-        <LoginPage onSignedIn={vi.fn()} />
+        <LoginPage onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />
         <Toaster />
       </>,
     );
@@ -104,7 +106,7 @@ describe("LoginPage", () => {
     );
     render(
       <>
-        <LoginPage onSignedIn={vi.fn()} />
+        <LoginPage onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />
         <Toaster />
       </>,
     );
@@ -124,7 +126,7 @@ describe("LoginPage", () => {
   it("switches the sign-in copy when Brasil is chosen", async () => {
     render(
       <>
-        <LoginPage onSignedIn={vi.fn()} />
+        <LoginPage onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />
         <Toaster />
       </>,
     );
@@ -134,5 +136,65 @@ describe("LoginPage", () => {
 
     expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
     expect(screen.getByText("Acesse seu estoque e transações.")).toBeInTheDocument();
+  });
+
+  async function submitUnverified(onConfirmationSent = vi.fn()) {
+    signIn.mockResolvedValue({ data: null, error: { code: "EMAIL_NOT_VERIFIED", status: 403 } } as never);
+    render(
+      <>
+        <LoginPage onSignedIn={vi.fn()} onConfirmationSent={onConfirmationSent} />
+        <Toaster />
+      </>,
+    );
+
+    await userEvent.type(screen.getByLabelText("Email"), "Player@Mail.com");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  }
+
+  it("asks before sending when the email is not confirmed, and sends nothing yet", async () => {
+    await submitUnverified();
+
+    expect(await screen.findByRole("status")).toHaveTextContent("player@mail.com");
+    expect(sendVerificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends the confirmation link after the person agrees", async () => {
+    sendVerificationEmail.mockResolvedValue({ data: {}, error: null } as never);
+    const onConfirmationSent = vi.fn();
+    await submitUnverified(onConfirmationSent);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Send link" }));
+
+    await waitFor(() => expect(onConfirmationSent).toHaveBeenCalledWith("player@mail.com"));
+    expect(sendVerificationEmail).toHaveBeenCalledWith({ email: "player@mail.com" });
+  });
+
+  it("keeps the prompt and toasts when sending the confirmation fails", async () => {
+    sendVerificationEmail.mockResolvedValue({ data: null, error: { status: 500 } } as never);
+    const onConfirmationSent = vi.fn();
+    await submitUnverified(onConfirmationSent);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Send link" }));
+
+    expect(await screen.findByText("Could not send the email")).toBeInTheDocument();
+    expect(onConfirmationSent).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("links to the password reset", () => {
+    render(<LoginPage onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />);
+
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+  });
+
+  it.each([
+    ["invalidLink", "This link is invalid or has expired. Sign in to request a new one."],
+    ["passwordUpdated", "Password updated. Sign in with your new password."],
+  ] as const)("explains the %s notice in the card description", (notice, text) => {
+    render(<LoginPage notice={notice} onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />);
+
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.queryByText("Access your stock and trades.")).not.toBeInTheDocument();
   });
 });

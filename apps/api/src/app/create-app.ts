@@ -6,10 +6,16 @@ import express from "express";
 
 import { AUTH, type Auth } from "../modules/auth/auth.js";
 import { type AppConfig, loadConfig } from "../shared/config/config.js";
+import type { MailSender } from "../shared/mail/mail.js";
 import { AppModule } from "./app.module.js";
 
-export async function createApp(config: AppConfig = loadConfig(process.env)): Promise<INestApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config), { bodyParser: false });
+export async function createApp(
+  config: AppConfig = loadConfig(process.env),
+  mailSender?: MailSender,
+): Promise<INestApplication> {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config, mailSender), {
+    bodyParser: false,
+  });
 
   app.enableShutdownHooks();
   app.set("trust proxy", 1);

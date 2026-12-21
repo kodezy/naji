@@ -1,4 +1,5 @@
 import { Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { z } from "zod";
 
 import { EmailField, PasswordField } from "@/components/auth/credential-fields";
@@ -14,10 +15,17 @@ type CredentialsFormProps = {
   schema: z.ZodType<Credentials, Credentials>;
   submitLabel: string;
   passwordAutoComplete: "current-password" | "new-password";
+  belowPassword?: ReactNode;
   onSubmit: (values: Credentials) => Promise<string | undefined>;
 };
 
-export function CredentialsForm({ schema, submitLabel, passwordAutoComplete, onSubmit }: CredentialsFormProps) {
+export function CredentialsForm({
+  schema,
+  submitLabel,
+  passwordAutoComplete,
+  belowPassword,
+  onSubmit,
+}: CredentialsFormProps) {
   const {
     register,
     handleSubmit,
@@ -53,6 +61,8 @@ export function CredentialsForm({ schema, submitLabel, passwordAutoComplete, onS
         disabled={isSubmitting}
         autoComplete={passwordAutoComplete}
       />
+
+      {belowPassword}
 
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting && <Loader2 className="animate-spin" />}

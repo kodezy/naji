@@ -24,7 +24,7 @@ describe("SignUpPage", () => {
   it("stays quiet on blur and shows the email error after submitting", async () => {
     render(
       <>
-        <SignUpPage onSignedUp={vi.fn()} />
+        <SignUpPage onCreated={vi.fn()} />
         <Toaster />
       </>,
     );
@@ -44,10 +44,10 @@ describe("SignUpPage", () => {
 
   it("sends the joined name with a trimmed email", async () => {
     signUp.mockResolvedValue({ data: {}, error: null } as never);
-    const onSignedUp = vi.fn();
+    const onCreated = vi.fn();
     render(
       <>
-        <SignUpPage onSignedUp={onSignedUp} />
+        <SignUpPage onCreated={onCreated} />
         <Toaster />
       </>,
     );
@@ -59,7 +59,7 @@ describe("SignUpPage", () => {
     await userEvent.type(screen.getByLabelText("Confirm password"), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-    await waitFor(() => expect(onSignedUp).toHaveBeenCalled());
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith("jane.doe@mail.com"));
     expect(signUp).toHaveBeenCalledWith({
       email: "jane.doe@mail.com",
       password: "correct-horse-battery",
@@ -68,8 +68,8 @@ describe("SignUpPage", () => {
   });
 
   it("does not create the account and shows the mismatch when the passwords differ", async () => {
-    const onSignedUp = vi.fn();
-    render(<SignUpPage onSignedUp={onSignedUp} />);
+    const onCreated = vi.fn();
+    render(<SignUpPage onCreated={onCreated} />);
 
     await userEvent.type(screen.getByLabelText("First name"), "Jane");
     await userEvent.type(screen.getByLabelText("Last name"), "Doe");
@@ -82,36 +82,7 @@ describe("SignUpPage", () => {
     expect(screen.getByLabelText("Confirm password")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText("Confirm password")).toHaveFocus();
     expect(signUp).not.toHaveBeenCalled();
-    expect(onSignedUp).not.toHaveBeenCalled();
-  });
-
-  it("toasts a duplicate email, stays on the page, and focuses the email", async () => {
-    signUp.mockResolvedValue({
-      data: null,
-      error: { code: "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", message: "User already exists. Use another email." },
-    } as never);
-    const onSignedUp = vi.fn();
-    render(
-      <>
-        <SignUpPage onSignedUp={onSignedUp} />
-        <Toaster />
-      </>,
-    );
-
-    await userEvent.type(screen.getByLabelText("First name"), "Jane");
-    await userEvent.type(screen.getByLabelText("Last name"), "Doe");
-    await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
-    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.type(screen.getByLabelText("Confirm password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-
-    expect(
-      (await screen.findByText("An account with this email already exists. Use another email.")).closest(
-        "[data-sonner-toast]",
-      ),
-    ).toHaveAttribute("data-type", "error");
-    expect(onSignedUp).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus());
+    expect(onCreated).not.toHaveBeenCalled();
   });
 
   it("shows the auth rate-limit copy on 429", async () => {
@@ -121,7 +92,7 @@ describe("SignUpPage", () => {
     } as never);
     render(
       <>
-        <SignUpPage onSignedUp={vi.fn()} />
+        <SignUpPage onCreated={vi.fn()} />
         <Toaster />
       </>,
     );
@@ -148,7 +119,7 @@ describe("SignUpPage", () => {
     );
     render(
       <>
-        <SignUpPage onSignedUp={vi.fn()} />
+        <SignUpPage onCreated={vi.fn()} />
         <Toaster />
       </>,
     );

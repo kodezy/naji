@@ -6,7 +6,11 @@ import { safeRedirect } from "@/shared/auth/redirect";
 import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: z.object({ redirect: z.string().optional().catch(undefined) }),
+  validateSearch: z.object({
+    redirect: z.string().optional().catch(undefined),
+    error: z.enum(["TOKEN_EXPIRED", "INVALID_TOKEN"]).optional().catch(undefined),
+    notice: z.literal("password-updated").optional().catch(undefined),
+  }),
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.fetchQuery(sessionQueryOptions);
 
@@ -20,12 +24,22 @@ export const Route = createFileRoute("/login")({
 function LoginRoute() {
   const router = useRouter();
   const { queryClient } = Route.useRouteContext();
-  const { redirect: target } = Route.useSearch();
+  const { redirect: target, error, notice } = Route.useSearch();
 
   function signedIn() {
     queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
     router.history.push(safeRedirect(target));
   }
 
-  return <LoginPage onSignedIn={signedIn} />;
+  function confirmationSent(email: string) {
+    void router.navigate({ to: "/check-email", search: { email } });
+  }
+
+  return (
+    <LoginPage
+      notice={error ? "invalidLink" : notice ? "passwordUpdated" : undefined}
+      onSignedIn={signedIn}
+      onConfirmationSent={confirmationSent}
+    />
+  );
 }

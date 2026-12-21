@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../test/support/db.js";
 import { loadTestConfig, newAgent, type TestAgent, testApp } from "../../../test/support/http.js";
 import { signUp } from "../../../test/support/ledger-fixture.js";
+import { createOutbox } from "../../../test/support/outbox.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { createApp } from "../create-app.js";
 
@@ -27,7 +28,7 @@ describe("Nest rate limit", () => {
     config.rateLimit.nestEnabled = true;
     config.rateLimit.limit = 2;
     config.rateLimit.authEnabled = false;
-    app = await createApp(config);
+    app = await createApp(config, createOutbox());
     await app.init();
   });
 

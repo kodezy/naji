@@ -18,7 +18,6 @@
   "INVALID_EMAIL": "Enter a valid email.",
   "EMAIL_NOT_VERIFIED": "Confirm your email before signing in.",
   "FAILED_TO_CREATE_SESSION": "Could not start the session. Try again.",
-  "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "An account with this email already exists. Use another email.",
   "FAILED_TO_CREATE_USER": "Could not create the account. Try again.",
   "FAILED_TO_UPDATE_USER": "Could not save your profile. Try again.",
   "INVALID_PROFILE": "Check your name and photo and try again.",

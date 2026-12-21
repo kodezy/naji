@@ -8,15 +8,13 @@ import {
   serviceSchema,
   serviceTypeSchema,
 } from "@naji/schemas";
-import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { resetDatabase } from "../../../../test/support/db.js";
-import { newAgent, type TestAgent, testApp } from "../../../../test/support/http.js";
+import { type TestAgent, testApp } from "../../../../test/support/http.js";
+import { signUp } from "../../../../test/support/ledger-fixture.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
-
-const PASSWORD = "correct-horse-battery";
 
 describe("catalog", () => {
   const ready = testApp();
@@ -35,12 +33,8 @@ describe("catalog", () => {
 
   async function signedUp(email = "player@mail.com"): Promise<TestAgent> {
     const { app } = await ready;
-    const agent = newAgent(app as INestApplication);
-    const response = await agent.post("/api/auth/sign-up/email").send({ email, password: PASSWORD, name: "Test User" });
 
-    expect(response.status).toBe(200);
-
-    return agent;
+    return signUp(app, email);
   }
 
   async function createGame(agent: TestAgent, name = "Tibia") {

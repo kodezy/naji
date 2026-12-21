@@ -36,6 +36,19 @@ describe("demo seed", () => {
     expect(await prisma.stock.count({ where: { userId: user.id, quantity: { lt: 0 } } })).toBe(0);
   });
 
+  it("creates the demo user already verified so it signs in", async () => {
+    const { app, http } = await ready;
+
+    await seedDemo(app, CREDENTIALS, { days: 3 });
+
+    const response = await http.post("/api/auth/sign-in/email").send(CREDENTIALS);
+
+    expect(response.status).toBe(200);
+    expect(await app.get(PrismaService).user.findUniqueOrThrow({ where: { email: CREDENTIALS.email } })).toMatchObject({
+      emailVerified: true,
+    });
+  });
+
   it("does nothing when the user already has data", async () => {
     const { app } = await ready;
     const prisma = app.get(PrismaService);
