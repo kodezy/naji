@@ -567,9 +567,10 @@ describe("Customers", () => {
     const dialog = await screen.findByRole("alertdialog");
     await userEvent.click(await within(dialog).findByRole("radio", { name: "Delete customer and transactions" }));
 
-    expect(
-      within(dialog).getByText(/12 transactions and their attachments will be permanently deleted across 2 games/),
-    ).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(
+      "12 transactions and their attachments will be permanently deleted across 2 games",
+    );
+    expect(within(dialog).getByText("permanently").tagName).toBe("STRONG");
     const confirm = within(dialog).getByRole("button", { name: "Delete customer and transactions" });
     const name = within(dialog).getByLabelText("Type Ana Souza to confirm");
 

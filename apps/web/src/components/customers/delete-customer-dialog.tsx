@@ -1,6 +1,6 @@
 import type { CustomerSummary } from "@naji/schemas";
 import { useId, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -53,10 +53,15 @@ export function DeleteCustomerDialog({ customer, onClose }: DeleteCustomerDialog
     if (impact.isError) return t("deletionImpactFailed");
     if (!impact.data) return t("deletionImpactLoading");
     if (withTransactions) {
-      return t("deleteTransactionsImpact", {
-        count: transactions,
-        games: t("gameCount", { count: impact.data.games }),
-      });
+      return (
+        <Trans
+          t={t}
+          i18nKey="deleteTransactionsImpact"
+          count={transactions}
+          values={{ games: t("gameCount", { count: impact.data.games }) }}
+          components={{ strong: <strong className="font-semibold text-foreground" /> }}
+        />
+      );
     }
 
     return transactions > 0 ? t("keepTransactions", { count: transactions }) : t("deleteDescription");
