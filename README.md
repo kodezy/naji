@@ -97,9 +97,11 @@ The API integration tests use the `naji_test` database from the same Postgres co
 
 ## Deploy
 
-`compose.prod.yaml` runs Postgres, the migrations, the API, and Caddy, which serves the SPA, terminates TLS, and proxies `/api`. Object storage is AWS S3 or R2 via host `S3_*`; there is no MinIO in production.
+`compose.prod.yaml` runs Postgres, the migrations, the API, and Caddy, which serves the SPA, terminates TLS, and proxies `/api`. Object storage is AWS S3 or Cloudflare R2 via host `S3_*`; there is no MinIO in production.
 
 Email goes through SMTP. For Resend, add the domain in its dashboard, publish the DKIM and SPF records it shows plus a DMARC record (`v=DMARC1; p=none` at `_dmarc`), wait until the domain is verified, and create an API key. Then set `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, `SMTP_PASSWORD=<api key>`, and `MAIL_FROM` on that domain (for example `Naji <no-reply@domain>`). `DOMAIN` is also the host of the links in the emails.
+
+Cloudflare sits in front of Caddy. Proxy the domain (orange cloud) and set SSL/TLS to Full (strict); Caddy keeps issuing its own certificate. Caddy trusts only Cloudflare's published ranges (`docker/caddy/Caddyfile`, from cloudflare.com/ips) and forwards `CF-Connecting-IP` as the client address, so the rate limits see the real visitor. For R2, create a bucket and an API token with Object Read & Write on it, then set `S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com`, `S3_REGION=auto`, `S3_BUCKET`, and the token's `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
 
 ```bash
 POSTGRES_PASSWORD=<password> BETTER_AUTH_SECRET=<secret> DOMAIN=<domain> \
