@@ -1,10 +1,16 @@
 import {
   communitiesQuerySchema,
+  communitySchema,
   communitySummarySchema,
+  createCommunitySchema,
+  createCustomerSchema,
+  customerSchema,
   customerSummarySchema,
   customersOverviewSchema,
   customersQuerySchema,
   itemsOf,
+  updateCommunityInputSchema,
+  updateCustomerInputSchema,
 } from "@naji/schemas";
 import { z } from "zod";
 
@@ -49,6 +55,42 @@ export function customerTools(customers: CustomersService, communities: Communit
       input: communitiesQuerySchema,
       output: itemsOf(communitySummarySchema),
       run: async (user, query) => ({ items: await communities.list(user.id, query) }),
+    }),
+    defineTool({
+      name: "create_customer",
+      title: "Create a customer",
+      effect: "create",
+      description: "Creates a customer, optionally linking them to communities by communityIds.",
+      input: createCustomerSchema,
+      output: customerSchema,
+      run: (user, input) => customers.create(user.id, input),
+    }),
+    defineTool({
+      name: "update_customer",
+      title: "Update a customer",
+      effect: "update",
+      description: "Changes a customer. Send only the fields to change; communityIds replaces the community links.",
+      input: updateCustomerInputSchema,
+      output: customerSchema,
+      run: (user, { id, data }) => customers.update(user.id, id, data),
+    }),
+    defineTool({
+      name: "create_community",
+      title: "Create a community",
+      effect: "create",
+      description: "Creates a community, optionally with its members by customerIds.",
+      input: createCommunitySchema,
+      output: communitySchema,
+      run: (user, input) => communities.create(user.id, input),
+    }),
+    defineTool({
+      name: "update_community",
+      title: "Update a community",
+      effect: "update",
+      description: "Changes a community. Send only the fields to change; customerIds replaces the members.",
+      input: updateCommunityInputSchema,
+      output: communitySchema,
+      run: (user, { id, data }) => communities.update(user.id, id, data),
     }),
   ];
 }

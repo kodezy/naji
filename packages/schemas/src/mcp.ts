@@ -6,12 +6,28 @@ import {
   assetSchema,
   assetsQuerySchema,
   categorySchema,
+  createAccountSchema,
+  createAssetSchema,
+  createCategorySchema,
+  createGameSchema,
+  createServerSchema,
+  createServiceSchema,
+  createServiceTypeSchema,
   gameSchema,
   serverSchema,
   serviceSchema,
   serviceTypeSchema,
+  updateAccountSchema,
+  updateAssetSchema,
+  updateCategorySchema,
+  updateGameSchema,
+  updateServerSchema,
+  updateServiceSchema,
+  updateServiceTypeSchema,
 } from "./catalog.js";
 import { idSchema } from "./common.js";
+import { updateCommunitySchema } from "./communities.js";
+import { updateCustomerSchema } from "./customers.js";
 import {
   performanceQuerySchema,
   rankingQuerySchema,
@@ -29,6 +45,7 @@ import {
   topServiceSchema,
   totalsSchema,
 } from "./performance.js";
+import { createTransactionSchema, updateTransactionSchema } from "./transactions.js";
 
 export const MCP_SCOPES = ["mcp:read", "mcp:write", "mcp:delete"] as const;
 
@@ -113,3 +130,38 @@ export type CatalogItem = z.infer<typeof catalogItemSchema>;
 export type RankingInput = z.infer<typeof getRankingInputSchema>;
 
 export type RankingEntry = z.infer<typeof getRankingOutputSchema>["items"][number];
+
+export const createCatalogItemInputSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("game"), data: createGameSchema }),
+  z.object({ kind: z.literal("account"), data: createAccountSchema }),
+  z.object({ kind: z.literal("server"), data: createServerSchema }),
+  z.object({ kind: z.literal("category"), data: createCategorySchema }),
+  z.object({ kind: z.literal("service_type"), data: createServiceTypeSchema }),
+  z.object({ kind: z.literal("asset"), data: createAssetSchema }),
+  z.object({ kind: z.literal("service"), data: createServiceSchema }),
+]);
+
+export const updateCatalogItemInputSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("game"), id: idSchema, data: updateGameSchema }),
+  z.object({ kind: z.literal("account"), id: idSchema, data: updateAccountSchema }),
+  z.object({ kind: z.literal("server"), id: idSchema, data: updateServerSchema }),
+  z.object({ kind: z.literal("category"), id: idSchema, data: updateCategorySchema }),
+  z.object({ kind: z.literal("service_type"), id: idSchema, data: updateServiceTypeSchema }),
+  z.object({ kind: z.literal("asset"), id: idSchema, data: updateAssetSchema }),
+  z.object({ kind: z.literal("service"), id: idSchema, data: updateServiceSchema }),
+]);
+
+export const updateCustomerInputSchema = z.object({ id: idSchema, data: updateCustomerSchema });
+
+export const updateCommunityInputSchema = z.object({ id: idSchema, data: updateCommunitySchema });
+
+export const createTransactionInputSchema = z.object({
+  idempotencyKey: z.uuid().optional(),
+  data: createTransactionSchema,
+});
+
+export const updateTransactionInputSchema = z.object({ id: idSchema, data: updateTransactionSchema });
+
+export type CreateCatalogItemInput = z.infer<typeof createCatalogItemInputSchema>;
+
+export type UpdateCatalogItemInput = z.infer<typeof updateCatalogItemInputSchema>;
