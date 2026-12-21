@@ -37,7 +37,9 @@ export function AuthCard({ title, description, mark, centered, children, footer 
         <Card>
           <CardHeader className={centered ? "justify-items-center text-center" : undefined}>
             {mark}
-            <CardTitle className="text-base font-semibold">{title}</CardTitle>
+            <CardTitle className="text-base font-semibold">
+              <h1>{title}</h1>
+            </CardTitle>
             <CardDescription>{description}</CardDescription>
           </CardHeader>
           {children && <CardContent>{children}</CardContent>}

@@ -26,8 +26,15 @@ function LoginRoute() {
   const { queryClient } = Route.useRouteContext();
   const { redirect: target, error, notice } = Route.useSearch();
 
-  function signedIn() {
+  function signedIn(authorizationUrl?: string) {
     queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
+
+    if (authorizationUrl) {
+      window.location.assign(authorizationUrl);
+
+      return;
+    }
+
     router.history.push(safeRedirect(target));
   }
 

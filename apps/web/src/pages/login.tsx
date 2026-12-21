@@ -11,13 +11,14 @@ import { Reveal } from "@/components/effects/reveal";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
+import { authorizationRedirect } from "@/shared/auth/oauth-request";
 import { notifyError } from "@/shared/feedback/notify";
 
 type LoginNotice = "invalidLink" | "passwordUpdated";
 
 type LoginPageProps = {
   notice?: LoginNotice;
-  onSignedIn: () => void;
+  onSignedIn: (authorizationUrl?: string) => void;
   onConfirmationSent: (email: string) => void;
 };
 
@@ -29,7 +30,7 @@ export function LoginPage({ notice, onSignedIn, onConfirmationSent }: LoginPageP
   async function signIn(values: { email: string; password: string }) {
     setUnverifiedEmail(undefined);
 
-    const { error } = await authClient.signIn.email(values);
+    const { data, error } = await authClient.signIn.email(values);
 
     if (error?.code === "EMAIL_NOT_VERIFIED") {
       setUnverifiedEmail(values.email);
@@ -41,7 +42,7 @@ export function LoginPage({ notice, onSignedIn, onConfirmationSent }: LoginPageP
       return authClientErrorMessage(error, t("couldNotSignIn"));
     }
 
-    onSignedIn();
+    onSignedIn(authorizationRedirect(data));
   }
 
   async function sendConfirmation(email: string) {
