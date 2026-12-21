@@ -1,6 +1,5 @@
-import { mcp } from "@better-auth/mcp";
 import type { PrismaClient } from "@naji/database";
-import { MCP_SCOPES, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, userProfileSchema } from "@naji/schemas";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, userProfileSchema } from "@naji/schemas";
 import argon2 from "argon2";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -10,13 +9,10 @@ import type { z } from "zod";
 
 import type { AppConfig } from "../../shared/config/config.js";
 import type { MailSender } from "../../shared/mail/mail.js";
-import { createAuthMail } from "./auth-mail.js";
+import { createAuthMail } from "./mail/auth-mail.js";
+import { mcpPlugin, withRefreshScope } from "./oauth/oauth.js";
 
 export const AUTH = Symbol("AUTH");
-
-export const MCP_PATH = "/api/mcp";
-
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export type Auth = ReturnType<typeof createAuth>;
 
@@ -27,7 +23,6 @@ const RESET_PASSWORD_EXPIRES_IN_SECONDS = 60 * 60;
 
 export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSender) {
   const authMail = createAuthMail(mail, config.authUrl);
-  const mcpResource = `${config.authUrl}${MCP_PATH}`;
 
   return betterAuth({
     basePath: "/api/auth",
@@ -60,24 +55,7 @@ export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSe
       expiresIn: SESSION_EXPIRES_IN_SECONDS,
       updateAge: SESSION_UPDATE_AGE_SECONDS,
     },
-    plugins: [
-      jwt(),
-      mcp({
-        loginPage: "/login",
-        consentPage: "/connect",
-        resource: mcpResource,
-        resources: [{ identifier: mcpResource, allowedScopes: [...MCP_SCOPES] }],
-        scopes: [...MCP_SCOPES, "offline_access"],
-        accessTokenExpiresIn: config.oauth.accessTokenTtlSec,
-        rateLimit: {
-          register: { window: config.rateLimit.authSensitiveWindowSec, max: config.rateLimit.authSensitiveMax },
-        },
-        allowDynamicClientRegistration: true,
-        allowUnauthenticatedClientRegistration: true,
-        clientRegistrationAllowedScopes: [...MCP_SCOPES],
-        allowInsecureRedirectUri: (url) => LOOPBACK_HOSTS.has(url.hostname),
-      }),
-    ],
+    plugins: [jwt(), mcpPlugin(config)],
     advanced: {
       useSecureCookies: config.nodeEnv === "production",
     },
@@ -129,16 +107,6 @@ export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSe
       }),
     },
   });
-}
-
-function withRefreshScope(query: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
-  const scopes = typeof query?.scope === "string" ? query.scope.split(" ").filter(Boolean) : [];
-
-  if (!scopes.some((scope) => scope.startsWith("mcp:")) || scopes.includes("offline_access")) {
-    return query;
-  }
-
-  return { ...query, scope: [...scopes, "offline_access"].join(" ") };
 }
 
 function assertProfile(schema: z.ZodType, body: unknown): void {

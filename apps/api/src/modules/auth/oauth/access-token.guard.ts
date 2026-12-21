@@ -11,11 +11,12 @@ import {
 } from "@nestjs/common";
 import type { Request as ExpressRequest, Response as ExpressResponse } from "express";
 
-import { APP_CONFIG, type AppConfig } from "../../shared/config/config.js";
-import { ACCESS_TOKEN_AUTH_KEY } from "../../shared/http/access-token-auth.js";
-import { AppError } from "../../shared/http/app-error.js";
-import { PrismaService } from "../../shared/prisma/prisma.service.js";
-import { AUTH, type Auth, MCP_PATH } from "./auth.js";
+import { APP_CONFIG, type AppConfig } from "../../../shared/config/config.js";
+import { ACCESS_TOKEN_AUTH_KEY } from "../../../shared/http/access-token-auth.js";
+import { AppError } from "../../../shared/http/app-error.js";
+import { PrismaService } from "../../../shared/prisma/prisma.service.js";
+import { AUTH, type Auth } from "../auth.js";
+import { MCP_PATH } from "./oauth.js";
 
 export type AccessTokenUser = SessionUser & { clientId: string; level: McpLevel };
 

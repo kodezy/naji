@@ -1,7 +1,7 @@
 import { type Connection, mcpLevel } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { notFound } from "../../shared/http/app-error.js";
+import { notFound } from "../../../shared/http/app-error.js";
 import { ConnectionsRepository } from "./connections.repository.js";
 
 @Injectable()

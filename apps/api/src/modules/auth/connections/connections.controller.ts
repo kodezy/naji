@@ -1,7 +1,7 @@
 import { Controller, Delete, Get, HttpCode, Inject, Param } from "@nestjs/common";
 
+import { CurrentUser } from "../current-user.decorator.js";
 import { ConnectionsService } from "./connections.service.js";
-import { CurrentUser } from "./current-user.decorator.js";
 
 @Controller("connections")
 export class ConnectionsController {

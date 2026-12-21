@@ -2,11 +2,11 @@ import { connectionSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { resetDatabase } from "../../../../test/support/db.js";
-import { newAgent, testApp } from "../../../../test/support/http.js";
-import { signUp } from "../../../../test/support/ledger-fixture.js";
-import { connectMcp } from "../../../../test/support/mcp-client.js";
-import { PrismaService } from "../../../shared/prisma/prisma.service.js";
+import { resetDatabase } from "../../../../../test/support/db.js";
+import { newAgent, testApp } from "../../../../../test/support/http.js";
+import { signUp } from "../../../../../test/support/ledger-fixture.js";
+import { connectMcp } from "../../../../../test/support/mcp-client.js";
+import { PrismaService } from "../../../../shared/prisma/prisma.service.js";
 
 const INITIALIZE = {
   jsonrpc: "2.0",

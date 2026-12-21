@@ -1,6 +1,6 @@
 import type { EmailLocale } from "@naji/schemas";
 
-import type { MailMessage } from "../../shared/mail/mail.js";
+import type { MailMessage } from "../../../shared/mail/mail.js";
 
 type Email = Pick<MailMessage, "subject" | "html" | "text">;
 

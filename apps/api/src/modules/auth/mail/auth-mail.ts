@@ -1,6 +1,6 @@
 import { Logger } from "@nestjs/common";
 
-import type { MailMessage, MailSender } from "../../shared/mail/mail.js";
+import type { MailMessage, MailSender } from "../../../shared/mail/mail.js";
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./auth-emails.js";
 import { emailLocale } from "./email-locale.js";
 

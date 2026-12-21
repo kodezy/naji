@@ -1,7 +1,7 @@
 import type { McpLevel } from "@naji/schemas";
 import type { z } from "zod";
 
-import type { AccessTokenUser } from "../../auth/access-token.guard.js";
+import type { AccessTokenUser } from "../../auth/oauth/access-token.guard.js";
 
 export type McpEffect = "read" | "create" | "update" | "delete";
 

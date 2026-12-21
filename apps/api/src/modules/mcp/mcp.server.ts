@@ -10,7 +10,7 @@ import { Logger } from "@nestjs/common";
 import { z } from "zod";
 
 import { AppError } from "../../shared/http/app-error.js";
-import type { AccessTokenUser } from "../auth/access-token.guard.js";
+import type { AccessTokenUser } from "../auth/oauth/access-token.guard.js";
 import { allows, annotationsOf, levelOf, type RegisteredTool } from "./tools/tool.js";
 
 const INSTRUCTIONS = [
