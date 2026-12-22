@@ -94,7 +94,7 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 - Sign in and sign out.
 - Sign in or sign up with Google or Discord from the sign-in and sign-up screens. A new person gets an account with the provider's name and photo. When the provider reports the email as verified, the new account's email counts as confirmed, and a person who already has an account with that email, confirmed, is signed in to it. When it does not, a new person gets no session: every attempt sends the confirmation link to that email, in the language of the interface, and the sign-in screen says the email is not confirmed. An existing account is never linked while its own email is unconfirmed or the provider's is unverified; the sign-in screen asks for the password instead. When the provider fails, is cancelled, or the attempt expires, the sign-in screen says so.
 - Restrict access to the data of the authenticated user.
-- Open Account from the user menu to change the name, profile photo, and password. A password change invalidates the other sessions.
+- Open Account from the user menu to change the name, profile photo, and password. The last name is optional there, because a provider may not give one. A password change invalidates the other sessions. A person who only signs in with a provider has no password to change: Security offers to email the link that creates one.
 
 ### Transactions
 

@@ -46,5 +46,9 @@
   "noAppsHint": "Os apps que você aprovar aparecem aqui.",
   "loadFailed": "Não foi possível carregar as conexões",
   "loadFailedHint": "Verifique sua conexão e tente de novo.",
-  "retry": "Tentar de novo"
+  "retry": "Tentar de novo",
+  "noPassword": "Você entra com Google ou Discord e ainda não tem senha. Receba um link por e-mail para criar uma. Ao criá-la, todas as sessões são encerradas.",
+  "sendPasswordLink": "Enviar link",
+  "passwordLinkSent": "Enviamos um link para {{email}}.",
+  "passwordLinkNotSent": "Não foi possível enviar o link"
 }
