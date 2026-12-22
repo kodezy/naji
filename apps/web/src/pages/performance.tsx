@@ -101,36 +101,36 @@ export function PerformancePage() {
             <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />
           </FilterBar>
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Reveal delay={0.04} className="h-full">
+        <div className="flex flex-wrap gap-3 *:grow *:basis-[calc(50%-0.375rem)] lg:*:basis-0">
+          <Reveal delay={0.04}>
             <StatCard
               label={t("purchases")}
               icon={ShoppingCart}
               value={current && <Money value={current.totalPurchases} />}
             />
           </Reveal>
-          <Reveal delay={0.08} className="h-full">
+          <Reveal delay={0.08}>
             <StatCard label={t("sales")} icon={Tag} value={current && <Money value={current.totalSales} />} />
           </Reveal>
-          <Reveal delay={0.12} className="h-full">
+          <Reveal delay={0.12}>
             <StatCard
               label={t("profit")}
               icon={TrendingUp}
               value={current && <SignedAmount value={current.realizedProfit} />}
             />
           </Reveal>
-          <Reveal delay={0.16} className="h-full">
+          <Reveal delay={0.16}>
             <StatCard label={t("balance")} icon={Wallet} value={current && <SignedAmount value={current.balance} />} />
           </Reveal>
         </div>
         <Reveal delay={0.2}>
           <PurchasesSalesChart series={series.data} empty={empty} />
         </Reveal>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ProfitChart series={series.data} empty={empty} />
           <TrendChart series={series.data} empty={empty} />
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <RankingCard
             title={t("topGames")}
             emptyText={t("noSales")}
