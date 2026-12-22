@@ -26,7 +26,7 @@ const COLUMNS = [
   { key: "sold", labelKey: "sold", width: "w-28", align: "right", wide: true },
   { key: "transactions", labelKey: "transactions", width: "w-28", align: "right", wide: true },
   { key: "profit", labelKey: "realizedProfit", width: "w-32", align: "right", wide: false },
-  { key: "lastTransaction", labelKey: "lastTransaction", width: "w-36", align: "right", wide: true },
+  { key: "lastTransaction", labelKey: "lastTransaction", width: "w-42", align: "right", wide: true },
   { key: "actions", labelKey: "actions", width: "w-20", align: "left", wide: false },
 ] as const;
 
@@ -68,7 +68,7 @@ export function CommunitiesTable(props: CommunitiesTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed", !empty && "min-w-88 md:min-w-[1000px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed", !empty && "min-w-88 md:min-w-[1024px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width, wide }) => (
             <col key={key} className={cn(width, wide && "hidden md:table-column")} />

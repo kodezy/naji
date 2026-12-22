@@ -35,7 +35,7 @@ const EMPTY_ROWS = 10;
 const COLUMNS = [
   { key: "select", labelKey: undefined, width: "w-10", align: "left" },
   { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
-  { key: "occurredOn", labelKey: "date", width: "w-34", align: "left" },
+  { key: "occurredOn", labelKey: "date", width: "w-42", align: "left" },
   { key: "type", labelKey: "type", width: "w-24", align: "left" },
   { key: "game", labelKey: "game", width: "w-28", align: "left" },
   { key: "asset", labelKey: "recordName", width: "w-44", align: "left" },
@@ -45,15 +45,15 @@ const COLUMNS = [
   { key: "quantity", labelKey: "quantity", width: "w-18", align: "right" },
   { key: "unitPrice", labelKey: "unitPrice", width: "w-24", align: "right" },
   { key: "total", labelKey: "total", width: "w-24", align: "right" },
-  { key: "profit", labelKey: "profit", width: "w-24", align: "right" },
+  { key: "profit", labelKey: "profit", width: "w-28", align: "right" },
   { key: "actions", labelKey: "actions", width: "w-20", align: "left" },
 ] as const;
 
 const SERVICE_COLUMNS = [
   { key: "select", labelKey: undefined, width: "w-10", align: "left" },
   { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
-  { key: "startedAt", labelKey: "startedAt", width: "w-36", align: "left" },
-  { key: "completedAt", labelKey: "completedAt", width: "w-36", align: "left" },
+  { key: "startedAt", labelKey: "startedAt", width: "w-42", align: "left" },
+  { key: "completedAt", labelKey: "completedAt", width: "w-42", align: "left" },
   { key: "asset", labelKey: "service", width: "w-44", align: "left" },
   { key: "status", labelKey: "status", width: "w-32", align: "left" },
   { key: "customer", labelKey: "customer", width: "w-36", align: "left" },
@@ -125,7 +125,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
       <Table
         className={cn(
           "table-fixed",
-          !emptyKind && (services ? "min-w-[1280px]" : "min-w-[1360px]"),
+          !emptyKind && (services ? "min-w-[1328px]" : "min-w-[1408px]"),
           refreshing && "opacity-60",
         )}
       >
@@ -305,7 +305,7 @@ function TransactionRow({
           <ServiceCells item={item} gameName={gameName} />
         ) : (
           <>
-            <TableCell className="tabular">{dateTime(item.occurredOn)}</TableCell>
+            <TableCell className="tabular truncate">{dateTime(item.occurredOn)}</TableCell>
             <TableCell>
               <TypeBadge type={item.recordKind === "SERVICE" ? "SERVICE" : item.type} />
             </TableCell>
@@ -388,8 +388,8 @@ function ServiceCells({ item, gameName }: { item: ServiceTransactionDto; gameNam
 
   return (
     <>
-      <TableCell className="tabular">{dateTime(item.startedAt)}</TableCell>
-      <TableCell className="tabular">
+      <TableCell className="tabular truncate">{dateTime(item.startedAt)}</TableCell>
+      <TableCell className="tabular truncate">
         {item.completedAt ? dateTime(item.completedAt) : <span className="text-muted-foreground">—</span>}
       </TableCell>
       <TableCell className="overflow-hidden">

@@ -38,7 +38,7 @@ const COLUMNS = [
   { key: "sold", labelKey: "sold", width: "w-32", align: "right" },
   { key: "transactions", labelKey: "transactions", width: "w-32", align: "right" },
   { key: "profit", labelKey: "realizedProfit", width: "w-36", align: "right" },
-  { key: "lastTransaction", labelKey: "lastTransaction", width: "w-36", align: "right" },
+  { key: "lastTransaction", labelKey: "lastTransaction", width: "w-42", align: "right" },
   { key: "actions", labelKey: "actions", width: "w-20", align: "left" },
 ] as const;
 
@@ -109,7 +109,7 @@ export function CustomersTable(props: CustomersTableProps) {
           />
         )}
       </div>
-      <Table className={cn("table-fixed", !empty && "min-w-[1000px]", refreshing && "opacity-60")}>
+      <Table className={cn("table-fixed", !empty && "min-w-[1024px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width }) => (
             <col key={key} className={width} />
