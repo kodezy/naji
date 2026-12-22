@@ -10,12 +10,14 @@ import type { z } from "zod";
 import type { AppConfig } from "../../shared/config/config.js";
 import type { MailSender } from "../../shared/mail/mail.js";
 import { createAuthMail } from "./mail/auth-mail.js";
+import { keepLocaleForCallback } from "./mail/email-locale.js";
 import { mcpPlugin, withRefreshScope } from "./oauth/oauth.js";
 
 export const AUTH = Symbol("AUTH");
 
 export type Auth = ReturnType<typeof createAuth>;
 
+const AUTH_ERROR_PATH = "/login";
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7;
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
 const EMAIL_VERIFICATION_EXPIRES_IN_SECONDS = 60 * 60 * 24;
@@ -31,6 +33,11 @@ export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSe
     trustedOrigins: config.trustedOrigins,
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     account: { modelName: "authAccount" },
+    onAPIError: { errorURL: AUTH_ERROR_PATH },
+    socialProviders: {
+      google: { ...config.social.google, requireEmailVerification: true },
+      discord: { ...config.social.discord, requireEmailVerification: true },
+    },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -47,6 +54,7 @@ export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSe
     },
     emailVerification: {
       sendOnSignUp: true,
+      sendOnSignIn: true,
       autoSignInAfterVerification: true,
       expiresIn: EMAIL_VERIFICATION_EXPIRES_IN_SECONDS,
       sendVerificationEmail: authMail.sendVerificationEmail,
@@ -91,6 +99,10 @@ export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSe
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === "/sign-up/email") {
           assertProfile(userProfileSchema, ctx.body);
+        }
+
+        if (ctx.path === "/sign-in/social") {
+          await keepLocaleForCallback(ctx.request);
         }
 
         if (ctx.path === "/update-user") {

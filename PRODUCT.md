@@ -57,7 +57,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 
 The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades already made; it does not buy or sell inside the games.
 
-Out of scope: initial stock entry, transfers between accounts, swaps between assets, fees on operations, changing the email of an account, magic links, social login, two-factor, and marketing or notification emails.
+Out of scope: initial stock entry, transfers between accounts, swaps between assets, fees on operations, changing the email of an account, magic links, other social providers, two-factor, and marketing or notification emails.
 
 ## Money format
 
@@ -92,6 +92,7 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 - Sign up with an email that already has an account looks like any other sign-up. The owner of that account gets an email with a link to sign in and one to reset the password.
 - "Forgot password?" on sign-in asks for an email and always answers "if an account exists, we sent a link". The link works once for 1 hour, sets a new password, and signs out every session of the account. Resetting does not confirm the email.
 - Sign in and sign out.
+- Sign in or sign up with Google or Discord from the sign-in and sign-up screens. A new person gets an account with the provider's name and photo. When the provider reports the email as verified, the new account's email counts as confirmed, and a person who already has an account with that email, confirmed, is signed in to it. When it does not, a new person gets no session: every attempt sends the confirmation link to that email, in the language of the interface, and the sign-in screen says the email is not confirmed. An existing account is never linked while its own email is unconfirmed or the provider's is unverified; the sign-in screen asks for the password instead. When the provider fails, is cancelled, or the attempt expires, the sign-in screen says so.
 - Restrict access to the data of the authenticated user.
 - Open Account from the user menu to change the name, profile photo, and password. A password change invalidates the other sessions.
 

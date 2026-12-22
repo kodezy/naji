@@ -15,13 +15,24 @@ const validEnv = {
   SMTP_PORT: "1025",
   SMTP_SECURE: "false",
   MAIL_FROM: "Naji <no-reply@naji.dev>",
+  GOOGLE_CLIENT_ID: "google-id",
+  GOOGLE_CLIENT_SECRET: "google-secret",
+  DISCORD_CLIENT_ID: "discord-id",
+  DISCORD_CLIENT_SECRET: "discord-secret",
 };
 
 describe("loadConfig", () => {
   it("lists every missing required key", () => {
     expect(() => loadConfig({})).toThrow(
-      /DATABASE_URL.*BETTER_AUTH_SECRET.*BETTER_AUTH_URL.*TRUSTED_ORIGINS.*SMTP_HOST.*SMTP_PORT.*SMTP_SECURE.*MAIL_FROM.*S3_BUCKET.*S3_REGION.*S3_ACCESS_KEY_ID.*S3_SECRET_ACCESS_KEY/s,
+      /DATABASE_URL.*BETTER_AUTH_SECRET.*BETTER_AUTH_URL.*TRUSTED_ORIGINS.*SMTP_HOST.*SMTP_PORT.*SMTP_SECURE.*MAIL_FROM.*GOOGLE_CLIENT_ID.*GOOGLE_CLIENT_SECRET.*DISCORD_CLIENT_ID.*DISCORD_CLIENT_SECRET.*S3_BUCKET.*S3_REGION.*S3_ACCESS_KEY_ID.*S3_SECRET_ACCESS_KEY/s,
     );
+  });
+
+  it("reads the Google and Discord OAuth clients", () => {
+    expect(loadConfig(validEnv).social).toEqual({
+      google: { clientId: "google-id", clientSecret: "google-secret" },
+      discord: { clientId: "discord-id", clientSecret: "discord-secret" },
+    });
   });
 
   it("rejects a secret shorter than 32 characters", () => {

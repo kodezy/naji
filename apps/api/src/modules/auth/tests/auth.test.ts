@@ -3,7 +3,7 @@ import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { resetDatabase } from "../../../../test/support/db.js";
-import { newAgent, type TestAgent, testApp } from "../../../../test/support/http.js";
+import { loadTestConfig, newAgent, type TestAgent, testApp } from "../../../../test/support/http.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 const PASSWORD = "correct-horse-battery";
@@ -21,6 +21,23 @@ describe("auth", () => {
     const { app } = await ready;
 
     await app.close();
+  });
+
+  it.each([
+    ["google", "https://accounts.google.com/o/oauth2/v2/auth"],
+    ["discord", "https://discord.com/api/oauth2/authorize"],
+  ] as const)("starts the %s sign-in with the configured client", async (provider, authorizeUrl) => {
+    const { app } = await ready;
+
+    const response = await newAgent(app).post("/api/auth/sign-in/social").send({ provider, callbackURL: "/" });
+
+    expect(response.status).toBe(200);
+
+    const url = new URL(response.body.url);
+
+    expect(url.origin + url.pathname).toBe(authorizeUrl);
+    expect(url.searchParams.get("client_id")).toBe(loadTestConfig().social[provider].clientId);
+    expect(url.searchParams.get("redirect_uri")).toBe(`http://localhost:5173/api/auth/callback/${provider}`);
   });
 
   async function signedUpAgent(

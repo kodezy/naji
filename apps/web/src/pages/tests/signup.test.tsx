@@ -11,14 +11,25 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@/shared/auth/client", () => ({
-  authClient: { signUp: { email: vi.fn() } },
+  authClient: { signUp: { email: vi.fn() }, signIn: { social: vi.fn() } },
 }));
 
 const signUp = vi.mocked(authClient.signUp.email);
+const signInSocial = vi.mocked(authClient.signIn.social);
 
 describe("SignUpPage", () => {
   beforeEach(() => {
     signUp.mockReset();
+    signInSocial.mockReset();
+  });
+
+  it("starts a Google sign-up from the first screen", async () => {
+    signInSocial.mockResolvedValue({ data: {}, error: null } as never);
+    render(<SignUpPage onCreated={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+
+    expect(signInSocial).toHaveBeenCalledWith({ provider: "google", callbackURL: "/", errorCallbackURL: "/login" });
   });
 
   it("stays quiet on blur and shows the email error after submitting", async () => {

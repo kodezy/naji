@@ -10,4 +10,8 @@ export function ensureTestStorageEnv(): void {
   process.env.SMTP_PORT ??= "1025";
   process.env.SMTP_SECURE ??= "false";
   process.env.MAIL_FROM ??= "Naji <no-reply@naji.test>";
+  process.env.GOOGLE_CLIENT_ID ??= "google-test-id";
+  process.env.GOOGLE_CLIENT_SECRET ??= "google-test-secret";
+  process.env.DISCORD_CLIENT_ID ??= "discord-test-id";
+  process.env.DISCORD_CLIENT_SECRET ??= "discord-test-secret";
 }
