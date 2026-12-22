@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Globe, LogOut, SunMoon, UserRound } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccountDialog } from "@/components/account/account-dialog";
@@ -48,6 +48,7 @@ export function AppSidebar() {
       isGameScopedPath(pathname) && typeof search.gameId === "string" ? search.gameId : undefined,
   });
   const [accountOpen, setAccountOpen] = useState(false);
+  const userMenuRef = useRef<HTMLButtonElement>(null);
   const user = session?.user;
 
   async function signOut() {
@@ -110,18 +111,13 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton tooltip={user?.name ?? user?.email}>
+                <SidebarMenuButton ref={userMenuRef} tooltip={user?.name ?? user?.email}>
                   {user ? <UserAvatar name={user.name} image={user.image} /> : <UserRound />}
                   <span className="truncate">{user?.name ?? user?.email}</span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" collisionPadding={8} className="w-56">
-                <DropdownMenuItem
-                  onSelect={(event) => {
-                    event.preventDefault();
-                    setAccountOpen(true);
-                  }}
-                >
+                <DropdownMenuItem onSelect={() => setAccountOpen(true)}>
                   <UserRound />
                   {t("account")}
                 </DropdownMenuItem>
@@ -156,7 +152,17 @@ export function AppSidebar() {
 
       <SidebarRail />
 
-      {user && <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} user={user} />}
+      {user && (
+        <AccountDialog
+          open={accountOpen}
+          onOpenChange={setAccountOpen}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            userMenuRef.current?.focus();
+          }}
+          user={user}
+        />
+      )}
     </Sidebar>
   );
 }
