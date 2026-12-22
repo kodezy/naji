@@ -1,0 +1,125 @@
+import { QueryClient } from "@tanstack/react-query";
+import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { routeTree } from "@/app/routeTree.gen";
+import { setLocale } from "@/shared/i18n/store";
+import { setTheme } from "@/shared/theme/store";
+
+vi.mock("@/shared/auth/client", () => ({
+  authClient: { getSession: vi.fn(async () => ({ data: null, error: null })) },
+}));
+
+const { LootScene } = vi.hoisted(() => ({ LootScene: vi.fn() }));
+
+vi.mock("@/components/landing/loot/loot-scene", () => ({ default: LootScene }));
+
+async function renderLanding() {
+  const router = createRouter({
+    routeTree,
+    context: { queryClient: new QueryClient() },
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+
+  await router.load();
+  render(<RouterProvider router={router} />);
+  await screen.findByRole("heading", { level: 1 });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("LandingPage", () => {
+  it("offers sign-up and sign-in to a visitor", async () => {
+    await renderLanding();
+
+    for (const link of screen.getAllByRole("link", { name: "Create account" })) {
+      expect(link).toHaveAttribute("href", "/signup");
+    }
+
+    for (const link of screen.getAllByRole("link", { name: "Sign in" })) {
+      expect(link).toHaveAttribute("href", "/login");
+    }
+  });
+
+  it.each([
+    ["Features", "features"],
+    ["MCP", "mcp"],
+    ["FAQ", "faq"],
+  ])("links %s in the header and the footer to its section", async (name, section) => {
+    await renderLanding();
+
+    const links = screen.getAllByRole("link", { name });
+
+    expect(links).toHaveLength(2);
+    expect(document.getElementById(section)).toBeInTheDocument();
+
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", `/#${section}`);
+    }
+  });
+
+  it("shows the address to connect an AI app", async () => {
+    await renderLanding();
+
+    expect(screen.getByRole("textbox", { name: "Naji MCP address" })).toHaveValue("https://naji.live/api/mcp");
+  });
+
+  it("switches the product screen with the feature tabs", async () => {
+    await renderLanding();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Services" }));
+
+    expect(screen.getByRole("img", { name: /^Services screen/ })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /^Inventory screen/ })).not.toBeInTheDocument();
+  });
+
+  it("opens one answer at a time", async () => {
+    await renderLanding();
+
+    await userEvent.click(screen.getByRole("button", { name: "Does it work on a phone?" }));
+    expect(screen.getByText("Yes, right in the browser.")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Which games can I use?" }));
+    expect(screen.getByText("Any game. You just add it.")).toBeInTheDocument();
+    expect(screen.queryByText("Yes, right in the browser.")).not.toBeInTheDocument();
+  });
+
+  it("shows the profit of the average cost example", async () => {
+    await renderLanding();
+
+    expect(screen.getByRole("cell", { name: "+$60.00" })).toBeInTheDocument();
+  });
+
+  it("stays open when the 3D scene cannot start", async () => {
+    vi.stubGlobal("WebGL2RenderingContext", class {});
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    LootScene.mockImplementation(() => {
+      throw new Error("Error creating WebGL context.");
+    });
+
+    await renderLanding();
+    await waitFor(() => expect(reported).toHaveBeenCalled());
+
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong!")).not.toBeInTheDocument();
+  });
+
+  it("shows screenshots in the chosen language and theme", async () => {
+    await renderLanding();
+    const screenshot = () => screen.getByRole("img", { name: /inventory|estoque/i });
+
+    act(() => setTheme("light"));
+    expect(screenshot()).toHaveAttribute("src", "/landing/inventory-en-US-light.webp");
+
+    act(() => {
+      setLocale("pt-BR");
+      setTheme("dark");
+    });
+    expect(screenshot()).toHaveAttribute("src", "/landing/inventory-pt-BR-dark.webp");
+  });
+});

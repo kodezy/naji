@@ -1,12 +1,12 @@
 import type { Connection, McpLevel } from "@naji/schemas";
-import { Copy, Plug, TriangleAlert } from "lucide-react";
+import { Plug, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { McpAddress } from "@/components/account/mcp-address";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConnections, useDisconnectApp } from "@/hooks/use-connections";
 import { describeApiError } from "@/shared/api/describe-error";
@@ -90,22 +90,10 @@ export function ConnectedAppsPanel() {
 
 function AddApp() {
   const { t } = useTranslation("account");
-  const url = `${window.location.origin}/api/mcp`;
-
-  async function copy() {
-    await navigator.clipboard.writeText(url);
-    notifySuccess(t("addressCopied"));
-  }
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Input readOnly value={url} aria-label={t("serverUrl")} className="font-mono text-xs" />
-        <Button type="button" variant="outline" onClick={() => void copy()}>
-          <Copy />
-          {t("copy")}
-        </Button>
-      </div>
+      <McpAddress url={`${window.location.origin}/api/mcp`} />
       <p className="text-sm text-muted-foreground">{t("addHint")}</p>
     </div>
   );

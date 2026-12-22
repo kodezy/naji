@@ -1,0 +1,90 @@
+{
+  "signIn": "Sign in",
+  "createAccount": "Create account",
+  "sections": {
+    "label": "Sections",
+    "footerLabel": "Footer sections",
+    "mcp": "MCP",
+    "features": "Features",
+    "faq": "FAQ"
+  },
+  "hero": {
+    "title": "The hub for managing your in-game operation.",
+    "description": "Manage purchases, sales, services, stock, and customers. Understand your results in one place.",
+    "screenshot": "Naji Performance screen with purchases, sales, profit, balance, and charts for the period"
+  },
+  "mcp": {
+    "title": "Use Naji from your AI app",
+    "description": "Connect Claude, ChatGPT, or another app with MCP in three steps.",
+    "copy": {
+      "title": "Copy the address",
+      "description": "And add it to your AI app."
+    },
+    "access": {
+      "title": "Choose the access",
+      "description": "You decide, and disconnect at any time."
+    },
+    "ask": {
+      "title": "Ask in your own words",
+      "description": "It reads and records in Naji.",
+      "request": "I sold 2 Demon Legs to Caio for $190.00.",
+      "reply": "Sale recorded. Profit of $24.50."
+    }
+  },
+  "features": {
+    "title": "From stock to profit",
+    "inventory": {
+      "name": "Inventory",
+      "description": "What you hold, where it is, and what it cost.",
+      "screenshot": "Inventory screen with assets from two games and one broken down by account and server"
+    },
+    "services": {
+      "name": "Services",
+      "description": "What is in progress and how much each job earns.",
+      "screenshot": "Services screen with the status, customer, game, and price of each service"
+    },
+    "customers": {
+      "name": "Customers",
+      "description": "Who you trade with and how much each one earns you.",
+      "screenshot": "Customers screen with the purchases, sales, profit, and last transaction of each one"
+    }
+  },
+  "ledger": {
+    "title": "Cost works itself out",
+    "description": "Record purchases and sales. Correct something later and profit follows.",
+    "operation": "Operation",
+    "total": "Total",
+    "stock": "Stock",
+    "averageCost": "Average cost",
+    "profit": "Profit"
+  },
+  "faq": {
+    "title": "Common questions",
+    "inGame": {
+      "question": "Does Naji buy or sell inside the game?",
+      "answer": "No. You trade in the game and record it here."
+    },
+    "games": {
+      "question": "Which games can I use?",
+      "answer": "Any game. You just add it."
+    },
+    "history": {
+      "question": "Can I correct an old trade?",
+      "answer": "Yes. Stock, cost, and profit are recalculated."
+    },
+    "fees": {
+      "question": "Are fees taken out of profit?",
+      "answer": "No. Profit uses the amounts you record."
+    },
+    "mobile": {
+      "question": "Does it work on a phone?",
+      "answer": "Yes, right in the browser."
+    },
+    "privacy": {
+      "question": "Who can see my data?",
+      "answer": "Other users cannot see your records. An AI app gets access only if you connect it."
+    }
+  },
+  "closing": "Start with your next sale",
+  "footer": "Naji · Operations management for virtual economies"
+}

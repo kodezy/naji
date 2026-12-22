@@ -85,6 +85,11 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 
 ## Functional requirements
 
+### Public page
+
+- A visitor at the root address sees what Naji does: the Performance screen, the inventory, services, and customers screens, the average cost example, how to connect an AI app over MCP in three steps (with the address to copy), common questions, and links to create an account or sign in. Theme and language can be changed there. A signed-in person goes straight to Performance.
+- It states only what this document promises: no prices, testimonials, or usage figures.
+
 ### Sign Up / Log In
 
 - Create a login with first name, last name, email, and password. Sign-up sends a confirmation link and does not sign in; sign-in stays blocked until the email is confirmed, and opening the link confirms it and signs in.

@@ -1,0 +1,90 @@
+{
+  "signIn": "Entrar",
+  "createAccount": "Criar conta",
+  "sections": {
+    "label": "Seções",
+    "footerLabel": "Seções no rodapé",
+    "mcp": "MCP",
+    "features": "Recursos",
+    "faq": "FAQ"
+  },
+  "hero": {
+    "title": "O centro de gestão da sua operação nos jogos.",
+    "description": "Gerencie compras, vendas, serviços, estoque e clientes. Entenda seus resultados em um só lugar.",
+    "screenshot": "Tela de Resultados do Naji com compras, vendas, lucro, saldo e gráficos do período"
+  },
+  "mcp": {
+    "title": "Use o Naji pelo seu app de IA",
+    "description": "Conecte o Claude, o ChatGPT ou outro app com MCP em três passos.",
+    "copy": {
+      "title": "Copie o endereço",
+      "description": "E adicione no seu app de IA."
+    },
+    "access": {
+      "title": "Escolha o acesso",
+      "description": "Você decide e desconecta quando quiser."
+    },
+    "ask": {
+      "title": "Peça do seu jeito",
+      "description": "O app consulta e registra no Naji.",
+      "request": "Vendi 2 Demon Legs para o Caio por R$ 190,00.",
+      "reply": "Venda registrada. Lucro de R$ 24,50."
+    }
+  },
+  "features": {
+    "title": "Do estoque ao lucro",
+    "inventory": {
+      "name": "Estoque",
+      "description": "O que você tem, onde está e quanto custou.",
+      "screenshot": "Tela de Estoque com ativos de dois jogos e um deles aberto por conta e servidor"
+    },
+    "services": {
+      "name": "Serviços",
+      "description": "O que está em andamento e quanto cada trabalho rende.",
+      "screenshot": "Tela de Serviços com situação, cliente, jogo e preço de cada serviço"
+    },
+    "customers": {
+      "name": "Clientes",
+      "description": "Com quem você negocia e quanto cada um rende.",
+      "screenshot": "Tela de Clientes com compras, vendas, lucro e última transação de cada um"
+    }
+  },
+  "ledger": {
+    "title": "O custo se calcula sozinho",
+    "description": "Registre compras e vendas. Se corrigir algo depois, o lucro acompanha.",
+    "operation": "Operação",
+    "total": "Total",
+    "stock": "Estoque",
+    "averageCost": "Custo médio",
+    "profit": "Lucro"
+  },
+  "faq": {
+    "title": "Perguntas frequentes",
+    "inGame": {
+      "question": "O Naji compra ou vende dentro do jogo?",
+      "answer": "Não. Você negocia no jogo e registra aqui."
+    },
+    "games": {
+      "question": "Quais jogos posso usar?",
+      "answer": "Qualquer um. Basta cadastrar o jogo."
+    },
+    "history": {
+      "question": "Posso corrigir uma negociação antiga?",
+      "answer": "Sim. Estoque, custo e lucro são recalculados."
+    },
+    "fees": {
+      "question": "O lucro desconta taxas?",
+      "answer": "Não. O lucro usa os valores que você registra."
+    },
+    "mobile": {
+      "question": "Funciona no celular?",
+      "answer": "Sim, direto no navegador."
+    },
+    "privacy": {
+      "question": "Quem vê meus dados?",
+      "answer": "Outros usuários não veem seus registros. Um app de IA só tem acesso se você conectar."
+    }
+  },
+  "closing": "Comece pela sua próxima venda",
+  "footer": "Naji · Gestão de operações em economias virtuais"
+}

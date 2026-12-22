@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './../routes/__root'
+import { Route as IndexRouteImport } from './../routes/index'
 import { Route as AuthenticatedRouteImport } from './../routes/_authenticated'
 import { Route as CheckEmailRouteImport } from './../routes/check-email'
 import { Route as ConnectRouteImport } from './../routes/connect'
@@ -16,7 +17,6 @@ import { Route as ForgotPasswordRouteImport } from './../routes/forgot-password'
 import { Route as LoginRouteImport } from './../routes/login'
 import { Route as ResetPasswordRouteImport } from './../routes/reset-password'
 import { Route as SignupRouteImport } from './../routes/signup'
-import { Route as AuthenticatedIndexRouteImport } from './../routes/_authenticated/index'
 import { Route as AuthenticatedCommunitiesRouteImport } from './../routes/_authenticated/communities'
 import { Route as AuthenticatedCustomersRouteImport } from './../routes/_authenticated/customers'
 import { Route as AuthenticatedInventoryRouteImport } from './../routes/_authenticated/inventory'
@@ -26,6 +26,11 @@ import { Route as AuthenticatedTransactionsRouteImport } from './../routes/_auth
 import { Route as AuthenticatedGamesIndexRouteImport } from './../routes/_authenticated/games.index'
 import { Route as AuthenticatedGamesGameIdRouteImport } from './../routes/_authenticated/games.$gameId'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
@@ -59,11 +64,6 @@ const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedCommunitiesRoute =
   AuthenticatedCommunitiesRouteImport.update({
@@ -111,7 +111,7 @@ const AuthenticatedGamesGameIdRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthenticatedIndexRoute
+  '/': typeof IndexRoute
   '/check-email': typeof CheckEmailRoute
   '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -128,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/games/': typeof AuthenticatedGamesIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
   '/check-email': typeof CheckEmailRoute
   '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -140,12 +141,12 @@ export interface FileRoutesByTo {
   '/performance': typeof AuthenticatedPerformanceRoute
   '/services': typeof AuthenticatedServicesRoute
   '/transactions': typeof AuthenticatedTransactionsRoute
-  '/': typeof AuthenticatedIndexRoute
   '/games/$gameId': typeof AuthenticatedGamesGameIdRoute
   '/games': typeof AuthenticatedGamesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/check-email': typeof CheckEmailRoute
   '/connect': typeof ConnectRoute
@@ -159,7 +160,6 @@ export interface FileRoutesById {
   '/_authenticated/performance': typeof AuthenticatedPerformanceRoute
   '/_authenticated/services': typeof AuthenticatedServicesRoute
   '/_authenticated/transactions': typeof AuthenticatedTransactionsRoute
-  '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/games/$gameId': typeof AuthenticatedGamesGameIdRoute
   '/_authenticated/games/': typeof AuthenticatedGamesIndexRoute
 }
@@ -183,6 +183,7 @@ export interface FileRouteTypes {
     | '/games/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/check-email'
     | '/connect'
     | '/forgot-password'
@@ -195,11 +196,11 @@ export interface FileRouteTypes {
     | '/performance'
     | '/services'
     | '/transactions'
-    | '/'
     | '/games/$gameId'
     | '/games'
   id:
     | '__root__'
+    | '/'
     | '/_authenticated'
     | '/check-email'
     | '/connect'
@@ -213,12 +214,12 @@ export interface FileRouteTypes {
     | '/_authenticated/performance'
     | '/_authenticated/services'
     | '/_authenticated/transactions'
-    | '/_authenticated/'
     | '/_authenticated/games/$gameId'
     | '/_authenticated/games/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   CheckEmailRoute: typeof CheckEmailRoute
   ConnectRoute: typeof ConnectRoute
@@ -230,6 +231,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
@@ -278,13 +286,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/': {
-      id: '/_authenticated/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedIndexRouteImport
-      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/communities': {
       id: '/_authenticated/communities'
@@ -352,7 +353,6 @@ interface AuthenticatedRouteChildren {
   AuthenticatedPerformanceRoute: typeof AuthenticatedPerformanceRoute
   AuthenticatedServicesRoute: typeof AuthenticatedServicesRoute
   AuthenticatedTransactionsRoute: typeof AuthenticatedTransactionsRoute
-  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedGamesGameIdRoute: typeof AuthenticatedGamesGameIdRoute
   AuthenticatedGamesIndexRoute: typeof AuthenticatedGamesIndexRoute
 }
@@ -364,7 +364,6 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedPerformanceRoute: AuthenticatedPerformanceRoute,
   AuthenticatedServicesRoute: AuthenticatedServicesRoute,
   AuthenticatedTransactionsRoute: AuthenticatedTransactionsRoute,
-  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedGamesGameIdRoute: AuthenticatedGamesGameIdRoute,
   AuthenticatedGamesIndexRoute: AuthenticatedGamesIndexRoute,
 }
@@ -374,6 +373,7 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   CheckEmailRoute: CheckEmailRoute,
   ConnectRoute: ConnectRoute,
