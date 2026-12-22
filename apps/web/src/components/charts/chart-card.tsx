@@ -29,7 +29,7 @@ export function ChartCard({ title, legend, actions, state, emptyText, children }
             ))}
           </ul>
         )}
-        {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+        {actions && <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{actions}</div>}
       </CardHeader>
       <CardContent className="px-4">
         {state === "loading" && <Skeleton className="h-64 w-full" />}

@@ -26,8 +26,6 @@ export function StatCard({ label, icon: Icon, value }: StatCardProps) {
 
 export function StatRow({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:auto-cols-fr sm:grid-flow-col [&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:col-span-1">
-      {children}
-    </div>
+    <div className="flex flex-wrap gap-3 *:h-auto *:grow *:basis-[calc(50%-0.375rem)] sm:*:basis-0">{children}</div>
   );
 }
