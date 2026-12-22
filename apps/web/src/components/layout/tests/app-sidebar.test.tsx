@@ -155,6 +155,10 @@ describe("AppSidebar", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Language" }));
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Português (Brasil)" }));
 
+    expect(screen.getByRole("menuitemradio", { name: "Português (Brasil)" })).toBeChecked();
+
+    await userEvent.keyboard("{Escape}{Escape}");
+
     expect(screen.getByRole("link", { name: "Resultados" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Transações" })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("pt-BR");
@@ -167,6 +171,10 @@ describe("AppSidebar", () => {
     await userEvent.click(screen.getByRole("button", { name: /Jonathan Viebrantz/ }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Theme" }));
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Dark" }));
+
+    expect(screen.getByRole("menuitemradio", { name: "Dark" })).toBeChecked();
+
+    await userEvent.keyboard("{Escape}{Escape}");
 
     expect(document.documentElement).toHaveClass("dark");
     expect(localStorage.getItem("naji.theme")).toBe("dark");

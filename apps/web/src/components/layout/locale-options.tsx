@@ -15,7 +15,7 @@ export function LocaleOptions() {
       }}
     >
       {LOCALES.map((option) => (
-        <DropdownMenuRadioItem key={option} value={option}>
+        <DropdownMenuRadioItem key={option} value={option} onSelect={(event) => event.preventDefault()}>
           {LOCALE_CONFIG[option].label}
         </DropdownMenuRadioItem>
       ))}

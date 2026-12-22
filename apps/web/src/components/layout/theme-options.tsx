@@ -18,7 +18,7 @@ export function ThemeOptions() {
       }}
     >
       {THEMES.map((option) => (
-        <DropdownMenuRadioItem key={option} value={option}>
+        <DropdownMenuRadioItem key={option} value={option} onSelect={(event) => event.preventDefault()}>
           {t(`themes.${option}`)}
         </DropdownMenuRadioItem>
       ))}
