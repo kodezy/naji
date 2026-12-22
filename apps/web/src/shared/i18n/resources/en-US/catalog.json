@@ -29,7 +29,7 @@
   "transactionCount_other": "{{quantity}} transactions with their attachments",
   "renameNamed": "Rename {{name}}",
   "noGames": "No games yet",
-  "noGamesHint": "Create one to add accounts, servers, and assets.",
+  "noGamesHint": "Create one to add accounts, servers, assets, and services.",
   "createFirstGame": "Create your first game",
   "loadGamesFailed": "Could not load the games",
   "gameNotFound": "Game not found.",
@@ -145,7 +145,7 @@
       "loadFailed": "Could not load the service categories",
       "rename": "Rename service category",
       "empty": "No service categories yet",
-      "emptyHint": "The kind of work you do, like Hunt or Quest."
+      "emptyHint": "The kind of work you do, like Level or Quest."
     }
   },
   "icons": {

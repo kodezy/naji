@@ -29,7 +29,7 @@
   "transactionCount_other": "{{quantity}} transações com seus anexos",
   "renameNamed": "Renomear {{name}}",
   "noGames": "Nenhum jogo ainda",
-  "noGamesHint": "Crie um para adicionar contas, servidores e ativos.",
+  "noGamesHint": "Crie um para adicionar contas, servidores, ativos e serviços.",
   "createFirstGame": "Crie seu primeiro jogo",
   "loadGamesFailed": "Não foi possível carregar os jogos",
   "gameNotFound": "Jogo não encontrado.",
@@ -145,7 +145,7 @@
       "loadFailed": "Não foi possível carregar as categorias de serviço",
       "rename": "Renomear categoria de serviço",
       "empty": "Nenhuma categoria de serviço ainda",
-      "emptyHint": "O tipo de trabalho que você faz, como Hunt ou Quest."
+      "emptyHint": "O tipo de trabalho que você faz, como Level ou Quest."
     }
   },
   "icons": {
