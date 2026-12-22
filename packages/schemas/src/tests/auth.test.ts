@@ -7,6 +7,7 @@ import {
   resetPasswordSchema,
   signInSchema,
   signUpSchema,
+  updateProfileNameSchema,
 } from "../auth.js";
 
 describe("auth schemas", () => {
@@ -55,8 +56,16 @@ describe("auth schemas", () => {
     ).toBe(false);
   });
 
-  it("joins first and last name for storage", () => {
-    expect(displayName("Jonathan", "Viebrantz")).toBe("Jonathan Viebrantz");
+  it("accepts a profile without a last name", () => {
+    expect(updateProfileNameSchema.safeParse({ firstName: "kodezy", lastName: "" }).success).toBe(true);
+    expect(updateProfileNameSchema.safeParse({ firstName: "", lastName: "Souza" }).success).toBe(false);
+  });
+
+  it.each([
+    ["Jonathan", "Viebrantz", "Jonathan Viebrantz"],
+    ["kodezy", "", "kodezy"],
+  ])("joins %j and %j for storage", (firstName, lastName, stored) => {
+    expect(displayName(firstName, lastName)).toBe(stored);
   });
 
   it("requires a valid new password on change", () => {

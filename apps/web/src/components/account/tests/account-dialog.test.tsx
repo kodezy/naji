@@ -10,7 +10,7 @@ import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
 import { setLocale } from "@/shared/i18n/store";
 
 vi.mock("@/shared/auth/client", () => ({
-  authClient: { changePassword: vi.fn(), updateUser: vi.fn() },
+  authClient: { changePassword: vi.fn(), listAccounts: vi.fn(), requestPasswordReset: vi.fn(), updateUser: vi.fn() },
 }));
 
 vi.mock("@/shared/auth/profile-photo", () => ({
@@ -18,6 +18,8 @@ vi.mock("@/shared/auth/profile-photo", () => ({
 }));
 
 const changePassword = vi.mocked(authClient.changePassword);
+const listAccounts = vi.mocked(authClient.listAccounts);
+const requestPasswordReset = vi.mocked(authClient.requestPasswordReset);
 const updateUser = vi.mocked(authClient.updateUser);
 const toPhoto = vi.mocked(fileToProfilePhoto);
 
@@ -45,6 +47,9 @@ async function fillPasswords(current: string, next: string, confirm: string) {
 describe("AccountDialog", () => {
   beforeEach(() => {
     changePassword.mockReset();
+    listAccounts.mockReset();
+    listAccounts.mockResolvedValue({ data: [{ providerId: "credential" }], error: null } as never);
+    requestPasswordReset.mockReset();
     updateUser.mockReset();
     toPhoto.mockReset();
   });
@@ -95,6 +100,20 @@ describe("AccountDialog", () => {
     toPhoto.mockResolvedValue("data:image/jpeg;base64,abc");
     updateUser.mockResolvedValue({ data: {}, error: null } as never);
     renderDialog();
+
+    await userEvent.upload(
+      screen.getByLabelText("Profile photo"),
+      new File(["fake"], "photo.png", { type: "image/png" }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(updateUser).toHaveBeenCalledWith({ image: "data:image/jpeg;base64,abc" }));
+  });
+
+  it("saves the photo of a person whose provider gave no last name", async () => {
+    toPhoto.mockResolvedValue("data:image/jpeg;base64,abc");
+    updateUser.mockResolvedValue({ data: {}, error: null } as never);
+    renderDialog({ name: "kodezy" });
 
     await userEvent.upload(
       screen.getByLabelText("Profile photo"),
@@ -191,6 +210,31 @@ describe("AccountDialog", () => {
     await fillPasswords("correct-horse-battery", "new-horse-battery-1", "new-horse-battery-1");
 
     expect(await screen.findByText("Password not changed: Could not reach the server")).toBeInTheDocument();
+  });
+
+  it("emails a link to create a password when the person only signs in with a provider", async () => {
+    listAccounts.mockResolvedValue({ data: [{ providerId: "discord" }], error: null } as never);
+    requestPasswordReset.mockResolvedValue({ data: {}, error: null } as never);
+    renderDialog();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Security" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Send link" }));
+
+    expect(screen.queryByLabelText("Current password")).not.toBeInTheDocument();
+    expect(requestPasswordReset).toHaveBeenCalledWith({ email: "jonathan@mail.com" });
+    expect(await screen.findByText("We sent a link to jonathan@mail.com.")).toBeInTheDocument();
+  });
+
+  it("says the link was not sent when the server is unreachable", async () => {
+    listAccounts.mockResolvedValue({ data: [{ providerId: "google" }], error: null } as never);
+    requestPasswordReset.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderDialog();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Security" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Send link" }));
+
+    expect(await screen.findByText("Could not send the link")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send link" })).toBeEnabled();
   });
 
   it("closes at once when clean and asks before discarding typed changes", async () => {

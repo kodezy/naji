@@ -19,3 +19,16 @@ export const sessionQueryOptions = queryOptions({
     return data ?? null;
   },
 });
+
+export const hasPasswordQueryOptions = queryOptions({
+  queryKey: [...SESSION_QUERY_KEY, "has-password"],
+  queryFn: async () => {
+    const { data, error } = await authClient.listAccounts();
+
+    if (error) {
+      throw new Error(error.message ?? "Could not load the sign-in methods");
+    }
+
+    return data.some(({ providerId }) => providerId === "credential");
+  },
+});

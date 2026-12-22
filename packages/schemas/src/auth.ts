@@ -53,7 +53,7 @@ export const changePasswordSchema = z.object({
 
 export const updateProfileNameSchema = z.object({
   firstName: personNameSchema,
-  lastName: personNameSchema,
+  lastName: z.string().trim().max(PERSON_NAME_MAX),
 });
 
 export const userProfileSchema = z.object({
@@ -74,7 +74,7 @@ export const sessionUserSchema = z.object({
 });
 
 export function displayName(firstName: string, lastName: string): string {
-  return `${firstName} ${lastName}`;
+  return `${firstName} ${lastName}`.trim();
 }
 
 export type EmailLocale = (typeof EMAIL_LOCALES)[number];

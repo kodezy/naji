@@ -46,5 +46,9 @@
   "noAppsHint": "Apps you approve will appear here.",
   "loadFailed": "Could not load connections",
   "loadFailedHint": "Check your connection and try again.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "noPassword": "You sign in with Google or Discord and have no password yet. Get a link by email to create one. Creating it signs out every session.",
+  "sendPasswordLink": "Send link",
+  "passwordLinkSent": "We sent a link to {{email}}.",
+  "passwordLinkNotSent": "Could not send the link"
 }

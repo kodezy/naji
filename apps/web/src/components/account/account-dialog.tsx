@@ -1,11 +1,12 @@
 import { displayName, PHOTO_TYPES, updateProfileNameSchema } from "@naji/schemas";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImageUp, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { z } from "zod";
 
 import { ConnectedAppsPanel } from "@/components/account/connected-apps-panel";
+import { CreatePasswordForm } from "@/components/account/create-password-form";
 import { PasswordForm } from "@/components/account/password-form";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { authClient } from "@/shared/auth/client";
 import { splitDisplayName } from "@/shared/auth/display-name";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
-import { SESSION_QUERY_KEY } from "@/shared/auth/session";
+import { hasPasswordQueryOptions, SESSION_QUERY_KEY } from "@/shared/auth/session";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 import { zodResolver } from "@/shared/forms/zod-resolver";
@@ -55,6 +56,7 @@ function isPhotoErrorKey(value: string): value is PhotoErrorKey {
 
 export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) {
   const { t } = useTranslation("account");
+  const { data: hasPassword } = useQuery({ ...hasPasswordQueryOptions, enabled: open });
   const [dirty, setDirty] = useState({ profile: false, security: false });
   const setProfileDirty = useCallback((profile: boolean) => setDirty((current) => ({ ...current, profile })), []);
   const setSecurityDirty = useCallback((security: boolean) => setDirty((current) => ({ ...current, security })), []);
@@ -80,7 +82,11 @@ export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) 
             <ProfileForm key={`${user.name}|${user.image ?? ""}`} user={user} onDirtyChange={setProfileDirty} />
           </TabsContent>
           <TabsContent value="security" forceMount className={STACKED_TAB}>
-            <PasswordForm onDirtyChange={setSecurityDirty} />
+            {hasPassword === false ? (
+              <CreatePasswordForm email={user.email} />
+            ) : (
+              <PasswordForm onDirtyChange={setSecurityDirty} />
+            )}
           </TabsContent>
           <TabsContent value="apps" forceMount className={STACKED_TAB}>
             <ConnectedAppsPanel />
