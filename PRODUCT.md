@@ -45,7 +45,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 
 | Feature              | Description                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Sign Up / Log In** | Create a login, confirm the email, access your own data, recover a forgotten password, and end the session.         |
+| **Sign Up / Log In** | Create a login, or use Google or Discord, access your own data, recover a forgotten password, and end the session.  |
 | **Transactions**     | Register, view, search, filter, edit, and delete purchases, sales, and services.                                    |
 | **Services**         | Track the work you do for others, from in progress to completed, and see it count in sales and profit.              |
 | **Performance**      | Follow financial indicators and activity by period.                                                                 |
@@ -103,7 +103,7 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 - Create, edit, and delete transactions.
 - When the current scope resolves to one game, a new entry starts in that game. Otherwise, suggest the `Game` of the user's last successfully registered entry, with the only registered game as a fallback. `Account`, `Server`, and `Asset` start empty (No account / No server, no asset).
 - Suggested and defaulted fields stay editable; incompatible selections are cleared when the user changes game or asset.
-- Clicking a transaction row opens a read-only detail of that purchase, sale, or service, including its attachments. Edit stays on the pencil (and on Edit in the dialog). Recent transactions on a customer open the same detail.
+- Clicking a transaction row expands it in place with a read-only detail of that purchase, sale, or service, including its attachments. Edit stays on the pencil.
 - Offer autocomplete to pick registered assets.
 - Allow registering a new asset by name and category when recording a purchase or sale. Within each game, trim surrounding whitespace and reject a name that differs from an existing asset only in letter case. Keep the spelling of the saved name.
 - Show each asset’s current total stock in the new transaction asset picker. When registering a `Sell`, show the units available in the selected Account and Server at the sale timestamp and warn if the quantity exceeds that balance. The warning does not block saving. Before a manual location selection, fill the sole pile that currently holds the asset when the default location has no stock.
@@ -189,7 +189,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - Register customers with a name and an optional phone in E.164, entered with a country calling-code selector (Brazil by default).
 - Select a saved phone number in the customer list to open a WhatsApp chat in a new tab.
 - The customer list shows, per customer: total bought from them, total sold to them, number of transactions, realized profit on sales to them, and the date and time of the last transaction, optionally for a period.
-- Below the search and period filter, a summary counts the customers active in the period (with a recognized transaction) Beside it, the profit per customer (`Profit/customer`) is the realized profit of the listed customers divided by the active ones. The summary follows the name search.
+- Below the search and period filter, a summary counts the customers active in the period (with a recognized transaction). Beside it, the profit per customer (`Profit/customer`) is the realized profit of the listed customers divided by the active ones. The summary follows the name search.
 - A customer is optional on a transaction. Transactions without a customer are left out of customer rankings.
 - A customer can belong to communities, set in the customer form or in the community form. The customer list shows their icons after the phone.
 
@@ -207,18 +207,18 @@ The `Inventory` page includes each asset with at least one matching stock with u
 
 - From Account, Connections, copy the Naji address and add it to an AI app. The app asks to connect; Naji shows who is asking, where the approval returns to, and the account, and the person chooses an access level: Read, Read and write, or Full access. Only the levels the app asked for are offered, Read and write is preselected, and Full access never is.
 - The app then works on all of that person's data at the approved level, with the same rules as the web: stock, average cost, and profit stay consistent, another user's data stays out of reach, and a retried create does not duplicate.
-- Read covers the catalog, transactions, inventory, performance, and customers. Read and write adds creating and editing. Full access adds deleting. Attachments stay in the web.
+- Read covers the catalog, transactions, inventory, performance, customers, and communities. Read and write adds creating and editing. Full access adds deleting. Attachments stay in the web.
 - Connected apps are listed with their level and date. Disconnecting asks for confirmation and removes the app's access; it can ask to connect again.
 - Open screens refresh by themselves after any change, whether it came from another tab or an assistant.
 
 ### Filters
 
-`Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, `Community`, and `Service category` (`Transactions` also by `Type`); `Services` filters by `Game`, `Account`, `Server`, `Customer`, and `Service category`; `Inventory` filters by the same, without `Customer`, without `Community`, and without a period.
+`Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, `Community`, and `Service category` (`Transactions` also by `Type`); `Services` filters by `Game`, `Account`, `Server`, `Customer`, and `Service category`; `Inventory` filters by `Game`, `Account`, `Server`, `Category`, and `Asset`, without a period.
 
 - A specific `Account` or `Server` includes only operations with that id, not transactions with no account or server.
 - The `All servers` view also includes transactions with no server.
 - In Performance, the period limits the indicators and the chart. `Inventory` has no period.
-- The Game selector sets the operating scope shared by Performance, Transactions, and Inventory. With no game specified in the URL, the view includes all games, including future registrations. An explicit list includes the games named by those IDs. Sidebar navigation between those three screens carries game scope. Customers, Communities, and Games are global.
+- The Game selector sets the operating scope shared by Performance, Transactions, Services, and Inventory. With no game specified in the URL, the view includes all games, including future registrations. An explicit list includes the games named by those IDs. Sidebar navigation between those four screens carries game scope. Customers, Communities, and Games are global.
 - Account, Server, Category, and Asset options follow the selected games. With multiple games in scope, options show their game. Narrowing drops selections known to belong to excluded games. Clearing Game keeps other selections. Unavailable linked IDs stay restrictive and can be cleared.
 - Clear filters clears secondary filters and period. Game has its own clear action.
 

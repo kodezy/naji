@@ -25,8 +25,10 @@
 - Realized profit, margin, and ROI per period, with rankings for games, customers, communities, assets, and services.
 - Inventory with the cost tied up in stock and how long each asset has been held.
 - Customers and communities with their own summaries, and a catalog of games, accounts, servers, categories, assets, and services.
-- Retroactive edits and deletes reprice later balances and profits. A sale can be recorded before its purchase; the pile's quantity may go negative, and a purchase dated before the sale recalculates the profit.
+- Retroactive edits and deletes reprice later balances and profits. A sale can be recorded before its purchase; the pile stays at zero, and a purchase dated before the sale recalculates the profit.
 - Filters and period kept in the URL, so a reload or a shared link restores the same view.
+- Sign in with email, Google, or Discord.
+- Connect an AI app such as Claude or ChatGPT over MCP, with read, write, or full access that you can revoke at any time.
 - Interface in English and Portuguese (Brazil).
 
 ## Setup
@@ -79,7 +81,7 @@ pnpm db:seed
 
 ## Architecture
 
-- `apps/api`: NestJS API with auth, catalog, customers, transactions, performance, and inventory.
+- `apps/api`: NestJS API with auth, catalog, customers, communities, transactions, performance, inventory, the MCP endpoint, and the change stream.
 - `apps/web`: React SPA with TanStack Router and Query, Tailwind, shadcn, and Recharts.
 - `packages/schemas`: Zod contracts shared by the API and the web app.
 - `packages/database`: Prisma schema, migrations, and client.
