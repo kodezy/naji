@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Repository map for coding agents. Naji is trading management for virtual economies, starting with MMORPGs: it tracks item, character, and currency trades and services, with stock, average acquisition cost, and realized profit. Code and tests are the source of current behavior; the docs keep promises, boundaries, and reasons.
+Repository map for coding agents. Naji is operations management for virtual economies: it tracks item, character, and currency trades and services, with stock, average acquisition cost, and realized profit. Code and tests are the source of current behavior; the docs keep promises, boundaries, and reasons.
 
 ## How to work here
 

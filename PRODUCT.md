@@ -1,6 +1,6 @@
 # PRODUCT.md
 
-Naji is trading management for virtual economies, starting with games. It records the trades and services of people who make money in games, and the customers and communities they work with, and shows stock, acquisition cost, and profit in one place. It is the only product document; behavior not yet built is described as the promise.
+Naji is operations management for virtual economies. It keeps the trades and services of people who make money in games, with the stock, customers, and communities behind them, and shows acquisition cost and profit in one place. It is the only product document; behavior not yet built is described as the promise.
 
 ## Problem
 
@@ -8,9 +8,9 @@ People who buy and sell items, characters, and currencies in games, or sell thei
 
 ## Goal
 
-Centralize the record of operations already made, so the user can see how much they earned in a period, how much is tied up in stock, and which game, asset, customer, or community returns the most.
+Keep a person's operations in one place, from what was bought and sold to the services still in progress, so the user can see how much they earned in a period, how much is tied up in stock, and which game, asset, customer, or community returns the most.
 
-The MVP works when a user can create a login, register a purchase, sell part of the lot, and see the remaining balance and the realized profit in Performance.
+The core flow works when a user can create a login, register a purchase, sell part of the lot, follow a service to completion, and see the remaining balance and the realized profit in Performance.
 
 The first audience is people who resell items, characters, and currencies, or sell services in games, mainly MMORPGs, and need to track stock and profit by game, account, and server.
 
@@ -22,17 +22,17 @@ web
 
 ## Users
 
-A solo reseller or service seller who records operations right after making them. Desktop is the main setting, but logging and checking stock from a phone is a real use, so the web app must work well on small screens.
+A solo reseller or service seller who records trades right after making them and follows each service until it is done. Desktop is the main setting, but logging and checking stock from a phone is a real use, so the web app must work well on small screens.
 
 ## Positioning
 
-Naji speaks the vocabulary of game trading, born in MMORPGs: games, accounts, servers, items, characters, and in-game currencies are first-class concepts, not generic transaction categories. A spreadsheet or general finance app does not model stock per game, account, and server.
+Naji speaks the vocabulary of game trading: games, accounts, servers, items, characters, and in-game currencies are first-class concepts, not generic transaction categories. A spreadsheet or general finance app does not model stock per game, account, and server.
 
 Naji is a specialized tool, not a general finance app. Profit is the realized profit from the amounts the user records; fees and other costs are not modeled. Naji shows the numbers; it does not recommend or predict.
 
 ## Operating Context
 
-Trades happen in the games and in chats with customers; Naji only records them afterwards. Values are plain amounts with no currency attached, the interface is in Portuguese (Brazil) or English (United States), and a single user owns each ledger.
+Trades happen in the games and in chats with customers, outside Naji. A person records a trade after it happens and follows a service from start to completion. Values are plain amounts with no currency attached, the interface is in Portuguese (Brazil) or English (United States), and a single user owns each ledger.
 
 ## Product Principles
 
@@ -41,7 +41,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 - Fast to record, easy to scan: logging a trade is the most frequent task and must stay short on desktop and phone.
 - Money is exact and legible: `R$ 1.234,56` or `$1,234.56` following the language, with precise values kept internally.
 
-## MVP scope
+## Scope
 
 | Feature              | Description                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -55,7 +55,7 @@ Trades happen in the games and in chats with customers; Naji only records them a
 | **Communities**      | Register where you trade, link customers to those places, and see figures per community.                            |
 | **Assistant access** | Connect an AI app such as Claude or ChatGPT with one URL, choose what it may do, and disconnect it at any time.     |
 
-The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades already made; it does not buy or sell inside the games.
+The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades and tracks services; it does not buy or sell inside the games.
 
 Out of scope: initial stock entry, transfers between accounts, swaps between assets, fees on operations, changing the email of an account, magic links, other social providers, two-factor, and marketing or notification emails.
 
@@ -69,7 +69,7 @@ Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `User`             | A person who signs in and owns their data.                                                                                      |
 | `Game`             | A game registered by the user.                                                                                                  |
-| `Account`          | An MMORPG account linked to a game. Organizes entries and identifies the balance available per account.                         |
+| `Account`          | The user's account in a game. Organizes entries and identifies the balance available per account.                               |
 | `Server`           | The server on which a trade takes place. Omitted server is a separate stock pile.                                               |
 | `Category`         | A classification of a game's assets, such as `Item`, `Character`, or `Currency`. A new game starts with those three.            |
 | `Asset`            | A traded asset in a game: an item, a character, or a currency. A currency is an asset in the `Currency` category.               |
