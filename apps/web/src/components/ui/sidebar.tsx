@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { persistSidebarOpen, readStoredSidebarOpen } from "@/components/ui/sidebar-open";
 import {
   applySidebarPointerMove,
   hasPointerDragged,
@@ -69,7 +70,7 @@ function SidebarProvider({
   const [isResizing, setIsResizing] = React.useState(false);
   const wrapperRef = React.useRef<HTMLDivElement>(null);
 
-  const [_open, _setOpen] = React.useState(defaultOpen);
+  const [_open, _setOpen] = React.useState(() => readStoredSidebarOpen(defaultOpen));
   const open = openProp ?? _open;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
@@ -78,6 +79,7 @@ function SidebarProvider({
         setOpenProp(openState);
       } else {
         _setOpen(openState);
+        persistSidebarOpen(openState);
       }
     },
     [setOpenProp, open],
