@@ -28,6 +28,8 @@ describe.each(EMAIL_LOCALES)("emails in %s", (locale) => {
     expect(email.text).toMatch(EXPIRY[locale].verification);
     expect(email.html).toMatch(EXPIRY[locale].verification);
     expect(email.text).toMatch(IGNORE[locale]);
+    expect(email.html).toContain(">Naji<");
+    expect(email.html).toContain(`>${URL.replaceAll("&", "&amp;")}</a>`);
   });
 
   it("resets the password with the link, the expiry, and the ignore line", () => {
@@ -46,6 +48,7 @@ describe.each(EMAIL_LOCALES)("emails in %s", (locale) => {
     expect(email.text).toContain(URL);
     expect(email.text).toContain(FORGOT_URL);
     expect(email.html).toContain(`href="${FORGOT_URL}"`);
+    expect(email.html).not.toContain(`>${FORGOT_URL}<`);
     expect(email.text).toMatch(IGNORE[locale]);
   });
 });

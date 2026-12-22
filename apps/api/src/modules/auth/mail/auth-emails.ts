@@ -6,66 +6,78 @@ type Email = Pick<MailMessage, "subject" | "html" | "text">;
 
 type Copy = {
   subject: string;
+  title: string;
   message: string;
   action: string;
-  notes: string;
+  expiry?: string;
 };
 
 type Texts = {
   fallback: string;
   forgot: string;
+  ignore: string;
   verification: Copy;
   reset: Copy;
   existingAccount: Copy;
 };
 
+const BRAND = "Naji";
 const ACCENT = "#a3e635";
-const ACCENT_TEXT = "#09090b";
+const TEXT = "#09090b";
 const MUTED_TEXT = "#52525b";
+const FOOTER_TEXT = "#71717a";
+const DIVIDER = "#e4e4e7";
+const WIDTH = 440;
 
 const TEXTS: Record<EmailLocale, Texts> = {
   "pt-BR": {
-    fallback: "Ou abra este link:",
+    fallback: "O botão não funciona? Copie este link:",
     forgot: "Esqueceu a senha?",
+    ignore: "Se não foi você, ignore este e-mail.",
     verification: {
       subject: "Confirme seu e-mail no Naji",
-      message: "Confirme seu e-mail para ativar a conta.",
+      title: "Confirme seu e-mail",
+      message: "Falta só isso para ativar sua conta no Naji.",
       action: "Confirmar e-mail",
-      notes: "Expira em 24 horas. Se não foi você, ignore este e-mail.",
+      expiry: "O link expira em 24 horas.",
     },
     reset: {
       subject: "Redefina sua senha do Naji",
-      message: "Use o botão para criar uma nova senha.",
+      title: "Redefina sua senha",
+      message: "Crie uma nova senha para sua conta no Naji.",
       action: "Redefinir senha",
-      notes: "Expira em 1 hora e só funciona uma vez. Se não foi você, ignore este e-mail.",
+      expiry: "O link expira em 1 hora e só funciona uma vez.",
     },
     existingAccount: {
       subject: "Alguém tentou criar uma conta com seu e-mail",
-      message: "Este e-mail já tem uma conta no Naji.",
+      title: "Você já tem uma conta",
+      message: "Alguém tentou se cadastrar no Naji com este e-mail.",
       action: "Entrar",
-      notes: "Se não foi você, ignore este e-mail.",
     },
   },
   "en-US": {
-    fallback: "Or open this link:",
+    fallback: "Button not working? Copy this link:",
     forgot: "Forgot your password?",
+    ignore: "If this wasn't you, ignore this email.",
     verification: {
       subject: "Confirm your email on Naji",
-      message: "Confirm your email to activate your account.",
+      title: "Confirm your email",
+      message: "One step left to activate your Naji account.",
       action: "Confirm email",
-      notes: "Expires in 24 hours. If this wasn't you, ignore this email.",
+      expiry: "The link expires in 24 hours.",
     },
     reset: {
       subject: "Reset your Naji password",
-      message: "Use the button to set a new password.",
+      title: "Reset your password",
+      message: "Set a new password for your Naji account.",
       action: "Reset password",
-      notes: "Expires in 1 hour and works once. If this wasn't you, ignore this email.",
+      expiry: "The link expires in 1 hour and works once.",
     },
     existingAccount: {
       subject: "Someone tried to sign up with your email",
-      message: "This email already has a Naji account.",
+      title: "You already have an account",
+      message: "Someone tried to sign up for Naji with this email.",
       action: "Sign in",
-      notes: "If this wasn't you, ignore this email.",
     },
   },
 };
@@ -86,37 +98,56 @@ export function existingAccountEmail(locale: EmailLocale, signInUrl: string, for
 }
 
 function render(locale: EmailLocale, copy: Copy, url: string, link?: { label: string; url: string }): Email {
-  const { subject, message, action, notes } = copy;
-  const { fallback } = TEXTS[locale];
-  const textParts = [message, url, ...(link ? [`${link.label} ${link.url}`] : []), notes];
-  const htmlParts = [
-    paragraph(escapeHtml(message)),
-    paragraph(button(action, url)),
-    link
-      ? paragraph(`${escapeHtml(link.label)} ${anchor(link.url)}`, MUTED_TEXT)
-      : paragraph(`${escapeHtml(fallback)}<br>${anchor(url)}`, MUTED_TEXT),
-    paragraph(escapeHtml(notes), MUTED_TEXT),
+  const { subject, title, message, action, expiry } = copy;
+  const { fallback, ignore } = TEXTS[locale];
+
+  const textParts = [
+    title,
+    message,
+    url,
+    ...(link ? [`${link.label} ${link.url}`] : []),
+    ...(expiry ? [expiry] : []),
+    ignore,
   ];
+
+  const footer = `border-top:1px solid ${DIVIDER};padding-top:24px;font-size:12px;color:${FOOTER_TEXT}`;
+  const rows = [
+    row(BRAND, "padding-bottom:32px;font-size:18px;font-weight:700"),
+    row(escapeHtml(title), "padding-bottom:8px;font-size:22px;font-weight:600"),
+    row(escapeHtml(message), `padding-bottom:24px;color:${MUTED_TEXT}`),
+    row(button(action, url), "padding-bottom:16px"),
+    ...(link ? [row(anchor(link.url, link.label, MUTED_TEXT), "padding-bottom:16px;font-size:14px")] : []),
+    ...(expiry ? [row(escapeHtml(expiry), `padding-bottom:16px;font-size:14px;color:${MUTED_TEXT}`)] : []),
+    ...(link
+      ? []
+      : [row(`${escapeHtml(fallback)}<br>${anchor(url, url, FOOTER_TEXT)}`, `${footer};padding-bottom:16px`)]),
+    row(escapeHtml(ignore), link ? footer : `font-size:12px;color:${FOOTER_TEXT}`),
+  ];
+  const content = table(rows.join(""), `width="${WIDTH}" style="width:100%;max-width:${WIDTH}px"`);
 
   return {
     subject,
     text: textParts.join("\n\n"),
-    html: `<!doctype html><html lang="${locale}"><body style="margin:0;padding:24px;background:#ffffff;color:${ACCENT_TEXT};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5"><div style="max-width:480px;margin:0 auto">${htmlParts.join("")}</div></body></html>`,
+    html: `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#ffffff;color:${TEXT};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5">${table(row(content, "padding:40px 24px"), 'width="100%"')}</body></html>`,
   };
 }
 
-function paragraph(content: string, color?: string): string {
-  const style = color ? `margin:0 0 20px;font-size:14px;color:${color}` : "margin:0 0 20px";
+function table(rows: string, attributes: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" ${attributes}>${rows}</table>`;
+}
 
-  return `<p style="${style}">${content}</p>`;
+function row(content: string, style: string): string {
+  return `<tr><td align="center" style="${style}">${content}</td></tr>`;
 }
 
 function button(label: string, url: string): string {
-  return `<a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 20px;border-radius:6px;background:${ACCENT};color:${ACCENT_TEXT};font-weight:600;text-decoration:none">${escapeHtml(label)}</a>`;
+  const link = `<a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 24px;color:${TEXT};font-weight:600;text-decoration:none">${escapeHtml(label)}</a>`;
+
+  return table(`<tr><td bgcolor="${ACCENT}" style="border-radius:6px;mso-padding-alt:12px 24px">${link}</td></tr>`, "");
 }
 
-function anchor(url: string): string {
-  return `<a href="${escapeHtml(url)}" style="color:${MUTED_TEXT};word-break:break-all">${escapeHtml(url)}</a>`;
+function anchor(url: string, label: string, color: string): string {
+  return `<a href="${escapeHtml(url)}" style="color:${color};word-break:break-all">${escapeHtml(label)}</a>`;
 }
 
 function escapeHtml(value: string): string {
