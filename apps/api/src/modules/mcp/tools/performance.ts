@@ -17,7 +17,7 @@ export function performanceTools(performance: PerformanceService): RegisteredToo
       title: "Get performance",
       effect: "read",
       description:
-        "Returns trading performance for a period. view summary gives totals, series gives buckets over time, services_overview counts services by status.",
+        "Returns performance for a period, covering trades and services. view summary gives totals, series gives buckets over time, services_overview counts services by status.",
       input: getPerformanceInputSchema,
       output: getPerformanceOutputSchema,
       run: async (user, input) => {
