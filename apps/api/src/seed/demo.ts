@@ -4,6 +4,7 @@ import type { INestApplicationContext } from "@nestjs/common";
 
 import { AUTH, type Auth } from "../modules/auth/auth.js";
 import { CatalogService } from "../modules/catalog/catalog.service.js";
+import { CommunitiesService } from "../modules/communities/communities.service.js";
 import { CustomersService } from "../modules/customers/customers.service.js";
 import { TransactionsService } from "../modules/transactions/transactions.service.js";
 import { toIsoDateTime } from "../shared/date/iso-date.js";
@@ -34,6 +35,20 @@ const CUSTOMERS = [
   { name: "Thiago Neves", phone: "+5541955550004" },
 ];
 
+const COMMUNITIES = [
+  { name: "Valhalla Market", icon: "whatsapp", members: ["Rafael Souza", "Camila Duarte", "Lucas Prado"] },
+  { name: "Prontera Traders", icon: "discord", members: ["Lucas Prado", "Bianca Martins", "Thiago Neves"] },
+] as const;
+
+const SERVICES = [
+  { name: "Level 1 to 70", category: "Level", price: "60.00", status: "COMPLETED", startedDaysAgo: 21 },
+  { name: "Endless Tower run", category: "Quest", price: "25.00", status: "COMPLETED", startedDaysAgo: 9 },
+  { name: "Endless Tower run", category: "Quest", price: "25.00", status: "COMPLETED", startedDaysAgo: 3 },
+  { name: "Job quest", category: "Quest", price: "18.00", status: "CANCELED", startedDaysAgo: 6 },
+  { name: "Level 70 to 99", category: "Level", price: "140.00", status: "IN_PROGRESS", startedDaysAgo: 2 },
+  { name: "Skill quest", category: "Skill", price: "12.00", status: "IN_PROGRESS", startedDaysAgo: 1 },
+] as const;
+
 type Credentials = { email: string; password: string };
 type SeedOptions = { days?: number };
 type SeedResult = { skipped: boolean; transactions: number };
@@ -47,6 +62,7 @@ export async function seedDemo(
   const prisma = app.get(PrismaService, { strict: false });
   const catalog = app.get(CatalogService, { strict: false });
   const customers = app.get(CustomersService, { strict: false });
+  const communities = app.get(CommunitiesService, { strict: false });
   const transactions = app.get(TransactionsService, { strict: false });
   const auth = app.get<Auth>(AUTH, { strict: false });
   const existing = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
@@ -82,6 +98,12 @@ export async function seedDemo(
 
   for (const customer of CUSTOMERS) {
     buyers.push(await customers.create(userId, customer));
+  }
+
+  for (const { name, icon, members } of COMMUNITIES) {
+    const customerIds = buyers.filter((buyer) => members.some((member) => member === buyer.name)).map(({ id }) => id);
+
+    await communities.create(userId, { name, icon, customerIds });
   }
 
   const random = generator(SEED);
@@ -122,6 +144,41 @@ export async function seedDemo(
       stock.set(key, owned + (sells ? -quantity : quantity));
       created++;
     }
+  }
+
+  const serviceTypes = await catalog.listServiceTypes(userId, { gameId: game.id });
+  const serviceTypeId = (name: string) => serviceTypes.find((type) => type.name === name)?.id ?? "";
+  const serviceIds = new Map<string, string>();
+
+  for (const { name, category, price, status, startedDaysAgo } of SERVICES) {
+    let serviceId = serviceIds.get(name);
+
+    if (!serviceId) {
+      const service = await catalog.createService(userId, {
+        gameId: game.id,
+        serviceTypeId: serviceTypeId(category),
+        name,
+      });
+
+      serviceId = service.id;
+      serviceIds.set(name, serviceId);
+    }
+
+    await transactions.create(userId, randomUUID(), {
+      recordKind: "SERVICE",
+      gameId: game.id,
+      serverId: server.id,
+      accountId: main.id,
+      customerId: pick(buyers).id,
+      serviceId,
+      status,
+      pricing: "FIXED",
+      price,
+      startedAt: daysAgo(startedDaysAgo),
+      completedAt: status === "COMPLETED" ? daysAgo(startedDaysAgo - 1) : undefined,
+    });
+
+    created++;
   }
 
   return { skipped: false, transactions: created };
