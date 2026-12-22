@@ -76,7 +76,7 @@ export function CustomersPage() {
           data={customers.data}
           loading={customers.isPending}
           refreshing={customers.isPlaceholderData}
-          failed={customers.isError}
+          failed={customers.isError && !customers.data}
           hasFilters={hasFilters}
           selection={selection}
           sort={sort}

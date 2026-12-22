@@ -12,7 +12,7 @@ export function CustomerPicker({ value, onChange }: CustomerPickerProps) {
   const customers = useCustomers();
   const options = (customers.data ?? []).map(({ id, name }) => ({ id, name }));
 
-  const none = customers.isSuccess && options.length === 0;
+  const none = customers.data?.length === 0;
 
   useRefetchOnFocus(none, customers.refetch);
 

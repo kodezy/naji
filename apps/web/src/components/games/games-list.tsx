@@ -25,7 +25,7 @@ export function GamesList({ onNew }: { onNew: () => void }) {
     );
   }
 
-  if (games.isError) {
+  if (!games.data) {
     return (
       <EmptyFrame
         dashed

@@ -43,7 +43,7 @@ export function CommunitiesPage() {
           data={communities.data}
           loading={communities.isPending}
           refreshing={communities.isPlaceholderData}
-          failed={communities.isError}
+          failed={communities.isError && !communities.data}
           hasFilters={hasFilters}
           onEdit={(community) => setEditing({ community })}
           onDelete={setDeleting}

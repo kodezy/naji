@@ -55,7 +55,7 @@ export function CommunitiesTable(props: CommunitiesTableProps) {
   const { dateTime } = useFormat();
   const [expanded, setExpanded] = useState<string>();
   const span = useIsMobile() ? COLUMNS.filter(({ wide }) => !wide).length : COLUMNS.length;
-  const empty = !loading && (failed ? !data : data?.length === 0);
+  const empty = !loading && (failed || data?.length === 0);
 
   return (
     <div className="overflow-hidden rounded-lg border">

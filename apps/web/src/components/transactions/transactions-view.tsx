@@ -183,7 +183,7 @@ export function TransactionsView({
           onSort={toggle}
           loading={transactions.isPending}
           refreshing={transactions.isPlaceholderData}
-          failed={transactions.isError}
+          failed={transactions.isError && !transactions.data}
           layout={layout}
           emptyCopy={emptyCopy}
           pageSize={search.pageSize ?? DEFAULT_PAGE_SIZE}

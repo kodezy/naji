@@ -210,7 +210,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
 }
 
 function emptyStateKind({ data, failed, hasFilters }: TransactionsTableProps): EmptyKind | null {
-  if (failed && !data) {
+  if (failed) {
     return "error";
   }
 

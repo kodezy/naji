@@ -163,7 +163,6 @@ export function InventoryTable(props: InventoryTableProps) {
           </TableBody>
         )}
         {!loading &&
-          !failed &&
           groups.map((group) => {
             const collapsible = groups.length > 1;
             const open = !collapsible || !collapsedGames.has(group.gameId);
