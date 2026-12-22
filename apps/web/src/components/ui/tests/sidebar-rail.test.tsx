@@ -71,6 +71,17 @@ describe("SidebarRail", () => {
     expect(wrapperWidth()).toBe("280px");
   });
 
+  it("stays collapsed on the next visit", async () => {
+    const { unmount } = render(<Harness />);
+
+    pointer(rail(), "pointerdown", 240);
+    pointer(rail(), "pointerup", 240);
+    unmount();
+    render(<Harness />);
+
+    expect(sidebarState()).toBe("collapsed");
+  });
+
   it("toggles on a click without a drag", () => {
     render(<Harness />);
 
