@@ -45,6 +45,10 @@ jobs:
       BETTER_AUTH_SECRET: ci-only-dummy-secret-with-at-least-32-characters
       BETTER_AUTH_URL: http://localhost:5173
       TRUSTED_ORIGINS: http://localhost:5173
+      GOOGLE_CLIENT_ID: ci-only-dummy-google-id
+      GOOGLE_CLIENT_SECRET: ci-only-dummy-google-secret
+      DISCORD_CLIENT_ID: ci-only-dummy-discord-id
+      DISCORD_CLIENT_SECRET: ci-only-dummy-discord-secret
       S3_ENDPOINT: http://127.0.0.1:9000
       S3_FORCE_PATH_STYLE: true
       S3_REGION: us-east-1

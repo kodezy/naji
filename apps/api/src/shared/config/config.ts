@@ -19,6 +19,11 @@ type MailConfig = {
   from: string;
 };
 
+type OAuthClientConfig = {
+  clientId: string;
+  clientSecret: string;
+};
+
 export type AppConfig = {
   nodeEnv: string;
   host: string;
@@ -31,6 +36,10 @@ export type AppConfig = {
   realtime: { heartbeatMs: number; lifetimeMs: number };
   rateLimit: RateLimitConfig;
   mail: MailConfig;
+  social: {
+    google: OAuthClientConfig;
+    discord: OAuthClientConfig;
+  };
   s3: {
     bucket: string;
     region: string;
@@ -102,6 +111,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     problems,
   );
   const mail = loadMailConfig(env, problems);
+  const social = {
+    google: loadOAuthClient(env, "GOOGLE", problems),
+    discord: loadOAuthClient(env, "DISCORD", problems),
+  };
   const bucket = requireValue(env, "S3_BUCKET", problems);
   const region = requireValue(env, "S3_REGION", problems);
   const accessKeyId = requireValue(env, "S3_ACCESS_KEY_ID", problems);
@@ -140,6 +153,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       authSensitiveMax: DEFAULT_AUTH_SENSITIVE_MAX,
     },
     mail,
+    social,
     s3: {
       bucket,
       region,
@@ -164,6 +178,13 @@ function loadMailConfig(env: NodeJS.ProcessEnv, problems: string[]): MailConfig 
   }
 
   return { host, port, secure, ...(user && pass ? { auth: { user, pass } } : {}), from };
+}
+
+function loadOAuthClient(env: NodeJS.ProcessEnv, provider: string, problems: string[]): OAuthClientConfig {
+  return {
+    clientId: requireValue(env, `${provider}_CLIENT_ID`, problems),
+    clientSecret: requireValue(env, `${provider}_CLIENT_SECRET`, problems),
+  };
 }
 
 function requireValue(env: NodeJS.ProcessEnv, key: string, problems: string[]): string {

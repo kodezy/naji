@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { AuthCard } from "@/components/auth/auth-card";
 import { CredentialsForm } from "@/components/auth/credentials-form";
 import { EmailEmphasis } from "@/components/auth/email-emphasis";
+import { SocialSignIn } from "@/components/auth/social-sign-in";
 import { Reveal } from "@/components/effects/reveal";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/shared/auth/client";
@@ -14,15 +15,16 @@ import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { authorizationRedirect } from "@/shared/auth/oauth-request";
 import { notifyError } from "@/shared/feedback/notify";
 
-type LoginNotice = "invalidLink" | "passwordUpdated";
+type LoginNotice = "invalidLink" | "passwordUpdated" | "socialFailed" | "emailNotVerified";
 
 type LoginPageProps = {
   notice?: LoginNotice;
+  redirectTo: string;
   onSignedIn: (authorizationUrl?: string) => void;
   onConfirmationSent: (email: string) => void;
 };
 
-export function LoginPage({ notice, onSignedIn, onConfirmationSent }: LoginPageProps) {
+export function LoginPage({ notice, redirectTo, onSignedIn, onConfirmationSent }: LoginPageProps) {
   const { t } = useTranslation("auth");
   const [unverifiedEmail, setUnverifiedEmail] = useState<string>();
   const [sending, setSending] = useState(false);
@@ -111,13 +113,15 @@ export function LoginPage({ notice, onSignedIn, onConfirmationSent }: LoginPageP
           </div>
         </Reveal>
       )}
+
+      <SocialSignIn callbackURL={redirectTo} />
     </AuthCard>
   );
 }
 
 function noticeText(
   notice: LoginNotice | undefined,
-  t: (key: "signInInvalidLink" | "signInPasswordUpdated") => string,
+  t: (key: "signInInvalidLink" | "signInPasswordUpdated" | "signInSocialFailed" | "signInEmailNotVerified") => string,
 ) {
   if (notice === "invalidLink") {
     return t("signInInvalidLink");
@@ -125,5 +129,13 @@ function noticeText(
 
   if (notice === "passwordUpdated") {
     return t("signInPasswordUpdated");
+  }
+
+  if (notice === "socialFailed") {
+    return t("signInSocialFailed");
+  }
+
+  if (notice === "emailNotVerified") {
+    return t("signInEmailNotVerified");
   }
 }

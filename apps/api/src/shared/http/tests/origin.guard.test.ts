@@ -20,6 +20,10 @@ const config = loadConfig({
   SMTP_PORT: "1025",
   SMTP_SECURE: "false",
   MAIL_FROM: "Naji <no-reply@naji.dev>",
+  GOOGLE_CLIENT_ID: "google-id",
+  GOOGLE_CLIENT_SECRET: "google-secret",
+  DISCORD_CLIENT_ID: "discord-id",
+  DISCORD_CLIENT_SECRET: "discord-secret",
 });
 
 const guard = new OriginGuard(config, new Reflector());

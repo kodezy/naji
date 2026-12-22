@@ -8,7 +8,7 @@ import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({
     redirect: z.string().optional().catch(undefined),
-    error: z.enum(["TOKEN_EXPIRED", "INVALID_TOKEN"]).optional().catch(undefined),
+    error: z.string().optional().catch(undefined),
     notice: z.literal("password-updated").optional().catch(undefined),
   }),
   beforeLoad: async ({ context }) => {
@@ -25,6 +25,22 @@ function LoginRoute() {
   const router = useRouter();
   const { queryClient } = Route.useRouteContext();
   const { redirect: target, error, notice } = Route.useSearch();
+
+  function noticeFor() {
+    if (error === "TOKEN_EXPIRED" || error === "INVALID_TOKEN") {
+      return "invalidLink";
+    }
+
+    if (error === "email_not_verified") {
+      return "emailNotVerified";
+    }
+
+    if (error) {
+      return "socialFailed";
+    }
+
+    return notice ? "passwordUpdated" : undefined;
+  }
 
   function signedIn(authorizationUrl?: string) {
     queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
@@ -44,7 +60,8 @@ function LoginRoute() {
 
   return (
     <LoginPage
-      notice={error ? "invalidLink" : notice ? "passwordUpdated" : undefined}
+      notice={noticeFor()}
+      redirectTo={safeRedirect(target)}
       onSignedIn={signedIn}
       onConfirmationSent={confirmationSent}
     />

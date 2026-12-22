@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { SignUpForm } from "@/components/auth/sign-up-form";
+import { SocialSignIn } from "@/components/auth/social-sign-in";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 
@@ -42,6 +43,7 @@ export function SignUpPage({ onCreated }: SignUpPageProps) {
       }
     >
       <SignUpForm onSubmit={signUp} />
+      <SocialSignIn callbackURL="/" />
     </AuthCard>
   );
 }

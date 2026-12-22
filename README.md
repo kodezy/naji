@@ -47,13 +47,15 @@ Requires Node.js 26, pnpm, and Docker.
 
 3. Set `BETTER_AUTH_SECRET` in `.env` to a random string of 32 or more characters.
 
-4. Start Postgres (dev and test databases), MinIO (S3 API on port 9000), and Mailpit (SMTP on 1025; the inbox with the confirmation and reset emails is at http://localhost:8025):
+4. Optional: set the `GOOGLE_*` and `DISCORD_*` keys to real OAuth clients to try social sign-in (see the redirect URIs under deployment).
+
+5. Start Postgres (dev and test databases), MinIO (S3 API on port 9000), and Mailpit (SMTP on 1025; the inbox with the confirmation and reset emails is at http://localhost:8025):
 
    ```bash
    docker compose up -d
    ```
 
-5. Apply the migrations:
+6. Apply the migrations:
 
    ```bash
    pnpm --filter @naji/database db:deploy
@@ -103,9 +105,12 @@ Email goes through SMTP. For Resend, add the domain in its dashboard, publish th
 
 Cloudflare sits in front of Caddy. Proxy the domain (orange cloud) and set SSL/TLS to Full (strict); Caddy keeps issuing its own certificate. Caddy trusts only Cloudflare's published ranges (`docker/caddy/Caddyfile`, from cloudflare.com/ips) and forwards `CF-Connecting-IP` as the client address, so the rate limits see the real visitor. For R2, create a bucket and an API token with Object Read & Write on it, then set `S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com`, `S3_REGION=auto`, `S3_BUCKET`, and the token's `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
 
+Social sign-in needs an OAuth client for Google (Google Cloud Console, Web application) and for Discord (Developer Portal, OAuth2). Register `https://<domain>/api/auth/callback/google` and `https://<domain>/api/auth/callback/discord` as redirect URIs. In development the redirects are `http://localhost:5173/api/auth/callback/google` and `.../discord`; the placeholders in `.env.example` start the app, but signing in with a provider needs real credentials.
+
 ```bash
 POSTGRES_PASSWORD=<password> BETTER_AUTH_SECRET=<secret> DOMAIN=<domain> \
 SMTP_HOST=<host> SMTP_PORT=<port> SMTP_SECURE=<true|false> SMTP_USER=<user> SMTP_PASSWORD=<password> MAIL_FROM=<sender> \
+GOOGLE_CLIENT_ID=<id> GOOGLE_CLIENT_SECRET=<secret> DISCORD_CLIENT_ID=<id> DISCORD_CLIENT_SECRET=<secret> \
 docker compose -f compose.prod.yaml up -d --build
 ```
 
