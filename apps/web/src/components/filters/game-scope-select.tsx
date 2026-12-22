@@ -13,13 +13,14 @@ export function GameScopeSelect({
   retryGameChange,
 }: ReturnType<typeof useCatalogFilters>) {
   const { t } = useTranslation("filters");
-  const { gameCatalog, gameIds, gameNames, explicit, effectiveGameId } = scope;
+  const { gameCatalog, ready, gameIds, gameNames, explicit, effectiveGameId } = scope;
   const missingIds = gameIds.filter((id) => !gameNames.has(id));
   const options = [
     ...[...gameNames].map(([id, name]) => ({ id, name })),
     ...missingIds.map((id) => ({ id, name: t("unavailableGame", { id }) })),
   ];
-  const noGames = gameCatalog.isSuccess && !gameCatalog.isPlaceholderData && !explicit && options.length === 0;
+  const gamesFailed = gameCatalog.isError && !gameCatalog.data;
+  const noGames = ready && !explicit && options.length === 0;
   const name = effectiveGameId ? gameNames.get(effectiveGameId) : undefined;
   let summary: string | undefined;
 
@@ -30,7 +31,7 @@ export function GameScopeSelect({
     }
   } else if (noGames) {
     summary = t("noGames");
-  } else if (gameCatalog.isError) {
+  } else if (gamesFailed) {
     summary = t("gamesFailed");
   } else {
     summary = name ?? (gameCatalog.isPending ? t("gamesLoading") : undefined);
@@ -52,9 +53,9 @@ export function GameScopeSelect({
       className="w-auto max-w-full"
       onChange={changeGame}
       footer={
-        (gameCatalog.isError || pendingGameChange) && (
+        (gamesFailed || pendingGameChange) && (
           <div className="flex flex-col px-1">
-            {gameCatalog.isError && (
+            {gamesFailed && (
               <Button variant="ghost" size="sm" onClick={() => void gameCatalog.refetch()}>
                 {t("retryGames")}
               </Button>

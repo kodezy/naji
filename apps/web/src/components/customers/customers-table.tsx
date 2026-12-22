@@ -88,7 +88,7 @@ export function CustomersTable(props: CustomersTableProps) {
   const { t } = useTranslation("customers");
   const { data, loading, refreshing, failed, hasFilters, sort } = props;
   const { dateTime, phone } = useFormat();
-  const empty = !loading && (failed ? !data : data?.length === 0);
+  const empty = !loading && (failed || data?.length === 0);
   const table = useTable({
     features,
     columns: tableColumns,

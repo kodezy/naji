@@ -181,7 +181,7 @@ Component notes:
   - **Loading:** `pageSize` skeleton rows at the 36px row height. Later loads keep the previous rows (dimmed) with a thin progress bar above the table.
   - **Empty:** a dashed frame (`rounded-lg border border-dashed`, `EmptyFrame`; 360px tall inside tables, `py-12` in lists) with an icon, a one-line title, one sentence of explanation, and one action ("New transaction", or "Create your first game" when there are no games).
   - **No results:** the same frame with "Clear filters".
-  - **Error:** the same frame with what failed and "Try again" (`outline`). Mutations report errors with an error toast; field errors stay next to the field.
+  - **Error:** the same frame with what failed and "Try again" (`outline`). Only when nothing was loaded: a failed refresh keeps the data on screen. Mutations report errors with an error toast; field errors stay next to the field.
 
 ## Charts
 

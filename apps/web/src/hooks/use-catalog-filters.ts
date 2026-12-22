@@ -32,7 +32,7 @@ export function useGameScope() {
   const gameNames = new Map(gameCatalog.data?.map(({ id, name }) => [id, name]));
   const explicit = search.gameId !== undefined;
   const effectiveGames = [...gameNames.keys()].filter((id) => !explicit || gameIds.includes(id));
-  const ready = gameCatalog.isSuccess && !gameCatalog.isPlaceholderData;
+  const ready = currentData(gameCatalog) !== undefined;
 
   function showGameContextFor(gameId: string | undefined): boolean {
     if (gameId === undefined) {
@@ -46,6 +46,7 @@ export function useGameScope() {
 
   return {
     gameCatalog,
+    ready,
     gameIds,
     gameNames,
     explicit,
@@ -102,8 +103,7 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
       return;
     }
 
-    const gamesLoaded = currentData(scope.gameCatalog) !== undefined;
-    const removedGame = scope.gameIds.some((id) => !next.includes(id) && (!gamesLoaded || scope.gameNames.has(id)));
+    const removedGame = scope.gameIds.some((id) => !next.includes(id) && (!scope.ready || scope.gameNames.has(id)));
     const narrows = next.length > 0 && (!scope.explicit || removedGame);
 
     if (narrows && waitingForOwnership) {
@@ -193,7 +193,7 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
 }
 
 function currentData<T>(query: UseQueryResult<T>): T | undefined {
-  return query.isSuccess && !query.isPlaceholderData ? query.data : undefined;
+  return query.isPlaceholderData ? undefined : query.data;
 }
 
 function byGame(options: GameBoundOption[] | undefined): Map<string, string> | undefined {

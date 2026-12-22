@@ -17,7 +17,7 @@ export function CommunityPicker({ value, onChange }: CommunityPickerProps) {
     icon: <CommunityIcon icon={icon} className="size-3" />,
   }));
 
-  const none = communities.isSuccess && options.length === 0;
+  const none = communities.data?.length === 0;
 
   useRefetchOnFocus(none, communities.refetch);
 

@@ -45,7 +45,7 @@ export function InventoryPage() {
           assets={assets}
           loading={inventory.isPending}
           refreshing={inventory.isPlaceholderData}
-          failed={inventory.isError}
+          failed={inventory.isError && !inventory.data}
           hasFilters={hasFilters}
           showGameContext={showGameContext || showsPreviousGame}
           clearFiltersLabel={search.gameId && !hasSecondaryFilters ? filters("clearGame") : undefined}

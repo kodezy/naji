@@ -390,7 +390,7 @@ export function TransactionForm({
     return { transaction: { id, media: synced.media }, ...synced };
   }
 
-  if (gamesQuery.isSuccess && games.length === 0) {
+  if (gamesQuery.data?.length === 0) {
     return (
       <FormDialogBody>
         <p className="text-sm text-muted-foreground">
