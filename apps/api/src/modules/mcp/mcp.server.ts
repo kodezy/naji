@@ -14,7 +14,7 @@ import type { AccessTokenUser } from "../auth/oauth/access-token.guard.js";
 import { allows, annotationsOf, levelOf, type RegisteredTool } from "./tools/tool.js";
 
 const INSTRUCTIONS = [
-  "Naji tracks trades of item, character, and currency in virtual economies, with stock, average cost, and realized profit.",
+  "Naji manages operations in virtual economies: trades of items, characters, and currencies, plus services, with customers, communities, stock, average cost, and realized profit.",
   "Money is a decimal string such as 1250.50, quantities are integers, period bounds are YYYY-MM-DD, and trade timestamps are YYYY-MM-DDTHH:mm in the person's local time, with no time zone.",
   "You have no clock of your own: get_me returns the current time in UTC. Convert it to the person's time zone before using it in a trade or a period, and ask for the time zone when you do not know it.",
   "Resolve every name to an id with the list tools before using it; never guess an id.",

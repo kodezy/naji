@@ -5,7 +5,7 @@
 <h1 align="center">Naji</h1>
 
 <p align="center">
-  Know your profit. Track trades, services, inventory, customers, and communities across games.
+  Manage your operations in virtual economies: trades, services, inventory, customers, and profit.
 </p>
 
 <p align="center">
