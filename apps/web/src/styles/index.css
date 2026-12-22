@@ -98,13 +98,15 @@
   }
 }
 
-input:autofill,
-input:-webkit-autofill {
+input:autofill {
+  -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: var(--foreground);
   caret-color: var(--foreground);
-  transition:
-    background-color 100000s 0s,
-    color 100000s 0s;
+}
+
+input[chrome-autofilled] {
+  @apply bg-transparent! text-foreground!;
 }
 
 ::view-transition-old(root),
