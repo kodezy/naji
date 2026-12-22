@@ -1,9 +1,10 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { NAV_ITEMS } from "@/components/layout/nav-items";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useScrolled } from "@/hooks/use-scrolled";
 
 type PageHeaderProps = {
   title: ReactNode;
@@ -13,17 +14,9 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, parent, action }: PageHeaderProps) {
   const { t } = useTranslation("layout");
-  const [isScrolled, setIsScrolled] = useState(false);
+  const isScrolled = useScrolled();
   const heading = parent?.label ?? (typeof title === "string" ? title : undefined);
   const Icon = NAV_ITEMS.find((item) => t(item.labelKey) === heading)?.icon;
-
-  useEffect(() => {
-    const updateScrollState = () => setIsScrolled(window.scrollY > 0);
-
-    updateScrollState();
-    window.addEventListener("scroll", updateScrollState, { passive: true });
-    return () => window.removeEventListener("scroll", updateScrollState);
-  }, []);
 
   return (
     <header

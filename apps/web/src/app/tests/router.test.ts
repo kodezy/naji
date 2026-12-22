@@ -64,16 +64,34 @@ describe("router", () => {
     },
   );
 
-  it("sends a signed-out visitor from the home page to a clean sign-in URL", async () => {
+  it.each(["/", "/?source=bookmark"])("keeps a signed-out visitor on the public home page at %s", async (path) => {
     getSession.mockResolvedValue({ data: null, error: null } as never);
+    const testRouter = createTestRouter(path);
+
+    await testRouter.load();
+
+    expect(testRouter.state.location.pathname).toBe("/");
+  });
+
+  it("keeps the home page open when the session cannot be checked", async () => {
+    getSession.mockResolvedValue({ data: null, error: { message: "offline" } } as never);
     const testRouter = createTestRouter("/");
 
     await testRouter.load();
 
-    expect(testRouter.state.location.href).toBe("/login");
+    expect(testRouter.state.location.pathname).toBe("/");
   });
 
-  it.each(["/inventory", "/inventory?gameId=game-1#stock", "/?source=bookmark"])(
+  it("sends a signed-in person from the home page to Performance", async () => {
+    getSession.mockResolvedValue({ data: session, error: null } as never);
+    const testRouter = createTestRouter("/");
+
+    await testRouter.load();
+
+    expect(testRouter.state.location.pathname).toBe("/performance");
+  });
+
+  it.each(["/inventory", "/inventory?gameId=game-1#stock"])(
     "sends a signed-out visitor to sign in and preserves %s as the destination",
     async (path) => {
       getSession.mockResolvedValue({ data: null, error: null } as never);
