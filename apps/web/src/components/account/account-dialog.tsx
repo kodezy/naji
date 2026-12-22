@@ -1,7 +1,7 @@
 import { displayName, PHOTO_TYPES, updateProfileNameSchema } from "@naji/schemas";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImageUp, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { z } from "zod";
 
@@ -30,6 +30,7 @@ type AccountUser = {
 type AccountDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: ComponentProps<typeof FormDialog>["onCloseAutoFocus"];
   user: AccountUser;
 };
 
@@ -52,7 +53,7 @@ function isPhotoErrorKey(value: string): value is PhotoErrorKey {
   return PHOTO_ERROR_KEYS.has(value);
 }
 
-export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) {
+export function AccountDialog({ open, onOpenChange, onCloseAutoFocus, user }: AccountDialogProps) {
   const { t } = useTranslation("account");
   const [dirty, setDirty] = useState({ profile: false, security: false });
   const setProfileDirty = useCallback((profile: boolean) => setDirty((current) => ({ ...current, profile })), []);
@@ -65,6 +66,7 @@ export function AccountDialog({ open, onOpenChange, user }: AccountDialogProps) 
       description={user.email}
       dirty={dirty.profile || dirty.security}
       onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
     >
       <Tabs defaultValue="profile" className="flex min-h-0 flex-1 flex-col gap-0">
         <div className="px-5 pt-4">

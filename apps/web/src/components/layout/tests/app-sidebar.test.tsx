@@ -142,6 +142,22 @@ describe("AppSidebar", () => {
     expect(await screen.findByRole("dialog", { name: "Account" })).toBeInTheDocument();
   });
 
+  it("closes the account menu behind the dialog and returns focus to its trigger", async () => {
+    const user = userEvent.setup();
+    await renderSidebar();
+    const trigger = screen.getByRole("button", { name: /Jonathan Viebrantz/ });
+
+    await user.click(trigger);
+    await user.click(screen.getByRole("menuitem", { name: "Account" }));
+    await screen.findByRole("dialog", { name: "Account" });
+
+    expect(screen.queryByRole("menu", { hidden: true })).not.toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
   it("links the brand to the performance", async () => {
     await renderSidebar();
 
