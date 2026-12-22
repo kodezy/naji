@@ -249,6 +249,10 @@ describe("LoginPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Language" }));
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Português (Brasil)" }));
 
+    expect(screen.getByRole("menuitemradio", { name: "Português (Brasil)" })).toBeChecked();
+
+    await userEvent.keyboard("{Escape}");
+
     expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
     expect(screen.getByText("Acesse seu estoque e transações.")).toBeInTheDocument();
   });
