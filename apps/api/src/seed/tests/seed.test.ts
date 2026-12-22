@@ -22,7 +22,7 @@ describe("demo seed", () => {
     await app.close();
   });
 
-  it("creates the demo user with a game, customers, and ledger-backed transactions", async () => {
+  it("creates the demo user with a game, customers, communities, services, and ledger-backed transactions", async () => {
     const { app } = await ready;
     const prisma = app.get(PrismaService);
 
@@ -33,6 +33,8 @@ describe("demo seed", () => {
     expect(result.transactions).toBeGreaterThan(0);
     expect(await prisma.transaction.count({ where: { userId: user.id } })).toBe(result.transactions);
     expect(await prisma.customer.count({ where: { userId: user.id } })).toBeGreaterThan(0);
+    expect(await prisma.customerCommunity.count({ where: { userId: user.id } })).toBeGreaterThan(0);
+    expect(await prisma.serviceDetail.groupBy({ by: ["status"], where: { userId: user.id } })).toHaveLength(3);
     expect(await prisma.stock.count({ where: { userId: user.id, quantity: { lt: 0 } } })).toBe(0);
   });
 
