@@ -1,4 +1,4 @@
-import { type InventoryAsset, type InventoryStock, type SortOrder, STALLED_DAYS } from "@naji/schemas";
+import { type InventoryAsset, type SortOrder, STALLED_DAYS } from "@naji/schemas";
 import {
   createColumnHelper,
   createExpandedRowModel,
@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { fromCostUnits, toCostUnits } from "@/components/inventory/cost-units";
+import { stockPlace } from "@/components/inventory/stock-place";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { Button } from "@/components/ui/button";
@@ -286,7 +287,7 @@ function InventoryAssetRow({
             <TableCell />
             <TableCell className={indented ? "pl-10" : "pl-8"}>
               <span className="block wrap-anywhere whitespace-normal md:truncate">
-                {stockPlace(stock, t("noAccount"))}
+                {stockPlace(stock) || t("noAccount")}
               </span>
             </TableCell>
             <TableCell className="text-right">
@@ -354,8 +355,4 @@ function InventoryEmpty({
       action={<NewTransactionButton onClick={onNew} />}
     />
   );
-}
-
-function stockPlace(stock: InventoryStock, empty: string) {
-  return [stock.account, stock.server].filter(Boolean).join(" · ") || empty;
 }

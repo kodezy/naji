@@ -1,11 +1,13 @@
-import type { Asset, Category } from "@naji/schemas";
+import type { Asset, Category, InventoryStock } from "@naji/schemas";
 import { TriangleAlert } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import { Controller, type FieldErrors, type UseFormReturn, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import { stockPlace } from "@/components/inventory/stock-place";
 import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
 import type { TransactionFormValues } from "@/components/transactions/transaction-values";
+import { Button } from "@/components/ui/button";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -13,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFormat } from "@/shared/i18n/use-format";
 
-type SaleStock = { loading: boolean; available: number | undefined; excess: number };
+type SaleStock = { loading: boolean; available: number | undefined; excess: number; elsewhere: InventoryStock[] };
 
 type AssetFieldsProps = {
   form: UseFormReturn<TransactionFormValues>;
@@ -26,11 +28,23 @@ type AssetFieldsProps = {
   allowCreate: boolean;
   maskTotal: (value: string, inputType: string, onChange: (next: string) => void) => void;
   onTotalPaste: () => void;
+  onStockSelect: (stock: InventoryStock) => void;
 };
 
 export function AssetFields(props: AssetFieldsProps) {
-  const { form, errors, assets, categories, optionStock, saleStock, hasGame, allowCreate, maskTotal, onTotalPaste } =
-    props;
+  const {
+    form,
+    errors,
+    assets,
+    categories,
+    optionStock,
+    saleStock,
+    hasGame,
+    allowCreate,
+    maskTotal,
+    onTotalPaste,
+    onStockSelect,
+  } = props;
   const { t } = useTranslation("transactions");
   const { money, quantity: formatQuantity } = useFormat();
   const { control, setValue, clearErrors } = form;
@@ -129,7 +143,7 @@ export function AssetFields(props: AssetFieldsProps) {
             />
           </FieldControl>
           {saleStock && (saleStock.loading || saleStock.available !== undefined) && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
               <span role="status">
                 {saleStock.loading && t("checkingStock")}
                 {saleStock.available !== undefined &&
@@ -141,6 +155,7 @@ export function AssetFields(props: AssetFieldsProps) {
                   message={t("stockExceeded", { count: saleStock.excess, value: formatQuantity(saleStock.excess) })}
                 />
               )}
+              <StockElsewhere stocks={saleStock.elsewhere} onSelect={onStockSelect} />
             </div>
           )}
         </Field>
@@ -173,6 +188,34 @@ export function AssetFields(props: AssetFieldsProps) {
         </Field>
       </div>
     </>
+  );
+}
+
+type StockElsewhereProps = { stocks: InventoryStock[]; onSelect: (stock: InventoryStock) => void };
+
+function StockElsewhere({ stocks: [largest, ...others], onSelect }: StockElsewhereProps) {
+  const { t } = useTranslation("transactions");
+  const { quantity: formatQuantity } = useFormat();
+
+  if (!largest) {
+    return null;
+  }
+
+  const value = formatQuantity(largest.quantity);
+  const place = stockPlace(largest);
+
+  return (
+    <span className="flex flex-wrap items-center gap-x-1">
+      <Button
+        type="button"
+        variant="link"
+        className="h-auto min-h-6 shrink p-0 text-left text-xs whitespace-normal md:h-auto md:p-0"
+        onClick={() => onSelect(largest)}
+      >
+        {place ? t("stockElsewhere", { value, place }) : t("stockWithoutAccount", { value })}
+      </Button>
+      {others.length > 0 && t("otherStocks", { value: formatQuantity(others.length) })}
+    </span>
   );
 }
 
