@@ -1,3 +1,5 @@
+const LANDING_PATH = "/";
+
 export const LOGO_SPLASH_STORAGE_KEY = "naji.logo-splash.seen";
 
 export function hasSeenLogoSplash(): boolean {
@@ -19,7 +21,7 @@ export function shouldPlayLogoSplash(): boolean {
     return true;
   }
 
-  if (hasSeenLogoSplash()) {
+  if (window.location.pathname === LANDING_PATH || hasSeenLogoSplash()) {
     return false;
   }
 

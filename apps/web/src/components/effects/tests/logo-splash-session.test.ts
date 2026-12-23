@@ -10,11 +10,13 @@ import {
 
 describe("logo-splash-session", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/login");
     sessionStorage.clear();
     resetLogoSplashPlay();
   });
 
   afterEach(() => {
+    window.history.replaceState(null, "", "/");
     resetLogoSplashPlay();
     vi.restoreAllMocks();
   });

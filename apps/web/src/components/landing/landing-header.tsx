@@ -29,7 +29,7 @@ export function LandingHeader() {
           resetScroll={false}
           className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <img src="/logo.png" alt="" className="size-7" data-logo-target />
+          <img src="/logo.png" alt="" className="size-7" />
           <span className="font-semibold max-[389px]:sr-only">Naji</span>
         </Link>
         <nav aria-label={t("sections.label")} className="ml-6 flex gap-6 max-md:hidden">
