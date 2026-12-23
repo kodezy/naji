@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 
 import { AuthLocaleMenu } from "@/components/auth/auth-locale-menu";
 import { AuthThemeMenu } from "@/components/auth/auth-theme-menu";
@@ -16,8 +15,6 @@ type AuthCardProps = {
 };
 
 export function AuthCard({ title, description, mark, centered, children, footer }: AuthCardProps) {
-  const { t } = useTranslation("auth");
-
   return (
     <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
       <div className="absolute top-4 right-4 z-10 flex gap-1">
@@ -33,12 +30,9 @@ export function AuthCard({ title, description, mark, centered, children, footer 
         className="pointer-events-none absolute top-1/4 left-1/2 size-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--spotlight),transparent_70%)] [animation:auth-glow_9s_ease-in-out_infinite_alternate]"
       />
       <Reveal className="relative flex w-full max-w-sm flex-col gap-4">
-        <div className="flex flex-col items-center gap-1">
-          <div className="flex items-center gap-2">
-            <img src="/logo.png" alt="" className="size-8" data-logo-target />
-            <span className="text-lg font-semibold">Naji</span>
-          </div>
-          <p className="text-center text-sm text-balance text-muted-foreground">{t("tagline")}</p>
+        <div className="flex items-center justify-center gap-2">
+          <img src="/logo.png" alt="" className="size-8" data-logo-target />
+          <span className="text-lg font-semibold">Naji</span>
         </div>
         <Card>
           <CardHeader className={centered ? "justify-items-center text-center" : undefined}>
