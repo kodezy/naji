@@ -35,6 +35,17 @@ afterEach(() => {
 });
 
 describe("LandingPage", () => {
+  it.each(["load", "error"] as const)("holds the hero screen until its image settles with %s", async (outcome) => {
+    await renderLanding();
+    const hero = screen.getByTestId("hero-tour");
+
+    expect(Number(hero.style.opacity)).toBeLessThan(0.01);
+
+    fireEvent[outcome](screen.getByRole("img", { name: /^Naji Performance screen/ }));
+
+    await waitFor(() => expect(hero).toHaveStyle({ opacity: "1" }), { timeout: 3000 });
+  });
+
   it("offers sign-up and sign-in to a visitor", async () => {
     await renderLanding();
 

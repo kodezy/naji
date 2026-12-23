@@ -11,7 +11,10 @@
   "hero": {
     "title": "The hub for managing your in-game operation.",
     "description": "Manage purchases, sales, services, stock, and customers. Understand your results in one place.",
-    "screenshot": "Naji Performance screen with purchases, sales, profit, balance, and charts for the period"
+    "screenshot": "Naji Performance screen with purchases, sales, profit, balance, and a chart for the period",
+    "tour": "Naji tour: inventory, communities, an AI app that answers and records, and the updated profit",
+    "pause": "Pause tour",
+    "play": "Play tour"
   },
   "mcp": {
     "title": "Use Naji from your AI app",

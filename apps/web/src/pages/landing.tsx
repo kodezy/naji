@@ -5,11 +5,11 @@ import { useTranslation } from "react-i18next";
 import { Reveal } from "@/components/effects/reveal";
 import { Faq } from "@/components/landing/faq";
 import { FeatureTabs } from "@/components/landing/feature-tabs";
+import { HeroTour } from "@/components/landing/hero-tour";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { LedgerExample } from "@/components/landing/ledger-example";
 import { McpTutorial } from "@/components/landing/mcp-tutorial";
-import { Screenshot } from "@/components/landing/screenshot";
 import { SectionHeading } from "@/components/landing/section-heading";
 import { Button } from "@/components/ui/button";
 
@@ -46,9 +46,7 @@ export function LandingPage() {
               </Reveal>
             </div>
           </div>
-          <Reveal delay={0.08}>
-            <Screenshot name="performance" alt={t("hero.screenshot")} />
-          </Reveal>
+          <HeroTour />
         </section>
         <section id="features" className="flex scroll-mt-24 flex-col gap-16 md:gap-24">
           <Reveal onScroll className="flex flex-col gap-6">
