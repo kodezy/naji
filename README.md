@@ -114,10 +114,10 @@ Requires a server with Docker, ports 80 and 443 open, and a domain on Cloudflare
 
 4. **Social sign-in:** create an OAuth client for each provider and register its redirect URI:
 
-   | Provider | Where | Redirect URI |
-   | --- | --- | --- |
-   | Google | Google Cloud Console, Web application | `https://<domain>/api/auth/callback/google` |
-   | Discord | Developer Portal, OAuth2 | `https://<domain>/api/auth/callback/discord` |
+   | Provider | Where                                 | Redirect URI                                 |
+   | -------- | ------------------------------------- | -------------------------------------------- |
+   | Google   | Google Cloud Console, Web application | `https://<domain>/api/auth/callback/google`  |
+   | Discord  | Developer Portal, OAuth2              | `https://<domain>/api/auth/callback/discord` |
 
 5. **Configuration:** clone the repository on the server and create `.env` at its root:
 
