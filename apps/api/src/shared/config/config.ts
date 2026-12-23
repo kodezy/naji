@@ -11,6 +11,7 @@ const DEFAULT_RATE_LIMIT_AUTH_MAX = 60;
 const AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
 const AUTH_SENSITIVE_MAX = 5;
 const DEFAULT_OAUTH_ACCESS_TOKEN_TTL_SEC = 15 * 60;
+const MAIL_RETRY_DELAY_MS = 5_000;
 const REALTIME_HEARTBEAT_MS = 25_000;
 const REALTIME_LIFETIME_MS = 15 * 60_000;
 
@@ -33,6 +34,7 @@ type MailConfig = {
   secure: boolean;
   auth?: { user: string; pass: string };
   from: string;
+  retryDelayMs: number;
 };
 
 type OAuthClientConfig = {
@@ -181,7 +183,14 @@ function loadMailConfig(env: NodeJS.ProcessEnv, problems: string[]): MailConfig 
     problems.push("SMTP_USER and SMTP_PASSWORD (set both or neither)");
   }
 
-  return { host, port, secure, ...(user && pass ? { auth: { user, pass } } : {}), from };
+  return {
+    host,
+    port,
+    secure,
+    ...(user && pass ? { auth: { user, pass } } : {}),
+    from,
+    retryDelayMs: MAIL_RETRY_DELAY_MS,
+  };
 }
 
 function loadOAuthClient(env: NodeJS.ProcessEnv, provider: string, problems: string[]): OAuthClientConfig {

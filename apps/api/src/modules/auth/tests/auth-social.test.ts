@@ -20,7 +20,7 @@ describe("social sign-in", () => {
     const { app, outbox } = await ready;
 
     await resetDatabase(app.get(PrismaService));
-    outbox.clear();
+    await outbox.clear(app);
   });
 
   afterEach(() => {
@@ -90,7 +90,7 @@ describe("social sign-in", () => {
     expect(await app.get(PrismaService).user.findMany()).toMatchObject([
       { email: EMAIL, name: "kodezy", emailVerified: true },
     ]);
-    expect(outbox.messages).toHaveLength(0);
+    expect(await outbox.delivered(app)).toHaveLength(0);
   });
 
   it("signs in to the confirmed account that already has the email", async () => {
@@ -191,12 +191,12 @@ describe("social sign-in", () => {
 
       expect(location).toBe("/login?error=email_not_verified");
       expect(await sessionStatus(person)).toBe(401);
-      expect(outbox.messages.map(({ to }) => to)).toEqual(Array(attempt).fill(EMAIL));
+      expect((await outbox.delivered(app)).map(({ to }) => to)).toEqual(Array(attempt).fill(EMAIL));
     }
 
     const confirmed = newAgent(app);
 
-    await confirmed.get(linkPath(outbox.messages.at(-1)));
+    await confirmed.get(linkPath((await outbox.delivered(app)).at(-1)));
 
     expect(await sessionStatus(confirmed)).toBe(200);
   });
@@ -205,12 +205,12 @@ describe("social sign-in", () => {
     ["en-US", "Confirm your email on Naji"],
     ["pt-BR", "Confirme seu e-mail no Naji"],
   ])("writes the confirmation email in the language the sign-in started with: %s", async (locale, subject) => {
-    const { outbox } = await ready;
+    const { app, outbox } = await ready;
 
     stubDiscord({ verified: false });
     await signInWithDiscord({ [LOCALE_HEADER]: locale });
 
-    expect(outbox.messages.map((message) => message.subject)).toEqual([subject]);
+    expect((await outbox.delivered(app)).map((message) => message.subject)).toEqual([subject]);
   });
 
   it("returns a cancelled sign-in to /login", async () => {

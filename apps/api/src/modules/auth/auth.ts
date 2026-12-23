@@ -8,7 +8,7 @@ import { jwt } from "better-auth/plugins";
 import type { z } from "zod";
 
 import type { AppConfig } from "../../shared/config/config.js";
-import type { MailSender } from "../../shared/mail/mail.js";
+import type { MailQueue } from "../../shared/mail/mail-queue.js";
 import type { RateLimitStore } from "../../shared/rate-limit/rate-limit.store.js";
 import type { ConnectionsService } from "./connections/connections.service.js";
 import { createAuthMail } from "./mail/auth-mail.js";
@@ -28,7 +28,7 @@ export type Auth = ReturnType<typeof createAuth>;
 export function createAuth(
   prisma: PrismaClient,
   config: AppConfig,
-  mail: MailSender,
+  mail: MailQueue,
   rateLimit: RateLimitStore,
   connections: Pick<ConnectionsService, "disconnectAll">,
 ) {

@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetDatabase } from "../../../../test/support/db.js";
 import { newAgent, testApp } from "../../../../test/support/http.js";
@@ -12,13 +12,15 @@ const NEW_PASSWORD = "another-secret-phrase";
 const EMAIL = "player@mail.com";
 
 describe("password reset", () => {
-  const ready = testApp();
+  const ready = testApp((config) => {
+    config.mail.retryDelayMs = 50;
+  });
 
   beforeEach(async () => {
     const { app, outbox } = await ready;
 
     await resetDatabase(app.get(PrismaService));
-    outbox.clear();
+    await outbox.clear(app);
   });
 
   afterAll(async () => {
@@ -34,11 +36,11 @@ describe("password reset", () => {
   }
 
   async function resetLink() {
-    const { outbox } = await ready;
+    const { app, outbox } = await ready;
 
     await requestReset();
 
-    return linkPath(outbox.messages.at(-1));
+    return linkPath((await outbox.delivered(app)).at(-1));
   }
 
   function tokenOf(link: string): string {
@@ -61,7 +63,7 @@ describe("password reset", () => {
     const { app, outbox } = await ready;
 
     await signUp(app);
-    outbox.clear();
+    await outbox.clear(app);
 
     const known = await requestReset(EMAIL);
     const unknown = await requestReset("nobody@mail.com");
@@ -69,25 +71,34 @@ describe("password reset", () => {
     expect(known.status).toBe(200);
     expect(unknown.status).toBe(known.status);
     expect(unknown.body).toEqual(known.body);
-    expect(outbox.messages.map(({ to }) => to)).toEqual([EMAIL]);
-    expect(linkPath(outbox.messages[0])).toMatch(
-      /^\/api\/auth\/reset-password\/[^/?]+\?callbackURL=%2Freset-password$/,
-    );
+
+    const messages = await outbox.delivered(app);
+
+    expect(messages.map(({ to }) => to)).toEqual([EMAIL]);
+    expect(linkPath(messages[0])).toMatch(/^\/api\/auth\/reset-password\/[^/?]+\?callbackURL=%2Freset-password$/);
   });
 
-  it("answers the same when the mail provider fails", async () => {
+  it("answers the same when the mail provider fails and delivers the link once it is back", async () => {
     const { app, outbox } = await ready;
 
     await signUp(app);
 
     const delivered = await requestReset();
 
+    await outbox.clear(app);
     outbox.failing = true;
 
     const failed = await requestReset();
 
     expect(failed.status).toBe(delivered.status);
     expect(failed.body).toEqual(delivered.body);
+    expect(await outbox.delivered(app)).toEqual([]);
+
+    outbox.failing = false;
+
+    await vi.waitFor(async () => {
+      expect((await outbox.delivered(app)).map(({ to }) => to)).toEqual([EMAIL]);
+    });
   });
 
   it("mails an unverified account too and keeps it unverified after the reset", async () => {
@@ -108,10 +119,12 @@ describe("password reset", () => {
     const { app, outbox } = await ready;
 
     await signUp(app);
-    outbox.clear();
+    await outbox.clear(app);
     await requestReset(EMAIL, { "x-naji-locale": "en-US" });
 
-    expect(outbox.messages[0]?.subject).toBe("Reset your Naji password");
+    const [message] = await outbox.delivered(app);
+
+    expect(message?.subject).toBe("Reset your Naji password");
   });
 
   it("redirects the emailed link to the reset screen without spending the token", async () => {

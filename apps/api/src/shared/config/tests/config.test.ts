@@ -133,6 +133,7 @@ describe("loadConfig", () => {
       port: 1025,
       secure: false,
       from: "Naji <no-reply@naji.dev>",
+      retryDelayMs: 5_000,
     });
   });
 

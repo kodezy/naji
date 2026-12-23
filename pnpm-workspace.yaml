@@ -10,6 +10,7 @@ allowBuilds:
   prisma: true
   "@swc/core": true
   argon2: true
+  msgpackr-extract: false
 minimumReleaseAgeExclude:
   - "@hookform/resolvers@7.0.12"
   - framer-motion@15.0.1
