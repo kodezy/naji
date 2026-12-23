@@ -1,10 +1,11 @@
 import { CatchBoundary, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Reveal } from "@/components/effects/reveal";
 import { Faq } from "@/components/landing/faq";
 import { FeatureTabs } from "@/components/landing/feature-tabs";
+import { HeroText } from "@/components/landing/hero-text";
 import { HeroTour } from "@/components/landing/hero-tour";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHeader } from "@/components/landing/landing-header";
@@ -13,12 +14,20 @@ import { McpTutorial } from "@/components/landing/mcp-tutorial";
 import { SectionHeading } from "@/components/landing/section-heading";
 import { Button } from "@/components/ui/button";
 
-const LootScene = lazy(() => import("@/components/landing/loot/loot-scene"));
+const loadLootScene = () => import("@/components/landing/loot/loot-scene");
+const LootScene = lazy(loadLootScene);
 
 export function LandingPage() {
   const { t } = useTranslation("landing");
   const content = useRef<HTMLDivElement>(null);
-  const showsScene = typeof WebGL2RenderingContext !== "undefined";
+  const [textArrived, setTextArrived] = useState(false);
+  const canShowScene = typeof WebGL2RenderingContext !== "undefined";
+
+  useEffect(() => {
+    if (canShowScene) {
+      loadLootScene().catch(() => undefined);
+    }
+  }, [canShowScene]);
 
   return (
     <div id="top" className="min-h-svh overflow-x-clip bg-background">
@@ -26,7 +35,7 @@ export function LandingPage() {
       <main className="mx-auto flex max-w-6xl flex-col gap-24 px-4 py-16 md:gap-32 md:px-6 md:py-24">
         <section className="flex flex-col gap-12">
           <div className="relative pt-10 pb-14 md:pt-12 md:pb-24 xl:pt-20 xl:pb-32">
-            {showsScene && (
+            {canShowScene && textArrived && (
               <div className="absolute -top-16 -bottom-12 left-1/2 w-screen -translate-x-1/2 max-lg:[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] md:-top-24">
                 <CatchBoundary getResetKey={() => "loot-scene"} errorComponent={() => null}>
                   <Suspense fallback={null}>
@@ -36,14 +45,7 @@ export function LandingPage() {
               </div>
             )}
             <div ref={content} className="pointer-events-none relative mx-auto w-fit">
-              <Reveal className="flex flex-col items-center gap-4 text-center *:pointer-events-auto">
-                <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-balance md:text-4xl xl:max-w-none">
-                  {t("hero.title")}
-                </h1>
-                <p className="max-w-80 text-base text-pretty text-muted-foreground md:max-w-xl md:text-balance xl:max-w-none">
-                  {t("hero.description")}
-                </p>
-              </Reveal>
+              <HeroText title={t("hero.title")} onArrive={() => setTextArrived(true)} />
             </div>
           </div>
           <HeroTour />

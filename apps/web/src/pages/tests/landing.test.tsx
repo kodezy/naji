@@ -35,6 +35,14 @@ afterEach(() => {
 });
 
 describe("LandingPage", () => {
+  it("announces the title as one sentence while its words arrive", async () => {
+    await renderLanding();
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+      "Your virtual economy operation, all in one place.",
+    );
+  });
+
   it.each(["load", "error"] as const)("holds the hero screen until its image settles with %s", async (outcome) => {
     await renderLanding();
     const hero = screen.getByTestId("hero-tour");
@@ -134,7 +142,7 @@ describe("LandingPage", () => {
     });
 
     await renderLanding();
-    await waitFor(() => expect(reported).toHaveBeenCalled());
+    await waitFor(() => expect(reported).toHaveBeenCalled(), { timeout: 4000 });
 
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.queryByText("Something went wrong!")).not.toBeInTheDocument();

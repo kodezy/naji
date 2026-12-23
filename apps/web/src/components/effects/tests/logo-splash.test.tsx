@@ -18,11 +18,13 @@ function mockMedia(matching: (query: string) => boolean) {
 describe("LogoSplash", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    window.history.replaceState(null, "", "/login");
     sessionStorage.clear();
     resetLogoSplashPlay();
   });
 
   afterEach(() => {
+    window.history.replaceState(null, "", "/");
     document.getElementById("root")?.remove();
     sessionStorage.clear();
     resetLogoSplashPlay();
@@ -36,6 +38,15 @@ describe("LogoSplash", () => {
     render(<LogoSplash />);
 
     expect(screen.queryByTestId("logo-splash")).not.toBeInTheDocument();
+  });
+
+  it("leaves the landing page to its own entrance and keeps the visit unmarked", () => {
+    window.history.replaceState(null, "", "/");
+
+    render(<LogoSplash />);
+
+    expect(screen.queryByTestId("logo-splash")).not.toBeInTheDocument();
+    expect(sessionStorage.getItem(LOGO_SPLASH_STORAGE_KEY)).toBeNull();
   });
 
   it("renders a presentational overlay on a fresh visit", () => {
