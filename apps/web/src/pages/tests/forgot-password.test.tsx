@@ -53,7 +53,7 @@ describe("ForgotPasswordPage", () => {
       "If an account exists for player@mail.com, we sent a link to reset the password.",
     );
     expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: "Back to log in" })).toHaveAttribute("href", "/login");
   });
 
   it("toasts a rejected request and keeps the form", async () => {

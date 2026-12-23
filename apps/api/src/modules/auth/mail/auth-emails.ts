@@ -77,7 +77,7 @@ const TEXTS: Record<EmailLocale, Texts> = {
       subject: "Someone tried to sign up with your email",
       title: "You already have an account",
       message: "Someone tried to sign up for Naji with this email.",
-      action: "Sign in",
+      action: "Log in",
     },
   },
 };

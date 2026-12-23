@@ -87,7 +87,7 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 
 ### Public page
 
-- A visitor at the root address sees what Naji does: the Performance screen, the inventory, services, and customers screens, the average cost example, how to connect an AI app over MCP in three steps (with the address to copy), common questions, and links to create an account or sign in. Theme and language can be changed there. A signed-in person goes straight to Performance.
+- A visitor at the root address sees what Naji does: the Performance screen, the inventory, services, and customers screens, the average cost example, how to connect an AI app over MCP in three steps (with the address to copy), common questions, and links to sign up or log in. Theme and language can be changed there. A signed-in person goes straight to Performance.
 - It states only what this document promises: no prices, testimonials, or usage figures.
 
 ### Sign Up / Log In
@@ -96,7 +96,7 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 - Resend the confirmation link, after 60 seconds on screen. A sign-in with the right password and an unconfirmed email sends nothing: the sign-in screen says the email is not confirmed and asks whether to send the link, then shows the "check your email" screen once the person agrees.
 - Sign up with an email that already has an account looks like any other sign-up. The owner of that account gets an email with a link to sign in and one to reset the password.
 - "Forgot password?" on sign-in asks for an email and always answers "if an account exists, we sent a link". The link works once for 1 hour, sets a new password, and signs out every session of the account. Resetting does not confirm the email.
-- Sign in and sign out.
+- Log in and log out.
 - Sign in or sign up with Google or Discord from the sign-in and sign-up screens. A new person gets an account with the provider's name and photo. When the provider reports the email as verified, the new account's email counts as confirmed, and a person who already has an account with that email, confirmed, is signed in to it. When it does not, a new person gets no session: every attempt sends the confirmation link to that email, in the language of the interface, and the sign-in screen says the email is not confirmed. An existing account is never linked while its own email is unconfirmed or the provider's is unverified; the sign-in screen asks for the password instead. When the provider fails, is cancelled, or the attempt expires, the sign-in screen says so.
 - Restrict access to the data of the authenticated user.
 - Open Account from the user menu to change the name, profile photo, and password. The last name is optional there, because a provider may not give one. A password change invalidates the other sessions. A person who only signs in with a provider has no password to change: Security offers to email the link that creates one.

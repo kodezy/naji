@@ -32,7 +32,7 @@ describe("LoginPage", () => {
 
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith("/connect?sig=1"));
   });
@@ -44,7 +44,7 @@ describe("LoginPage", () => {
 
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith(undefined));
   });
@@ -57,7 +57,7 @@ describe("LoginPage", () => {
       </>,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 
     expect(await screen.findAllByRole("alert")).not.toHaveLength(0);
     expect(signIn).not.toHaveBeenCalled();
@@ -75,7 +75,7 @@ describe("LoginPage", () => {
 
     await userEvent.type(screen.getByLabelText("Email"), "  Player@Mail.com ");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 
     await waitFor(() => expect(onSignedIn).toHaveBeenCalled());
     expect(signIn).toHaveBeenCalledWith({ email: "player@mail.com", password: "correct-horse-battery" });
@@ -92,7 +92,7 @@ describe("LoginPage", () => {
 
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "wrong-password");
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 
     const toast = (await screen.findByText("Invalid email or password")).closest("[data-sonner-toast]");
 
@@ -115,7 +115,7 @@ describe("LoginPage", () => {
 
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 
     expect(await screen.findByText("Too many attempts. Wait a minute and try again.")).toBeInTheDocument();
     expect(screen.queryByText("Too many requests. Please try again later.")).not.toBeInTheDocument();
@@ -139,12 +139,12 @@ describe("LoginPage", () => {
 
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 
     expect(screen.getByLabelText("Email")).toBeDisabled();
     expect(screen.getByLabelText("Password")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Show password" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Log in" })).toBeDisabled();
 
     finish({ data: {}, error: null });
   });
@@ -214,7 +214,7 @@ describe("LoginPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
 
-    expect(await screen.findByText("Could not sign in")).toBeInTheDocument();
+    expect(await screen.findByText("Could not log in")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
   });
 
@@ -235,7 +235,7 @@ describe("LoginPage", () => {
   it("explains a failed provider sign-in on return", () => {
     render(<LoginPage notice="socialFailed" redirectTo="/" onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />);
 
-    expect(screen.getByText(/Could not sign in with that account/)).toBeInTheDocument();
+    expect(screen.getByText(/Could not log in with that account/)).toBeInTheDocument();
   });
 
   it("switches the sign-in copy when Brasil is chosen", async () => {
@@ -268,7 +268,7 @@ describe("LoginPage", () => {
 
     await userEvent.type(screen.getByLabelText("Email"), "Player@Mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
   }
 
   it("asks before sending when the email is not confirmed, and sends nothing yet", async () => {
@@ -308,9 +308,9 @@ describe("LoginPage", () => {
   });
 
   it.each([
-    ["invalidLink", "This link is invalid or has expired. Sign in to request a new one."],
-    ["passwordUpdated", "Password updated. Sign in with your new password."],
-    ["emailNotVerified", "Your email isn't confirmed yet. We sent a link to confirm it; open it to sign in."],
+    ["invalidLink", "This link is invalid or has expired. Log in to request a new one."],
+    ["passwordUpdated", "Password updated. Log in with your new password."],
+    ["emailNotVerified", "Your email isn't confirmed yet. We sent a link to confirm it; open it to log in."],
   ] as const)("explains the %s notice in the card description", (notice, text) => {
     render(<LoginPage redirectTo="/" notice={notice} onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />);
 

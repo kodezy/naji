@@ -78,7 +78,7 @@ export function LandingPage() {
           <Reveal onScroll className="flex flex-col items-center gap-6 text-center">
             <SectionHeading title={t("closing")} />
             <Button asChild size="lg">
-              <Link to="/signup">{t("createAccount")}</Link>
+              <Link to="/signup">{t("signUp")}</Link>
             </Button>
           </Reveal>
         </section>

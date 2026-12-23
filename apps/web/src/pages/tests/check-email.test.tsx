@@ -37,7 +37,7 @@ describe("CheckEmailPage", () => {
     render(<CheckEmailPage email="player@mail.com" />);
 
     expect(screen.getByText(/player@mail\.com/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: "Back to log in" })).toHaveAttribute("href", "/login");
   });
 
   it("locks the resend for 60 seconds, then sends and locks again", async () => {

@@ -26,7 +26,7 @@ export const hasPasswordQueryOptions = queryOptions({
     const { data, error } = await authClient.listAccounts();
 
     if (error) {
-      throw new Error(error.message ?? "Could not load the sign-in methods");
+      throw new Error(error.message ?? "Could not load the login methods");
     }
 
     return data.some(({ providerId }) => providerId === "credential");
