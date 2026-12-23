@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black" alt="React">
   <img src="https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white" alt="Vite">
   <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Redis-FF4438?logo=redis&logoColor=white" alt="Redis">
   <img src="https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white" alt="Prisma">
   <img src="https://img.shields.io/badge/Zod-3E67B1?logo=zod&logoColor=white" alt="Zod">
 </p>
@@ -51,7 +52,7 @@ Requires Node.js 26, pnpm, and Docker.
 
 4. Optional: set the `GOOGLE_*` and `DISCORD_*` keys to real OAuth clients to try social sign-in. The redirect URIs are `http://localhost:5173/api/auth/callback/google` and `http://localhost:5173/api/auth/callback/discord`.
 
-5. Start Postgres (dev and test databases), MinIO (S3 API on port 9000), and Mailpit (SMTP on 1025; the inbox with the confirmation and reset emails is at http://localhost:8025):
+5. Start Postgres (dev and test databases), Redis, MinIO (S3 API on port 9000), and Mailpit (SMTP on 1025; the inbox with the confirmation and reset emails is at http://localhost:8025):
 
    ```bash
    docker compose up -d
@@ -98,11 +99,11 @@ pnpm test
 pnpm build
 ```
 
-The API integration tests use the `naji_test` database from the same Postgres container and the `naji-test` MinIO bucket. Run `pnpm format` to format the code.
+The API integration tests use the `naji_test` database from the same Postgres container, database 1 of the same Redis, which each run empties, and the `naji-test` MinIO bucket. Run `pnpm format` to format the code.
 
 ## Deploy
 
-`compose.prod.yaml` runs Postgres, the migrations, the API, and Caddy, which serves the web app over HTTPS. The setup expects Cloudflare in front of the server, an S3 bucket, an SMTP provider, and OAuth clients for Google and Discord.
+`compose.prod.yaml` runs Postgres, Redis, the migrations, the API, and Caddy, which serves the web app over HTTPS. The setup expects Cloudflare in front of the server, an S3 bucket, an SMTP provider, and OAuth clients for Google and Discord.
 
 Requires a server with Docker, ports 80 and 443 open, and a domain on Cloudflare.
 

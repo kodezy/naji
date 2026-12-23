@@ -9,6 +9,7 @@ import type { z } from "zod";
 
 import type { AppConfig } from "../../shared/config/config.js";
 import type { MailSender } from "../../shared/mail/mail.js";
+import type { RateLimitStore } from "../../shared/rate-limit/rate-limit.store.js";
 import type { ConnectionsService } from "./connections/connections.service.js";
 import { createAuthMail } from "./mail/auth-mail.js";
 import { keepLocaleForCallback } from "./mail/email-locale.js";
@@ -28,6 +29,7 @@ export function createAuth(
   prisma: PrismaClient,
   config: AppConfig,
   mail: MailSender,
+  rateLimit: RateLimitStore,
   connections: Pick<ConnectionsService, "disconnectAll">,
 ) {
   const authMail = createAuthMail(mail, config.authUrl);
@@ -79,7 +81,7 @@ export function createAuth(
       enabled: config.rateLimit.authEnabled,
       window: config.rateLimit.authWindowSec,
       max: config.rateLimit.authMax,
-      storage: "memory",
+      customStorage: rateLimit,
       customRules: {
         "/sign-in/email": sensitive,
         "/sign-up/email": sensitive,

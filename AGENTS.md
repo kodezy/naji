@@ -10,9 +10,9 @@ Code: `apps/api` (NestJS API), `apps/web` (React SPA), `apps/video` (Remotion so
 
 ## Commands
 
-- Bootstrap: `pnpm install`, copy `.env.example` to `.env`, `docker compose up -d` (Postgres for dev and test databases, MinIO S3 API on 9000).
+- Bootstrap: `pnpm install`, copy `.env.example` to `.env`, `docker compose up -d` (Postgres for dev and test databases, Redis on 6379, MinIO S3 API on 9000).
 - Dev: `pnpm dev` (API on 3000, web on 5173; Vite proxies `/api` to the API).
-- Validate: `pnpm lint && pnpm typecheck && pnpm test` (API integration tests need Postgres and MinIO; `S3_BUCKET_TEST` is `naji-test`).
+- Validate: `pnpm lint && pnpm typecheck && pnpm test` (API integration tests need Postgres, Redis, and MinIO; `S3_BUCKET_TEST` is `naji-test`, and each run empties `REDIS_URL_TEST`).
 - Also: `pnpm build`, `pnpm format`, `pnpm db:seed` (demo account with data; development only).
 - Landing tour video (run in `apps/video`, which has its own `pnpm install`): `pnpm studio`, `pnpm typecheck`, and `pnpm render`, which overwrites the files the landing page serves.
 - Database (run in `packages/database`): `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:deploy`.
@@ -52,4 +52,4 @@ CI runs the same checks in `.github/workflows/ci.yml`.
 
 - Follow your host's instruction precedence; the user's message in the session always wins.
 - Commit only when asked. Do not push unless asked.
-- Implementation work goes in a worktree at `.worktrees/<branch>`: copy `.env` and run `pnpm install`. If another dev server runs, change `WEB_PORT` and `API_PORT`, and move `BETTER_AUTH_URL` and `TRUSTED_ORIGINS` to the new web port. Worktrees share the `naji_test` database and the `naji-test` MinIO bucket, so do not run `pnpm test` in two at once. Questions, reviews, and trivial edits stay in the current tree.
+- Implementation work goes in a worktree at `.worktrees/<branch>`: copy `.env` and run `pnpm install`. If another dev server runs, change `WEB_PORT` and `API_PORT`, and move `BETTER_AUTH_URL` and `TRUSTED_ORIGINS` to the new web port. Worktrees share the `naji_test` database, the test Redis database, and the `naji-test` MinIO bucket, so do not run `pnpm test` in two at once. Questions, reviews, and trivial edits stay in the current tree.

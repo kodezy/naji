@@ -4,6 +4,7 @@ import { loadConfig } from "../config.js";
 
 const validEnv = {
   DATABASE_URL: "postgresql://u:p@localhost:5432/db",
+  REDIS_URL: "redis://localhost:6379",
   BETTER_AUTH_SECRET: "a".repeat(32),
   BETTER_AUTH_URL: "http://localhost:5173",
   TRUSTED_ORIGINS: "http://localhost:5173",
@@ -24,7 +25,7 @@ const validEnv = {
 describe("loadConfig", () => {
   it("lists every missing required key", () => {
     expect(() => loadConfig({})).toThrow(
-      /DATABASE_URL.*BETTER_AUTH_SECRET.*BETTER_AUTH_URL.*TRUSTED_ORIGINS.*SMTP_HOST.*SMTP_PORT.*SMTP_SECURE.*MAIL_FROM.*GOOGLE_CLIENT_ID.*GOOGLE_CLIENT_SECRET.*DISCORD_CLIENT_ID.*DISCORD_CLIENT_SECRET.*S3_BUCKET.*S3_REGION.*S3_ACCESS_KEY_ID.*S3_SECRET_ACCESS_KEY/s,
+      /DATABASE_URL.*REDIS_URL.*BETTER_AUTH_SECRET.*BETTER_AUTH_URL.*TRUSTED_ORIGINS.*SMTP_HOST.*SMTP_PORT.*SMTP_SECURE.*MAIL_FROM.*GOOGLE_CLIENT_ID.*GOOGLE_CLIENT_SECRET.*DISCORD_CLIENT_ID.*DISCORD_CLIENT_SECRET.*S3_BUCKET.*S3_REGION.*S3_ACCESS_KEY_ID.*S3_SECRET_ACCESS_KEY/s,
     );
   });
 

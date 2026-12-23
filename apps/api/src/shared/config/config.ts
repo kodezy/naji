@@ -45,6 +45,7 @@ export type AppConfig = {
   host: string;
   port: number;
   databaseUrl: string;
+  redisUrl: string;
   authSecret: string;
   authUrl: string;
   trustedOrigins: string[];
@@ -70,6 +71,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const problems: string[] = [];
 
   const databaseUrl = requireValue(env, "DATABASE_URL", problems);
+  const redisUrl = requireValue(env, "REDIS_URL", problems);
   const authSecret = requireValue(env, "BETTER_AUTH_SECRET", problems);
   const authUrl = requireValue(env, "BETTER_AUTH_URL", problems);
   const trustedOrigins = requireValue(env, "TRUSTED_ORIGINS", problems);
@@ -136,6 +138,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     host: env.API_HOST || "localhost",
     port,
     databaseUrl,
+    redisUrl,
     authSecret,
     authUrl,
     trustedOrigins: trustedOrigins.split(",").map((origin) => origin.trim()),

@@ -9,6 +9,7 @@ import { OriginGuard } from "../origin.guard.js";
 
 const config = loadConfig({
   DATABASE_URL: "postgresql://u:p@localhost:5432/db",
+  REDIS_URL: "redis://localhost:6379",
   BETTER_AUTH_SECRET: "a".repeat(32),
   BETTER_AUTH_URL: "http://localhost:5173",
   TRUSTED_ORIGINS: "http://localhost:5173",
