@@ -122,7 +122,7 @@ describe("AppSidebar", () => {
     await waitFor(() => expect(fetchGames).toHaveBeenCalledTimes(1));
 
     await userEvent.click(screen.getByRole("button", { name: /Jonathan Viebrantz/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Log out" }));
     await waitFor(() => expect(authClient.getSession).toHaveBeenCalled());
     sessionCheck.resolve();
 

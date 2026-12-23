@@ -1,6 +1,6 @@
 {
-  "signIn": "Sign in",
-  "createAccount": "Create account",
+  "signIn": "Log in",
+  "signUp": "Sign up",
   "sections": {
     "label": "Sections",
     "footerLabel": "Footer sections",

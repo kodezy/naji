@@ -35,11 +35,11 @@ export function LandingHeader() {
         <div className="ml-auto flex items-center max-[359px]:-mr-1 sm:gap-1">
           <AuthThemeMenu />
           <AuthLocaleMenu />
-          <Button asChild variant="ghost" className="max-sm:px-3 max-[359px]:px-2.5">
+          <Button asChild variant="ghost" className="sm:ml-2 max-sm:px-3 max-[359px]:px-2.5">
             <Link to="/login">{t("signIn")}</Link>
           </Button>
           <Button asChild variant="outline" className="max-sm:px-3 max-[359px]:px-2.5">
-            <Link to="/signup">{t("createAccount")}</Link>
+            <Link to="/signup">{t("signUp")}</Link>
           </Button>
         </div>
       </div>

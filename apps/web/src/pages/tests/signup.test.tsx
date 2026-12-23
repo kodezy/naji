@@ -47,7 +47,7 @@ describe("SignUpPage", () => {
     expect(screen.queryByText("Enter a valid email address")).not.toBeInTheDocument();
     expect(email).not.toHaveAttribute("aria-invalid", "true");
 
-    await userEvent.click(screen.getByRole("button", { name: /create account|sign up/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
 
     expect(await screen.findByText("Enter a valid email address")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
@@ -68,7 +68,7 @@ describe("SignUpPage", () => {
     await userEvent.type(screen.getByLabelText("Email"), "Jane.Doe@Mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await userEvent.type(screen.getByLabelText("Confirm password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith("jane.doe@mail.com"));
     expect(signUp).toHaveBeenCalledWith({
@@ -87,7 +87,7 @@ describe("SignUpPage", () => {
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await userEvent.type(screen.getByLabelText("Confirm password"), "correct-horse-batery");
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
 
     expect(await screen.findByText("Passwords do not match")).toBeInTheDocument();
     expect(screen.getByLabelText("Confirm password")).toHaveAttribute("aria-invalid", "true");
@@ -113,7 +113,7 @@ describe("SignUpPage", () => {
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await userEvent.type(screen.getByLabelText("Confirm password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
 
     expect(await screen.findByText("Too many attempts. Wait a minute and try again.")).toBeInTheDocument();
     expect(screen.queryByText("Too many requests. Please try again later.")).not.toBeInTheDocument();
@@ -140,16 +140,16 @@ describe("SignUpPage", () => {
     await userEvent.type(screen.getByLabelText("Email"), "player@mail.com");
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await userEvent.type(screen.getByLabelText("Confirm password"), "correct-horse-battery");
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
 
-    expect(screen.getByText("Create your account")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Sign up" })).toBeInTheDocument();
     expect(screen.getByLabelText("First name")).toBeDisabled();
     expect(screen.getByLabelText("Last name")).toBeDisabled();
     expect(screen.getByLabelText("Email")).toBeDisabled();
     expect(screen.getByLabelText("Password")).toBeDisabled();
     expect(screen.getByLabelText("Confirm password")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Show password" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Create account" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sign up" })).toBeDisabled();
 
     finish({ data: {}, error: null });
   });

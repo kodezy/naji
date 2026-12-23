@@ -7,7 +7,7 @@ const NOW_LENGTH = "YYYY-MM-DDTHH:mm".length;
 
 export const getMe = defineTool({
   name: "get_me",
-  title: "Get the signed-in user",
+  title: "Get the logged-in user",
   effect: "read",
   description: "Returns the user this connection acts as, the access level, and the current UTC date and time.",
   input: z.object({}),

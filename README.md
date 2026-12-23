@@ -27,7 +27,7 @@
 - Customers and communities with their own summaries, and a catalog of games, accounts, servers, categories, assets, and services.
 - Retroactive edits and deletes reprice later balances and profits. A sale can be recorded before its purchase; the pile stays at zero, and a purchase dated before the sale recalculates the profit.
 - Filters and period kept in the URL, so a reload or a shared link restores the same view.
-- Sign in with email, Google, or Discord.
+- Log in with email, Google, or Discord.
 - Connect an AI app such as Claude or ChatGPT over MCP, with read, write, or full access that you can revoke at any time.
 - Interface in English and Portuguese (Brazil).
 

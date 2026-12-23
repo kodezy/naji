@@ -25,7 +25,7 @@
   "confirmNewPassword": "Confirm new password",
   "passwordLength": "Use 8 to 128 characters",
   "changePassword": "Change password",
-  "passwordChanged": "Password changed. Other sessions were signed out.",
+  "passwordChanged": "Password changed. Other sessions were logged out.",
   "passwordNotChanged": "Password not changed: {{reason}}",
   "connections": "Connections",
   "addHint": "Paste this address into your AI app to connect it.",
@@ -47,7 +47,7 @@
   "loadFailed": "Could not load connections",
   "loadFailedHint": "Check your connection and try again.",
   "retry": "Try again",
-  "noPassword": "You sign in with Google or Discord and have no password yet. Get a link by email to create one. Creating it signs out every session.",
+  "noPassword": "You log in with Google or Discord and have no password yet. Get a link by email to create one. Creating it logs out every session.",
   "sendPasswordLink": "Send link",
   "passwordLinkSent": "We sent a link to {{email}}.",
   "passwordLinkNotSent": "Could not send the link"

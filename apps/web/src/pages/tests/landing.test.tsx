@@ -37,11 +37,11 @@ describe("LandingPage", () => {
   it("offers sign-up and sign-in to a visitor", async () => {
     await renderLanding();
 
-    for (const link of screen.getAllByRole("link", { name: "Create account" })) {
+    for (const link of screen.getAllByRole("link", { name: "Sign up" })) {
       expect(link).toHaveAttribute("href", "/signup");
     }
 
-    for (const link of screen.getAllByRole("link", { name: "Sign in" })) {
+    for (const link of screen.getAllByRole("link", { name: "Log in" })) {
       expect(link).toHaveAttribute("href", "/login");
     }
   });

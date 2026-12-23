@@ -73,7 +73,7 @@ export function LoginPage({ notice, redirectTo, onSignedIn, onConfirmationSent }
         <>
           {t("noAccount")}{" "}
           <Link to="/signup" className="text-foreground underline underline-offset-4">
-            {t("createOne")}
+            {t("signUpLink")}
           </Link>
         </>
       }
