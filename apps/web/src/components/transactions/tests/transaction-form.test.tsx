@@ -478,6 +478,40 @@ describe("TransactionForm", () => {
     expect(JSON.parse(String(postCalls()[0]?.[1]?.body))).toMatchObject({ type: "SELL", quantity: 15 });
   });
 
+  it("does not count a saved sale against its own balance", async () => {
+    let sold = false;
+
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "POST") {
+        sold = true;
+
+        return created;
+      }
+
+      if (path.startsWith("/api/inventory/balance")) {
+        const quantity = sold ? 0 : 12;
+
+        return { quantity, quantityAtDate: quantity, cost: "0.00", averageCost: null, stocks: [] };
+      }
+
+      return catalog[path] ?? [];
+    });
+
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole("radio", { name: "Sell" }));
+    await pickAsset("Magic Sword");
+    await screen.findByText("12 available");
+    await user.clear(screen.getByLabelText("Quantity"));
+    await user.type(screen.getByLabelText("Quantity"), "12");
+    await user.type(screen.getByLabelText("Total"), "100");
+    await user.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(screen.getByText("12 available")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stock warning" })).not.toBeInTheDocument();
+  });
+
   it("keeps the stock status visible while loading the selected sale location", async () => {
     const mainBalance = Promise.withResolvers<unknown>();
     fetcher.mockImplementation(async (path) => {
