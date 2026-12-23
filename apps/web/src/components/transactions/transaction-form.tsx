@@ -151,12 +151,16 @@ export function TransactionForm({
   const isNewSale = !isEdit && selling;
   const inventory = useInventory({ gameId }, !isEdit && kind === "ASSET" && Boolean(gameId));
   const saleDate = isNewSale ? isoDateTimeSchema.safeParse(occurredOn).data : undefined;
-  const balance = useInventoryBalance({
-    accountId: selling ? accountId || undefined : undefined,
-    assetId: isNewSale ? assetId || undefined : undefined,
-    occurredOn: saleDate,
-    serverId: selling ? serverId || undefined : undefined,
-  });
+  const isSavingOrSaved = isSubmitting || create.isSuccess;
+  const balance = useInventoryBalance(
+    {
+      accountId: selling ? accountId || undefined : undefined,
+      assetId: isNewSale ? assetId || undefined : undefined,
+      occurredOn: saleDate,
+      serverId: selling ? serverId || undefined : undefined,
+    },
+    !isSavingOrSaved,
+  );
   const available = isNewSale && newAssetName ? 0 : balance.data?.quantityAtDate;
   const saleQuantity = parseQuantityInput(quantity, locale);
   const excess = available !== undefined && saleQuantity !== null ? saleQuantity - available : 0;
