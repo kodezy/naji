@@ -75,6 +75,10 @@ jobs:
 
       - run: pnpm typecheck
 
+      - run: pnpm --dir apps/video install --frozen-lockfile
+
+      - run: pnpm --dir apps/video typecheck
+
       - run: pnpm --filter @naji/database db:deploy
 
       - run: pnpm test

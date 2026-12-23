@@ -6,7 +6,7 @@ Repository map for coding agents. Naji is operations management for virtual econ
 
 Read the code and tests of the area before changing it. Open a doc only when the task touches its subject.
 
-Code: `apps/api` (NestJS API), `apps/web` (React SPA), `packages/schemas` (Zod contracts), `packages/database` (Prisma schema and client). Placement and boundaries: [ARCHITECTURE.md](ARCHITECTURE.md).
+Code: `apps/api` (NestJS API), `apps/web` (React SPA), `apps/video` (Remotion source of the landing tour), `packages/schemas` (Zod contracts), `packages/database` (Prisma schema and client). Placement and boundaries: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Commands
 
@@ -14,6 +14,7 @@ Code: `apps/api` (NestJS API), `apps/web` (React SPA), `packages/schemas` (Zod c
 - Dev: `pnpm dev` (API on 3000, web on 5173; Vite proxies `/api` to the API).
 - Validate: `pnpm lint && pnpm typecheck && pnpm test` (API integration tests need Postgres and MinIO; `S3_BUCKET_TEST` is `naji-test`).
 - Also: `pnpm build`, `pnpm format`, `pnpm db:seed` (demo account with data; development only).
+- Landing tour video (run in `apps/video`, which has its own `pnpm install`): `pnpm studio`, `pnpm typecheck`, and `pnpm render`, which overwrites the files the landing page serves.
 - Database (run in `packages/database`): `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:deploy`.
 
 CI runs the same checks in `.github/workflows/ci.yml`.
