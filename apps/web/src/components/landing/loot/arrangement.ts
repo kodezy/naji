@@ -1,21 +1,40 @@
 import type { ModelName } from "@/components/landing/loot/models";
 
-type Piece = { name: ModelName; at: number; size: number; drift: number; tilt: number };
+export const DEPTHS = {
+  far: { scale: 0.62, blur: 2.5, opacity: 0.4, give: 0.45 },
+  middle: { scale: 0.8, blur: 1.5, opacity: 0.55, give: 0.7 },
+  near: { scale: 1, blur: 0, opacity: 0.75, give: 1 },
+} as const;
 
-export const WANDER = 0.3;
+export type Depth = keyof typeof DEPTHS;
+
+export type Piece = { name: ModelName; depth: Depth; side: -1 | 1; size: number; tilt: number };
 
 export const PIECES: readonly Piece[] = [
-  { name: "chest", at: 0, size: 0.88, drift: 0.1, tilt: -0.08 },
-  { name: "coin", at: 0.06, size: 0.32, drift: 0.7, tilt: 0.5 },
-  { name: "rune", at: 0.115, size: 0.6, drift: -0.4, tilt: 0.22 },
-  { name: "hat", at: 0.2, size: 0.84, drift: 0.1, tilt: -0.2 },
-  { name: "gem", at: 0.262, size: 0.36, drift: -0.6, tilt: -0.1 },
-  { name: "knife", at: 0.335, size: 0.7, drift: 0.4, tilt: 0.45 },
-  { name: "adventurer", at: 0.43, size: 0.9, drift: 0, tilt: 0.06 },
-  { name: "key", at: 0.5, size: 0.56, drift: 0.6, tilt: -0.5 },
-  { name: "helmet", at: 0.59, size: 0.8, drift: -0.2, tilt: -0.16 },
-  { name: "potion", at: 0.66, size: 0.62, drift: 0.5, tilt: 0.3 },
-  { name: "coins", at: 0.76, size: 0.8, drift: 0.2, tilt: 0.05 },
-  { name: "shield", at: 0.85, size: 0.74, drift: -0.3, tilt: 0.24 },
-  { name: "sword", at: 0.93, size: 0.86, drift: 0.3, tilt: -0.3 },
+  { name: "sniperRifle", depth: "near", side: 1, size: 0.91, tilt: 0.12 },
+  { name: "supplyCase", depth: "near", side: -1, size: 0.76, tilt: -0.06 },
+  { name: "tacticalGloves", depth: "near", side: 1, size: 0.78, tilt: 0.05 },
+  { name: "clawKnife", depth: "near", side: -1, size: 0.75, tilt: 0.1 },
+  { name: "scimitar", depth: "near", side: 1, size: 0.71, tilt: -0.05 },
+  { name: "sword", depth: "near", side: -1, size: 0.71, tilt: 0.05 },
+  { name: "hornedHelmet", depth: "near", side: 1, size: 0.69, tilt: -0.08 },
+  { name: "coins", depth: "near", side: -1, size: 0.66, tilt: 0.05 },
+  { name: "cloak", depth: "near", side: 1, size: 0.66, tilt: 0.1 },
+  { name: "chainWhip", depth: "near", side: -1, size: 0.64, tilt: 0.08 },
+  { name: "dragonShield", depth: "near", side: -1, size: 0.62, tilt: 0.12 },
+  { name: "crown", depth: "near", side: 1, size: 0.49, tilt: -0.14 },
+  { name: "coin", depth: "near", side: -1, size: 0.31, tilt: 0.15 },
+  { name: "supplyCase", depth: "middle", side: 1, size: 0.62, tilt: 0.15 },
+  { name: "tacticalGloves", depth: "middle", side: -1, size: 0.62, tilt: -0.2 },
+  { name: "hornedHelmet", depth: "middle", side: -1, size: 0.56, tilt: 0.16 },
+  { name: "chainWhip", depth: "middle", side: 1, size: 0.55, tilt: -0.3 },
+  { name: "dragonShield", depth: "middle", side: 1, size: 0.55, tilt: -0.15 },
+  { name: "crown", depth: "middle", side: -1, size: 0.42, tilt: 0.2 },
+  { name: "coin", depth: "middle", side: 1, size: 0.27, tilt: -0.2 },
+  { name: "sniperRifle", depth: "far", side: -1, size: 0.78, tilt: -0.15 },
+  { name: "clawKnife", depth: "far", side: 1, size: 0.62, tilt: -0.3 },
+  { name: "sword", depth: "far", side: 1, size: 0.6, tilt: 0.3 },
+  { name: "scimitar", depth: "far", side: -1, size: 0.6, tilt: 0.25 },
+  { name: "cloak", depth: "far", side: -1, size: 0.55, tilt: -0.2 },
+  { name: "coins", depth: "far", side: 1, size: 0.53, tilt: -0.1 },
 ];
