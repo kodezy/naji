@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
 import { AuthLocaleMenu } from "@/components/auth/auth-locale-menu";
@@ -11,6 +12,7 @@ import { useScrolled } from "@/hooks/use-scrolled";
 
 export function LandingHeader() {
   const { t } = useTranslation("landing");
+  const still = useReducedMotion();
   const isScrolled = useScrolled();
   const current = useCurrentSection();
 
@@ -22,6 +24,9 @@ export function LandingHeader() {
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 md:px-6">
         <Link
           to="/"
+          hash="top"
+          hashScrollIntoView={{ behavior: still ? "auto" : "smooth" }}
+          resetScroll={false}
           className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <img src="/logo.png" alt="" className="size-7" data-logo-target />
