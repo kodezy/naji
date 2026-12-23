@@ -12,7 +12,7 @@ const SHARP_DPR: [min: number, max: number] = [1, 1.5];
 const BLURRED_DPR = 0.75;
 const FADE_SECONDS = 0.9;
 const SLOW_FRAME_SECONDS = 0.045;
-const SLOW_FRAMES_BEFORE_STILL = 12;
+const SLOW_FRAMES_BEFORE_STILL = 40;
 
 type LootSceneProps = { content: RefObject<HTMLElement | null> };
 
@@ -24,6 +24,12 @@ export default function LootScene({ content }: LootSceneProps) {
   const [isSlow, setIsSlow] = useState(false);
   const [isDrawn, setIsDrawn] = useState(false);
   const still = (useReducedMotion() ?? false) || isSlow;
+
+  useEffect(() => {
+    if (!visible) {
+      setIsSlow(false);
+    }
+  }, [visible]);
 
   const pushFromPointer = ({ clientX, clientY, currentTarget }: MouseEvent) => {
     const { left, top, width, height } = currentTarget.getBoundingClientRect();
