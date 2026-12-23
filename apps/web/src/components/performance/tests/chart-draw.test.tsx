@@ -89,6 +89,23 @@ describe("chart draw", () => {
     expect(screen.getByText(percent, { selector: "span" })).toBeVisible();
   });
 
+  it("says the sales had no cost when only ROI has no value", async () => {
+    mockMotion(true);
+    mockChartSize();
+    const user = userEvent.setup();
+    const costless: Series = {
+      ...series,
+      buckets: series.buckets.map((bucket) => ({ ...bucket, margin: "100.00", roi: null })),
+    };
+
+    render(<TrendChart series={costless} empty={false} />);
+    await user.click(screen.getByRole("radio", { name: "ROI" }));
+    await user.tab();
+
+    expect(await screen.findByText("Sales without cost")).toBeVisible();
+    expect(screen.queryByText("No asset sales yet")).not.toBeInTheDocument();
+  });
+
   it("reveals lines along the stroke", () => {
     mockMotion(false);
     mockChartSize();
@@ -126,18 +143,20 @@ describe("chart draw", () => {
     expect(screen.queryByText("Cumulative profit")).toBeNull();
   });
 
-  it("marks the only percentage with a dot so the chart is not read as empty", async () => {
+  it.each(["Margin", "ROI"])("draws %s from zero until the first asset sale", async (name) => {
     mockMotion(true);
     mockChartSize();
     const user = userEvent.setup();
 
     const { container } = render(<TrendChart series={series} empty={false} />);
 
-    expect(container.querySelectorAll(".recharts-line-dots circle")).toHaveLength(0);
+    await user.click(screen.getByRole("radio", { name }));
 
-    await user.click(screen.getByRole("radio", { name: "Margin" }));
+    const [start, sale] = [...(curves(container)[0]?.getAttribute("d") ?? "").matchAll(/[ML][^,]+,([\d.]+)/g)];
+    const zero = Number(container.querySelector(".recharts-reference-line-line")?.getAttribute("y1"));
 
-    expect(container.querySelectorAll(".recharts-line-dots circle")).toHaveLength(1);
+    expect(Number(start?.[1])).toBeCloseTo(zero);
+    expect(Number(sale?.[1])).toBeLessThan(zero);
   });
 
   it("starts profit bars with no height", () => {

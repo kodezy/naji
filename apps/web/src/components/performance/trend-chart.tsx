@@ -16,7 +16,7 @@ import {
   tooltipSigned,
 } from "@/components/performance/chart-format";
 import { SegmentedToggle } from "@/components/performance/segmented-toggle";
-import { toPoints } from "@/components/performance/series-data";
+import { type SeriesPoint, toPoints } from "@/components/performance/series-data";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { useLocale } from "@/shared/i18n/store";
 
@@ -38,7 +38,6 @@ export const TrendChart = memo(function TrendChart({ series, empty }: TrendChart
   const points = useMemo(() => toPoints(series?.buckets ?? []), [series?.buckets]);
   const percent = trend !== "cumulativeProfit";
   const color = `var(--color-${trend})`;
-  const lone = percent && points.filter((point) => point[trend] !== null).length === 1;
   const title = t(TREND_TITLES[trend]);
   const config = { [trend]: { label: title, color: "var(--chart-cumulative)" } } satisfies ChartConfig;
 
@@ -74,19 +73,18 @@ export const TrendChart = memo(function TrendChart({ series, empty }: TrendChart
           />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip
-            filterNull={false}
             cursor={{ strokeWidth: 1 }}
             content={
               <ChartTooltipContent
                 labelFormatter={(_, payload) =>
                   formatBucketLabel(String(payload?.[0]?.payload?.start), granularity, locale)
                 }
-                formatter={(value) => (
+                formatter={(value, _name, item) => (
                   <>
                     <span className="flex-1 text-muted-foreground">{title}</span>
                     <span className="tabular font-medium text-foreground">
-                      {value == null
-                        ? t("noAssetSales")
+                      {item.payload[trend] === null
+                        ? t(item.payload.margin === null ? "noAssetSales" : "noAssetCost")
                         : percent
                           ? tooltipPercent(Number(value), locale)
                           : tooltipSigned(Number(value), locale)}
@@ -98,11 +96,12 @@ export const TrendChart = memo(function TrendChart({ series, empty }: TrendChart
           />
           <Line
             key={trend}
-            dataKey={trend}
+            name={trend}
+            dataKey={(point: SeriesPoint) => point[trend] ?? 0}
             type="linear"
             stroke={color}
             strokeWidth={2}
-            dot={lone ? { r: 3, fill: color, strokeWidth: 0 } : false}
+            dot={false}
             activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
             {...CHART_DRAW}
           />
