@@ -19,6 +19,10 @@ function freshIp(): string {
   return `203.0.113.${octet}`;
 }
 
+function me(agent: TestAgent, ip: string) {
+  return agent.get("/api/me").set("X-Forwarded-For", ip);
+}
+
 describe("Nest rate limit", () => {
   let app: INestApplication;
 
@@ -39,10 +43,6 @@ describe("Nest rate limit", () => {
   afterAll(async () => {
     await app.close();
   });
-
-  function me(agent: TestAgent, ip: string) {
-    return agent.get("/api/me").set("X-Forwarded-For", ip);
-  }
 
   it("returns RATE_LIMITED on the third authenticated GET from the same IP", async () => {
     const ip = freshIp();
@@ -106,6 +106,56 @@ describe("Nest rate limit", () => {
     expect(apiErrorSchema.parse(response.body).code).toBe("RATE_LIMITED");
     expect(await prisma.transaction.count()).toBe(before);
     expect(await prisma.idempotencyKey.count()).toBe(0);
+  });
+});
+
+describe("rate limit across API instances", () => {
+  const apps: INestApplication[] = [];
+
+  beforeAll(async () => {
+    const config = loadTestConfig();
+
+    config.rateLimit.limit = 2;
+    config.rateLimit.authSensitiveMax = 2;
+
+    for (const _ of ["first", "second"]) {
+      const app = await createApp(config, createOutbox());
+
+      await app.init();
+      apps.push(app);
+    }
+  });
+
+  afterAll(async () => {
+    await Promise.all(apps.map((app) => app.close()));
+  });
+
+  async function alternate(request: (agent: TestAgent) => PromiseLike<{ status: number }>): Promise<number[]> {
+    const statuses: number[] = [];
+
+    for (const app of [...apps, ...apps]) {
+      statuses.push((await request(newAgent(app))).status);
+    }
+
+    return statuses;
+  }
+
+  it("counts the requests of one IP together on the API routes", async () => {
+    const ip = freshIp();
+
+    expect(await alternate((agent) => me(agent, ip))).toEqual([401, 401, 429, 429]);
+  });
+
+  it("counts the sign-in attempts of one IP together", async () => {
+    const ip = freshIp();
+    const statuses = await alternate((agent) =>
+      agent
+        .post("/api/auth/sign-in/email")
+        .set("X-Forwarded-For", ip)
+        .send({ email: "nobody@mail.com", password: "wrong-password-here" }),
+    );
+
+    expect(statuses).toEqual([401, 401, 429, 429]);
   });
 });
 

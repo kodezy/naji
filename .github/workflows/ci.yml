@@ -25,6 +25,16 @@ jobs:
           --health-timeout 5s
           --health-retries 10
 
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
       minio:
         image: pgsty/silo:latest
         command: server /data
@@ -42,6 +52,8 @@ jobs:
     env:
       DATABASE_URL: postgresql://naji:naji@localhost:5432/naji_test
       DATABASE_URL_TEST: postgresql://naji:naji@localhost:5432/naji_test
+      REDIS_URL: redis://localhost:6379
+      REDIS_URL_TEST: redis://localhost:6379/1
       BETTER_AUTH_SECRET: ci-only-dummy-secret-with-at-least-32-characters
       BETTER_AUTH_URL: http://localhost:5173
       TRUSTED_ORIGINS: http://localhost:5173

@@ -22,11 +22,16 @@ import { OriginGuard } from "../shared/http/origin.guard.js";
 import type { MailSender } from "../shared/mail/mail.js";
 import { MailModule } from "../shared/mail/mail.module.js";
 import { PrismaModule } from "../shared/prisma/prisma.module.js";
+import { RateLimitModule } from "../shared/rate-limit/rate-limit.module.js";
+import { RateLimitStore } from "../shared/rate-limit/rate-limit.store.js";
+import { RedisModule } from "../shared/redis/redis.module.js";
 import { StorageModule } from "../shared/storage/storage.module.js";
 
 @Module({
   imports: [
     PrismaModule,
+    RedisModule,
+    RateLimitModule,
     StorageModule,
     AuthModule,
     CatalogModule,
@@ -56,23 +61,27 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot(config),
         MailModule.forRoot(mailSender),
-        ThrottlerModule.forRoot({
-          getTracker: (req) => String(req.ip ?? ""),
-          generateKey: (_context, tracker, throttlerName) => `${throttlerName}:${tracker}`,
-          throttlers: [
-            {
-              name: "default",
-              ttl: config.rateLimit.ttlMs,
-              limit: config.rateLimit.limit,
-              skipIf: (context) => !config.rateLimit.nestEnabled || usesAccessTokenAuth(reflector, context),
-            },
-            {
-              name: "mcp",
-              ttl: config.rateLimit.mcpTtlMs,
-              limit: config.rateLimit.mcpLimit,
-              skipIf: (context) => !config.rateLimit.nestEnabled || !usesAccessTokenAuth(reflector, context),
-            },
-          ],
+        ThrottlerModule.forRootAsync({
+          inject: [RateLimitStore],
+          useFactory: (storage: RateLimitStore) => ({
+            storage,
+            getTracker: (req) => String(req.ip ?? ""),
+            generateKey: (_context, tracker, throttlerName) => `${throttlerName}:${tracker}`,
+            throttlers: [
+              {
+                name: "default",
+                ttl: config.rateLimit.ttlMs,
+                limit: config.rateLimit.limit,
+                skipIf: (context) => !config.rateLimit.nestEnabled || usesAccessTokenAuth(reflector, context),
+              },
+              {
+                name: "mcp",
+                ttl: config.rateLimit.mcpTtlMs,
+                limit: config.rateLimit.mcpLimit,
+                skipIf: (context) => !config.rateLimit.nestEnabled || !usesAccessTokenAuth(reflector, context),
+              },
+            ],
+          }),
         }),
       ],
     };

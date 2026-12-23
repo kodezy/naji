@@ -27,6 +27,7 @@ export function loadTestConfig(): AppConfig {
     BETTER_AUTH_URL: TEST_ORIGIN,
     TRUSTED_ORIGINS: TEST_ORIGIN,
     DATABASE_URL: process.env.DATABASE_URL_TEST,
+    REDIS_URL: process.env.REDIS_URL_TEST,
     S3_BUCKET: S3_BUCKET_TEST,
   });
 }
