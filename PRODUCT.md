@@ -111,7 +111,7 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 - Clicking a transaction row expands it in place with a read-only detail of that purchase, sale, or service, including its attachments. Edit stays on the pencil.
 - Offer autocomplete to pick registered assets.
 - Allow registering a new asset by name and category when recording a purchase or sale. Within each game, trim surrounding whitespace and reject a name that differs from an existing asset only in letter case. Keep the spelling of the saved name.
-- Show each asset’s current total stock in the new transaction asset picker. When registering a `Sell`, show the units available in the selected Account and Server at the sale timestamp and warn if the quantity exceeds that balance. The warning does not block saving. When the selected pile falls short, point to the largest other pile that holds more units, with a shortcut that selects it. Before a manual location selection, fill the sole pile that currently holds the asset when the default location has no stock.
+- Show each asset’s current total stock in the new transaction asset picker. When registering a `Sell`, show the units available in the selected Account and Server at the sale timestamp. If the quantity exceeds that balance, show how many units will be recorded at zero cost and keep saving available. A stock picker lists other locations by current stock, highest first, and picking a location sets both Account and Server. Before a manual location selection, fill the sole pile that currently holds the asset when the default location has no stock.
 - Show updated results after a successful create, edit, or delete.
 
 Transaction fields, in form order:

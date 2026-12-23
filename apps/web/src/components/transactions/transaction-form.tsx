@@ -164,8 +164,7 @@ export function TransactionForm({
   const available = isNewSale && newAssetName ? 0 : balance.data?.quantityAtDate;
   const saleQuantity = parseQuantityInput(quantity, locale);
   const excess = available !== undefined && saleQuantity !== null ? saleQuantity - available : 0;
-  const elsewhere =
-    available === 0 || excess > 0 ? largerStocks(balance.data?.stocks ?? [], available ?? 0, accountId, serverId) : [];
+  const elsewhere = excess > 0 ? otherStocks(balance.data?.stocks ?? [], accountId, serverId) : [];
 
   useEffect(() => {
     if (isEdit || !selling) {
@@ -637,10 +636,9 @@ function soleStock(quantity: number | undefined, stocks: InventoryStock[] | unde
   return stocks[0];
 }
 
-function largerStocks(stocks: InventoryStock[], available: number, accountId: string, serverId: string) {
+function otherStocks(stocks: InventoryStock[], accountId: string, serverId: string) {
   return stocks
     .filter((stock) => (stock.accountId ?? "") !== accountId || (stock.serverId ?? "") !== serverId)
-    .filter((stock) => stock.quantity > available)
     .sort((a, b) => b.quantity - a.quantity);
 }
 
