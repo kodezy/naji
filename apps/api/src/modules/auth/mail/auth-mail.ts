@@ -1,6 +1,7 @@
 import { Logger } from "@nestjs/common";
 
-import type { MailMessage, MailSender } from "../../../shared/mail/mail.js";
+import type { MailMessage } from "../../../shared/mail/mail.js";
+import type { MailQueue } from "../../../shared/mail/mail-queue.js";
 import { WEB_PATHS } from "../web-paths.js";
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./auth-emails.js";
 import { emailLocale, verificationEmailLocale } from "./email-locale.js";
@@ -12,10 +13,10 @@ const logger = new Logger("AuthMail");
 type Recipient = { email: string };
 type Delivery = { user: Recipient; url: string };
 
-export function createAuthMail(mail: MailSender, appUrl: string) {
+export function createAuthMail(mail: MailQueue, appUrl: string) {
   function dispatch(to: string, email: Pick<MailMessage, "subject" | "html" | "text">): Promise<void> {
-    mail.send({ to, ...email }).catch((error: unknown) => {
-      logger.error(`Could not send "${email.subject}"`, error instanceof Error ? error.stack : String(error));
+    mail.enqueue({ to, ...email }).catch((error: unknown) => {
+      logger.error(`Could not queue "${email.subject}"`, error instanceof Error ? error.stack : String(error));
     });
 
     return Promise.resolve();

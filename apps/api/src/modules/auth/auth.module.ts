@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { APP_CONFIG } from "../../shared/config/config.js";
-import { MAIL_SENDER } from "../../shared/mail/mail.js";
+import { MailQueue } from "../../shared/mail/mail-queue.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { RateLimitStore } from "../../shared/rate-limit/rate-limit.store.js";
 import { AUTH, createAuth } from "./auth.js";
@@ -17,7 +17,7 @@ import { MeController } from "./me.controller.js";
     ConnectionsService,
     {
       provide: AUTH,
-      inject: [PrismaService, APP_CONFIG, MAIL_SENDER, RateLimitStore, ConnectionsService],
+      inject: [PrismaService, APP_CONFIG, MailQueue, RateLimitStore, ConnectionsService],
       useFactory: createAuth,
     },
   ],
