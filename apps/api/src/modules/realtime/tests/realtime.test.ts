@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 
 import { assetTransactionSchema, customerSchema } from "@naji/schemas";
 import type { INestApplication } from "@nestjs/common";
+import type { Redis } from "ioredis";
 import sharp from "sharp";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetDatabase } from "../../../../test/support/db.js";
 import { attach, newAgent, testApp } from "../../../../test/support/http.js";
@@ -16,6 +17,7 @@ import {
 import { connectMcp, listen } from "../../../../test/support/mcp-client.js";
 import { messages, openStream, pause, type SseStream } from "../../../../test/support/sse.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
+import { REDIS } from "../../../shared/redis/redis.js";
 import { StorageService } from "../../../shared/storage/storage.service.js";
 
 const SETTLE_MS = 150;
@@ -195,6 +197,60 @@ describe("realtime change stream", () => {
 
     expect(messages(mine)).toHaveLength(0);
     expect(messages(again)).toHaveLength(1);
+  });
+});
+
+describe("realtime across API instances", () => {
+  const ready = Promise.all([testApp(), testApp()]);
+  let stream: SseStream;
+
+  beforeEach(async () => {
+    const [writer, reader] = await ready;
+
+    await resetDatabase(writer.app.get(PrismaService));
+    await signUp(writer.app);
+
+    const origin = await listen(reader.app);
+
+    stream = await openStream(`${origin}/api/realtime`, await cookieOf(reader.app, "player@mail.com"));
+  });
+
+  afterEach(() => {
+    stream.close();
+  });
+
+  afterAll(async () => {
+    await Promise.all((await ready).map(({ app }) => app.close()));
+  });
+
+  async function writeOnFirstInstance() {
+    const [writer] = await ready;
+    const agent = newAgent(writer.app);
+
+    await agent
+      .post("/api/customers")
+      .set("Cookie", await cookieOf(writer.app, "player@mail.com"))
+      .send({ name: "Ana" })
+      .expect(201);
+  }
+
+  it("delivers a write made on one instance to a stream open on another", async () => {
+    await writeOnFirstInstance();
+
+    await vi.waitFor(() => expect(messages(stream)).toHaveLength(1));
+  });
+
+  it("keeps an open stream working after the Redis subscription drops and returns", async () => {
+    const [writer] = await ready;
+    const redis = writer.app.get<Redis>(REDIS);
+    const subscribed = await redis.pubsub("NUMSUB", "realtime");
+
+    await redis.call("CLIENT", "KILL", "TYPE", "pubsub");
+    await vi.waitFor(async () => expect(await redis.pubsub("NUMSUB", "realtime")).toEqual(subscribed));
+
+    await writeOnFirstInstance();
+
+    await vi.waitFor(() => expect(messages(stream)).toHaveLength(1));
   });
 });
 
