@@ -49,7 +49,7 @@ Requires Node.js 26, pnpm, and Docker.
 
 3. Set `BETTER_AUTH_SECRET` in `.env` to a random string of 32 or more characters.
 
-4. Optional: set the `GOOGLE_*` and `DISCORD_*` keys to real OAuth clients to try social sign-in (see the redirect URIs under deployment).
+4. Optional: set the `GOOGLE_*` and `DISCORD_*` keys to real OAuth clients to try social sign-in. The redirect URIs are `http://localhost:5173/api/auth/callback/google` and `http://localhost:5173/api/auth/callback/discord`.
 
 5. Start Postgres (dev and test databases), MinIO (S3 API on port 9000), and Mailpit (SMTP on 1025; the inbox with the confirmation and reset emails is at http://localhost:8025):
 
@@ -102,20 +102,60 @@ The API integration tests use the `naji_test` database from the same Postgres co
 
 ## Deploy
 
-`compose.prod.yaml` runs Postgres, the migrations, the API, and Caddy, which serves the SPA, terminates TLS, and proxies `/api`. Object storage is AWS S3 or Cloudflare R2 via host `S3_*`; there is no MinIO in production.
+`compose.prod.yaml` runs Postgres, the migrations, the API, and Caddy, which serves the web app over HTTPS. The setup expects Cloudflare in front of the server, an S3 bucket, an SMTP provider, and OAuth clients for Google and Discord.
 
-Email goes through SMTP. For Resend, add the domain in its dashboard, publish the DKIM and SPF records it shows plus a DMARC record (`v=DMARC1; p=none` at `_dmarc`), wait until the domain is verified, and create an API key. Then set `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, `SMTP_PASSWORD=<api key>`, and `MAIL_FROM` on that domain (for example `Naji <no-reply@domain>`). `DOMAIN` is also the host of the links in the emails.
+Requires a server with Docker, ports 80 and 443 open, and a domain on Cloudflare.
 
-Cloudflare sits in front of Caddy. Proxy the domain (orange cloud) and set SSL/TLS to Full (strict); Caddy keeps issuing its own certificate. Caddy trusts only Cloudflare's published ranges (`docker/caddy/Caddyfile`, from cloudflare.com/ips) and forwards `CF-Connecting-IP` as the client address, so the rate limits see the real visitor. For R2, create a bucket and an API token with Object Read & Write on it, then set `S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com`, `S3_REGION=auto`, `S3_BUCKET`, and the token's `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
+1. **Domain:** in Cloudflare, point the domain and its `www` subdomain to the server with the proxy on (orange cloud). Set SSL/TLS to Full (strict).
 
-Social sign-in needs an OAuth client for Google (Google Cloud Console, Web application) and for Discord (Developer Portal, OAuth2). Register `https://<domain>/api/auth/callback/google` and `https://<domain>/api/auth/callback/discord` as redirect URIs. In development the redirects are `http://localhost:5173/api/auth/callback/google` and `.../discord`; the placeholders in `.env.example` start the app, but signing in with a provider needs real credentials.
+2. **Storage:** create a Cloudflare R2 bucket and an API token with Object Read & Write on it.
 
-```bash
-POSTGRES_PASSWORD=<password> BETTER_AUTH_SECRET=<secret> DOMAIN=<domain> \
-SMTP_HOST=<host> SMTP_PORT=<port> SMTP_SECURE=<true|false> SMTP_USER=<user> SMTP_PASSWORD=<password> MAIL_FROM=<sender> \
-GOOGLE_CLIENT_ID=<id> GOOGLE_CLIENT_SECRET=<secret> DISCORD_CLIENT_ID=<id> DISCORD_CLIENT_SECRET=<secret> \
-docker compose -f compose.prod.yaml up -d --build
-```
+3. **Email:** add the domain in Resend and publish the DNS records it shows, plus a DMARC record (`v=DMARC1; p=none` at `_dmarc`). Once the domain is verified, create an API key.
+
+4. **Social sign-in:** create an OAuth client for each provider and register its redirect URI:
+
+   | Provider | Where | Redirect URI |
+   | --- | --- | --- |
+   | Google | Google Cloud Console, Web application | `https://<domain>/api/auth/callback/google` |
+   | Discord | Developer Portal, OAuth2 | `https://<domain>/api/auth/callback/discord` |
+
+5. **Configuration:** clone the repository on the server and create `.env` at its root:
+
+   ```bash
+   DOMAIN=example.com
+   POSTGRES_PASSWORD=<password>
+   BETTER_AUTH_SECRET=<secret>
+
+   S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
+   S3_REGION=auto
+   S3_BUCKET=<bucket>
+   S3_ACCESS_KEY_ID=<access key id>
+   S3_SECRET_ACCESS_KEY=<secret access key>
+
+   SMTP_HOST=smtp.resend.com
+   SMTP_PORT=465
+   SMTP_SECURE=true
+   SMTP_USER=resend
+   SMTP_PASSWORD=<resend api key>
+   MAIL_FROM=Naji <no-reply@example.com>
+
+   GOOGLE_CLIENT_ID=<client id>
+   GOOGLE_CLIENT_SECRET=<client secret>
+   DISCORD_CLIENT_ID=<client id>
+   DISCORD_CLIENT_SECRET=<client secret>
+   ```
+
+   Generate `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` separately with `openssl rand -hex 32`.
+
+6. **Start:** build and start the stack:
+
+   ```bash
+   docker compose -f compose.prod.yaml up -d --build
+   ```
+
+To use AWS S3 instead of R2, omit `S3_ENDPOINT` and set `S3_REGION` to the bucket's region. Any other SMTP provider works with its own `SMTP_*` values.
+
+To update, run `git pull` and repeat step 6. Migrations run before the API starts.
 
 ## Docs
 
