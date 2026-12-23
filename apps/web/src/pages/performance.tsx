@@ -131,27 +131,6 @@ export function PerformancePage() {
           <TrendChart series={series.data} empty={empty} />
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <RankingCard
-            title={t("topGames")}
-            emptyText={t("noSales")}
-            rows={topGames.data?.map(({ gameId, name, value }) => ({
-              id: gameId,
-              label: name,
-              value,
-              search: reconcileGame(scope, gameId),
-            }))}
-            metric={gameMetric}
-            onMetricChange={setGameMetric}
-          />
-          <TopCustomers
-            subject={customerSubject}
-            customers={topCustomers.data}
-            communities={topCommunities.data}
-            metric={customerMetric}
-            scope={scope}
-            onSubjectChange={setCustomerSubject}
-            onMetricChange={setCustomerMetric}
-          />
           <TopAssets
             subject={assetSubject}
             assets={topAssets.data}
@@ -169,6 +148,27 @@ export function PerformancePage() {
             scope={scope}
             showGameContext={showGameContext}
             onSubjectChange={setServiceSubject}
+          />
+          <TopCustomers
+            subject={customerSubject}
+            customers={topCustomers.data}
+            communities={topCommunities.data}
+            metric={customerMetric}
+            scope={scope}
+            onSubjectChange={setCustomerSubject}
+            onMetricChange={setCustomerMetric}
+          />
+          <RankingCard
+            title={t("topGames")}
+            emptyText={t("noSales")}
+            rows={topGames.data?.map(({ gameId, name, value }) => ({
+              id: gameId,
+              label: name,
+              value,
+              search: reconcileGame(scope, gameId),
+            }))}
+            metric={gameMetric}
+            onMetricChange={setGameMetric}
           />
         </div>
       </div>
