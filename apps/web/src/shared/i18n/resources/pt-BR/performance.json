@@ -17,6 +17,7 @@
   "noActivity": "Nenhuma atividade neste período",
   "noSales": "Nenhuma venda neste período",
   "noAssetSales": "Ainda sem vendas de ativos",
+  "noAssetCost": "Vendas sem custo",
   "noCustomers": "Nenhum cliente com vendas neste período",
   "rankingMetric": "Métrica do ranking",
   "margin": "Margem",
