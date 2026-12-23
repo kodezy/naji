@@ -1,31 +1,43 @@
 import type { CommunitySummary } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
+import {
+  createColumnHelper,
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFn_basic,
+  sortFn_text,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
 import { ExternalLink, Network, SearchX, TriangleAlert } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CommunityIcon } from "@/components/communities/community-icon";
+import type { CommunitySortKey } from "@/components/communities/community-sort";
 import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { RowActions } from "@/components/ui/row-actions";
 import { RowExpander } from "@/components/ui/row-expander";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { useIsMobile } from "@/hooks/use-mobile";
+import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 import { useFormat } from "@/shared/i18n/use-format";
 
 const COLUMNS = [
   { key: "toggle", labelKey: undefined, width: "w-9 md:w-10", align: "left", wide: false },
   { key: "name", labelKey: "community", width: "", align: "left", wide: false },
-  { key: "members", labelKey: "members", width: "w-20", align: "right", wide: true },
+  { key: "members", labelKey: "members", width: "w-26", align: "right", wide: true },
   { key: "bought", labelKey: "bought", width: "w-28", align: "right", wide: true },
   { key: "sold", labelKey: "sold", width: "w-28", align: "right", wide: true },
-  { key: "transactions", labelKey: "transactions", width: "w-28", align: "right", wide: true },
-  { key: "profit", labelKey: "realizedProfit", width: "w-32", align: "right", wide: false },
+  { key: "transactions", labelKey: "transactions", width: "w-32", align: "right", wide: true },
+  { key: "profit", labelKey: "realizedProfit", width: "w-32 md:w-36", align: "right", wide: false },
   { key: "lastTransaction", labelKey: "lastTransaction", width: "w-42", align: "right", wide: true },
   { key: "actions", labelKey: "actions", width: "w-20", align: "left", wide: false },
 ] as const;
@@ -33,6 +45,28 @@ const COLUMNS = [
 const WIDE_ONLY = "hidden md:table-cell";
 
 const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
+
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { text: sortFn_text, basic: sortFn_basic },
+});
+
+const column = createColumnHelper<typeof features, CommunitySummary>();
+
+const tableColumns = column.columns([
+  column.accessor((community) => community.name, { id: "name", sortFn: "text" }),
+  column.accessor((community) => community.members.length, { id: "members", sortFn: "basic" }),
+  column.accessor((community) => Number(community.totalBought), { id: "bought", sortFn: "basic" }),
+  column.accessor((community) => Number(community.totalSold), { id: "sold", sortFn: "basic" }),
+  column.accessor((community) => community.transactions, { id: "transactions", sortFn: "basic" }),
+  column.accessor((community) => Number(community.realizedProfit), { id: "profit", sortFn: "basic" }),
+  column.accessor((community) => community.lastTransactionOn ?? undefined, {
+    id: "lastTransaction",
+    sortFn: "basic",
+    sortUndefined: "last",
+  }),
+]);
 
 const NO_COMMUNITIES: CommunitySummary[] = [];
 
@@ -42,6 +76,8 @@ type CommunitiesTableProps = {
   refreshing: boolean;
   failed: boolean;
   hasFilters: boolean;
+  sort: SortState<CommunitySortKey> | undefined;
+  onSort: (key: CommunitySortKey) => void;
   onEdit: (community: CommunitySummary) => void;
   onDelete: (community: CommunitySummary) => void;
   onNew: () => void;
@@ -51,11 +87,18 @@ type CommunitiesTableProps = {
 
 export function CommunitiesTable(props: CommunitiesTableProps) {
   const { t } = useTranslation("communities");
-  const { data, loading, refreshing, failed, hasFilters } = props;
+  const { data, loading, refreshing, failed, hasFilters, sort } = props;
   const { dateTime } = useFormat();
   const [expanded, setExpanded] = useState<string>();
   const span = useIsMobile() ? COLUMNS.filter(({ wide }) => !wide).length : COLUMNS.length;
   const empty = !loading && (failed || data?.length === 0);
+  const table = useTable({
+    features,
+    columns: tableColumns,
+    data: data ?? NO_COMMUNITIES,
+    getRowId: (community) => community.id,
+    state: { sorting: sort ? [{ id: sort.key, desc: sort.order === "desc" }] : [] },
+  });
 
   return (
     <div className="overflow-hidden rounded-lg border">
@@ -76,11 +119,26 @@ export function CommunitiesTable(props: CommunitiesTableProps) {
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            {COLUMNS.map(({ key, labelKey, align, wide }) => (
-              <TableHead key={key} className={cn(wide && WIDE_ONLY, align === "right" && "text-right")}>
-                {key === "actions" ? <span className="sr-only">{t("actions")}</span> : labelKey && t(labelKey)}
-              </TableHead>
-            ))}
+            {COLUMNS.map(({ key, labelKey, align, wide }) => {
+              if (key === "toggle" || key === "actions") {
+                return (
+                  <TableHead key={key}>
+                    {key === "actions" && <span className="sr-only">{t("actions")}</span>}
+                  </TableHead>
+                );
+              }
+
+              return (
+                <SortableHead
+                  key={key}
+                  label={t(labelKey)}
+                  align={align}
+                  order={sort?.key === key ? sort.order : undefined}
+                  onSort={() => props.onSort(key)}
+                  className={wide ? WIDE_ONLY : undefined}
+                />
+              );
+            })}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -107,7 +165,7 @@ export function CommunitiesTable(props: CommunitiesTableProps) {
             </TableRow>
           )}
           {!loading &&
-            (data ?? NO_COMMUNITIES).map((community) => {
+            table.getRowModel().rows.map(({ original: community }) => {
               const open = expanded === community.id;
               const detailId = `community-${community.id}-members`;
 
