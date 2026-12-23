@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./tokens.css": "./src/styles/tokens.css",
+    "./brand-icons": "./src/components/communities/brand-icons.tsx"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

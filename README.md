@@ -83,6 +83,7 @@ pnpm db:seed
 
 - `apps/api`: NestJS API with auth, catalog, customers, communities, transactions, performance, inventory, the MCP endpoint, and the change stream.
 - `apps/web`: React SPA with TanStack Router and Query, Tailwind, shadcn, and Recharts.
+- `apps/video`: Remotion source of the landing page tour, installed on its own.
 - `packages/schemas`: Zod contracts shared by the API and the web app.
 - `packages/database`: Prisma schema, migrations, and client.
 
