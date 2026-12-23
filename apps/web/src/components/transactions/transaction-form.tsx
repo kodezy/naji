@@ -164,6 +164,8 @@ export function TransactionForm({
   const available = isNewSale && newAssetName ? 0 : balance.data?.quantityAtDate;
   const saleQuantity = parseQuantityInput(quantity, locale);
   const excess = available !== undefined && saleQuantity !== null ? saleQuantity - available : 0;
+  const elsewhere =
+    available === 0 || excess > 0 ? largerStocks(balance.data?.stocks ?? [], available ?? 0, accountId, serverId) : [];
 
   useEffect(() => {
     if (isEdit || !selling) {
@@ -268,6 +270,12 @@ export function TransactionForm({
     autoLocation.current = undefined;
     stashedLocation.current = undefined;
     onChange(next);
+  }
+
+  function selectStock(stock: InventoryStock) {
+    changeLocation(stock.accountId ?? "", (next) => setValue("accountId", next, { shouldDirty: true }));
+    setValue("serverId", stock.serverId ?? "", { shouldDirty: true });
+    setFocus("accountId");
   }
 
   function changeKind(next: RecordKind) {
@@ -501,13 +509,14 @@ export function TransactionForm({
             assets={gameAssets}
             categories={gameCategories}
             optionStock={optionStock}
-            saleStock={isNewSale ? { loading: balance.isLoading, available, excess } : undefined}
+            saleStock={isNewSale ? { loading: balance.isLoading, available, excess, elsewhere } : undefined}
             hasGame={Boolean(gameId)}
             allowCreate={!isEdit}
             maskTotal={changeTotal}
             onTotalPaste={() => {
               pastePending.current = true;
             }}
+            onStockSelect={selectStock}
           />
         )}
         <div className="grid grid-cols-2 gap-3">
@@ -626,6 +635,13 @@ function soleStock(quantity: number | undefined, stocks: InventoryStock[] | unde
   }
 
   return stocks[0];
+}
+
+function largerStocks(stocks: InventoryStock[], available: number, accountId: string, serverId: string) {
+  return stocks
+    .filter((stock) => (stock.accountId ?? "") !== accountId || (stock.serverId ?? "") !== serverId)
+    .filter((stock) => stock.quantity > available)
+    .sort((a, b) => b.quantity - a.quantity);
 }
 
 function typeToggleClass(value: TransactionType) {

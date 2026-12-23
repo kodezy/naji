@@ -598,16 +598,18 @@ describe("TransactionForm", () => {
     expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent(server);
   });
 
-  it("on a sell, leaves location empty when the asset sits in more than one pile", async () => {
+  it("on a sell, points to the largest pile and fills it on click", async () => {
     fetcher.mockImplementation(async (path, init) => {
       if (init?.method === "POST") {
         return created;
       }
 
       if (path.startsWith("/api/inventory/balance")) {
+        const quantity = path.includes("accountId=a1") && path.includes("serverId=w1") ? 5 : 0;
+
         return {
-          quantity: 0,
-          quantityAtDate: 0,
+          quantity,
+          quantityAtDate: quantity,
           cost: "0.00",
           averageCost: null,
           stocks: [
@@ -616,7 +618,7 @@ describe("TransactionForm", () => {
               account: "Main",
               serverId: "w1",
               server: "Antica",
-              quantity: 1,
+              quantity: 5,
               cost: "1.23",
               averageCost: "1.23",
             },
@@ -646,6 +648,15 @@ describe("TransactionForm", () => {
     expect(await screen.findByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
     expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("No server");
     expect(await screen.findByText("0 available")).toBeInTheDocument();
+    expect(screen.getByText("and 1 more")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "5 in Main · Antica" }));
+
+    expect(await screen.findByText("5 available")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Main");
+    expect(screen.getByRole("combobox", { name: "Account" })).toHaveFocus();
+    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("Antica");
+    expect(screen.queryByRole("button", { name: "5 in Main · Antica" })).not.toBeInTheDocument();
   });
 
   it("offers to create an asset on a buy and asks for its category", async () => {
