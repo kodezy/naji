@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { CommunitiesTable } from "@/components/communities/communities-table";
 import { CommunityForm } from "@/components/communities/community-form";
+import { COMMUNITY_SORT_ORDERS, DEFAULT_COMMUNITY_SORT } from "@/components/communities/community-sort";
 import { DeleteCommunityDialog } from "@/components/communities/delete-community-dialog";
 import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { SearchBox } from "@/components/filters/search-box";
@@ -11,6 +12,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { CreateButton } from "@/components/ui/create-button";
 import { useCommunitySummaries } from "@/hooks/use-communities";
 import { useFilters } from "@/hooks/use-filters";
+import { useTableSort } from "@/hooks/use-table-sort";
 
 type Editing = { community?: CommunitySummary } | undefined;
 
@@ -19,6 +21,7 @@ export function CommunitiesPage() {
   const { t: copy } = useTranslation("communities");
   const { search, setPeriod, reset } = useFilters();
   const communities = useCommunitySummaries(search);
+  const { sort, toggle } = useTableSort(COMMUNITY_SORT_ORDERS, DEFAULT_COMMUNITY_SORT);
   const [editing, setEditing] = useState<Editing>();
   const [deleting, setDeleting] = useState<CommunitySummary>();
   const hasFilters = search.q !== undefined || search.from !== undefined || search.to !== undefined;
@@ -45,6 +48,8 @@ export function CommunitiesPage() {
           refreshing={communities.isPlaceholderData}
           failed={communities.isError && !communities.data}
           hasFilters={hasFilters}
+          sort={sort}
+          onSort={toggle}
           onEdit={(community) => setEditing({ community })}
           onDelete={setDeleting}
           onNew={() => setEditing({})}

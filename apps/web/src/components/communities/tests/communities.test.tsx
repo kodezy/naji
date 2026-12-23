@@ -141,6 +141,74 @@ describe("Communities", () => {
     expect(other).toHaveTextContent("—");
   });
 
+  describe("sorting", () => {
+    const names = () => screen.getAllByText(/^(Alliance|Forum|Guild)$/).map((name) => name.textContent);
+    const header = (name: string) => screen.getByRole("columnheader", { name });
+    const sortBy = (name: string) => userEvent.click(within(header(name)).getByRole("button"));
+
+    const alliance = {
+      ...guild,
+      id: "m3",
+      name: "Alliance",
+      members: [{ id: "cu3", name: "Carla" }],
+      totalBought: "1000.00",
+      totalSold: "900.00",
+      transactions: 12,
+      realizedProfit: "-100.00",
+      lastTransactionOn: "2026-12-10T09:30",
+    };
+
+    beforeEach(() => {
+      fetcher.mockResolvedValue([forum, guild, alliance]);
+    });
+
+    it("sorts by name by default and cycles a column through both directions back to the default", async () => {
+      const router = renderPage();
+
+      await screen.findByText("Guild");
+
+      expect(names()).toEqual(["Alliance", "Forum", "Guild"]);
+      expect(header("Community")).toHaveAttribute("aria-sort", "ascending");
+
+      await sortBy("Realized profit");
+
+      await waitFor(() => expect(names()).toEqual(["Guild", "Forum", "Alliance"]));
+      expect(router.state.location.search).toMatchObject({ sort: "profit", order: "desc" });
+
+      await sortBy("Realized profit");
+
+      await waitFor(() => expect(names()).toEqual(["Alliance", "Forum", "Guild"]));
+      expect(router.state.location.search).toMatchObject({ sort: "profit", order: "asc" });
+
+      await sortBy("Realized profit");
+
+      await waitFor(() => expect(router.state.location.search).not.toHaveProperty("sort"));
+      expect(header("Community")).toHaveAttribute("aria-sort", "ascending");
+    });
+
+    it.each([
+      ["members", ["Guild", "Alliance", "Forum"]],
+      ["bought", ["Alliance", "Guild", "Forum"]],
+      ["sold", ["Guild", "Alliance", "Forum"]],
+      ["transactions", ["Alliance", "Guild", "Forum"]],
+      ["lastTransaction", ["Alliance", "Guild", "Forum"]],
+    ])("sorts by %s from the highest value", async (sort, expected) => {
+      renderPage(`/?sort=${sort}`);
+
+      await screen.findByText("Guild");
+
+      expect(names()).toEqual(expected);
+    });
+
+    it("keeps communities without a transaction last in both directions", async () => {
+      renderPage("/?sort=lastTransaction&order=asc");
+
+      await screen.findByText("Guild");
+
+      expect(names()).toEqual(["Guild", "Alliance", "Forum"]);
+    });
+  });
+
   it("expands a row to list its members as links to the customers page", async () => {
     const router = renderPage();
 
@@ -335,7 +403,7 @@ describe("Communities", () => {
     setLocale("pt-BR");
     renderPage();
 
-    expect(await screen.findByText("Comunidade", { selector: "th" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "Comunidade" })).toBeInTheDocument();
     expect(await screen.findByText(/R\$\s1\.234,50/)).toBeInTheDocument();
   });
 });
