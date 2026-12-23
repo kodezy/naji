@@ -30,14 +30,12 @@ export function LandingPage() {
               <div className="absolute -top-16 -bottom-12 left-1/2 w-screen -translate-x-1/2 max-lg:[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] md:-top-24">
                 <CatchBoundary getResetKey={() => "loot-scene"} errorComponent={() => null}>
                   <Suspense fallback={null}>
-                    <Reveal className="size-full">
-                      <LootScene content={content} />
-                    </Reveal>
+                    <LootScene content={content} />
                   </Suspense>
                 </CatchBoundary>
               </div>
             )}
-            <div ref={content} className="pointer-events-none relative">
+            <div ref={content} className="pointer-events-none relative mx-auto w-fit">
               <Reveal className="flex flex-col items-center gap-4 text-center *:pointer-events-auto">
                 <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-balance md:text-4xl xl:max-w-none">
                   {t("hero.title")}
