@@ -1,21 +1,16 @@
 import type { Asset, Category, InventoryStock } from "@naji/schemas";
-import { TriangleAlert } from "lucide-react";
-import { type ComponentProps, useState } from "react";
+import type { ComponentProps } from "react";
 import { Controller, type FieldErrors, type UseFormReturn, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { stockPlace } from "@/components/inventory/stock-place";
 import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
+import { SaleStock, type SaleStockStatus } from "@/components/transactions/sale-stock";
 import type { TransactionFormValues } from "@/components/transactions/transaction-values";
-import { Button } from "@/components/ui/button";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFormat } from "@/shared/i18n/use-format";
-
-type SaleStock = { loading: boolean; available: number | undefined; excess: number; elsewhere: InventoryStock[] };
 
 type AssetFieldsProps = {
   form: UseFormReturn<TransactionFormValues>;
@@ -23,7 +18,7 @@ type AssetFieldsProps = {
   assets: Asset[];
   categories: Category[];
   optionStock: ComponentProps<typeof CreatableCombobox>["optionStock"];
-  saleStock: SaleStock | undefined;
+  saleStock: SaleStockStatus | undefined;
   hasGame: boolean;
   allowCreate: boolean;
   maskTotal: (value: string, inputType: string, onChange: (next: string) => void) => void;
@@ -46,7 +41,7 @@ export function AssetFields(props: AssetFieldsProps) {
     onStockSelect,
   } = props;
   const { t } = useTranslation("transactions");
-  const { money, quantity: formatQuantity } = useFormat();
+  const { money } = useFormat();
   const { control, setValue, clearErrors } = form;
   const newAssetName = useWatch({ control, name: "newAssetName" });
 
@@ -131,7 +126,7 @@ export function AssetFields(props: AssetFieldsProps) {
           />
         </Field>
       )}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
         <Field label={t("quantity")} htmlFor="tx-quantity" error={errors.quantity?.message}>
           <FieldControl>
             <Input
@@ -142,22 +137,6 @@ export function AssetFields(props: AssetFieldsProps) {
               {...form.register("quantity")}
             />
           </FieldControl>
-          {saleStock && (saleStock.loading || saleStock.available !== undefined) && (
-            <div className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
-              <span role="status">
-                {saleStock.loading && t("checkingStock")}
-                {saleStock.available !== undefined &&
-                  t("availableStock", { count: saleStock.available, value: formatQuantity(saleStock.available) })}
-              </span>
-              {saleStock.excess > 0 && (
-                <SaleStockWarning
-                  label={t("stockWarning")}
-                  message={t("stockExceeded", { count: saleStock.excess, value: formatQuantity(saleStock.excess) })}
-                />
-              )}
-              <StockElsewhere stocks={saleStock.elsewhere} onSelect={onStockSelect} />
-            </div>
-          )}
         </Field>
         <Field label={t("total")} htmlFor="tx-total" error={errors.total?.message}>
           <Controller
@@ -186,59 +165,8 @@ export function AssetFields(props: AssetFieldsProps) {
             )}
           />
         </Field>
+        {saleStock && <SaleStock stock={saleStock} onSelect={onStockSelect} />}
       </div>
     </>
-  );
-}
-
-type StockElsewhereProps = { stocks: InventoryStock[]; onSelect: (stock: InventoryStock) => void };
-
-function StockElsewhere({ stocks: [largest, ...others], onSelect }: StockElsewhereProps) {
-  const { t } = useTranslation("transactions");
-  const { quantity: formatQuantity } = useFormat();
-
-  if (!largest) {
-    return null;
-  }
-
-  const value = formatQuantity(largest.quantity);
-  const place = stockPlace(largest);
-
-  return (
-    <span className="flex flex-wrap items-center gap-x-1">
-      <Button
-        type="button"
-        variant="link"
-        className="h-auto min-h-6 shrink p-0 text-left text-xs whitespace-normal md:h-auto md:p-0"
-        onClick={() => onSelect(largest)}
-      >
-        {place ? t("stockElsewhere", { value, place }) : t("stockWithoutAccount", { value })}
-      </Button>
-      {others.length > 0 && t("otherStocks", { value: formatQuantity(others.length) })}
-    </span>
-  );
-}
-
-function SaleStockWarning({ label, message }: { label: string; message: string }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Tooltip open={open} onOpenChange={setOpen}>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={label}
-          aria-description={message}
-          className="grid size-6 place-items-center rounded text-loss focus-visible:outline-2 focus-visible:outline-ring"
-          onClick={(event) => {
-            event.preventDefault();
-            setOpen(true);
-          }}
-        >
-          <TriangleAlert aria-hidden="true" className="size-4" />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64">{message}</TooltipContent>
-    </Tooltip>
   );
 }
