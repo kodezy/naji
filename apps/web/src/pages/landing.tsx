@@ -21,7 +21,7 @@ export function LandingPage() {
   const showsScene = typeof WebGL2RenderingContext !== "undefined";
 
   return (
-    <div className="min-h-svh overflow-x-clip bg-background">
+    <div id="top" className="min-h-svh overflow-x-clip bg-background">
       <LandingHeader />
       <main className="mx-auto flex max-w-6xl flex-col gap-24 px-4 py-16 md:gap-32 md:px-6 md:py-24">
         <section className="flex flex-col gap-12">

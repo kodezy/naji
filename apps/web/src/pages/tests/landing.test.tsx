@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +19,7 @@ vi.mock("@/components/landing/loot/loot-scene", () => ({ default: LootScene }));
 async function renderLanding() {
   const router = createRouter({
     routeTree,
+    scrollRestoration: true,
     context: { queryClient: new QueryClient() },
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
@@ -61,6 +62,25 @@ describe("LandingPage", () => {
     for (const link of links) {
       expect(link).toHaveAttribute("href", `/#${section}`);
     }
+  });
+
+  it.each([
+    ["Naji", "top"],
+    ["FAQ", "faq"],
+  ])("scrolls smoothly from %s to #%s on every click", async (name, target) => {
+    await renderLanding();
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    const link = within(screen.getByRole("banner")).getByRole("link", { name });
+
+    await userEvent.click(link);
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
+
+    fireEvent.scroll(document);
+    await userEvent.click(link);
+
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(2));
+    expect(scroll).toHaveBeenLastCalledWith({ behavior: "smooth" });
+    expect(scroll.mock.contexts).toEqual(Array(2).fill(document.getElementById(target)));
   });
 
   it("shows the address to connect an AI app", async () => {
