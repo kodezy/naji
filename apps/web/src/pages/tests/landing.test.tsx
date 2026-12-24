@@ -29,6 +29,25 @@ async function renderLanding() {
   await screen.findByRole("heading", { level: 1 });
 }
 
+async function drag(element: HTMLElement, moves: { offset: number; pauseMs: number }[]) {
+  const nextFrame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  const pointer = { pointerId: 1, isPrimary: true, button: 0, clientY: 100 };
+  let clientX = 200;
+
+  fireEvent.pointerDown(element, { ...pointer, clientX });
+  await nextFrame();
+
+  for (const { offset, pauseMs } of moves) {
+    clientX = 200 + offset;
+    fireEvent.pointerMove(element, { ...pointer, clientX });
+    await nextFrame();
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, pauseMs)));
+  }
+
+  fireEvent.pointerUp(element, { ...pointer, clientX });
+  await nextFrame();
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -113,8 +132,43 @@ describe("LandingPage", () => {
 
     await userEvent.click(screen.getByRole("tab", { name: "Services" }));
 
-    expect(screen.getByRole("img", { name: /^Services screen/ })).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: /^Inventory screen/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("tabpanel", { name: "Services" })).not.toHaveAttribute("inert");
+    expect(screen.getByRole("tabpanel", { name: "Inventory" })).toHaveAttribute("inert");
+  });
+
+  it.each([
+    ["left", "Inventory", -120, "Services"],
+    ["right past the first screen", "Inventory", 120, "Inventory"],
+    ["right", "Customers", 120, "Services"],
+    ["left past the last screen", "Customers", -120, "Customers"],
+    ["too little", "Inventory", -20, "Inventory"],
+  ])("swipes the product screen %s from %s", async (_direction, from, distance, expected) => {
+    await renderLanding();
+    await userEvent.click(screen.getByRole("tab", { name: from }));
+
+    await drag(screen.getByTestId("feature-panels"), [
+      { offset: distance / 2, pauseMs: 0 },
+      { offset: distance, pauseMs: 150 },
+    ]);
+
+    await waitFor(() => expect(screen.getByRole("tab", { name: expected })).toHaveAttribute("aria-selected", "true"));
+    expect(screen.getAllByRole("tab", { selected: true })).toHaveLength(1);
+  });
+
+  it.each([
+    ["right", 200, 30],
+    ["left", -200, -30],
+  ])("keeps the product screen when a drag to the %s is flicked back", async (_direction, farthest, released) => {
+    await renderLanding();
+    await userEvent.click(screen.getByRole("tab", { name: "Services" }));
+
+    await drag(screen.getByTestId("feature-panels"), [
+      { offset: farthest / 2, pauseMs: 0 },
+      { offset: farthest, pauseMs: 150 },
+      { offset: released, pauseMs: 0 },
+    ]);
+
+    expect(screen.getByRole("tab", { name: "Services" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("opens one answer at a time", async () => {
