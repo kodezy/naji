@@ -1,5 +1,6 @@
 import type { Prisma } from "@naji/database";
 import type {
+  AssetRankingQuery,
   PerformanceFilters,
   PerformanceQuery,
   RankingQuery,
@@ -81,7 +82,7 @@ export class PerformanceRepository {
     }));
   }
 
-  async salesByAsset(userId: string, query: RankingQuery) {
+  async salesByAsset(userId: string, query: AssetRankingQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId"],
       where: { ...this.where(userId, query, assetTrades), type: "SELL" },
@@ -132,7 +133,7 @@ export class PerformanceRepository {
     return new Map(games.map(({ id, name }) => [id, name]));
   }
 
-  async totalsByAssetAndType(userId: string, query: RankingQuery) {
+  async totalsByAssetAndType(userId: string, query: AssetRankingQuery) {
     const groups = await this.prisma.transaction.groupBy({
       by: ["assetId", "type"],
       where: this.where(userId, query, assetTrades),

@@ -1,4 +1,5 @@
 import {
+  type AssetRankingMetric,
   type RankingMetric,
   seriesSchema,
   servicesOverviewSchema,
@@ -23,7 +24,7 @@ type Period = { from: string; to: string };
 
 type RankingMetrics = {
   customers: RankingMetric;
-  assets: RankingMetric;
+  assets: AssetRankingMetric;
   games: RankingMetric;
 };
 
@@ -47,9 +48,9 @@ export function usePerformance(search: PerformanceSearch, metrics: RankingMetric
     series: useLiveQuery("series", series, seriesSchema),
     topCustomers: useRankingQuery("top-customers", withPeriod, metrics.customers, topCustomerSchema.array()),
     topCommunities: useRankingQuery("top-communities", withPeriod, metrics.customers, topCommunitySchema.array()),
-    topAssets: useRankingQuery("top-assets", withPeriod, metrics.assets, topAssetSchema.array()),
+    topAssets: useAssetRankingQuery("top-assets", withPeriod, metrics.assets, topAssetSchema.array()),
     topGames: useRankingQuery("top-games", withPeriod, metrics.games, topGameSchema.array()),
-    topCategories: useRankingQuery("top-categories", withPeriod, metrics.assets, topCategorySchema.array()),
+    topCategories: useAssetRankingQuery("top-categories", withPeriod, metrics.assets, topCategorySchema.array()),
     topServices: usePerformanceQuery("top-services", withPeriod, topServiceSchema.array()),
     topServiceCategories: usePerformanceQuery("top-service-categories", withPeriod, topServiceCategorySchema.array()),
   };
@@ -71,7 +72,20 @@ function useRankingQuery<T>(path: string, withPeriod: URLSearchParams, metric: R
   return usePerformanceQuery(path, withMetric(withPeriod, metric), schema);
 }
 
-function withMetric(withPeriod: URLSearchParams, metric: RankingMetric): URLSearchParams {
+function useAssetRankingQuery<T>(
+  path: string,
+  withPeriod: URLSearchParams,
+  metric: AssetRankingMetric,
+  schema: z.ZodType<T>,
+) {
+  usePrefetchQuery(performanceQuery(path, withMetric(withPeriod, "profit"), schema));
+  usePrefetchQuery(performanceQuery(path, withMetric(withPeriod, "sales"), schema));
+  usePrefetchQuery(performanceQuery(path, withMetric(withPeriod, "roi"), schema));
+
+  return usePerformanceQuery(path, withMetric(withPeriod, metric), schema);
+}
+
+function withMetric(withPeriod: URLSearchParams, metric: AssetRankingMetric): URLSearchParams {
   const params = new URLSearchParams(withPeriod);
 
   params.set("metric", metric);

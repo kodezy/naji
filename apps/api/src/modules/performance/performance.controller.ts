@@ -1,4 +1,6 @@
 import {
+  type AssetRankingQuery,
+  assetRankingQuerySchema,
   type PerformanceQuery,
   performanceQuerySchema,
   type RankingQuery,
@@ -51,7 +53,10 @@ export class PerformanceController {
   }
 
   @Get("top-assets")
-  topAssets(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(rankingQuerySchema)) query: RankingQuery) {
+  topAssets(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(assetRankingQuerySchema)) query: AssetRankingQuery,
+  ) {
     return this.performance.topAssets(user.id, query);
   }
 
@@ -63,7 +68,7 @@ export class PerformanceController {
   @Get("top-categories")
   topCategories(
     @CurrentUser() user: SessionUser,
-    @Query(new ZodValidationPipe(rankingQuerySchema)) query: RankingQuery,
+    @Query(new ZodValidationPipe(assetRankingQuerySchema)) query: AssetRankingQuery,
   ) {
     return this.performance.topCategories(user.id, query);
   }

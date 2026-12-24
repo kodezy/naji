@@ -16,6 +16,7 @@
   "topGames": "Top games",
   "noActivity": "No activity in this period",
   "noSales": "No sales in this period",
+  "noSalesWithCost": "No asset sales with cost in this period",
   "noAssetSales": "No asset sales yet",
   "noAssetCost": "Sales without cost",
   "noCustomers": "No customers with sales in this period",

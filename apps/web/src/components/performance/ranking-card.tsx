@@ -1,4 +1,4 @@
-import type { RankingMetric } from "@naji/schemas";
+import type { AssetRankingMetric } from "@naji/schemas";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -8,21 +8,40 @@ import { SegmentedToggle } from "@/components/performance/segmented-toggle";
 import { Money } from "@/components/values/money";
 import { SignedAmount } from "@/components/values/signed-amount";
 import type { FilterSearch } from "@/shared/filters/search";
+import { useFormat } from "@/shared/i18n/use-format";
 
-type RankingRow = { id: string; label: string; subtitle?: string; value: string; search: FilterSearch };
+type RankingRow = {
+  id: string;
+  label: string;
+  subtitle?: string;
+  value: string;
+  profit?: string;
+  search: FilterSearch;
+};
 
-type RankingCardProps = {
+type RankingCardProps<M extends AssetRankingMetric> = {
   title: string;
   emptyText: string;
   rows: RankingRow[] | undefined;
   actions?: ReactNode;
   signed?: boolean;
-  metric?: RankingMetric;
-  onMetricChange?: (metric: RankingMetric) => void;
+  metric?: M;
+  metrics?: readonly M[];
+  onMetricChange?: (metric: M) => void;
 };
 
-export function RankingCard({ title, emptyText, rows, actions, signed, metric, onMetricChange }: RankingCardProps) {
+export function RankingCard<M extends AssetRankingMetric>({
+  title,
+  emptyText,
+  rows,
+  actions,
+  signed,
+  metric,
+  metrics,
+  onMetricChange,
+}: RankingCardProps<M>) {
   const { t } = useTranslation("performance");
+  const metricLabels = { profit: t("profit"), sales: t("sales"), roi: t("roi") };
 
   return (
     <ChartCard
@@ -31,14 +50,11 @@ export function RankingCard({ title, emptyText, rows, actions, signed, metric, o
       actions={
         <>
           {actions}
-          {metric && onMetricChange && (
+          {metric && metrics && onMetricChange && (
             <SegmentedToggle
               label={t("rankingMetric")}
               value={metric}
-              options={[
-                { value: "profit", label: t("profit") },
-                { value: "sales", label: t("sales") },
-              ]}
+              options={metrics.map((value) => ({ value, label: metricLabels[value] }))}
               onChange={onMetricChange}
             />
           )}
@@ -50,9 +66,27 @@ export function RankingCard({ title, emptyText, rows, actions, signed, metric, o
         items={(rows ?? []).map((row) => ({
           ...row,
           value: Number(row.value),
-          display: signed || metric === "profit" ? <SignedAmount value={row.value} /> : <Money value={row.value} />,
+          display:
+            metric === "roi" ? (
+              <RoiValue roi={row.value} profit={row.profit} />
+            ) : signed || metric === "profit" ? (
+              <SignedAmount value={row.value} />
+            ) : (
+              <Money value={row.value} />
+            ),
         }))}
       />
     </ChartCard>
+  );
+}
+
+function RoiValue({ roi, profit }: { roi: string; profit: string | undefined }) {
+  const { percent, signed } = useFormat();
+
+  return (
+    <span className="tabular flex items-baseline gap-3">
+      {profit && <span className="text-xs text-muted-foreground">{signed(profit).text}</span>}
+      {percent(roi)}
+    </span>
   );
 }

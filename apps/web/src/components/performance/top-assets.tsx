@@ -1,4 +1,4 @@
-import type { RankingMetric, TopAsset, TopCategory } from "@naji/schemas";
+import { type AssetRankingMetric, assetRankingMetricSchema, type TopAsset, type TopCategory } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
 import { RankingCard } from "@/components/performance/ranking-card";
@@ -12,11 +12,11 @@ type TopAssetsProps = {
   subject: AssetSubject;
   assets: TopAsset[] | undefined;
   categories: TopCategory[] | undefined;
-  metric: RankingMetric;
+  metric: AssetRankingMetric;
   scope: FilterSearch;
   showGameContext: boolean;
   onSubjectChange: (subject: AssetSubject) => void;
-  onMetricChange: (metric: RankingMetric) => void;
+  onMetricChange: (metric: AssetRankingMetric) => void;
 };
 
 export function TopAssets({
@@ -32,22 +32,30 @@ export function TopAssets({
   const { t } = useTranslation("performance");
   const rows =
     subject === "assets"
-      ? assets?.map(({ assetId, name, game, value }) => {
+      ? assets?.map(({ assetId, name, game, value, profit }) => {
           const option = contextualOption({ id: assetId, name, game }, showGameContext);
 
-          return { id: option.id, label: option.name, subtitle: option.game, value, search: { ...scope, assetId } };
+          return {
+            id: option.id,
+            label: option.name,
+            subtitle: option.game,
+            value,
+            profit,
+            search: { ...scope, assetId },
+          };
         })
-      : categories?.map(({ categoryIds, name, value }) => ({
+      : categories?.map(({ categoryIds, name, value, profit }) => ({
           id: name,
           label: name,
           value,
+          profit,
           search: { ...scope, categoryId: categoryIds.join(",") },
         }));
 
   return (
     <RankingCard
       title={t("topAssets")}
-      emptyText={t("noSales")}
+      emptyText={metric === "roi" ? t("noSalesWithCost") : t("noSales")}
       rows={rows}
       actions={
         <SegmentedToggle
@@ -61,6 +69,7 @@ export function TopAssets({
         />
       }
       metric={metric}
+      metrics={assetRankingMetricSchema.options}
       onMetricChange={onMetricChange}
     />
   );

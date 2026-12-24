@@ -68,11 +68,11 @@ const responses: Record<string, unknown> = {
     { id: "a2", gameId: "g2", name: "Crafter" },
   ],
   "/api/performance/top-assets": [
-    { assetId: "x1", gameId: "g1", game: "Tibia", name: "Sword", category: "Item", value: "60.00" },
-    { assetId: "x2", gameId: "g2", game: "Albion", name: "Sword", category: "Item", value: "30.00" },
+    { assetId: "x1", gameId: "g1", game: "Tibia", name: "Sword", category: "Item", value: "60.00", profit: "60.00" },
+    { assetId: "x2", gameId: "g2", game: "Albion", name: "Sword", category: "Item", value: "30.00", profit: "30.00" },
   ],
   "/api/performance/top-games": [{ gameId: "g2", name: "Albion", value: "90.00" }],
-  "/api/performance/top-categories": [{ name: "Item", value: "90.00", categoryIds: ["c1", "c2"] }],
+  "/api/performance/top-categories": [{ name: "Item", value: "90.00", profit: "90.00", categoryIds: ["c1", "c2"] }],
 };
 
 const withServices: Record<string, unknown> = {
@@ -403,8 +403,13 @@ describe("PerformancePage", () => {
     await waitFor(() => {
       expect(callsTo("/api/performance/top-games").at(-1)?.get("gameId")).toBe("g1");
       expect(callsTo("/api/performance/top-games").at(-1)?.get("metric")).toBe("sales");
-      expect(callsTo("/api/performance/top-categories").at(-1)?.get("metric")).toBe("sales");
+      expect(
+        callsTo("/api/performance/top-categories").some(
+          (params) => params.get("gameId") === "g1" && params.get("metric") === "sales",
+        ),
+      ).toBe(true);
     });
+    expect(within(await rankingCard("Top assets")).getByRole("radio", { name: "Sales" })).toBeChecked();
   });
 
   it("distinguishes equal asset names and keeps the selected game scope on the asset link", async () => {
@@ -430,7 +435,7 @@ describe("PerformancePage", () => {
       const [base] = path.split("?");
 
       return base === "/api/performance/top-categories"
-        ? [{ name: "Item", value: "90.00", categoryIds }]
+        ? [{ name: "Item", value: "90.00", profit: "90.00", categoryIds }]
         : (responses[base ?? ""] ?? []);
     });
 
@@ -525,6 +530,49 @@ describe("PerformancePage", () => {
     expect(await screen.findByText("Top games")).toBeInTheDocument();
     expect(await screen.findByText("Top assets")).toBeInTheDocument();
     expect(await screen.findByText("Top services")).toBeInTheDocument();
+  });
+
+  it("ranks assets by ROI with the profit beside it", async () => {
+    const base = fetcher.getMockImplementation();
+
+    fetcher.mockImplementation(async (path) =>
+      path.startsWith("/api/performance/top-assets") && path.includes("metric=roi")
+        ? [
+            {
+              assetId: "x1",
+              gameId: "g1",
+              game: "Tibia",
+              name: "Ring",
+              category: "Item",
+              value: "83.33",
+              profit: "700.00",
+            },
+          ]
+        : base?.(path),
+    );
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&gameId=g1");
+
+    const assets = await rankingCard("Top assets");
+
+    await userEvent.click(within(assets).getByRole("radio", { name: "ROI" }));
+
+    expect(await within(assets).findByRole("link", { name: /Ring.*\+\$700\.00\s*83\.33%/ })).toBeInTheDocument();
+    expect(within(await rankingCard("Top games")).queryByRole("radio", { name: "ROI" })).not.toBeInTheDocument();
+    expect(within(await rankingCard("Top customers")).queryByRole("radio", { name: "ROI" })).not.toBeInTheDocument();
+  });
+
+  it("says an empty ROI ranking lacks sales with cost instead of sales", async () => {
+    const base = fetcher.getMockImplementation();
+
+    fetcher.mockImplementation(async (path) => (path.includes("metric=roi") ? [] : base?.(path)));
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&gameId=g1");
+
+    const assets = await rankingCard("Top assets");
+
+    await userEvent.click(within(assets).getByRole("radio", { name: "ROI" }));
+
+    expect(await within(assets).findByText("No asset sales with cost in this period")).toBeInTheDocument();
+    expect(within(assets).queryByText("No sales in this period")).not.toBeInTheDocument();
   });
 
   it("ranks services and their categories in green", async () => {
