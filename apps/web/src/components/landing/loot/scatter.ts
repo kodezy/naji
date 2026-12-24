@@ -2,12 +2,6 @@ import { MathUtils } from "three";
 
 import { DEPTHS, type Piece } from "@/components/landing/loot/arrangement";
 
-export type Box = { width: number; height: number };
-
-type Spot = { x: number; y: number; size: number };
-
-export type Place = Spot & { piece: Piece };
-
 export const FLOAT_REACH = 7;
 
 const MAX_FIELD_WIDTH = 1520;
@@ -19,6 +13,12 @@ const TEXT_GAP = 14;
 const COMFORTABLE_GAP = 26;
 const ATTEMPTS = 400;
 const SEED = 7;
+
+export type Box = { width: number; height: number };
+
+type Spot = { x: number; y: number; size: number };
+
+export type Place = Spot & { piece: Piece };
 
 export function scatter(pieces: readonly Piece[], stage: Box, text: Box): Place[] {
   const lane = (stage.height - text.height) / 2;

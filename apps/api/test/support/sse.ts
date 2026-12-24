@@ -19,6 +19,12 @@ export async function openStream(url: string, cookie: string): Promise<SseStream
   return { status: response.status, events, closed, close: () => controller.abort() };
 }
 
+export function messages(stream: SseStream): SseEvent[] {
+  return stream.events.filter(({ event }) => event === "message");
+}
+
+export const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function read(response: Response, events: SseEvent[]): Promise<void> {
   if (!response.body) {
     return;
@@ -58,9 +64,3 @@ function parse(block: string): SseEvent {
 
   return { event: field("event") || "message", data: field("data") };
 }
-
-export function messages(stream: SseStream): SseEvent[] {
-  return stream.events.filter(({ event }) => event === "message");
-}
-
-export const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

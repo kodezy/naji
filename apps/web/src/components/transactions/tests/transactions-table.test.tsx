@@ -32,6 +32,30 @@ vi.mock("@tanstack/react-router", () => ({
   },
 }));
 
+const selection = {
+  selected: [],
+  allChecked: false,
+  isSelected: () => false,
+  toggle: vi.fn(),
+  toggleAll: vi.fn(),
+  clear: vi.fn(),
+} satisfies React.ComponentProps<typeof TransactionsTable>["selection"];
+
+const handlers = {
+  selection,
+  sort: DEFAULT_TRANSACTION_SORT,
+  onSort: vi.fn(),
+  onRetry: vi.fn(),
+  onNew: vi.fn(),
+  openIds: new Set<string>(),
+  onToggle: vi.fn(),
+  onEdit: vi.fn(),
+  onDelete: vi.fn(),
+  onClearFilters: vi.fn(),
+  onPageChange: vi.fn(),
+  onPageSizeChange: vi.fn(),
+};
+
 function transaction(overrides: Partial<AssetTransactionDto> = {}): AssetTransactionDto {
   return {
     id: "t1",
@@ -94,30 +118,6 @@ function service(overrides: Partial<ServiceTransactionDto> = {}): ServiceTransac
 function page(items: TransactionDto[], total = items.length): TransactionPage {
   return { items, page: 1, pageSize: 25, total };
 }
-
-const selection = {
-  selected: [],
-  allChecked: false,
-  isSelected: () => false,
-  toggle: vi.fn(),
-  toggleAll: vi.fn(),
-  clear: vi.fn(),
-} satisfies React.ComponentProps<typeof TransactionsTable>["selection"];
-
-const handlers = {
-  selection,
-  sort: DEFAULT_TRANSACTION_SORT,
-  onSort: vi.fn(),
-  onRetry: vi.fn(),
-  onNew: vi.fn(),
-  openIds: new Set<string>(),
-  onToggle: vi.fn(),
-  onEdit: vi.fn(),
-  onDelete: vi.fn(),
-  onClearFilters: vi.fn(),
-  onPageChange: vi.fn(),
-  onPageSizeChange: vi.fn(),
-};
 
 function renderTable(props: Partial<React.ComponentProps<typeof TransactionsTable>> = {}) {
   return render(

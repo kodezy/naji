@@ -6,6 +6,8 @@ const SALES = [211, 3566, 4692, 1126, 3003, 3660, 1924, 3238, 704, 7672, 3449, 1
 const TICKS = [8000, 6000, 4000, 2000, 0];
 const MAX = 8000;
 
+const axisLabel = { position: "absolute", fontSize: 20, color: "var(--muted-foreground)" } as const;
+
 export function TradesChart({ lastSale }: { lastSale: number }) {
   const { labels, weeks } = useCopy();
   const compact = useIsCompact();
@@ -73,8 +75,6 @@ export function TradesChart({ lastSale }: { lastSale: number }) {
     </div>
   );
 }
-
-const axisLabel = { position: "absolute", fontSize: 20, color: "var(--muted-foreground)" } as const;
 
 function Legend({ label, color }: { label: string; color: string }) {
   return (

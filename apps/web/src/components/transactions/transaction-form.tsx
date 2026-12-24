@@ -67,6 +67,10 @@ import { zodResolver } from "@/shared/forms/zod-resolver";
 import { useFormat } from "@/shared/i18n/use-format";
 import { randomUuid } from "@/shared/id/random-uuid";
 
+const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
+const SERVICE_FOCUS_ORDER = ["gameId", "serviceId", "price"] as const;
+const NONE = "__none__";
+
 type TransactionFormProps = {
   mode: "create" | "edit";
   transaction?: TransactionDto;
@@ -75,10 +79,6 @@ type TransactionFormProps = {
   onDirtyChange: (dirty: boolean) => void;
   onDone: () => void;
 };
-
-const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
-const SERVICE_FOCUS_ORDER = ["gameId", "serviceId", "price"] as const;
-const NONE = "__none__";
 
 export function TransactionForm({
   mode,

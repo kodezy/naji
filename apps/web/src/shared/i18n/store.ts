@@ -11,6 +11,20 @@ const listeners = new Set<Listener>();
 
 let current: Locale = isLocale(i18n.language) ? i18n.language : "en-US";
 
+export function getLocale(): Locale {
+  return current;
+}
+
+export function setLocale(locale: Locale): void {
+  withViewTransition("locale", () => {
+    applyLocale(locale);
+  });
+}
+
+export function useLocale(): Locale {
+  return useSyncExternalStore(subscribeLocale, getLocale, getLocale);
+}
+
 function emit(): void {
   for (const listener of listeners) {
     listener();
@@ -32,26 +46,12 @@ function applyLocale(locale: Locale): void {
   emit();
 }
 
-export function getLocale(): Locale {
-  return current;
-}
-
-export function setLocale(locale: Locale): void {
-  withViewTransition("locale", () => {
-    applyLocale(locale);
-  });
-}
-
 function subscribeLocale(listener: Listener): () => void {
   listeners.add(listener);
 
   return () => {
     listeners.delete(listener);
   };
-}
-
-export function useLocale(): Locale {
-  return useSyncExternalStore(subscribeLocale, getLocale, getLocale);
 }
 
 applyZodLocale(current);

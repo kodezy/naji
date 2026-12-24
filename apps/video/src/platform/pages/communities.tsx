@@ -107,6 +107,9 @@ const COMMUNITIES: Community[] = [
 ];
 const BY_PROFIT = COMMUNITIES.toSorted((first, second) => second.profit - first.profit);
 
+const numeric = { textAlign: "right" } as const;
+const collapsible = { ...numeric, overflow: "hidden" } as const;
+
 export function Communities({ split }: { split: number }) {
   const { filters, labels } = useCopy();
   const frame = useCurrentFrame();
@@ -168,6 +171,3 @@ export function Communities({ split }: { split: number }) {
     </>
   );
 }
-
-const numeric = { textAlign: "right" } as const;
-const collapsible = { ...numeric, overflow: "hidden" } as const;

@@ -66,15 +66,6 @@ export function polygon(points: Point[], holes: Point[][] = []): Shape {
   return shape;
 }
 
-function rectangle(width: number, height: number): Shape {
-  return polygon([
-    [-width / 2, -height / 2],
-    [width / 2, -height / 2],
-    [width / 2, height / 2],
-    [-width / 2, height / 2],
-  ]);
-}
-
 export function box(width: number, height: number, depth: number, bevel = 0.02): BufferGeometry {
   return extrude(rectangle(width, height), depth - bevel * 2, bevel);
 }
@@ -184,4 +175,13 @@ export function bend(
   }
 
   return shade(toCreasedNormals(geometry, crease));
+}
+
+function rectangle(width: number, height: number): Shape {
+  return polygon([
+    [-width / 2, -height / 2],
+    [width / 2, -height / 2],
+    [width / 2, height / 2],
+    [-width / 2, height / 2],
+  ]);
 }

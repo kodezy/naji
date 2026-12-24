@@ -1,3 +1,19 @@
+export const APP_CONFIG = Symbol("APP_CONFIG");
+
+const MIN_SECRET_LENGTH = 32;
+const DEFAULT_API_PORT = 3000;
+const DEFAULT_RATE_LIMIT_WINDOW_SEC = 60;
+const DEFAULT_RATE_LIMIT_MAX = 300;
+const DEFAULT_RATE_LIMIT_MCP_WINDOW_SEC = 60;
+const DEFAULT_RATE_LIMIT_MCP_MAX = 1200;
+const DEFAULT_RATE_LIMIT_AUTH_WINDOW_SEC = 60;
+const DEFAULT_RATE_LIMIT_AUTH_MAX = 60;
+const AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
+const AUTH_SENSITIVE_MAX = 5;
+const DEFAULT_OAUTH_ACCESS_TOKEN_TTL_SEC = 15 * 60;
+const REALTIME_HEARTBEAT_MS = 25_000;
+const REALTIME_LIFETIME_MS = 15 * 60_000;
+
 type RateLimitConfig = {
   nestEnabled: boolean;
   authEnabled: boolean;
@@ -49,22 +65,6 @@ export type AppConfig = {
     forcePathStyle: boolean;
   };
 };
-
-export const APP_CONFIG = Symbol("APP_CONFIG");
-
-const MIN_SECRET_LENGTH = 32;
-const DEFAULT_API_PORT = 3000;
-const DEFAULT_RATE_LIMIT_WINDOW_SEC = 60;
-const DEFAULT_RATE_LIMIT_MAX = 300;
-const DEFAULT_RATE_LIMIT_MCP_WINDOW_SEC = 60;
-const DEFAULT_RATE_LIMIT_MCP_MAX = 1200;
-const DEFAULT_RATE_LIMIT_AUTH_WINDOW_SEC = 60;
-const DEFAULT_RATE_LIMIT_AUTH_MAX = 60;
-const AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
-const AUTH_SENSITIVE_MAX = 5;
-const DEFAULT_OAUTH_ACCESS_TOKEN_TTL_SEC = 15 * 60;
-const REALTIME_HEARTBEAT_MS = 25_000;
-const REALTIME_LIFETIME_MS = 15 * 60_000;
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const problems: string[] = [];

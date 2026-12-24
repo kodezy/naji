@@ -16,10 +16,6 @@ import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { sameFoldedName } from "@/shared/format/name";
 
-function isUniqueByCase(noun: CatalogNoun): noun is "asset" | "service" {
-  return noun === "asset" || noun === "service";
-}
-
 type Item = { id: string; name: string };
 
 type CatalogListProps<T extends Item> = {
@@ -244,4 +240,8 @@ function kindCopy(t: TFunction<"catalog">, noun: CatalogNoun) {
     empty: t(`kinds.${noun}.empty`),
     emptyHint: t(`kinds.${noun}.emptyHint`),
   };
+}
+
+function isUniqueByCase(noun: CatalogNoun): noun is "asset" | "service" {
+  return noun === "asset" || noun === "service";
 }

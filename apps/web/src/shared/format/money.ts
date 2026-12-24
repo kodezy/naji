@@ -9,25 +9,6 @@ const PLAIN_US = /^\d+(\.\d{1,2})?$/;
 
 const cache = new Map<string, Intl.NumberFormat>();
 
-function moneyFormatter(locale: Locale, axis: boolean): Intl.NumberFormat {
-  const key = `${locale}:${axis ? "axis" : "money"}`;
-  const cached = cache.get(key);
-
-  if (cached) {
-    return cached;
-  }
-
-  const formatter = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: LOCALE_CONFIG[locale].currencySymbolCode,
-    ...(axis ? { maximumFractionDigits: 0 } : {}),
-  });
-
-  cache.set(key, formatter);
-
-  return formatter;
-}
-
 export function formatMoney(value: string, locale: Locale): string {
   return moneyFormatter(locale, false).format(value as `${number}`);
 }
@@ -72,6 +53,25 @@ export function parseMoneyInput(text: string, locale: Locale): string | null {
 
 export function maskMoneyInput(text: string, source: "type" | "paste", locale: Locale): string {
   return source === "paste" ? maskMoneyPaste(text, locale) : maskMoneyTyping(text, locale);
+}
+
+function moneyFormatter(locale: Locale, axis: boolean): Intl.NumberFormat {
+  const key = `${locale}:${axis ? "axis" : "money"}`;
+  const cached = cache.get(key);
+
+  if (cached) {
+    return cached;
+  }
+
+  const formatter = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: LOCALE_CONFIG[locale].currencySymbolCode,
+    ...(axis ? { maximumFractionDigits: 0 } : {}),
+  });
+
+  cache.set(key, formatter);
+
+  return formatter;
 }
 
 function maskMoneyTyping(text: string, locale: Locale): string {

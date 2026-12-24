@@ -27,13 +27,13 @@ export const ATTACHMENT_EXTENSIONS = ["txt", "yaml", "yml", "json", "jpg", "jpeg
 export const ATTACHMENT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_BILLABLE_MINUTES = 1_000_000;
 
-const quantitySchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
-const descriptionSchema = textSchema.trim().max(DESCRIPTION_MAX_LENGTH);
-
 export const transactionTypeSchema = z.enum(["BUY", "SELL"]);
 export const recordKindSchema = z.enum(["ASSET", "SERVICE"]);
 export const serviceStatusSchema = z.enum(["IN_PROGRESS", "COMPLETED", "CANCELED"]);
 export const servicePricingSchema = z.enum(["FIXED", "HOURLY"]);
+
+const quantitySchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+const descriptionSchema = textSchema.trim().max(DESCRIPTION_MAX_LENGTH);
 
 const billableMinutesSchema = z.number().int().min(1).max(MAX_BILLABLE_MINUTES);
 
@@ -52,18 +52,6 @@ const newAssetSchema = z.strictObject({
   name: nameSchema,
   categoryId: idSchema,
 });
-
-type AssetCustomerFields = { customerId?: string | undefined; newCustomer?: unknown };
-
-function refineOneCustomer(value: AssetCustomerFields, context: z.RefinementCtx) {
-  if (value.customerId !== undefined && value.newCustomer !== undefined) {
-    context.addIssue({
-      code: "custom",
-      path: ["customerId"],
-      message: "Provide at most one of customerId or newCustomer",
-    });
-  }
-}
 
 const createAssetFields = {
   ...transactionFields,
@@ -108,50 +96,6 @@ const serviceFields = {
   completedAt: isoDateTimeSchema.optional(),
   description: descriptionSchema.optional(),
 };
-
-type ServiceLifecycle = {
-  status: z.infer<typeof serviceStatusSchema>;
-  pricing: z.infer<typeof servicePricingSchema>;
-  billableMinutes?: number | undefined;
-  startedAt: string;
-  completedAt?: string | undefined;
-};
-
-function refineServiceLifecycle(value: ServiceLifecycle, context: z.RefinementCtx) {
-  const completed = value.status === "COMPLETED";
-
-  if (value.pricing === "FIXED" && value.billableMinutes !== undefined) {
-    context.addIssue({
-      code: "custom",
-      path: ["billableMinutes"],
-      message: "Billable duration applies to hourly pricing only",
-    });
-  }
-
-  if (value.pricing === "HOURLY" && completed && value.billableMinutes === undefined) {
-    context.addIssue({
-      code: "custom",
-      path: ["billableMinutes"],
-      message: "Billable duration is required to complete an hourly service",
-    });
-  }
-
-  if (completed && value.completedAt === undefined) {
-    context.addIssue({ code: "custom", path: ["completedAt"], message: "Completion time is required" });
-  }
-
-  if (!completed && value.completedAt !== undefined) {
-    context.addIssue({
-      code: "custom",
-      path: ["completedAt"],
-      message: "Only a completed service has a completion time",
-    });
-  }
-
-  if (value.completedAt !== undefined && value.completedAt < value.startedAt) {
-    context.addIssue({ code: "custom", path: ["completedAt"], message: "Completion must not be before the start" });
-  }
-}
 
 export const createServiceTransactionSchema = z
   .strictObject({
@@ -322,3 +266,59 @@ export type TransactionLocationQuery = z.infer<typeof transactionLocationQuerySc
 export type TransactionLocation = z.infer<typeof transactionLocationSchema>;
 export type TransactionPage = z.infer<typeof transactionPageSchema>;
 export type Suggestion = z.infer<typeof suggestionSchema>;
+
+type AssetCustomerFields = { customerId?: string | undefined; newCustomer?: unknown };
+
+function refineOneCustomer(value: AssetCustomerFields, context: z.RefinementCtx) {
+  if (value.customerId !== undefined && value.newCustomer !== undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["customerId"],
+      message: "Provide at most one of customerId or newCustomer",
+    });
+  }
+}
+
+type ServiceLifecycle = {
+  status: z.infer<typeof serviceStatusSchema>;
+  pricing: z.infer<typeof servicePricingSchema>;
+  billableMinutes?: number | undefined;
+  startedAt: string;
+  completedAt?: string | undefined;
+};
+
+function refineServiceLifecycle(value: ServiceLifecycle, context: z.RefinementCtx) {
+  const completed = value.status === "COMPLETED";
+
+  if (value.pricing === "FIXED" && value.billableMinutes !== undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["billableMinutes"],
+      message: "Billable duration applies to hourly pricing only",
+    });
+  }
+
+  if (value.pricing === "HOURLY" && completed && value.billableMinutes === undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["billableMinutes"],
+      message: "Billable duration is required to complete an hourly service",
+    });
+  }
+
+  if (completed && value.completedAt === undefined) {
+    context.addIssue({ code: "custom", path: ["completedAt"], message: "Completion time is required" });
+  }
+
+  if (!completed && value.completedAt !== undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["completedAt"],
+      message: "Only a completed service has a completion time",
+    });
+  }
+
+  if (value.completedAt !== undefined && value.completedAt < value.startedAt) {
+    context.addIssue({ code: "custom", path: ["completedAt"], message: "Completion must not be before the start" });
+  }
+}

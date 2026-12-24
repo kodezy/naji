@@ -31,15 +31,6 @@ import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 import { useLocale } from "@/shared/i18n/store";
 
-const COLUMNS = [
-  { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
-  { key: "asset", labelKey: "asset", width: "", align: "left" },
-  { key: "quantity", labelKey: "quantity", width: "w-28", align: "right" },
-  { key: "averageCost", labelKey: "averageCost", width: "w-36", align: "right" },
-  { key: "cost", labelKey: "cost", width: "w-36", align: "right" },
-  { key: "idleDays", labelKey: "idleDays", width: "w-44", align: "right" },
-] as const;
-
 type InventorySortKey = "asset" | "quantity" | "averageCost" | "cost" | "idleDays";
 
 export const INVENTORY_SORT_ORDERS: Record<InventorySortKey, SortOrder> = {
@@ -49,6 +40,15 @@ export const INVENTORY_SORT_ORDERS: Record<InventorySortKey, SortOrder> = {
   cost: "desc",
   idleDays: "desc",
 };
+
+const COLUMNS = [
+  { key: "toggle", labelKey: undefined, width: "w-10", align: "left" },
+  { key: "asset", labelKey: "asset", width: "", align: "left" },
+  { key: "quantity", labelKey: "quantity", width: "w-28", align: "right" },
+  { key: "averageCost", labelKey: "averageCost", width: "w-36", align: "right" },
+  { key: "cost", labelKey: "cost", width: "w-36", align: "right" },
+  { key: "idleDays", labelKey: "idleDays", width: "w-44", align: "right" },
+] as const;
 
 const features = tableFeatures({
   rowSortingFeature,

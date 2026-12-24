@@ -11,11 +11,6 @@ import {
 import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 import { z } from "zod";
 
-const text = z.string().min(1).optional().catch(undefined);
-const day = isoDateSchema.optional().catch(undefined);
-const page = z.coerce.number().int().min(1).optional().catch(undefined);
-const pageSize = z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).optional().catch(undefined);
-
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 
 export const FILTER_KEYS = filtersSchema.keyof().options;
@@ -36,11 +31,10 @@ export const GAME_BOUND_FILTER_KEYS = ["accountId", "serverId", "categoryId", "a
 
 const GAME_SCOPED_PATHS = ["/performance", "/transactions", "/services", "/inventory"] as const;
 
-export function isGameScopedPath(path: string): boolean {
-  const pathname = path.replace(/\/$/, "");
-
-  return GAME_SCOPED_PATHS.some((route) => route === pathname);
-}
+const text = z.string().min(1).optional().catch(undefined);
+const day = isoDateSchema.optional().catch(undefined);
+const page = z.coerce.number().int().min(1).optional().catch(undefined);
+const pageSize = z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).optional().catch(undefined);
 
 export const filterSearchSchema = z.object({
   gameId: text,
@@ -100,3 +94,9 @@ export const gameScopeSearchCodec = {
     return `?${params}`;
   },
 };
+
+export function isGameScopedPath(path: string): boolean {
+  const pathname = path.replace(/\/$/, "");
+
+  return GAME_SCOPED_PATHS.some((route) => route === pathname);
+}

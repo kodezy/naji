@@ -28,6 +28,8 @@ vi.mock("@/shared/auth/client", () => ({
   },
 }));
 
+const fetchGames = vi.fn().mockResolvedValue([]);
+
 function seededClient() {
   const client = new QueryClient();
 
@@ -64,8 +66,6 @@ async function renderSidebar(url = "/performance") {
 
   return { router, ...view };
 }
-
-const fetchGames = vi.fn().mockResolvedValue([]);
 
 function Page() {
   useQuery({ queryKey: ["games"], queryFn: fetchGames });

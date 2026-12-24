@@ -11,8 +11,6 @@ import { describeApiError } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useFormat } from "@/shared/i18n/use-format";
 
-type DeleteGameDialogProps = { game: Game; onClose: () => void };
-
 const KINDS = [
   ["accounts", "accountCount"],
   ["servers", "serverCount"],
@@ -20,6 +18,8 @@ const KINDS = [
   ["services", "serviceCount"],
   ["transactions", "transactionCount"],
 ] as const;
+
+type DeleteGameDialogProps = { game: Game; onClose: () => void };
 
 export function DeleteGameDialog({ game, onClose }: DeleteGameDialogProps) {
   const { t } = useTranslation("catalog");

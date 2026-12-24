@@ -19,6 +19,8 @@ import { type Amount, Decimal, sumAmounts } from "../../shared/money/decimal.js"
 import type { RecordType } from "../../shared/money/trade-summary.js";
 import { bucketStart } from "./buckets.js";
 
+const ZERO = new Decimal(0);
+
 type TotalsGroup = {
   type: RecordType;
   total: Amount;
@@ -59,8 +61,6 @@ type CategoryGroup = {
 type FinishedService = { status: ServiceStatus };
 
 type ServiceGroup = Omit<TopService, "value" | "transactions"> & { total: Amount };
-
-const ZERO = new Decimal(0);
 
 export function toTotals(groups: TotalsGroup[]): Totals {
   const totalPurchases = sumAmounts(groups.filter(({ type }) => type === "BUY").map(({ total }) => total));

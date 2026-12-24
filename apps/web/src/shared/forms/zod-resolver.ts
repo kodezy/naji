@@ -2,10 +2,6 @@ import { toNestErrors, validateFieldsNatively } from "@hookform/resolvers";
 import type { FieldError, FieldValues, Resolver } from "react-hook-form";
 import type { z } from "zod";
 
-function issueMessage(issue: { message: string; params?: { i18n?: unknown } }): string {
-  return typeof issue.params?.i18n === "string" ? issue.params.i18n : issue.message;
-}
-
 export function zodResolver<Output extends FieldValues, Input extends FieldValues>(
   schema: z.ZodType<Output, Input>,
 ): Resolver<Input, unknown, Output> {
@@ -34,4 +30,8 @@ export function zodResolver<Output extends FieldValues, Input extends FieldValue
 
     return { values: {}, errors: toNestErrors(errors, options) };
   };
+}
+
+function issueMessage(issue: { message: string; params?: { i18n?: unknown } }): string {
+  return typeof issue.params?.i18n === "string" ? issue.params.i18n : issue.message;
 }
