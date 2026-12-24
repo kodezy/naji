@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { Decimal } from "../../../shared/money/decimal.js";
-import { toSeries, toTopCategories, toTopGames } from "../performance.mapper.js";
+import { toSeries, toTopAssets, toTopCategories, toTopGames } from "../performance.mapper.js";
 
 describe("toSeries percents", () => {
   it("accumulates margin and roi from the first asset sale and leaves them empty while the denominator is not positive", () => {
@@ -94,19 +94,55 @@ describe("toTopGames", () => {
   });
 });
 
-describe("toTopCategories", () => {
-  it("applies the limit after aggregation and keeps distinct IDs from all matching activity", () => {
-    const rows = toTopCategories(
+describe("toTopAssets", () => {
+  it("ranks by return on cost with the profit beside it, leaving out assets without cost", () => {
+    const asset = { gameId: "g1", game: "Tibia", category: "Item" };
+    const rows = toTopAssets(
       [
-        { categoryId: "c-tibia", name: "Currency", type: "SELL", value: new Decimal("10.00") },
-        { categoryId: "c-tibia", name: "Currency", type: "SELL", value: new Decimal("5.00") },
-        { categoryId: "c-albion", name: "Currency", type: "SELL", value: new Decimal("30.00") },
-        { categoryId: "c-dofus", name: "Currency", type: "BUY", value: new Decimal("1000.00") },
-        { categoryId: "c-item", name: "Item", type: "SELL", value: new Decimal("40.00") },
+        { assetId: "gold", total: new Decimal("500.00"), profit: new Decimal("100.00") },
+        { assetId: "ring", total: new Decimal("30.00"), profit: new Decimal("10.00") },
+        { assetId: "free", total: new Decimal("80.00"), profit: new Decimal("80.00") },
+        { assetId: "loss", total: new Decimal("50.00"), profit: new Decimal("-50.00") },
       ],
-      1,
+      new Map(["gold", "ring", "free", "loss"].map((id) => [id, { ...asset, name: id }])),
+      "roi",
+      5,
     );
 
-    expect(rows).toEqual([{ name: "Currency", value: "45.00", categoryIds: ["c-albion", "c-dofus", "c-tibia"] }]);
+    expect(rows.map(({ assetId, value, profit }) => [assetId, value, profit])).toEqual([
+      ["ring", "50.00", "10.00"],
+      ["gold", "25.00", "100.00"],
+      ["loss", "-50.00", "-50.00"],
+    ]);
+  });
+});
+
+describe("toTopCategories", () => {
+  const sale = (categoryId: string, name: string, total: string, profit: string) => ({
+    categoryId,
+    name,
+    type: "SELL" as const,
+    total: new Decimal(total),
+    profit: new Decimal(profit),
+  });
+  const groups = [
+    sale("c-tibia", "Currency", "10.00", "5.00"),
+    sale("c-tibia", "Currency", "5.00", "0.00"),
+    sale("c-albion", "Currency", "30.00", "10.00"),
+    { categoryId: "c-dofus", name: "Currency", type: "BUY" as const, total: new Decimal("1000.00"), profit: null },
+    sale("c-item", "Item", "40.00", "20.00"),
+  ];
+
+  it("applies the limit after aggregation and keeps distinct IDs from all matching activity", () => {
+    expect(toTopCategories(groups, "sales", 1)).toEqual([
+      { name: "Currency", value: "45.00", profit: "15.00", categoryIds: ["c-albion", "c-dofus", "c-tibia"] },
+    ]);
+  });
+
+  it("computes the return from the summed profit and cost of the category", () => {
+    expect(toTopCategories(groups, "roi", 5).map(({ name, value }) => [name, value])).toEqual([
+      ["Item", "100.00"],
+      ["Currency", "50.00"],
+    ]);
   });
 });

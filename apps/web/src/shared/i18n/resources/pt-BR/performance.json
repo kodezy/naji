@@ -16,6 +16,7 @@
   "topGames": "Principais jogos",
   "noActivity": "Nenhuma atividade neste período",
   "noSales": "Nenhuma venda neste período",
+  "noSalesWithCost": "Nenhuma venda de ativo com custo neste período",
   "noAssetSales": "Ainda sem vendas de ativos",
   "noAssetCost": "Vendas sem custo",
   "noCustomers": "Nenhum cliente com vendas neste período",

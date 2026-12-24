@@ -37,7 +37,7 @@ export function performanceTools(performance: PerformanceService): RegisteredToo
       title: "Get a ranking",
       effect: "read",
       description:
-        "Returns the top entries of a period for one subject: customers, communities, assets, games, categories, services, or service_categories. Customers, communities, assets, games, and categories also take a metric (profit or sales).",
+        "Returns the top entries of a period for one subject: customers, communities, assets, games, categories, services, or service_categories. Customers, communities, assets, games, and categories also take a metric (profit or sales); assets and categories also accept roi, whose value is a percentage.",
       input: getRankingInputSchema,
       output: getRankingOutputSchema,
       run: async (user, input) => ({ items: await ranking(performance, user.id, input) }),

@@ -1,4 +1,5 @@
 import type {
+  AssetRankingMetric,
   Bucket,
   Granularity,
   RankingMetric,
@@ -55,7 +56,8 @@ type CategoryGroup = {
   categoryId: string;
   name: string;
   type: "BUY" | "SELL";
-  value: Amount;
+  profit: Amount;
+  total: Amount;
 };
 
 type FinishedService = { status: ServiceStatus };
@@ -119,8 +121,8 @@ export function toSeries(granularity: Granularity, starts: string[], groups: Ser
       serviceSales: money(entry.serviceSales),
       profit: money(entry.profit),
       cumulativeProfit: money(cumulative),
-      margin: percentOf(cumulativeAssetProfit, cumulativeAssetSales),
-      roi: percentOf(cumulativeAssetProfit, cumulativeAssetSales.minus(cumulativeAssetProfit)),
+      margin: percentOf(cumulativeAssetProfit, cumulativeAssetSales)?.toFixed(2) ?? null,
+      roi: roiOf(cumulativeAssetProfit, cumulativeAssetSales)?.toFixed(2) ?? null,
     };
   });
 
@@ -177,27 +179,21 @@ export function toTopCommunities(
 export function toTopAssets(
   groups: AssetGroup[],
   assets: Map<string, Pick<TopAsset, "name" | "category" | "gameId" | "game">>,
-  metric: RankingMetric,
+  metric: AssetRankingMetric,
   limit: number,
 ): TopAsset[] {
   return groups
     .filter((group) => metric === "sales" || group.profit !== null)
     .flatMap((group) => {
       const asset = assets.get(group.assetId);
+      const profit = new Decimal(group.profit?.toString() ?? 0);
+      const amount = assetRankingAmount(profit, new Decimal(group.total?.toString() ?? 0), metric);
 
-      return asset
-        ? [
-            {
-              ...asset,
-              assetId: group.assetId,
-              amount: new Decimal((metric === "profit" ? group.profit : group.total)?.toString() ?? 0),
-            },
-          ]
-        : [];
+      return asset && amount ? [{ ...asset, assetId: group.assetId, amount, profit }] : [];
     })
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name) || a.assetId.localeCompare(b.assetId))
     .slice(0, limit)
-    .map(({ amount, ...row }) => ({ ...row, value: money(amount) }));
+    .map(({ amount, profit, ...row }) => ({ ...row, value: money(amount), profit: money(profit) }));
 }
 
 export function toTopGames(groups: GameGroup[], names: Map<string, string>, limit: number): TopGame[] {
@@ -212,16 +208,17 @@ export function toTopGames(groups: GameGroup[], names: Map<string, string>, limi
     .map(({ amount, ...row }) => ({ ...row, value: money(amount) }));
 }
 
-export function toTopCategories(groups: CategoryGroup[], limit: number): TopCategory[] {
-  const totals = new Map<string, { amount: Decimal; hasSales: boolean; categoryIds: Set<string> }>();
+export function toTopCategories(groups: CategoryGroup[], metric: AssetRankingMetric, limit: number): TopCategory[] {
+  const totals = new Map<string, { profit: Decimal; sales: Decimal; hasSales: boolean; categoryIds: Set<string> }>();
 
-  for (const { name, categoryId, type, value } of groups) {
-    const current = totals.get(name) ?? { amount: ZERO, hasSales: false, categoryIds: new Set<string>() };
+  for (const { name, categoryId, type, profit, total } of groups) {
+    const current = totals.get(name) ?? { profit: ZERO, sales: ZERO, hasSales: false, categoryIds: new Set<string>() };
 
     current.categoryIds.add(categoryId);
 
     if (type === "SELL") {
-      current.amount = current.amount.plus(value?.toString() ?? 0);
+      current.profit = current.profit.plus(profit?.toString() ?? 0);
+      current.sales = current.sales.plus(total?.toString() ?? 0);
       current.hasSales = true;
     }
 
@@ -230,10 +227,19 @@ export function toTopCategories(groups: CategoryGroup[], limit: number): TopCate
 
   return [...totals]
     .filter(([, { hasSales }]) => hasSales)
-    .map(([name, { amount, categoryIds }]) => ({ name, amount, categoryIds }))
+    .flatMap(([name, { profit, sales, categoryIds }]) => {
+      const amount = assetRankingAmount(profit, sales, metric);
+
+      return amount ? [{ name, amount, profit, categoryIds }] : [];
+    })
     .sort((a, b) => b.amount.comparedTo(a.amount) || a.name.localeCompare(b.name))
     .slice(0, limit)
-    .map(({ name, amount, categoryIds }) => ({ name, value: money(amount), categoryIds: [...categoryIds].sort() }));
+    .map(({ name, amount, profit, categoryIds }) => ({
+      name,
+      value: money(amount),
+      profit: money(profit),
+      categoryIds: [...categoryIds].sort(),
+    }));
 }
 
 export function toTopServices(groups: ServiceGroup[], limit: number): TopService[] {
@@ -287,8 +293,23 @@ export function toServicesOverview(inProgress: number, finished: FinishedService
   return { inProgress, completed, canceled: finished.length - completed };
 }
 
-function percentOf(numerator: Decimal, denominator: Decimal): string | null {
-  return denominator.lte(0) ? null : money(numerator.div(denominator).times(100));
+function assetRankingAmount(profit: Decimal, sales: Decimal, metric: AssetRankingMetric): Decimal | null {
+  switch (metric) {
+    case "profit":
+      return profit;
+    case "sales":
+      return sales;
+    case "roi":
+      return roiOf(profit, sales);
+  }
+}
+
+function roiOf(profit: Decimal, sales: Decimal): Decimal | null {
+  return percentOf(profit, sales.minus(profit));
+}
+
+function percentOf(numerator: Decimal, denominator: Decimal): Decimal | null {
+  return denominator.lte(0) ? null : numerator.div(denominator).times(100);
 }
 
 function money(value: Decimal): string {

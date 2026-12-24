@@ -1,4 +1,4 @@
-import type { RankingMetric, TopCommunity, TopCustomer } from "@naji/schemas";
+import { type RankingMetric, rankingMetricSchema, type TopCommunity, type TopCustomer } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
 import { RankingCard } from "@/components/performance/ranking-card";
@@ -59,6 +59,7 @@ export function TopCustomers({
         />
       }
       metric={metric}
+      metrics={rankingMetricSchema.options}
       onMetricChange={onMetricChange}
     />
   );

@@ -29,6 +29,7 @@ import { idSchema } from "./common.js";
 import { updateCommunitySchema } from "./communities.js";
 import { updateCustomerSchema } from "./customers.js";
 import {
+  assetRankingQuerySchema,
   performanceQuerySchema,
   rankingQuerySchema,
   seriesQuerySchema,
@@ -88,9 +89,9 @@ export const getPerformanceOutputSchema = z.union([totalsSchema, seriesSchema, s
 export const getRankingInputSchema = z.discriminatedUnion("subject", [
   z.object({ subject: z.literal("customers"), query: rankingQuerySchema }),
   z.object({ subject: z.literal("communities"), query: rankingQuerySchema }),
-  z.object({ subject: z.literal("assets"), query: rankingQuerySchema }),
+  z.object({ subject: z.literal("assets"), query: assetRankingQuerySchema }),
   z.object({ subject: z.literal("games"), query: rankingQuerySchema }),
-  z.object({ subject: z.literal("categories"), query: rankingQuerySchema }),
+  z.object({ subject: z.literal("categories"), query: assetRankingQuerySchema }),
   z.object({ subject: z.literal("services"), query: serviceRankingQuerySchema }),
   z.object({ subject: z.literal("service_categories"), query: serviceRankingQuerySchema }),
 ]);

@@ -484,7 +484,7 @@ describe("performance", () => {
         profit: "160.00",
       });
       expect(await get(f, `/api/performance/top-categories?${NOVEMBER}`, topCategorySchema.array())).toEqual([
-        { name: "Item", value: "160.00", categoryIds: [f.categoryId, categoryId].sort() },
+        { name: "Item", value: "160.00", profit: "160.00", categoryIds: [f.categoryId, categoryId].sort() },
       ]);
     });
 
@@ -493,8 +493,24 @@ describe("performance", () => {
       const rows = await get(f, `/api/performance/top-assets?${NOVEMBER}`, z.array(topAssetSchema));
 
       expect(rows).toEqual([
-        { assetId: f.swordId, gameId: f.gameId, game: "Tibia", name: "Sword", category: "Item", value: "100.00" },
-        { assetId: f.goldId, gameId: f.gameId, game: "Tibia", name: "Gold", category: "Currency", value: "10.00" },
+        {
+          assetId: f.swordId,
+          gameId: f.gameId,
+          game: "Tibia",
+          name: "Sword",
+          category: "Item",
+          value: "100.00",
+          profit: "100.00",
+        },
+        {
+          assetId: f.goldId,
+          gameId: f.gameId,
+          game: "Tibia",
+          name: "Gold",
+          category: "Currency",
+          value: "10.00",
+          profit: "10.00",
+        },
       ]);
     });
 
@@ -503,10 +519,41 @@ describe("performance", () => {
       const rows = await get(f, `/api/performance/top-assets?${NOVEMBER}&metric=sales`, z.array(topAssetSchema));
 
       expect(rows).toEqual([
-        { assetId: f.goldId, gameId: f.gameId, game: "Tibia", name: "Gold", category: "Currency", value: "510.00" },
-        { assetId: f.swordId, gameId: f.gameId, game: "Tibia", name: "Sword", category: "Item", value: "300.00" },
+        {
+          assetId: f.goldId,
+          gameId: f.gameId,
+          game: "Tibia",
+          name: "Gold",
+          category: "Currency",
+          value: "510.00",
+          profit: "10.00",
+        },
+        {
+          assetId: f.swordId,
+          gameId: f.gameId,
+          game: "Tibia",
+          name: "Sword",
+          category: "Item",
+          value: "300.00",
+          profit: "100.00",
+        },
       ]);
     });
+  });
+
+  it("ranks assets and categories by ROI and rejects it for the other rankings", async () => {
+    const f = await prdScenario();
+    const assets = await get(f, `/api/performance/top-assets?${NOVEMBER}&metric=roi`, topAssetSchema.array());
+    const categories = await get(
+      f,
+      `/api/performance/top-categories?${NOVEMBER}&metric=roi`,
+      topCategorySchema.array(),
+    );
+
+    expect(assets).toMatchObject([{ assetId: f.swordId, value: "50.00", profit: "60.00" }]);
+    expect(categories).toMatchObject([{ name: "Item", value: "50.00", profit: "60.00" }]);
+    expect((await f.agent.get(`/api/performance/top-games?${NOVEMBER}&metric=roi`)).status).toBe(400);
+    expect((await f.agent.get(`/api/performance/top-customers?${NOVEMBER}&metric=roi`)).status).toBe(400);
   });
 
   describe("top games", () => {
@@ -616,8 +663,8 @@ describe("performance", () => {
       const rows = await get(f, `/api/performance/top-categories?${NOVEMBER}`, z.array(topCategorySchema));
 
       expect(rows).toEqual([
-        { name: "Item", value: "100.00", categoryIds: [itemId] },
-        { name: "Currency", value: "10.00", categoryIds: [currencyId] },
+        { name: "Item", value: "100.00", profit: "100.00", categoryIds: [itemId] },
+        { name: "Currency", value: "10.00", profit: "10.00", categoryIds: [currencyId] },
       ]);
     });
 
@@ -626,8 +673,8 @@ describe("performance", () => {
       const rows = await get(f, `/api/performance/top-categories?${NOVEMBER}&metric=sales`, topCategorySchema.array());
 
       expect(rows).toEqual([
-        { name: "Currency", value: "510.00", categoryIds: [currencyId] },
-        { name: "Item", value: "300.00", categoryIds: [itemId] },
+        { name: "Currency", value: "510.00", profit: "10.00", categoryIds: [currencyId] },
+        { name: "Item", value: "300.00", profit: "100.00", categoryIds: [itemId] },
       ]);
     });
 
@@ -647,8 +694,8 @@ describe("performance", () => {
       const period = "from=2026-11-11&to=2026-11-12";
 
       expect(await get(f, `/api/performance/top-categories?${period}`, topCategorySchema.array())).toEqual([
-        { name: "Currency", value: "0.00", categoryIds: [currencyId] },
-        { name: "Item", value: "-10.00", categoryIds: [itemId] },
+        { name: "Currency", value: "0.00", profit: "0.00", categoryIds: [currencyId] },
+        { name: "Item", value: "-10.00", profit: "-10.00", categoryIds: [itemId] },
       ]);
       expect(await get(f, `/api/performance/top-games?${period}`, topGameSchema.array())).toEqual([
         { gameId: f.gameId, name: "Tibia", value: "-10.00" },
@@ -674,7 +721,7 @@ describe("performance", () => {
         z.array(topCategorySchema),
       );
 
-      expect(rows).toEqual([{ name: "Currency", value: "10.00", categoryIds: [currencyId] }]);
+      expect(rows).toEqual([{ name: "Currency", value: "10.00", profit: "10.00", categoryIds: [currencyId] }]);
     });
 
     it("sums the same category name across games", async () => {
@@ -713,6 +760,7 @@ describe("performance", () => {
       expect(currency).toEqual({
         name: "Currency",
         value: "40.00",
+        profit: "40.00",
         categoryIds: [albionCurrencyId, currencyId].sort(),
       });
 
@@ -723,7 +771,7 @@ describe("performance", () => {
       );
 
       expect(earlySales).toEqual([
-        { name: "Currency", value: "510.00", categoryIds: [albionCurrencyId, currencyId].sort() },
+        { name: "Currency", value: "510.00", profit: "10.00", categoryIds: [albionCurrencyId, currencyId].sort() },
       ]);
     });
   });

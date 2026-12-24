@@ -1,4 +1,4 @@
-import { granularitySchema, type RankingMetric } from "@naji/schemas";
+import { type AssetRankingMetric, granularitySchema, type RankingMetric, rankingMetricSchema } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { ShoppingCart, Tag, TrendingUp, Wallet } from "lucide-react";
 import { useState } from "react";
@@ -44,7 +44,7 @@ export function PerformancePage() {
   } = useCatalogFilters();
   const navigate = useNavigate();
   const [customerMetric, setCustomerMetric] = useState<RankingMetric>("profit");
-  const [assetMetric, setAssetMetric] = useState<RankingMetric>("profit");
+  const [assetMetric, setAssetMetric] = useState<AssetRankingMetric>("profit");
   const [gameMetric, setGameMetric] = useState<RankingMetric>("profit");
   const [customerSubject, setCustomerSubject] = useState<CustomerSubject>("customers");
   const [assetSubject, setAssetSubject] = useState<AssetSubject>("assets");
@@ -159,6 +159,7 @@ export function PerformancePage() {
               search: reconcileGame(scope, gameId),
             }))}
             metric={gameMetric}
+            metrics={rankingMetricSchema.options}
             onMetricChange={setGameMetric}
           />
           <TopCustomers

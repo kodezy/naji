@@ -1,4 +1,5 @@
 import type {
+  AssetRankingQuery,
   PerformanceQuery,
   RankingQuery,
   Series,
@@ -67,7 +68,7 @@ export class PerformanceService {
     return toTopCommunities(groups, memberships, query.metric, query.limit);
   }
 
-  async topAssets(userId: string, query: RankingQuery): Promise<TopAsset[]> {
+  async topAssets(userId: string, query: AssetRankingQuery): Promise<TopAsset[]> {
     const groups = await this.performance.salesByAsset(userId, query);
     const details = await this.performance.assetDetails(
       userId,
@@ -91,7 +92,7 @@ export class PerformanceService {
     );
   }
 
-  async topCategories(userId: string, query: RankingQuery): Promise<TopCategory[]> {
+  async topCategories(userId: string, query: AssetRankingQuery): Promise<TopCategory[]> {
     const groups = await this.performance.totalsByAssetAndType(userId, query);
     const categories = await this.performance.assetCategories(
       userId,
@@ -99,11 +100,12 @@ export class PerformanceService {
     );
 
     return toTopCategories(
-      groups.flatMap(({ assetId, type, profit, total }) => {
+      groups.flatMap(({ assetId, ...group }) => {
         const category = categories.get(assetId);
 
-        return category ? [{ ...category, type, value: query.metric === "profit" ? profit : total }] : [];
+        return category ? [{ ...category, ...group }] : [];
       }),
+      query.metric,
       query.limit,
     );
   }

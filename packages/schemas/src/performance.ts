@@ -15,13 +15,18 @@ const limitSchema = z.coerce.number().int().min(1).max(20).default(5);
 const periodIssue = { path: ["to"], message: "to must not be before from and the period must be under ten years" };
 
 export const granularitySchema = z.enum(["hour", "day", "week", "month"]);
-const rankingMetricSchema = z.enum(["profit", "sales"]);
+export const rankingMetricSchema = z.enum(["profit", "sales"]);
+export const assetRankingMetricSchema = z.enum([...rankingMetricSchema.options, "roi"]);
 
 export const performanceFiltersSchema = filtersSchema.extend({ serviceTypeId: filterIdsSchema });
 
 const periodSchema = performanceFiltersSchema.extend({ from: isoDateSchema, to: isoDateSchema });
 export const rankingQuerySchema = periodSchema
   .extend({ metric: rankingMetricSchema.default("profit"), limit: limitSchema })
+  .refine(validPeriod, periodIssue);
+
+export const assetRankingQuerySchema = periodSchema
+  .extend({ metric: assetRankingMetricSchema.default("profit"), limit: limitSchema })
   .refine(validPeriod, periodIssue);
 
 export const serviceRankingQuerySchema = periodSchema.extend({ limit: limitSchema }).refine(validPeriod, periodIssue);
@@ -78,6 +83,7 @@ export const topAssetSchema = z.object({
   name: z.string(),
   category: z.string(),
   value: amountSchema,
+  profit: amountSchema,
 });
 
 export const topGameSchema = z.object({
@@ -89,6 +95,7 @@ export const topGameSchema = z.object({
 export const topCategorySchema = z.object({
   name: z.string(),
   value: amountSchema,
+  profit: amountSchema,
   categoryIds: z.array(z.string()).min(1),
 });
 
@@ -123,8 +130,10 @@ export const servicesOverviewSchema = z.object({
 
 export type Granularity = z.infer<typeof granularitySchema>;
 export type RankingMetric = z.infer<typeof rankingMetricSchema>;
+export type AssetRankingMetric = z.infer<typeof assetRankingMetricSchema>;
 export type PerformanceQuery = z.infer<typeof performanceQuerySchema>;
 export type RankingQuery = z.infer<typeof rankingQuerySchema>;
+export type AssetRankingQuery = z.infer<typeof assetRankingQuerySchema>;
 export type SeriesQuery = z.infer<typeof seriesQuerySchema>;
 export type ServiceRankingQuery = z.infer<typeof serviceRankingQuerySchema>;
 export type PerformanceFilters = z.infer<typeof performanceFiltersSchema>;
