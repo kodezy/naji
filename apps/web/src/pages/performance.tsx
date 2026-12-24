@@ -149,15 +149,6 @@ export function PerformancePage() {
             showGameContext={showGameContext}
             onSubjectChange={setServiceSubject}
           />
-          <TopCustomers
-            subject={customerSubject}
-            customers={topCustomers.data}
-            communities={topCommunities.data}
-            metric={customerMetric}
-            scope={scope}
-            onSubjectChange={setCustomerSubject}
-            onMetricChange={setCustomerMetric}
-          />
           <RankingCard
             title={t("topGames")}
             emptyText={t("noSales")}
@@ -169,6 +160,15 @@ export function PerformancePage() {
             }))}
             metric={gameMetric}
             onMetricChange={setGameMetric}
+          />
+          <TopCustomers
+            subject={customerSubject}
+            customers={topCustomers.data}
+            communities={topCommunities.data}
+            metric={customerMetric}
+            scope={scope}
+            onSubjectChange={setCustomerSubject}
+            onMetricChange={setCustomerMetric}
           />
         </div>
       </div>
