@@ -37,5 +37,8 @@
   "purchasesAndSales": "Purchases and sales",
   "noCommunities": "No communities with sales in this period",
   "customers": "Customers",
-  "communities": "Communities"
+  "communities": "Communities",
+  "versus": "vs. {{period}}",
+  "increase": "Up",
+  "decrease": "Down"
 }

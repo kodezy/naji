@@ -1,4 +1,14 @@
-import { endOfMonth, format, parse, startOfMonth, startOfYear, subDays, subMonths } from "date-fns";
+import {
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  min,
+  parse,
+  startOfMonth,
+  startOfYear,
+  subDays,
+  subMonths,
+} from "date-fns";
 
 import type { Locale } from "@/shared/i18n/locale";
 
@@ -7,11 +17,9 @@ const ISO_FORMAT = "yyyy-MM-dd";
 const dateCache = new Map<Locale, Intl.DateTimeFormat>();
 const dateTimeCache = new Map<Locale, Intl.DateTimeFormat>();
 
-type PeriodPreset = {
-  id: "last7" | "last30" | "thisMonth" | "lastMonth" | "ytd";
-  from: string;
-  to: string;
-};
+export type Period = { from: string; to: string };
+
+type PeriodPreset = Period & { id: "last7" | "last30" | "thisMonth" | "lastMonth" | "ytd" };
 
 export function toIsoDate(date: Date): string {
   return format(date, ISO_FORMAT);
@@ -31,6 +39,42 @@ export function formatDate(value: string, locale: Locale): string {
 
 export function formatDateTime(value: string, locale: Locale): string {
   return plain(dateTimeFormatter(locale).format(new Date(`${value}:00.000Z`)));
+}
+
+export function formatShortPeriod({ from, to }: Period, locale: Locale, withYear: boolean): string {
+  const formatter = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: withYear ? "numeric" : undefined,
+    timeZone: "UTC",
+  });
+
+  return formatter
+    .formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))
+    .replaceAll(" de ", " ")
+    .replaceAll(".", "")
+    .replace(/\s–\s/, " – ")
+    .replace(/\b(\d{1,2}) – (\d)/, "$1–$2");
+}
+
+export function previousPeriod({ from, to }: Period, today: Date): Period | null {
+  const start = parseIsoDate(from);
+  const lastDay = parseIsoDate(to);
+  const end = min([lastDay, parseIsoDate(toIsoDate(today))]);
+
+  if (end < start) {
+    return null;
+  }
+
+  if (from === toIsoDate(startOfMonth(start)) && to === toIsoDate(endOfMonth(start))) {
+    const month = subMonths(start, 1);
+
+    return { from: toIsoDate(month), to: toIsoDate(end < lastDay ? subMonths(end, 1) : endOfMonth(month)) };
+  }
+
+  const days = differenceInCalendarDays(end, start) + 1;
+
+  return { from: toIsoDate(subDays(start, days)), to: toIsoDate(subDays(start, 1)) };
 }
 
 export function periodPresets(today: Date): PeriodPreset[] {
