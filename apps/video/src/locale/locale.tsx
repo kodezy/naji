@@ -1,9 +1,7 @@
 import { createContext, type ReactNode, useContext } from "react";
 
-import { enUS } from "./en-US";
+import { type Copy, enUS } from "./en-US";
 import { ptBR } from "./pt-BR";
-
-export type Copy = typeof enUS;
 
 export type Locale = "en-US" | "pt-BR";
 

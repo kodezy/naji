@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 
-import type { Copy } from "../locale/locale";
+import type { Copy } from "../locale/en-US";
 import { Communities } from "../platform/pages/communities";
 import { Inventory } from "../platform/pages/inventory";
 import { Results } from "../platform/pages/results";

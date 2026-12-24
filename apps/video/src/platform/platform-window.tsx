@@ -13,7 +13,8 @@ import {
 import type { ReactNode } from "react";
 import { Img, staticFile } from "remotion";
 
-import { type Copy, useCopy } from "../locale/locale";
+import type { Copy } from "../locale/en-US";
+import { useCopy } from "../locale/locale";
 import { CHAT_GAP, CHAT_WIDTH, COMPACT_BOTTOM, useIsCompact, WIDE_BOTTOM } from "../tour/stage";
 
 export type PageName = keyof Copy["pages"];
