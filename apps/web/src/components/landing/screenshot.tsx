@@ -14,7 +14,8 @@ export function Screenshot({ name, alt }: ScreenshotProps) {
         alt={alt}
         width={2000}
         height={920}
-        loading="lazy"
+        fetchPriority="low"
+        draggable={false}
         className="h-auto w-full [mask-image:linear-gradient(to_bottom,black_80%,transparent)] max-sm:w-[200%] max-sm:max-w-none"
       />
     </div>
