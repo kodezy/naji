@@ -3,24 +3,6 @@ import { type FieldErrors, type FieldPath, type FieldValues, type UseFormProps, 
 
 import { useLocale } from "@/shared/i18n/store";
 
-function serverErrors(errors: FieldErrors): Array<[string, { type: "server"; message: string }]> {
-  const collected: Array<[string, { type: "server"; message: string }]> = [];
-
-  for (const [name, error] of Object.entries(errors)) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "type" in error &&
-      error.type === "server" &&
-      typeof error.message === "string"
-    ) {
-      collected.push([name, { type: "server", message: error.message }]);
-    }
-  }
-
-  return collected;
-}
-
 export function useZodForm<
   TFieldValues extends FieldValues = FieldValues,
   TContext = unknown,
@@ -55,4 +37,22 @@ export function useZodForm<
   }, [locale]);
 
   return form;
+}
+
+function serverErrors(errors: FieldErrors): Array<[string, { type: "server"; message: string }]> {
+  const collected: Array<[string, { type: "server"; message: string }]> = [];
+
+  for (const [name, error] of Object.entries(errors)) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "type" in error &&
+      error.type === "server" &&
+      typeof error.message === "string"
+    ) {
+      collected.push([name, { type: "server", message: error.message }]);
+    }
+  }
+
+  return collected;
 }

@@ -28,8 +28,6 @@ const GROUPED_QUANTITY_BR = /^\d{1,3}(\.\d{3})+$/;
 const GROUPED_QUANTITY_US = /^\d{1,3}(,\d{3})+$/;
 const PLAIN_QUANTITY = /^\d+$/;
 
-type Shared = Omit<UpdateAssetTransactionInput, "assetId" | "customerId">;
-
 export type TransactionFormValues = {
   type: TransactionType;
   gameId: string;
@@ -55,6 +53,8 @@ export type TransactionFormValues = {
   completedAt: string;
 };
 
+type Shared = Omit<UpdateAssetTransactionInput, "assetId" | "customerId">;
+
 export function parseQuantityInput(text: string, locale: Locale): number | null {
   const cleaned = text.trim();
   const grouped = locale === "pt-BR" ? GROUPED_QUANTITY_BR : GROUPED_QUANTITY_US;
@@ -66,6 +66,63 @@ export function parseQuantityInput(text: string, locale: Locale): number | null 
   const value = Number(cleaned.replaceAll(locale === "pt-BR" ? "." : ",", ""));
 
   return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+export function buildFormSchema(locale: Locale, kind: RecordKind = "ASSET") {
+  return kind === "SERVICE" ? buildServiceSchema(locale) : buildAssetSchema(locale);
+}
+
+export function createDefaults(gameId: string, today: string): TransactionFormValues {
+  return {
+    type: "BUY",
+    gameId,
+    accountId: "",
+    serverId: "",
+    assetId: "",
+    newAssetName: "",
+    newAssetCategoryId: "",
+    customerId: "",
+    newCustomerName: "",
+    quantity: "1",
+    total: "",
+    occurredOn: today,
+    description: "",
+    ...serviceDefaults(today),
+  };
+}
+
+export function editDefaults(transaction: TransactionDto, locale: Locale): TransactionFormValues {
+  return transaction.recordKind === "SERVICE"
+    ? serviceEditDefaults(transaction, locale)
+    : assetEditDefaults(transaction, locale);
+}
+
+export function toCreateInput(values: TransactionFormValues, locale: Locale): CreateAssetTransactionInput {
+  const asset = values.assetId
+    ? { assetId: values.assetId }
+    : { newAsset: { name: values.newAssetName, categoryId: values.newAssetCategoryId } };
+
+  return { ...sharedFields(values, locale), ...asset, ...customerFields(values) };
+}
+
+export function toUpdateInput(values: TransactionFormValues, locale: Locale): UpdateAssetTransactionInput {
+  return {
+    ...sharedFields(values, locale),
+    assetId: values.assetId,
+    customerId: values.customerId || undefined,
+  };
+}
+
+export function toServiceCreateInput(values: TransactionFormValues, locale: Locale): CreateServiceTransactionInput {
+  const service = values.serviceId
+    ? { serviceId: values.serviceId }
+    : { newService: { name: values.newServiceName, serviceTypeId: values.newServiceTypeId } };
+
+  return { ...serviceFields(values, locale), ...service, ...customerFields(values) };
+}
+
+export function toServiceUpdateInput(values: TransactionFormValues, locale: Locale): UpdateServiceTransactionInput {
+  return { ...serviceFields(values, locale), serviceId: values.serviceId, customerId: values.customerId || undefined };
 }
 
 function sharedShape() {
@@ -107,10 +164,6 @@ function looseShape() {
     hours: z.string(),
     completedAt: z.string(),
   };
-}
-
-export function buildFormSchema(locale: Locale, kind: RecordKind = "ASSET") {
-  return kind === "SERVICE" ? buildServiceSchema(locale) : buildAssetSchema(locale);
 }
 
 function buildAssetSchema(locale: Locale) {
@@ -243,25 +296,6 @@ function hoursProblem(
   return undefined;
 }
 
-export function createDefaults(gameId: string, today: string): TransactionFormValues {
-  return {
-    type: "BUY",
-    gameId,
-    accountId: "",
-    serverId: "",
-    assetId: "",
-    newAssetName: "",
-    newAssetCategoryId: "",
-    customerId: "",
-    newCustomerName: "",
-    quantity: "1",
-    total: "",
-    occurredOn: today,
-    description: "",
-    ...serviceDefaults(today),
-  };
-}
-
 function serviceDefaults(startedAt: string) {
   return {
     serviceId: "",
@@ -274,12 +308,6 @@ function serviceDefaults(startedAt: string) {
     hours: "",
     completedAt: "",
   };
-}
-
-export function editDefaults(transaction: TransactionDto, locale: Locale): TransactionFormValues {
-  return transaction.recordKind === "SERVICE"
-    ? serviceEditDefaults(transaction, locale)
-    : assetEditDefaults(transaction, locale);
 }
 
 function assetEditDefaults(transaction: AssetTransactionDto, locale: Locale): TransactionFormValues {
@@ -315,22 +343,6 @@ function serviceEditDefaults(transaction: ServiceTransactionDto, locale: Locale)
   };
 }
 
-export function toCreateInput(values: TransactionFormValues, locale: Locale): CreateAssetTransactionInput {
-  const asset = values.assetId
-    ? { assetId: values.assetId }
-    : { newAsset: { name: values.newAssetName, categoryId: values.newAssetCategoryId } };
-
-  return { ...sharedFields(values, locale), ...asset, ...customerFields(values) };
-}
-
-export function toUpdateInput(values: TransactionFormValues, locale: Locale): UpdateAssetTransactionInput {
-  return {
-    ...sharedFields(values, locale),
-    assetId: values.assetId,
-    customerId: values.customerId || undefined,
-  };
-}
-
 function sharedFields(values: TransactionFormValues, locale: Locale): Shared {
   return {
     type: values.type,
@@ -342,18 +354,6 @@ function sharedFields(values: TransactionFormValues, locale: Locale): Shared {
     occurredOn: values.occurredOn,
     description: values.description || undefined,
   };
-}
-
-export function toServiceCreateInput(values: TransactionFormValues, locale: Locale): CreateServiceTransactionInput {
-  const service = values.serviceId
-    ? { serviceId: values.serviceId }
-    : { newService: { name: values.newServiceName, serviceTypeId: values.newServiceTypeId } };
-
-  return { ...serviceFields(values, locale), ...service, ...customerFields(values) };
-}
-
-export function toServiceUpdateInput(values: TransactionFormValues, locale: Locale): UpdateServiceTransactionInput {
-  return { ...serviceFields(values, locale), serviceId: values.serviceId, customerId: values.customerId || undefined };
 }
 
 function serviceFields(values: TransactionFormValues, locale: Locale) {

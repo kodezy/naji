@@ -9,6 +9,8 @@ import { useFilters } from "@/hooks/use-filters";
 
 type ServiceView = ServiceStatus | "ALL";
 
+export const DEFAULT_SERVICE_VIEW: ServiceView = "IN_PROGRESS";
+
 const VIEWS = [
   { value: "IN_PROGRESS", labelKey: "viewInProgress" },
   { value: "COMPLETED", labelKey: "viewCompleted" },
@@ -17,8 +19,6 @@ const VIEWS = [
 ] as const;
 
 const KEYS = ["accountId", "serverId", "customerId", "serviceTypeId"] as const;
-
-export const DEFAULT_SERVICE_VIEW: ServiceView = "IN_PROGRESS";
 
 export function ServicesToolbar() {
   const { t } = useTranslation("transactions");

@@ -226,21 +226,6 @@ function SkeletonRows({ count, columns }: { count: number; columns: readonly Col
   ));
 }
 
-type TransactionRowProps = {
-  item: TransactionDto;
-  columnCount: number;
-  services: boolean;
-  gameName: string | undefined;
-  open: boolean;
-  detailsRef?: Ref<HTMLTableRowElement>;
-  selected: boolean;
-  onSelect: (id: string) => void;
-  onToggle: (id: string) => void;
-  onEdit: (transaction: TransactionDto) => void;
-  onComplete?: (transaction: ServiceTransactionDto) => void;
-  onDelete: (transaction: TransactionDto) => void;
-};
-
 function Empty() {
   return <span className="tabular text-muted-foreground">—</span>;
 }
@@ -262,6 +247,21 @@ function AttachmentMark({ count }: { count: number }) {
     </span>
   );
 }
+
+type TransactionRowProps = {
+  item: TransactionDto;
+  columnCount: number;
+  services: boolean;
+  gameName: string | undefined;
+  open: boolean;
+  detailsRef?: Ref<HTMLTableRowElement>;
+  selected: boolean;
+  onSelect: (id: string) => void;
+  onToggle: (id: string) => void;
+  onEdit: (transaction: TransactionDto) => void;
+  onComplete?: (transaction: ServiceTransactionDto) => void;
+  onDelete: (transaction: TransactionDto) => void;
+};
 
 function TransactionRow({
   item,

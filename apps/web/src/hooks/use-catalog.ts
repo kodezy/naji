@@ -24,8 +24,6 @@ import type { z } from "zod";
 
 import { apiFetch } from "@/shared/api/client";
 
-const STALE_TIME_MS = 60_000;
-
 export const CATALOG_SCHEMAS = {
   games: gameSchema,
   accounts: accountSchema,
@@ -49,6 +47,8 @@ export const CATALOG_PATHS: Record<CatalogResource, string> = {
   communities: "communities",
   serviceTypes: "service-types",
 };
+
+const STALE_TIME_MS = 60_000;
 
 export type CatalogResource = keyof typeof CATALOG_SCHEMAS;
 

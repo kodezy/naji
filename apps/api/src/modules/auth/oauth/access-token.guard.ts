@@ -18,12 +18,16 @@ import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 import { AUTH, type Auth } from "../auth.js";
 import { MCP_PATH } from "./oauth.js";
 
+const ACCESS_TOKEN_TYPE = "at+jwt";
+const TOKEN_NOT_ALLOWED = "The access token does not allow this request";
+
 export type AccessTokenUser = SessionUser & { clientId: string; level: McpLevel };
 
 export type AccessTokenRequest = ExpressRequest & { user: AccessTokenUser };
 
-const ACCESS_TOKEN_TYPE = "at+jwt";
-const TOKEN_NOT_ALLOWED = "The access token does not allow this request";
+export function AccessTokenAuth(): MethodDecorator & ClassDecorator {
+  return applyDecorators(SetMetadata(ACCESS_TOKEN_AUTH_KEY, true), UseGuards(AccessTokenGuard));
+}
 
 @Injectable()
 class AccessTokenGuard implements CanActivate {
@@ -112,10 +116,6 @@ class AccessTokenGuard implements CanActivate {
   private metadataUrl(): string {
     return `${this.config.authUrl}/.well-known/oauth-protected-resource${MCP_PATH}`;
   }
-}
-
-export function AccessTokenAuth(): MethodDecorator & ClassDecorator {
-  return applyDecorators(SetMetadata(ACCESS_TOKEN_AUTH_KEY, true), UseGuards(AccessTokenGuard));
 }
 
 function hasAccessTokenType(authorization: string | undefined): boolean {

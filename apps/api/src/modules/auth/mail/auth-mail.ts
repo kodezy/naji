@@ -7,10 +7,10 @@ import { emailLocale, verificationEmailLocale } from "./email-locale.js";
 
 const PASSWORD_SIGN_IN_PATH = "/sign-in/email";
 
+const logger = new Logger("AuthMail");
+
 type Recipient = { email: string };
 type Delivery = { user: Recipient; url: string };
-
-const logger = new Logger("AuthMail");
 
 export function createAuthMail(mail: MailSender, appUrl: string) {
   function dispatch(to: string, email: Pick<MailMessage, "subject" | "html" | "text">): Promise<void> {

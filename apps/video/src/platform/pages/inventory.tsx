@@ -32,6 +32,8 @@ const OPEN_AT = 50;
 const COLUMNS = "1fr 160px 190px 190px 190px";
 const COMPACT_COLUMNS = "1fr 60px 130px";
 
+const numeric = { textAlign: "right" } as const;
+
 export function Inventory() {
   const { filters, labels } = useCopy();
   const compact = useIsCompact();
@@ -87,8 +89,6 @@ export function Inventory() {
     </>
   );
 }
-
-const numeric = { textAlign: "right" } as const;
 
 function AssetRow({ asset, opened }: { asset: Asset; opened: number }) {
   const { labels } = useCopy();

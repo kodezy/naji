@@ -13,6 +13,21 @@ const systemQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 let snapshot = createSnapshot(readSavedTheme());
 
+export function setTheme(theme: Theme): void {
+  saveTheme(theme);
+  withViewTransition("theme", () => {
+    applySnapshot(createSnapshot(theme));
+  });
+}
+
+export function useTheme(): Theme {
+  return useSyncExternalStore(subscribeTheme, () => getSnapshot().theme);
+}
+
+export function useResolvedTheme(): ResolvedTheme {
+  return useSyncExternalStore(subscribeTheme, () => getSnapshot().resolved);
+}
+
 function createSnapshot(theme: Theme): Snapshot {
   return { theme, resolved: resolveTheme(theme, systemQuery.matches) };
 }
@@ -40,21 +55,6 @@ function subscribeTheme(listener: Listener): () => void {
   return () => {
     listeners.delete(listener);
   };
-}
-
-export function setTheme(theme: Theme): void {
-  saveTheme(theme);
-  withViewTransition("theme", () => {
-    applySnapshot(createSnapshot(theme));
-  });
-}
-
-export function useTheme(): Theme {
-  return useSyncExternalStore(subscribeTheme, () => getSnapshot().theme);
-}
-
-export function useResolvedTheme(): ResolvedTheme {
-  return useSyncExternalStore(subscribeTheme, () => getSnapshot().resolved);
 }
 
 systemQuery.addEventListener("change", () => {

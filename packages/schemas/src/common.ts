@@ -5,10 +5,9 @@ export const DEFAULT_PAGE_SIZE = 25;
 export const MAX_PAGE_SIZE = 100;
 export const MAX_FILTER_IDS = 50;
 export const MAX_BULK_IDS = 100;
+export const MAX_AMOUNT = 999_999_999_999.99;
 
 const NULL_CHARACTER = "\0";
-
-export const MAX_AMOUNT = 999_999_999_999.99;
 
 export const textSchema = z.string().refine((value) => !value.includes(NULL_CHARACTER), "Invalid character");
 export const idSchema = textSchema.min(1);
@@ -52,15 +51,7 @@ export const paginationQuerySchema = z.object({
 
 export const periodOrderIssue = { path: ["to"], message: "to must not be before from" };
 
-export function isPeriodOrdered({ from, to }: { from?: string; to?: string }): boolean {
-  return !from || !to || from <= to;
-}
-
 export const SEND_A_FIELD = { message: "Send at least one field" };
-
-export function hasField(value: Record<string, unknown>): boolean {
-  return Object.values(value).some((field) => field !== undefined);
-}
 
 export const bulkDeleteSchema = z.strictObject({
   ids: z.array(idSchema).min(1).max(MAX_BULK_IDS).refine(hasUniqueIds, "Ids must be unique"),
@@ -105,6 +96,14 @@ export type BulkDeleteInput = z.infer<typeof bulkDeleteSchema>;
 export type BulkIdsQuery = z.infer<typeof bulkIdsQuerySchema>;
 export type Filters = z.infer<typeof filtersSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
+
+export function isPeriodOrdered({ from, to }: { from?: string; to?: string }): boolean {
+  return !from || !to || from <= to;
+}
+
+export function hasField(value: Record<string, unknown>): boolean {
+  return Object.values(value).some((field) => field !== undefined);
+}
 
 function isStorable(date: Date): boolean {
   return !Number.isNaN(date.getTime()) && date.getUTCFullYear() > 0;

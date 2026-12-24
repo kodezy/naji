@@ -2,12 +2,6 @@ import { flushSync } from "react-dom";
 
 type SwitchKind = "locale" | "theme";
 
-function canAnimate(): boolean {
-  return (
-    typeof document.startViewTransition === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
 export function withViewTransition(kind: SwitchKind, update: () => void): void {
   if (!canAnimate()) {
     update();
@@ -26,4 +20,10 @@ export function withViewTransition(kind: SwitchKind, update: () => void): void {
   void transition.finished.finally(() => {
     delete root.dataset.switch;
   });
+}
+
+function canAnimate(): boolean {
+  return (
+    typeof document.startViewTransition === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }

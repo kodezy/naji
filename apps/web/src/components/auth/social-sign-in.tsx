@@ -9,16 +9,16 @@ import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { notifyError } from "@/shared/feedback/notify";
 
+const PROVIDERS = [
+  { provider: "google", name: "Google", Icon: GoogleIcon },
+  { provider: "discord", name: "Discord", Icon: DiscordIcon },
+] as const;
+
 type SocialProvider = "google" | "discord";
 
 type SocialSignInProps = {
   callbackURL: string;
 };
-
-const PROVIDERS = [
-  { provider: "google", name: "Google", Icon: GoogleIcon },
-  { provider: "discord", name: "Discord", Icon: DiscordIcon },
-] as const;
 
 export function SocialSignIn({ callbackURL }: SocialSignInProps) {
   const { t } = useTranslation("auth");

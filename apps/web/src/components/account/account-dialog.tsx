@@ -23,6 +23,15 @@ import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 import { zodResolver } from "@/shared/forms/zod-resolver";
 
+const STACKED_TAB = "col-start-1 row-start-1 flex min-h-0 flex-col data-[state=inactive]:invisible";
+
+const PHOTO_ERROR_KEYS = new Set<string>([
+  "photoInvalidType",
+  "photoTooLarge",
+  "photoCouldNotProcess",
+  "photoTooComplex",
+]);
+
 type AccountUser = {
   name: string;
   email: string;
@@ -40,20 +49,7 @@ type NameValues = z.infer<typeof updateProfileNameSchema>;
 
 type PhotoChange = { kind: "keep" } | { kind: "replace"; image: string } | { kind: "remove" };
 
-const STACKED_TAB = "col-start-1 row-start-1 flex min-h-0 flex-col data-[state=inactive]:invisible";
-
 type PhotoErrorKey = "photoInvalidType" | "photoTooLarge" | "photoCouldNotProcess" | "photoTooComplex";
-
-const PHOTO_ERROR_KEYS = new Set<string>([
-  "photoInvalidType",
-  "photoTooLarge",
-  "photoCouldNotProcess",
-  "photoTooComplex",
-]);
-
-function isPhotoErrorKey(value: string): value is PhotoErrorKey {
-  return PHOTO_ERROR_KEYS.has(value);
-}
 
 export function AccountDialog({ open, onOpenChange, onCloseAutoFocus, user }: AccountDialogProps) {
   const { t } = useTranslation("account");
@@ -229,4 +225,8 @@ function ProfileForm({ user, onDirtyChange }: ProfileFormProps) {
       <FormDialogFooter submitLabel={t("saveChanges")} submitting={isSubmitting} submitDisabled={!changed} />
     </form>
   );
+}
+
+function isPhotoErrorKey(value: string): value is PhotoErrorKey {
+  return PHOTO_ERROR_KEYS.has(value);
 }

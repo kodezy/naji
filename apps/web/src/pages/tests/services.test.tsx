@@ -70,6 +70,25 @@ const done: ServiceTransactionDto = {
   profit: "50.00",
 };
 
+const OVERVIEW = {
+  inProgress: 3,
+  completed: 6,
+  canceled: 2,
+};
+
+const catalog: Record<string, unknown> = {
+  "/api/games": [
+    { id: "g1", name: "Tibia" },
+    { id: "g2", name: "Ragnarok" },
+  ],
+  "/api/service-types": [
+    { id: "st1", gameId: "g1", name: "Hunt", icon: "tag" },
+    { id: "st2", gameId: "g1", name: "Quest", icon: "tag" },
+    { id: "st3", gameId: "g2", name: "Escort", icon: "tag" },
+  ],
+  "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null }],
+};
+
 function pageOf(items: ServiceTransactionDto[]) {
   return { items, page: 1, pageSize: 25, total: items.length };
 }
@@ -110,30 +129,11 @@ function writes() {
   return fetcher.mock.calls.filter(([, init]) => init?.method === "PATCH" || init?.method === "POST");
 }
 
-const OVERVIEW = {
-  inProgress: 3,
-  completed: 6,
-  canceled: 2,
-};
-
 function overviewCalls() {
   return fetcher.mock.calls
     .filter(([path]) => path.startsWith("/api/performance/services-overview?"))
     .map(([path]) => new URLSearchParams(path.split("?")[1]));
 }
-
-const catalog: Record<string, unknown> = {
-  "/api/games": [
-    { id: "g1", name: "Tibia" },
-    { id: "g2", name: "Ragnarok" },
-  ],
-  "/api/service-types": [
-    { id: "st1", gameId: "g1", name: "Hunt", icon: "tag" },
-    { id: "st2", gameId: "g1", name: "Quest", icon: "tag" },
-    { id: "st3", gameId: "g2", name: "Escort", icon: "tag" },
-  ],
-  "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null }],
-};
 
 describe("ServicesPage", () => {
   beforeEach(() => {

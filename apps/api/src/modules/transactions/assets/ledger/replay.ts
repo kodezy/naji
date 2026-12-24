@@ -1,7 +1,5 @@
 import { Decimal, roundCost } from "../../../../shared/money/decimal.js";
 
-type Balance = { quantity: bigint; cost: Decimal };
-
 export type LedgerEntry = { id: string; type: "BUY" | "SELL"; quantity: bigint; total: Decimal };
 
 export type ReplayedEntry = LedgerEntry & {
@@ -10,6 +8,10 @@ export type ReplayedEntry = LedgerEntry & {
   balanceQuantity: bigint;
   balanceCost: Decimal;
 };
+
+type Balance = { quantity: bigint; cost: Decimal };
+
+type Sale = { costOfSale: Decimal | null; profit: Decimal | null };
 
 export function replay(start: Balance, entries: LedgerEntry[]): { entries: ReplayedEntry[]; final: Balance } {
   const replayed: ReplayedEntry[] = [];
@@ -24,8 +26,6 @@ export function replay(start: Balance, entries: LedgerEntry[]): { entries: Repla
 
   return { entries: replayed, final: balance };
 }
-
-type Sale = { costOfSale: Decimal | null; profit: Decimal | null };
 
 function applyBuy(balance: Balance, entry: LedgerEntry): { balance: Balance; sale: Sale } {
   return {

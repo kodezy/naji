@@ -78,39 +78,6 @@ export async function listen(app: INestApplication): Promise<string> {
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
 
-function fetchThrough(origin: string): typeof fetch {
-  return (input, init) => {
-    const original = input instanceof Request ? input.url : String(input);
-    const target = original.startsWith(PUBLIC_ORIGIN) ? `${origin}${original.slice(PUBLIC_ORIGIN.length)}` : original;
-
-    return fetch(input instanceof Request ? new Request(target, input) : target, init);
-  };
-}
-
-async function approve(agent: TestAgent, authorizationUrl: URL, consent: Consent): Promise<URL> {
-  const authorize = await agent.get(`${authorizationUrl.pathname}${authorizationUrl.search}`);
-  const location = authorize.get("Location") ?? "";
-  const next = new URL(location, PUBLIC_ORIGIN);
-
-  if (next.origin === new URL(REDIRECT_URI).origin) {
-    return next;
-  }
-
-  const response = await agent.post("/api/auth/oauth2/consent").send({
-    accept: consent.accept,
-    ...(consent.scope === undefined ? {} : { scope: consent.scope }),
-    oauth_query: next.search.slice(1),
-  });
-
-  const { url } = response.body as { url?: string };
-
-  if (!url) {
-    throw new Error(`Consent failed: ${JSON.stringify(response.body)}`);
-  }
-
-  return new URL(url);
-}
-
 export async function connectMcp(
   app: INestApplication,
   agent: TestAgent,
@@ -156,4 +123,37 @@ export async function connectMcp(
   await connectedClient.connect(connected);
 
   return { client: connectedClient, provider, transport: connected, origin };
+}
+
+function fetchThrough(origin: string): typeof fetch {
+  return (input, init) => {
+    const original = input instanceof Request ? input.url : String(input);
+    const target = original.startsWith(PUBLIC_ORIGIN) ? `${origin}${original.slice(PUBLIC_ORIGIN.length)}` : original;
+
+    return fetch(input instanceof Request ? new Request(target, input) : target, init);
+  };
+}
+
+async function approve(agent: TestAgent, authorizationUrl: URL, consent: Consent): Promise<URL> {
+  const authorize = await agent.get(`${authorizationUrl.pathname}${authorizationUrl.search}`);
+  const location = authorize.get("Location") ?? "";
+  const next = new URL(location, PUBLIC_ORIGIN);
+
+  if (next.origin === new URL(REDIRECT_URI).origin) {
+    return next;
+  }
+
+  const response = await agent.post("/api/auth/oauth2/consent").send({
+    accept: consent.accept,
+    ...(consent.scope === undefined ? {} : { scope: consent.scope }),
+    oauth_query: next.search.slice(1),
+  });
+
+  const { url } = response.body as { url?: string };
+
+  if (!url) {
+    throw new Error(`Consent failed: ${JSON.stringify(response.body)}`);
+  }
+
+  return new URL(url);
 }

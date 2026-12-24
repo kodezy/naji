@@ -13,9 +13,9 @@ import {
 import { connectMcp } from "../../../../test/support/mcp-client.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
-type Data = { items: { name: string }[]; quantity: number; [key: string]: unknown };
-
 const PERIOD = { from: "2026-10-01", to: "2026-12-31" };
+
+type Data = { items: { name: string }[]; quantity: number; [key: string]: unknown };
 
 describe("MCP read tools", () => {
   const ready = testApp();

@@ -51,24 +51,6 @@ export const MCP_SCOPES = ["mcp:read", "mcp:write", "mcp:delete"] as const;
 
 export const mcpLevelSchema = z.enum(["read", "write", "delete"]);
 
-export type McpLevel = z.infer<typeof mcpLevelSchema>;
-
-export function mcpLevel(scopes: readonly string[]): McpLevel | null {
-  if (scopes.includes("mcp:delete")) {
-    return "delete";
-  }
-
-  if (scopes.includes("mcp:write")) {
-    return "write";
-  }
-
-  if (scopes.includes("mcp:read")) {
-    return "read";
-  }
-
-  return null;
-}
-
 export const getMeOutputSchema = z.object({
   user: sessionUserSchema,
   level: mcpLevelSchema,
@@ -76,8 +58,6 @@ export const getMeOutputSchema = z.object({
 });
 
 export const catalogKindSchema = z.enum(["game", "account", "server", "category", "service_type", "asset", "service"]);
-
-export type CatalogKind = z.infer<typeof catalogKindSchema>;
 
 export const recordIdInputSchema = z.object({ id: idSchema });
 
@@ -127,12 +107,6 @@ export const getRankingOutputSchema = itemsOf(
   ]),
 );
 
-export type CatalogItem = z.infer<typeof catalogItemSchema>;
-
-export type RankingInput = z.infer<typeof getRankingInputSchema>;
-
-export type RankingEntry = z.infer<typeof getRankingOutputSchema>["items"][number];
-
 export const createCatalogItemInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("game"), data: createGameSchema }),
   z.object({ kind: z.literal("account"), data: createAccountSchema }),
@@ -164,8 +138,28 @@ export const createTransactionInputSchema = z.object({
 
 export const updateTransactionInputSchema = z.object({ id: idSchema, data: updateTransactionSchema });
 
-export type CreateCatalogItemInput = z.infer<typeof createCatalogItemInputSchema>;
+export const removedSchema = z.object({ removed: z.array(z.string()) });
 
+export type McpLevel = z.infer<typeof mcpLevelSchema>;
+export type CatalogKind = z.infer<typeof catalogKindSchema>;
+export type CatalogItem = z.infer<typeof catalogItemSchema>;
+export type RankingInput = z.infer<typeof getRankingInputSchema>;
+export type RankingEntry = z.infer<typeof getRankingOutputSchema>["items"][number];
+export type CreateCatalogItemInput = z.infer<typeof createCatalogItemInputSchema>;
 export type UpdateCatalogItemInput = z.infer<typeof updateCatalogItemInputSchema>;
 
-export const removedSchema = z.object({ removed: z.array(z.string()) });
+export function mcpLevel(scopes: readonly string[]): McpLevel | null {
+  if (scopes.includes("mcp:delete")) {
+    return "delete";
+  }
+
+  if (scopes.includes("mcp:write")) {
+    return "write";
+  }
+
+  if (scopes.includes("mcp:read")) {
+    return "read";
+  }
+
+  return null;
+}

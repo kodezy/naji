@@ -17,12 +17,12 @@ import { WEB_PATHS } from "./web-paths.js";
 
 export const AUTH = Symbol("AUTH");
 
-export type Auth = ReturnType<typeof createAuth>;
-
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7;
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
 const EMAIL_VERIFICATION_EXPIRES_IN_SECONDS = 60 * 60 * 24;
 const RESET_PASSWORD_EXPIRES_IN_SECONDS = 60 * 60;
+
+export type Auth = ReturnType<typeof createAuth>;
 
 export function createAuth(
   prisma: PrismaClient,

@@ -1,6 +1,10 @@
+export const LOGO_SPLASH_STORAGE_KEY = "naji.logo-splash.seen";
+
 const LANDING_PATH = "/";
 
-export const LOGO_SPLASH_STORAGE_KEY = "naji.logo-splash.seen";
+type PlayPhase = "idle" | "playing" | "done";
+
+let playPhase: PlayPhase = "idle";
 
 export function hasSeenLogoSplash(): boolean {
   try {
@@ -37,7 +41,3 @@ export function finishLogoSplashPlay(): void {
 export function resetLogoSplashPlay(): void {
   playPhase = "idle";
 }
-
-type PlayPhase = "idle" | "playing" | "done";
-
-let playPhase: PlayPhase = "idle";
