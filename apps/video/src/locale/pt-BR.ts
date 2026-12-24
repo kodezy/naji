@@ -1,4 +1,4 @@
-import type { Copy } from "./locale";
+import type { Copy } from "./en-US";
 
 export const ptBR: Copy = {
   currency: "BRL",

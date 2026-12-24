@@ -62,3 +62,5 @@ export const enUS = {
     profit: "Profit of",
   },
 };
+
+export type Copy = typeof enUS;
