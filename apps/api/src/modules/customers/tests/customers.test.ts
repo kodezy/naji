@@ -152,13 +152,13 @@ describe("customers", () => {
       (await postService(f, { gameId: secondGame.id, serviceId: service.id, customerId: ana.id })).body,
     );
     const impact = customerDeletionImpactSchema.parse(
-      (await f.agent.post("/api/customers/deletion-impact").send({ ids: [ana.id] })).body,
+      (await f.agent.get(`/api/customers/deletion-impact?ids=${ana.id}`)).body,
     );
     const url = `/api/customers/${ana.id}/delete-with-transactions`;
     const stranger = await signedUp("stranger@mail.com");
 
     expect(impact).toEqual({ transactions: 2, games: 2 });
-    expect((await stranger.post("/api/customers/deletion-impact").send({ ids: [ana.id] })).status).toBe(404);
+    expect((await stranger.get(`/api/customers/deletion-impact?ids=${ana.id}`)).status).toBe(404);
     expect((await stranger.post(url).send({ ...impact, name: ana.name })).status).toBe(404);
     expect((await f.agent.post(url).send({ ...impact, name: "Different name" })).status).toBe(409);
     expect((await f.agent.post(url).send({ ...impact, transactions: 1, name: ana.name })).status).toBe(409);

@@ -35,13 +35,13 @@ export class AssetsService {
     const references = await this.resolveReferences(tx, userId, input);
     const stockId = await this.assets.ensureStock(tx, userId, references);
 
-    await lockStocks(tx, [stockId]);
+    await lockStocks(tx, userId, [stockId]);
 
     const row = await this.assets.create(tx, userId, stockId, this.rowData(input, references));
 
-    await rebuildFrom(tx, stockId, { occurredOn: row.occurredOn, sequence: row.sequence });
+    await rebuildFrom(tx, userId, stockId, { occurredOn: row.occurredOn, sequence: row.sequence });
 
-    return toTransactionDto(await this.assets.load(tx, row.id));
+    return toTransactionDto(await this.assets.load(tx, userId, row.id));
   }
 
   async update(
@@ -54,38 +54,39 @@ export class AssetsService {
     const references = await this.resolveReferences(tx, userId, input);
     const targetStockId = await this.assets.ensureStock(tx, userId, references);
 
-    await lockStocks(tx, [existing.stockId, targetStockId]);
-    await this.requireUnchanged(tx, [existing], "edited");
+    await lockStocks(tx, userId, [existing.stockId, targetStockId]);
+    await this.requireUnchanged(tx, userId, [existing], "edited");
 
-    const row = await this.assets.update(tx, id, targetStockId, this.rowData(input, references));
+    const row = await this.assets.update(tx, userId, id, targetStockId, this.rowData(input, references));
     const oldPosition = { occurredOn: existing.occurredOn, sequence: existing.sequence };
     const newPosition = { occurredOn: row.occurredOn, sequence: row.sequence };
 
     if (existing.stockId === targetStockId) {
-      await rebuildFrom(tx, targetStockId, isBefore(newPosition, oldPosition) ? newPosition : oldPosition);
+      await rebuildFrom(tx, userId, targetStockId, isBefore(newPosition, oldPosition) ? newPosition : oldPosition);
     } else {
-      await rebuildFrom(tx, existing.stockId, oldPosition);
-      await rebuildFrom(tx, targetStockId, newPosition);
+      await rebuildFrom(tx, userId, existing.stockId, oldPosition);
+      await rebuildFrom(tx, userId, targetStockId, newPosition);
     }
 
-    return toTransactionDto(await this.assets.load(tx, id));
+    return toTransactionDto(await this.assets.load(tx, userId, id));
   }
 
-  async lock(tx: Tx, trades: StoredTrade[]): Promise<void> {
+  async lock(tx: Tx, userId: string, trades: StoredTrade[]): Promise<void> {
     if (trades.length === 0) {
       return;
     }
 
     await lockStocks(
       tx,
+      userId,
       trades.map(({ stockId }) => stockId),
     );
-    await this.requireUnchanged(tx, trades, "deleted");
+    await this.requireUnchanged(tx, userId, trades, "deleted");
   }
 
-  async rebuild(tx: Tx, trades: StoredTrade[]): Promise<void> {
+  async rebuild(tx: Tx, userId: string, trades: StoredTrade[]): Promise<void> {
     for (const [stockId, from] of earliestByStock(trades)) {
-      await rebuildFrom(tx, stockId, from);
+      await rebuildFrom(tx, userId, stockId, from);
     }
   }
 
@@ -129,7 +130,7 @@ export class AssetsService {
       return asset.id;
     }
 
-    const asset = await this.assets.findAsset(tx, userId, gameId, input.assetId);
+    const asset = input.assetId ? await this.assets.findAsset(tx, userId, gameId, input.assetId) : null;
 
     if (!asset) {
       throw invalidReference("The asset does not belong to the game");
@@ -138,9 +139,10 @@ export class AssetsService {
     return asset.id;
   }
 
-  private async requireUnchanged(tx: Tx, trades: StoredTrade[], action: "edited" | "deleted") {
+  private async requireUnchanged(tx: Tx, userId: string, trades: StoredTrade[], action: "edited" | "deleted") {
     const stockOf = await this.assets.currentStockIds(
       tx,
+      userId,
       trades.map(({ id }) => id),
     );
 

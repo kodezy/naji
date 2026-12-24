@@ -1,7 +1,7 @@
 import { Prisma } from "@naji/database";
+import { INVENTORY_COST_SCALE } from "@naji/schemas";
 
 const PRECISION = 40;
-const SCALE = 10;
 
 export const Decimal = Prisma.Decimal.clone({ precision: PRECISION });
 
@@ -9,8 +9,8 @@ export type Decimal = InstanceType<typeof Decimal>;
 
 export type Amount = { toString(): string } | null;
 
-export function round10(value: Decimal): Decimal {
-  return value.toDecimalPlaces(SCALE, Decimal.ROUND_HALF_EVEN);
+export function roundCost(value: Decimal): Decimal {
+  return value.toDecimalPlaces(INVENTORY_COST_SCALE, Decimal.ROUND_HALF_EVEN);
 }
 
 export function sumAmounts(values: Amount[]): Decimal {

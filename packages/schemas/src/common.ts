@@ -2,14 +2,20 @@ import { z } from "zod";
 
 export const NAME_MAX_LENGTH = 100;
 export const DEFAULT_PAGE_SIZE = 25;
+export const MAX_PAGE_SIZE = 100;
 export const MAX_FILTER_IDS = 50;
 export const MAX_BULK_IDS = 100;
 
-export const idSchema = z.string().min(1);
+const NULL_CHARACTER = "\0";
+
+export const MAX_AMOUNT = 999_999_999_999.99;
+
+export const textSchema = z.string().refine((value) => !value.includes(NULL_CHARACTER), "Invalid character");
+export const idSchema = textSchema.min(1);
 
 export const uniqueIdsSchema = z.array(idSchema).max(MAX_FILTER_IDS).refine(hasUniqueIds, "Ids must be unique");
-export const nameSchema = z.string().trim().min(1).max(NAME_MAX_LENGTH);
-export const searchSchema = z.string().trim().min(1).optional();
+export const nameSchema = textSchema.trim().min(1).max(NAME_MAX_LENGTH);
+export const searchSchema = textSchema.trim().min(1).optional();
 export const amountSchema = z.string();
 export const sortOrderSchema = z.enum(["asc", "desc"]);
 
@@ -18,7 +24,8 @@ export const moneySchema = z
   .regex(/^\d+(\.\d{1,2})?$/, "Invalid money amount")
   .refine((value) => Number(value) > 0, {
     message: "Amount must be greater than zero",
-  });
+  })
+  .refine((value) => Number(value) <= MAX_AMOUNT, { message: "Amount is out of range" });
 
 export const isoDateSchema = z
   .string()
@@ -26,7 +33,7 @@ export const isoDateSchema = z
   .refine((value) => {
     const date = new Date(`${value}T00:00:00Z`);
 
-    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+    return isStorable(date) && date.toISOString().startsWith(value);
   }, "Invalid calendar date");
 
 export const isoDateTimeSchema = z
@@ -35,12 +42,12 @@ export const isoDateTimeSchema = z
   .refine((value) => {
     const date = new Date(`${value}:00.000Z`);
 
-    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+    return isStorable(date) && date.toISOString().startsWith(value);
   }, "Invalid date and time");
 
 export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(DEFAULT_PAGE_SIZE),
+  pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
 });
 
 export const periodOrderIssue = { path: ["to"], message: "to must not be before from" };
@@ -49,8 +56,21 @@ export function isPeriodOrdered({ from, to }: { from?: string; to?: string }): b
   return !from || !to || from <= to;
 }
 
+export const SEND_A_FIELD = { message: "Send at least one field" };
+
+export function hasField(value: Record<string, unknown>): boolean {
+  return Object.values(value).some((field) => field !== undefined);
+}
+
 export const bulkDeleteSchema = z.strictObject({
   ids: z.array(idSchema).min(1).max(MAX_BULK_IDS).refine(hasUniqueIds, "Ids must be unique"),
+});
+
+export const bulkIdsQuerySchema = z.object({
+  ids: z
+    .string()
+    .transform((value) => value.split(","))
+    .pipe(bulkDeleteSchema.shape.ids),
 });
 
 const filterIdsInput = z.string().transform((value) =>
@@ -82,8 +102,13 @@ export const apiErrorSchema = z.object({
 
 export type SortOrder = z.infer<typeof sortOrderSchema>;
 export type BulkDeleteInput = z.infer<typeof bulkDeleteSchema>;
+export type BulkIdsQuery = z.infer<typeof bulkIdsQuerySchema>;
 export type Filters = z.infer<typeof filtersSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
+
+function isStorable(date: Date): boolean {
+  return !Number.isNaN(date.getTime()) && date.getUTCFullYear() > 0;
+}
 
 function hasUniqueIds(ids: string[]): boolean {
   return new Set(ids).size === ids.length;

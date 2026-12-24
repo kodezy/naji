@@ -1,11 +1,10 @@
 import { Logger } from "@nestjs/common";
 
 import type { MailMessage, MailSender } from "../../../shared/mail/mail.js";
+import { WEB_PATHS } from "../web-paths.js";
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./auth-emails.js";
 import { emailLocale, verificationEmailLocale } from "./email-locale.js";
 
-const VERIFICATION_CALLBACK = "/login";
-const RESET_PASSWORD_CALLBACK = "/reset-password";
 const PASSWORD_SIGN_IN_PATH = "/sign-in/email";
 
 type Recipient = { email: string };
@@ -30,16 +29,16 @@ export function createAuthMail(mail: MailSender, appUrl: string) {
 
       const locale = await verificationEmailLocale(request);
 
-      await dispatch(user.email, verificationEmail(locale, withCallback(url, VERIFICATION_CALLBACK)));
+      await dispatch(user.email, verificationEmail(locale, withCallback(url, WEB_PATHS.login)));
     },
 
     sendResetPassword({ user, url }: Delivery, request?: Request): Promise<void> {
-      return dispatch(user.email, resetPasswordEmail(emailLocale(request), withCallback(url, RESET_PASSWORD_CALLBACK)));
+      return dispatch(user.email, resetPasswordEmail(emailLocale(request), withCallback(url, WEB_PATHS.resetPassword)));
     },
 
     onExistingUserSignUp({ user }: { user: Recipient }, request?: Request): Promise<void> {
-      const signIn = new URL("/login", appUrl).toString();
-      const forgotPassword = new URL("/forgot-password", appUrl).toString();
+      const signIn = new URL(WEB_PATHS.login, appUrl).toString();
+      const forgotPassword = new URL(WEB_PATHS.forgotPassword, appUrl).toString();
 
       return dispatch(user.email, existingAccountEmail(emailLocale(request), signIn, forgotPassword));
     },

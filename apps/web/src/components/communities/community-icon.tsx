@@ -22,7 +22,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
-import { DiscordIcon, TelegramIcon, WhatsAppIcon } from "@/components/communities/brand-icons";
+import { DiscordIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/brand-icons";
 import type { PickerIcon } from "@/components/ui/icon-grid-picker";
 import { cn } from "@/shared/cn";
 

@@ -5,10 +5,9 @@ import type { Observable } from "rxjs";
 import { tap } from "rxjs/operators";
 
 import { usesAccessTokenAuth } from "../../shared/http/access-token-auth.js";
+import { isSafeMethod } from "../../shared/http/safe-methods.js";
 import type { AuthenticatedRequest } from "../auth/session.guard.js";
 import { RealtimeService } from "./realtime.service.js";
-
-const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 @Injectable()
 export class RealtimeInterceptor implements NestInterceptor {
@@ -20,7 +19,7 @@ export class RealtimeInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<Request>();
 
-    if (READ_METHODS.has(request.method) || usesAccessTokenAuth(this.reflector, context)) {
+    if (isSafeMethod(request.method) || usesAccessTokenAuth(this.reflector, context)) {
       return next.handle();
     }
 

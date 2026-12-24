@@ -78,7 +78,7 @@ export async function listen(app: INestApplication): Promise<string> {
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
 
-export function fetchThrough(origin: string): typeof fetch {
+function fetchThrough(origin: string): typeof fetch {
   return (input, init) => {
     const original = input instanceof Request ? input.url : String(input);
     const target = original.startsWith(PUBLIC_ORIGIN) ? `${origin}${original.slice(PUBLIC_ORIGIN.length)}` : original;
@@ -87,7 +87,7 @@ export function fetchThrough(origin: string): typeof fetch {
   };
 }
 
-export async function approve(agent: TestAgent, authorizationUrl: URL, consent: Consent): Promise<URL> {
+async function approve(agent: TestAgent, authorizationUrl: URL, consent: Consent): Promise<URL> {
   const authorize = await agent.get(`${authorizationUrl.pathname}${authorizationUrl.search}`);
   const location = authorize.get("Location") ?? "";
   const next = new URL(location, PUBLIC_ORIGIN);

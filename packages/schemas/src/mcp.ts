@@ -79,6 +79,8 @@ export const catalogKindSchema = z.enum(["game", "account", "server", "category"
 
 export type CatalogKind = z.infer<typeof catalogKindSchema>;
 
+export const recordIdInputSchema = z.object({ id: idSchema });
+
 export const itemsOf = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item) });
 
 export const listCatalogInputSchema = assetsQuerySchema.extend({ kind: catalogKindSchema });

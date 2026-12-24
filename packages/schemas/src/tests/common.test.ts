@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { filtersSchema, isoDateSchema, MAX_FILTER_IDS, moneySchema, paginationQuerySchema } from "../common.js";
+import {
+  bulkIdsQuerySchema,
+  filtersSchema,
+  isoDateSchema,
+  isoDateTimeSchema,
+  MAX_BULK_IDS,
+  MAX_FILTER_IDS,
+  moneySchema,
+  nameSchema,
+  paginationQuerySchema,
+  searchSchema,
+} from "../common.js";
 
 describe("moneySchema", () => {
-  it.each(["200.00", "0.01", "160"])("accepts %s", (value) => {
+  it.each(["200.00", "0.01", "160", "999999999999.99"])("accepts %s", (value) => {
     expect(moneySchema.safeParse(value).success).toBe(true);
   });
 
-  it.each(["0", "0.00", "-1", "1.234", "abc", ""])("rejects %j", (value) => {
+  it.each(["0", "0.00", "-1", "1.234", "abc", "", "1000000000000.00"])("rejects %j", (value) => {
     expect(moneySchema.safeParse(value).success).toBe(false);
   });
 });
@@ -17,8 +28,34 @@ describe("isoDateSchema", () => {
     expect(isoDateSchema.safeParse("2026-11-30").success).toBe(true);
   });
 
-  it.each(["2026-02-30", "30/11/2026"])("rejects %s", (value) => {
+  it.each(["2026-02-30", "30/11/2026", "0000-01-01"])("rejects %s", (value) => {
     expect(isoDateSchema.safeParse(value).success).toBe(false);
+  });
+});
+
+describe("isoDateTimeSchema", () => {
+  it("accepts the first year and rejects year zero", () => {
+    expect(isoDateTimeSchema.safeParse("0001-01-01T00:00").success).toBe(true);
+    expect(isoDateTimeSchema.safeParse("0000-01-01T00:00").success).toBe(false);
+  });
+});
+
+describe("text", () => {
+  it.each([nameSchema, searchSchema])("rejects a null character", (schema) => {
+    expect(schema.safeParse("Ana").success).toBe(true);
+    expect(schema.safeParse("A\u0000na").success).toBe(false);
+  });
+});
+
+describe("bulkIdsQuerySchema", () => {
+  const ids = (length: number) => Array.from({ length }, (_, index) => `id${index}`).join(",");
+
+  it("splits the comma form", () => {
+    expect(bulkIdsQuerySchema.parse({ ids: "a,b" })).toEqual({ ids: ["a", "b"] });
+  });
+
+  it.each(["", "a,,b", "a,a", ids(MAX_BULK_IDS + 1)])("rejects %j", (value) => {
+    expect(bulkIdsQuerySchema.safeParse({ ids: value }).success).toBe(false);
   });
 });
 

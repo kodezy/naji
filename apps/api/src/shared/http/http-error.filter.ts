@@ -1,8 +1,8 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import type { Response } from "express";
-import { MulterError } from "multer";
 
-import { AppError, invalidMedia, rateLimited } from "./app-error.js";
+import { type AppError, invalidMedia, rateLimited } from "./app-error.js";
+import { toAppError } from "./to-app-error.js";
 
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
@@ -11,13 +11,15 @@ export class HttpErrorFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
 
-    if (exception instanceof AppError) {
-      send(response, exception);
+    const known = toAppError(exception);
+
+    if (known) {
+      send(response, known);
       return;
     }
 
     if (isUploadTooLarge(exception)) {
-      send(response, invalidMedia());
+      send(response, invalidMedia("too-large"));
       return;
     }
 
@@ -43,9 +45,5 @@ function send(response: Response, { status, code, message, details }: AppError):
 }
 
 function isUploadTooLarge(exception: unknown): boolean {
-  if (exception instanceof MulterError) {
-    return exception.code === "LIMIT_FILE_SIZE";
-  }
-
   return exception instanceof HttpException && exception.getStatus() === 413 && exception.message === "File too large";
 }

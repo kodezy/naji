@@ -1,5 +1,7 @@
 import { MCP_SCOPES, type McpLevel, mcpLevel } from "@naji/schemas";
 
+const OFFLINE_SCOPE = "offline_access";
+
 const LEVEL_ORDER: McpLevel[] = ["read", "write", "delete"];
 
 const LEVEL_SCOPES: Record<McpLevel, string[]> = {
@@ -45,13 +47,13 @@ export function readOAuthRequest(search: string, now: Date = new Date()): OAuthR
       redirectHost: host,
       levels,
       defaultLevel: levels.includes("write") ? "write" : "read",
-      offlineAccess: scopes.includes("offline_access"),
+      offlineAccess: scopes.includes(OFFLINE_SCOPE),
     },
   };
 }
 
 export function grantedScopes(level: McpLevel, offlineAccess: boolean): string {
-  return [...LEVEL_SCOPES[level], ...(offlineAccess ? ["offline_access"] : [])].join(" ");
+  return [...LEVEL_SCOPES[level], ...(offlineAccess ? [OFFLINE_SCOPE] : [])].join(" ");
 }
 
 export function authorizationRedirect(data: unknown): string | undefined {

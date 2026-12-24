@@ -2,6 +2,7 @@ import type { Prisma } from "@naji/database";
 import type { CreateCommunityInput, UpdateCommunityInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
+import { containsText } from "../../shared/prisma/contains.js";
 import type { DateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { tradeTotals } from "../../shared/prisma/trade-totals.js";
@@ -16,7 +17,7 @@ export class CommunitiesRepository {
 
   list(userId: string, search?: string) {
     return this.prisma.community.findMany({
-      where: { userId, name: search ? { contains: search, mode: "insensitive" } : undefined },
+      where: { userId, name: containsText(search) },
       include: WITH_MEMBERS,
       orderBy: { name: "asc" },
     });

@@ -16,7 +16,7 @@ import type {
 } from "@naji/schemas";
 
 import { type Amount, Decimal, sumAmounts } from "../../shared/money/decimal.js";
-import type { RecordType } from "../../shared/prisma/recognized.js";
+import type { RecordType } from "../../shared/money/trade-summary.js";
 import { bucketStart } from "./buckets.js";
 
 type TotalsGroup = {

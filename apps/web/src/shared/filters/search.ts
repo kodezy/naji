@@ -2,6 +2,7 @@ import {
   filtersSchema,
   granularitySchema,
   isoDateSchema,
+  MAX_PAGE_SIZE,
   performanceFiltersSchema,
   recordKindSchema,
   serviceStatusSchema,
@@ -12,7 +13,8 @@ import { z } from "zod";
 
 const text = z.string().min(1).optional().catch(undefined);
 const day = isoDateSchema.optional().catch(undefined);
-const positive = z.coerce.number().int().min(1).optional().catch(undefined);
+const page = z.coerce.number().int().min(1).optional().catch(undefined);
+const pageSize = z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).optional().catch(undefined);
 
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 
@@ -57,8 +59,8 @@ export const filterSearchSchema = z.object({
   from: day,
   to: day,
   q: text,
-  page: positive,
-  pageSize: positive,
+  page,
+  pageSize,
   sort: text,
   expanded: text,
   order: sortOrderSchema.optional().catch(undefined),

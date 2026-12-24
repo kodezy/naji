@@ -53,7 +53,7 @@ export class TransactionMediaRepository {
     return this.prisma.transactionMedia.findFirst({ where: { id, transactionId, userId } });
   }
 
-  async remove(id: string) {
-    await this.prisma.transactionMedia.delete({ where: { id } });
+  async remove(userId: string, id: string) {
+    await this.prisma.transactionMedia.delete({ where: { id, userId } });
   }
 }

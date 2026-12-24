@@ -15,13 +15,15 @@ import { useTranslation } from "react-i18next";
 
 import { CommunityIcon } from "@/components/communities/community-icon";
 import type { CommunitySortKey } from "@/components/communities/community-sort";
-import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
+import { EmptyFrame } from "@/components/ui/empty-frame";
 import { RowActions } from "@/components/ui/row-actions";
 import { RowExpander } from "@/components/ui/row-expander";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableEmptyRow } from "@/components/ui/table-empty-row";
+import { TableRefreshBar } from "@/components/ui/table-refresh-bar";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
@@ -102,15 +104,7 @@ export function CommunitiesTable(props: CommunitiesTableProps) {
 
   return (
     <div className="overflow-hidden rounded-lg border">
-      <div className="h-0.5" aria-hidden={!refreshing}>
-        {refreshing && (
-          <div
-            role="progressbar"
-            aria-label={t("loading")}
-            className="h-full w-full animate-pulse bg-muted-foreground"
-          />
-        )}
-      </div>
+      <TableRefreshBar active={refreshing} label={t("loading")} />
       <Table className={cn("table-fixed", !empty && "min-w-88 md:min-w-[1024px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width, wide }) => (
@@ -153,16 +147,14 @@ export function CommunitiesTable(props: CommunitiesTableProps) {
               </TableRow>
             ))}
           {empty && (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={span} className="h-90 p-0">
-                <EmptyState
-                  kind={failed ? "error" : hasFilters ? "filtered" : "none"}
-                  onNew={props.onNew}
-                  onClearFilters={props.onClearFilters}
-                  onRetry={props.onRetry}
-                />
-              </TableCell>
-            </TableRow>
+            <TableEmptyRow colSpan={span} className="h-90">
+              <EmptyState
+                kind={failed ? "error" : hasFilters ? "filtered" : "none"}
+                onNew={props.onNew}
+                onClearFilters={props.onClearFilters}
+                onRetry={props.onRetry}
+              />
+            </TableEmptyRow>
           )}
           {!loading &&
             table.getRowModel().rows.map(({ original: community }) => {

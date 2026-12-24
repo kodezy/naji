@@ -348,7 +348,7 @@ export class CatalogService {
 
   private async requireGame(userId: string, id: string) {
     if (!(await this.catalog.gameExists(userId, id))) {
-      throw invalidReference("The game does not exist");
+      throw notFound();
     }
   }
 

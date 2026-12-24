@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { idSchema, nameSchema, searchSchema } from "./common.js";
+import { hasField, idSchema, nameSchema, SEND_A_FIELD, searchSchema } from "./common.js";
 
 export const CATEGORY_ICON_KEYS = [
   "package",
@@ -70,7 +70,7 @@ export const createCategorySchema = z.strictObject({
 });
 export const updateCategorySchema = z
   .strictObject({ name: nameSchema.optional(), icon: categoryIconSchema.optional() })
-  .refine(({ name, icon }) => name !== undefined || icon !== undefined, { message: "Send a name or an icon" });
+  .refine(hasField, SEND_A_FIELD);
 
 export const createServiceTypeSchema = z.strictObject({
   gameId: idSchema,
@@ -84,20 +84,18 @@ export const createAssetSchema = z.strictObject({
   categoryId: idSchema,
   name: nameSchema,
 });
-export const updateAssetSchema = z.strictObject({
-  categoryId: idSchema.optional(),
-  name: nameSchema.optional(),
-});
+export const updateAssetSchema = z
+  .strictObject({ categoryId: idSchema.optional(), name: nameSchema.optional() })
+  .refine(hasField, SEND_A_FIELD);
 
 export const createServiceSchema = z.strictObject({
   gameId: idSchema,
   serviceTypeId: idSchema,
   name: nameSchema,
 });
-export const updateServiceSchema = z.strictObject({
-  serviceTypeId: idSchema.optional(),
-  name: nameSchema.optional(),
-});
+export const updateServiceSchema = z
+  .strictObject({ serviceTypeId: idSchema.optional(), name: nameSchema.optional() })
+  .refine(hasField, SEND_A_FIELD);
 
 export const gameScopedQuerySchema = z.object({ gameId: idSchema.optional() });
 export const assetsQuerySchema = gameScopedQuerySchema.extend({ q: searchSchema });

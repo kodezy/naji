@@ -32,7 +32,7 @@ export class AssetsRepository {
     return tx.asset.create({ data: { userId, gameId, categoryId, name } });
   }
 
-  findAsset(tx: Tx, userId: string, gameId: string, id: string | undefined) {
+  findAsset(tx: Tx, userId: string, gameId: string, id: string) {
     return tx.asset.findFirst({ where: { id, userId, gameId } });
   }
 
@@ -43,7 +43,7 @@ export class AssetsRepository {
       ON CONFLICT ("accountId", "assetId", "serverId") DO NOTHING
     `;
 
-    const stock = await tx.stock.findFirstOrThrow({ where: { accountId, assetId, serverId } });
+    const stock = await tx.stock.findFirstOrThrow({ where: { userId, accountId, assetId, serverId } });
 
     return stock.id;
   }
@@ -52,16 +52,19 @@ export class AssetsRepository {
     return tx.transaction.create({ data: { userId, stockId, ...row, balanceQuantity: 0n, balanceCost: 0 } });
   }
 
-  update(tx: Tx, id: string, stockId: string, row: AssetRow) {
-    return tx.transaction.update({ where: { id }, data: { stockId, ...row } });
+  update(tx: Tx, userId: string, id: string, stockId: string, row: AssetRow) {
+    return tx.transaction.update({ where: { id, userId }, data: { stockId, ...row } });
   }
 
-  load(tx: Tx, id: string) {
-    return tx.transaction.findUniqueOrThrow({ where: { id }, include: TRANSACTION_INCLUDE });
+  load(tx: Tx, userId: string, id: string) {
+    return tx.transaction.findUniqueOrThrow({ where: { id, userId }, include: TRANSACTION_INCLUDE });
   }
 
-  async currentStockIds(tx: Tx, ids: string[]) {
-    const rows = await tx.transaction.findMany({ where: { id: { in: ids } }, select: { id: true, stockId: true } });
+  async currentStockIds(tx: Tx, userId: string, ids: string[]) {
+    const rows = await tx.transaction.findMany({
+      where: { userId, id: { in: ids } },
+      select: { id: true, stockId: true },
+    });
 
     return new Map(rows.map(({ id, stockId }) => [id, stockId]));
   }

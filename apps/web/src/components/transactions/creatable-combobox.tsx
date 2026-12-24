@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from "@naji/schemas";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { type Ref, useState } from "react";
 
@@ -76,7 +77,12 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
         <Command>
-          <CommandInput placeholder={props.searchPlaceholder} value={search} onValueChange={setSearch} />
+          <CommandInput
+            maxLength={NAME_MAX_LENGTH}
+            placeholder={props.searchPlaceholder}
+            value={search}
+            onValueChange={setSearch}
+          />
           <CommandList>
             <CommandEmpty>{props.emptyText}</CommandEmpty>
             <CommandGroup>

@@ -1,6 +1,8 @@
 import {
   type BulkDeleteInput,
+  type BulkIdsQuery,
   bulkDeleteSchema,
+  bulkIdsQuerySchema,
   type CreateCustomerInput,
   type CustomersQuery,
   createCustomerSchema,
@@ -34,13 +36,12 @@ export class CustomersController {
     return this.customers.overview(user.id, query);
   }
 
-  @Post("deletion-impact")
-  @HttpCode(200)
+  @Get("deletion-impact")
   deletionImpact(
     @CurrentUser() user: SessionUser,
-    @Body(new ZodValidationPipe(bulkDeleteSchema)) body: BulkDeleteInput,
+    @Query(new ZodValidationPipe(bulkIdsQuerySchema)) query: BulkIdsQuery,
   ) {
-    return this.customers.deletionImpact(user.id, body.ids);
+    return this.customers.deletionImpact(user.id, query.ids);
   }
 
   @Post(":id/delete-with-transactions")

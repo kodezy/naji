@@ -202,6 +202,16 @@ describe("TransactionForm", () => {
     }
   });
 
+  it("says the total is too large before sending it", async () => {
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+
+    await userEvent.type(screen.getByLabelText("Total"), "100000000000000");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    expect(await screen.findByText("The amount is too large")).toBeInTheDocument();
+  });
+
   it("marks empty required fields invalid after save and shows the message beside them", async () => {
     renderForm({ initialGameId: "" });
     await screen.findByRole("combobox", { name: "Game" });

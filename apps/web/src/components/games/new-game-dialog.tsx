@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from "@naji/schemas";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,7 +61,13 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
         <FormDialogBody>
           <Field label={t("name")} htmlFor="game-name" error={error}>
             <FieldControl>
-              <Input id="game-name" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
+              <Input
+                id="game-name"
+                autoComplete="off"
+                maxLength={NAME_MAX_LENGTH}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
             </FieldControl>
           </Field>
         </FormDialogBody>

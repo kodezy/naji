@@ -46,9 +46,9 @@ export class ServicesRepository {
     });
   }
 
-  update(tx: Tx, id: string, row: ServiceRow) {
+  update(tx: Tx, userId: string, id: string, row: ServiceRow) {
     return tx.transaction.update({
-      where: { id },
+      where: { id, userId },
       data: { ...parentData(row), serviceDetail: { update: detailData(row) } },
       include: TRANSACTION_INCLUDE,
     });

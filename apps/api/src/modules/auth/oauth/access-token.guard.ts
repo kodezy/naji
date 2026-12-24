@@ -13,7 +13,7 @@ import type { Request as ExpressRequest, Response as ExpressResponse } from "exp
 
 import { APP_CONFIG, type AppConfig } from "../../../shared/config/config.js";
 import { ACCESS_TOKEN_AUTH_KEY } from "../../../shared/http/access-token-auth.js";
-import { AppError } from "../../../shared/http/app-error.js";
+import { type AppError, forbiddenScope, unauthenticated } from "../../../shared/http/app-error.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 import { AUTH, type Auth } from "../auth.js";
 import { MCP_PATH } from "./oauth.js";
@@ -23,6 +23,7 @@ export type AccessTokenUser = SessionUser & { clientId: string; level: McpLevel 
 export type AccessTokenRequest = ExpressRequest & { user: AccessTokenUser };
 
 const ACCESS_TOKEN_TYPE = "at+jwt";
+const TOKEN_NOT_ALLOWED = "The access token does not allow this request";
 
 @Injectable()
 class AccessTokenGuard implements CanActivate {
@@ -83,9 +84,7 @@ class AccessTokenGuard implements CanActivate {
         response.setHeader("WWW-Authenticate", challenge);
       }
 
-      throw result.status === 403
-        ? new AppError(403, "FORBIDDEN_SCOPE", "The access token does not allow this request")
-        : new AppError(401, "UNAUTHENTICATED", "Authentication required");
+      throw result.status === 403 ? forbiddenScope(TOKEN_NOT_ALLOWED) : unauthenticated();
     }
 
     return claims;
@@ -94,7 +93,7 @@ class AccessTokenGuard implements CanActivate {
   private unauthenticated(response: ExpressResponse): AppError {
     response.setHeader("WWW-Authenticate", `Bearer resource_metadata="${this.metadataUrl()}"`);
 
-    return new AppError(401, "UNAUTHENTICATED", "Authentication required");
+    return unauthenticated();
   }
 
   private insufficientScope(response: ExpressResponse): AppError {
@@ -103,7 +102,7 @@ class AccessTokenGuard implements CanActivate {
       `Bearer error="insufficient_scope", scope="mcp:read", resource_metadata="${this.metadataUrl()}"`,
     );
 
-    return new AppError(403, "FORBIDDEN_SCOPE", "The access token does not allow this request");
+    return forbiddenScope(TOKEN_NOT_ALLOWED);
   }
 
   private resource(): string {

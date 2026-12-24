@@ -1,5 +1,5 @@
 import { type DynamicModule, Module } from "@nestjs/common";
-import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, Reflector } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, Reflector } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 
 import { AuthModule } from "../modules/auth/auth.module.js";
@@ -17,6 +17,7 @@ import type { AppConfig } from "../shared/config/config.js";
 import { ConfigModule } from "../shared/config/config.module.js";
 import { usesAccessTokenAuth } from "../shared/http/access-token-auth.js";
 import { HttpErrorFilter } from "../shared/http/http-error.filter.js";
+import { NullCharacterPipe } from "../shared/http/null-character.pipe.js";
 import { OriginGuard } from "../shared/http/origin.guard.js";
 import type { MailSender } from "../shared/mail/mail.js";
 import { MailModule } from "../shared/mail/mail.module.js";
@@ -42,6 +43,7 @@ import { StorageModule } from "../shared/storage/storage.module.js";
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useClass: SessionGuard },
+    { provide: APP_PIPE, useClass: NullCharacterPipe },
     { provide: APP_INTERCEPTOR, useClass: RealtimeInterceptor },
   ],
 })

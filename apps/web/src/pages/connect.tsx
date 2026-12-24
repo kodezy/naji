@@ -5,8 +5,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AuthCard } from "@/components/auth/auth-card";
-import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
+import { EmptyFrame } from "@/components/ui/empty-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/shared/auth/client";
 import { authorizationRedirect, grantedScopes, type OAuthRequest, readOAuthRequest } from "@/shared/auth/oauth-request";

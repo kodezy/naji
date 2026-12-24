@@ -166,6 +166,18 @@ describe("MCP read tools", () => {
     expect(JSON.parse((foreign.content as { text: string }[])[0]?.text ?? "{}")).toMatchObject({ code: "NOT_FOUND" });
   });
 
+  it.each(["get_transaction", "get_customer", "get_catalog_item"])(
+    "answers VALIDATION_ERROR for an id with a null character in %s",
+    async (name) => {
+      const result = await client.callTool({ name, arguments: { id: "a\0b", kind: "game" } });
+
+      expect(result.isError).toBe(true);
+      expect(JSON.parse((result.content as { text: string }[])[0]?.text ?? "{}")).toMatchObject({
+        code: "VALIDATION_ERROR",
+      });
+    },
+  );
+
   it("lists only read tools for a read token", async () => {
     const { tools } = await client.listTools();
 

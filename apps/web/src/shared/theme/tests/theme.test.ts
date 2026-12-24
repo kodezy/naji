@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readSavedTheme, resolveTheme, STORAGE_KEY, saveTheme } from "../theme";
+import { readSavedTheme, resolveTheme, saveTheme, THEME_STORAGE_KEY } from "../theme";
 
 describe("resolveTheme", () => {
   it.each([
@@ -22,7 +22,7 @@ describe("theme storage", () => {
   it("follows the system when nothing valid is saved", () => {
     expect(readSavedTheme()).toBe("system");
 
-    localStorage.setItem(STORAGE_KEY, "sepia");
+    localStorage.setItem(THEME_STORAGE_KEY, "sepia");
 
     expect(readSavedTheme()).toBe("system");
   });
@@ -30,7 +30,7 @@ describe("theme storage", () => {
   it("reads back what was saved", () => {
     saveTheme("light");
 
-    expect(localStorage.getItem(STORAGE_KEY)).toBe("light");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
     expect(readSavedTheme()).toBe("light");
   });
 

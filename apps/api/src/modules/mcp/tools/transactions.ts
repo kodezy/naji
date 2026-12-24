@@ -3,6 +3,9 @@ import { randomUUID } from "node:crypto";
 import {
   bulkDeleteSchema,
   createTransactionInputSchema,
+  MAX_BULK_IDS,
+  MAX_PAGE_SIZE,
+  recordIdInputSchema,
   removedSchema,
   suggestionSchema,
   transactionListQuerySchema,
@@ -21,8 +24,7 @@ export function transactionTools(transactions: TransactionsService): RegisteredT
       name: "list_transactions",
       title: "List transactions",
       effect: "read",
-      description:
-        "Lists transactions (purchases, sales, and services), newest first by default, with search, filters, sorting, and pagination. Each page holds at most 100 items.",
+      description: `Lists transactions (purchases, sales, and services), newest first by default, with search, filters, sorting, and pagination. Each page holds at most ${MAX_PAGE_SIZE} items.`,
       input: transactionListQuerySchema,
       output: transactionPageSchema,
       run: (user, query) => transactions.list(user.id, query),
@@ -32,7 +34,7 @@ export function transactionTools(transactions: TransactionsService): RegisteredT
       title: "Get a transaction",
       effect: "read",
       description: "Returns one purchase, sale, or service by id.",
-      input: z.object({ id: z.string().min(1) }),
+      input: recordIdInputSchema,
       output: transactionSchema,
       run: (user, { id }) => transactions.get(user.id, id),
     }),
@@ -69,8 +71,7 @@ export function transactionTools(transactions: TransactionsService): RegisteredT
       name: "delete_transactions",
       title: "Delete transactions",
       effect: "delete",
-      description:
-        "Permanently deletes 1 to 100 purchases, sales, or services, all or nothing; one id deletes a single one. Deleting purchases or sales rewrites stock balances and profit from that point on.",
+      description: `Permanently deletes 1 to ${MAX_BULK_IDS} purchases, sales, or services, all or nothing; one id deletes a single one. Deleting purchases or sales rewrites stock balances and profit from that point on.`,
       input: bulkDeleteSchema,
       output: removedSchema,
       run: async (user, { ids }) => {

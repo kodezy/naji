@@ -8,6 +8,7 @@ import type {
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
+import { containsText } from "../../shared/prisma/contains.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { anyOf, filtersWhere } from "../../shared/prisma/filters.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
@@ -250,7 +251,7 @@ export class PerformanceRepository {
       return {};
     }
 
-    const matches = { contains: q, mode: "insensitive" } as const;
+    const matches = containsText(q);
 
     return {
       OR: [

@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from "@naji/schemas";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -88,6 +89,7 @@ export function CatalogCreateDialog({
                 <Input
                   id={nameId}
                   autoComplete="off"
+                  maxLength={NAME_MAX_LENGTH}
                   value={name}
                   className={cn(createPrefix && "pl-10 md:pl-9")}
                   onChange={(event) => {

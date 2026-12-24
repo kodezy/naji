@@ -1,4 +1,4 @@
-export const SIDEBAR_OPEN_STORAGE_KEY = "naji.sidebar-open";
+const SIDEBAR_OPEN_STORAGE_KEY = "naji.sidebar-open";
 
 export function readStoredSidebarOpen(fallback: boolean): boolean {
   try {

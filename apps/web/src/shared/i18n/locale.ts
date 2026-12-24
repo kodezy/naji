@@ -6,7 +6,7 @@ export type Locale = "pt-BR" | "en-US";
 
 export const LOCALES: readonly Locale[] = ["pt-BR", "en-US"];
 
-export const STORAGE_KEY = "naji.locale";
+export const LOCALE_STORAGE_KEY = "naji.locale";
 
 export const LOCALE_CONFIG: Record<
   Locale,
@@ -54,7 +54,7 @@ export function resolveLocale(languages: readonly string[], saved: string | null
 
 export function readSavedLocale(): string | null {
   try {
-    return localStorage.getItem(STORAGE_KEY);
+    return localStorage.getItem(LOCALE_STORAGE_KEY);
   } catch {
     return null;
   }
@@ -62,7 +62,7 @@ export function readSavedLocale(): string | null {
 
 export function saveLocale(locale: Locale): void {
   try {
-    localStorage.setItem(STORAGE_KEY, locale);
+    localStorage.setItem(LOCALE_STORAGE_KEY, locale);
   } catch {
     return;
   }

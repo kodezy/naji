@@ -1,9 +1,8 @@
 import { getMeOutputSchema } from "@naji/schemas";
 import { z } from "zod";
 
+import { toIsoDateTime } from "../../../shared/date/iso-date.js";
 import { defineTool } from "./tool.js";
-
-const NOW_LENGTH = "YYYY-MM-DDTHH:mm".length;
 
 export const getMe = defineTool({
   name: "get_me",
@@ -15,6 +14,6 @@ export const getMe = defineTool({
   run: async ({ id, email, name, level }) => ({
     user: { id, email, name },
     level,
-    now: new Date().toISOString().slice(0, NOW_LENGTH),
+    now: toIsoDateTime(new Date()),
   }),
 });

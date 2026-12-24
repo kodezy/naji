@@ -5,7 +5,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import type { Request } from "express";
 
 import { usesAccessTokenAuth } from "../../shared/http/access-token-auth.js";
-import { AppError } from "../../shared/http/app-error.js";
+import { unauthenticated } from "../../shared/http/app-error.js";
 import { AUTH, type Auth } from "./auth.js";
 
 export type AuthenticatedRequest = Request & { user: SessionUser };
@@ -26,7 +26,7 @@ export class SessionGuard implements CanActivate {
     const session = await this.auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
 
     if (!session) {
-      throw new AppError(401, "UNAUTHENTICATED", "Authentication required");
+      throw unauthenticated();
     }
 
     const { id, email, name } = session.user;

@@ -11,6 +11,7 @@ import type {
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
+import { containsText } from "../../shared/prisma/contains.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 
 type Named = { gameId: string; name: string };
@@ -51,7 +52,7 @@ export class CatalogRepository {
     });
   }
 
-  updateGame(userId: string, id: string, name: string | undefined) {
+  updateGame(userId: string, id: string, name: string) {
     return this.prisma.game.update({ where: { id, userId }, data: { name } });
   }
 
@@ -103,7 +104,7 @@ export class CatalogRepository {
     return this.prisma.account.create({ data: { userId, gameId, name } });
   }
 
-  updateAccount(userId: string, id: string, name: string | undefined) {
+  updateAccount(userId: string, id: string, name: string) {
     return this.prisma.account.update({ where: { id, userId }, data: { name } });
   }
 
@@ -123,7 +124,7 @@ export class CatalogRepository {
     return this.prisma.server.create({ data: { userId, gameId, name } });
   }
 
-  updateServer(userId: string, id: string, name: string | undefined) {
+  updateServer(userId: string, id: string, name: string) {
     return this.prisma.server.update({ where: { id, userId }, data: { name } });
   }
 
@@ -213,7 +214,7 @@ export class CatalogRepository {
 
   listAssets(userId: string, gameId: string | undefined, search: string | undefined) {
     return this.prisma.asset.findMany({
-      where: { userId, gameId, name: search ? { contains: search, mode: "insensitive" } : undefined },
+      where: { userId, gameId, name: containsText(search) },
       orderBy: { name: "asc" },
     });
   }

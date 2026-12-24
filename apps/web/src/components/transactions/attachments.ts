@@ -6,10 +6,11 @@ import {
   type TransactionMediaDto,
 } from "@naji/schemas";
 
+import { MEGABYTE } from "@/shared/format/file-size";
 import { randomUuid } from "@/shared/id/random-uuid";
 
 export const ATTACHMENT_ACCEPT = ATTACHMENT_EXTENSIONS.map((extension) => `.${extension}`).join(",");
-export const ATTACHMENT_MAX_MB = MAX_ATTACHMENT_BYTES / (1024 * 1024);
+export const ATTACHMENT_MAX_MB = MAX_ATTACHMENT_BYTES / MEGABYTE;
 
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 
@@ -50,16 +51,20 @@ export function stageFiles(
 }
 
 export function attachmentsFromMedia(media: TransactionMediaDto[]): FormAttachment[] {
-  return media.map((item) => ({
-    key: item.id,
-    name: item.filename,
-    size: item.byteSize,
-    isImage: (ATTACHMENT_IMAGE_TYPES as readonly string[]).includes(item.mediaType),
-    previewUrl: item.mediaType.startsWith("image/") ? item.url : undefined,
-    failed: false,
-    id: item.id,
-    url: item.url,
-  }));
+  return media.map((item) => {
+    const isImage = (ATTACHMENT_IMAGE_TYPES as readonly string[]).includes(item.mediaType);
+
+    return {
+      key: item.id,
+      name: item.filename,
+      size: item.byteSize,
+      isImage,
+      previewUrl: isImage ? item.url : undefined,
+      failed: false,
+      id: item.id,
+      url: item.url,
+    };
+  });
 }
 
 export function attachmentsAreDirty(attachments: FormAttachment[], baselineIds: string[]): boolean {

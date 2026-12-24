@@ -4,10 +4,10 @@ import {
   communitySummarySchema,
   createCommunitySchema,
   itemsOf,
+  recordIdInputSchema,
   removedSchema,
   updateCommunityInputSchema,
 } from "@naji/schemas";
-import { z } from "zod";
 
 import type { CommunitiesService } from "../../communities/communities.service.js";
 import { defineTool, type RegisteredTool } from "./tool.js";
@@ -46,7 +46,7 @@ export function communityTools(communities: CommunitiesService): RegisteredTool[
       title: "Delete a community",
       effect: "delete",
       description: "Permanently deletes a community. Its customers stay.",
-      input: z.object({ id: z.string().min(1) }),
+      input: recordIdInputSchema,
       output: removedSchema,
       run: async (user, { id }) => {
         await communities.remove(user.id, id);

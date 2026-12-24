@@ -6,10 +6,11 @@ import {
   customersOverviewSchema,
   customersQuerySchema,
   itemsOf,
+  MAX_BULK_IDS,
+  recordIdInputSchema,
   removedSchema,
   updateCustomerInputSchema,
 } from "@naji/schemas";
-import { z } from "zod";
 
 import type { CustomersService } from "../../customers/customers.service.js";
 import { defineTool, type RegisteredTool } from "./tool.js";
@@ -30,7 +31,7 @@ export function customerTools(customers: CustomersService): RegisteredTool[] {
       title: "Get a customer",
       effect: "read",
       description: "Returns one customer by id with the trade summary.",
-      input: z.object({ id: z.string().min(1) }),
+      input: recordIdInputSchema,
       output: customerSummarySchema,
       run: (user, { id }) => customers.get(user.id, id),
     }),
@@ -65,8 +66,7 @@ export function customerTools(customers: CustomersService): RegisteredTool[] {
       name: "delete_customers",
       title: "Delete customers",
       effect: "delete",
-      description:
-        "Permanently deletes 1 to 100 customers, all or nothing. Their transactions stay in the history without a customer.",
+      description: `Permanently deletes 1 to ${MAX_BULK_IDS} customers, all or nothing. Their transactions stay in the history without a customer.`,
       input: bulkDeleteSchema,
       output: removedSchema,
       run: async (user, { ids }) => {

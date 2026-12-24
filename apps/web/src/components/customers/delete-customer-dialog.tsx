@@ -50,8 +50,14 @@ export function DeleteCustomerDialog({ customer, onClose }: DeleteCustomerDialog
   }
 
   function description() {
-    if (impact.isError) return t("deletionImpactFailed");
-    if (!impact.data) return t("deletionImpactLoading");
+    if (impact.isError) {
+      return t("deletionImpactFailed");
+    }
+
+    if (!impact.data) {
+      return t("deletionImpactLoading");
+    }
+
     if (withTransactions) {
       return (
         <Trans

@@ -56,9 +56,7 @@ function overviewCalls() {
 }
 
 function mutations() {
-  return fetcher.mock.calls.filter(
-    ([path, init]) => path !== "/api/customers/deletion-impact" && init?.method && init.method !== "GET",
-  );
+  return fetcher.mock.calls.filter(([, init]) => init?.method && init.method !== "GET");
 }
 
 function renderPage(url = "/") {
@@ -112,7 +110,7 @@ describe("Customers", () => {
     fetcher.mockReset();
     overview = { active: 5 };
     fetcher.mockImplementation(async (path, init) => {
-      if (path === "/api/customers/deletion-impact") {
+      if (path.startsWith("/api/customers/deletion-impact?")) {
         return { transactions: 12, games: 2 };
       }
 
@@ -312,7 +310,7 @@ describe("Customers", () => {
       }));
 
       fetcher.mockImplementation(async (path) => {
-        if (path === "/api/customers/deletion-impact") return { transactions: 0, games: 0 };
+        if (path.startsWith("/api/customers/deletion-impact?")) return { transactions: 0, games: 0 };
 
         return path.startsWith("/api/customers/overview?") ? overview : customers;
       });
@@ -324,7 +322,7 @@ describe("Customers", () => {
       expect(await screen.findByText("Select up to 100 customers to delete at once.")).toBeInTheDocument();
       expect(screen.getByText("101 selected")).toBeInTheDocument();
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-      expect(fetcher.mock.calls.some(([path]) => path === "/api/customers/deletion-impact")).toBe(false);
+      expect(fetcher.mock.calls.some(([path]) => path.startsWith("/api/customers/deletion-impact?"))).toBe(false);
 
       await userEvent.click(screen.getByRole("checkbox", { name: "Select Customer 0" }));
       await userEvent.click(screen.getByRole("button", { name: "Delete customers" }));
@@ -336,7 +334,7 @@ describe("Customers", () => {
 
     it("keeps the selection when nothing is deleted", async () => {
       fetcher.mockImplementation(async (path) => {
-        if (path === "/api/customers/deletion-impact") {
+        if (path.startsWith("/api/customers/deletion-impact?")) {
           return { transactions: 12, games: 2 };
         }
 

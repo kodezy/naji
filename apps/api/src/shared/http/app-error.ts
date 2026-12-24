@@ -10,6 +10,14 @@ export class AppError extends Error {
   }
 }
 
+export function unauthenticated(): AppError {
+  return new AppError(401, "UNAUTHENTICATED", "Authentication required");
+}
+
+export function forbiddenScope(message: string): AppError {
+  return new AppError(403, "FORBIDDEN_SCOPE", message);
+}
+
 export function notFound(): AppError {
   return new AppError(404, "NOT_FOUND", "Resource not found");
 }
@@ -26,6 +34,10 @@ export function invalidReference(message: string, details?: unknown): AppError {
   return new AppError(422, "INVALID_REFERENCE", message, details);
 }
 
+export function stockLimit(): AppError {
+  return new AppError(422, "STOCK_LIMIT", "The stock of this asset would exceed the largest quantity Naji can store");
+}
+
 export function fieldError(path: string, message: string): AppError {
   return new AppError(400, "VALIDATION_ERROR", "Invalid request", [{ code: "custom", path: [path], message }]);
 }
@@ -36,7 +48,7 @@ export function kindMismatch(): AppError {
 
 type MediaRejection = "unsupported-type" | "too-large" | "empty" | "invalid-content" | "extension-mismatch";
 
-export function invalidMedia(reason: MediaRejection = "invalid-content"): AppError {
+export function invalidMedia(reason: MediaRejection): AppError {
   return new AppError(422, "INVALID_MEDIA", "The file is not a supported attachment", { reason });
 }
 

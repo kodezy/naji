@@ -56,8 +56,13 @@ export function DeleteGameDialog({ game, onClose }: DeleteGameDialogProps) {
   }
 
   function description() {
-    if (impact.isError) return t("gameDeletionImpactFailed");
-    if (!impact.data) return t("gameDeletionImpactLoading");
+    if (impact.isError) {
+      return t("gameDeletionImpactFailed");
+    }
+
+    if (!impact.data) {
+      return t("gameDeletionImpactLoading");
+    }
 
     const list = new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(
       records.map(([kind, countKey]) =>

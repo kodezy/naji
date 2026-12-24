@@ -2,6 +2,7 @@ import { mcp } from "@better-auth/mcp";
 import { MCP_SCOPES } from "@naji/schemas";
 
 import type { AppConfig } from "../../../shared/config/config.js";
+import { WEB_PATHS } from "../web-paths.js";
 
 export const MCP_PATH = "/api/mcp";
 
@@ -12,8 +13,8 @@ export function mcpPlugin(config: AppConfig) {
   const resource = `${config.authUrl}${MCP_PATH}`;
 
   return mcp({
-    loginPage: "/login",
-    consentPage: "/connect",
+    loginPage: WEB_PATHS.login,
+    consentPage: WEB_PATHS.connect,
     resource,
     resources: [{ identifier: resource, allowedScopes: [...MCP_SCOPES, REFRESH_SCOPE] }],
     resourceSeedMode: "overwrite",

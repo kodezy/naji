@@ -1,8 +1,5 @@
+import { MINUS, type Tone } from "@/shared/format/signed";
 import type { Locale } from "@/shared/i18n/locale";
-
-const MINUS = "−";
-
-type Tone = "profit" | "loss" | "neutral";
 
 const cache = new Map<Locale, Intl.NumberFormat>();
 

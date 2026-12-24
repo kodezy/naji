@@ -3,8 +3,8 @@ import {
   type CreateAssetTransactionInput,
   type CreateServiceTransactionInput,
   DESCRIPTION_MAX_LENGTH,
+  MAX_AMOUNT,
   MAX_BILLABLE_MINUTES,
-  MAX_SERVICE_AMOUNT,
   type RecordKind,
   type ServicePricing,
   type ServiceStatus,
@@ -123,14 +123,20 @@ function buildAssetSchema(locale: Locale) {
         message: "Enter a whole number above zero",
         params: { i18n: "enterWholeNumber" },
       }),
-      total: z.string().refine(
-        (value) => {
-          const parsed = parseMoneyInput(value, locale);
+      total: z
+        .string()
+        .refine(
+          (value) => {
+            const parsed = parseMoneyInput(value, locale);
 
-          return parsed !== null && Number(parsed) > 0;
-        },
-        { message: "Enter an amount above zero, like 1,234.56", params: { i18n: "enterAmountAboveZero" } },
-      ),
+            return parsed !== null && Number(parsed) > 0;
+          },
+          { message: "Enter an amount above zero, like 1,234.56", params: { i18n: "enterAmountAboveZero" } },
+        )
+        .refine((value) => Number(parseMoneyInput(value, locale)) <= MAX_AMOUNT, {
+          message: "The amount is too large",
+          params: { i18n: "amountTooLarge" },
+        }),
       occurredOn: z.string().refine((value) => value.length >= 1, {
         message: "Choose a date",
         params: { i18n: "chooseDate" },
@@ -185,7 +191,7 @@ function buildServiceSchema(locale: Locale) {
 
       if (price === null || Number(price) <= 0) {
         issue("price", "enterAmountAboveZero");
-      } else if (Number(price) > MAX_SERVICE_AMOUNT) {
+      } else if (Number(price) > MAX_AMOUNT) {
         issue("price", "amountTooLarge");
       }
 
@@ -226,7 +232,7 @@ function hoursProblem(
 
   const total = price ? hourlyTotal(price, minutes) : undefined;
 
-  if (total !== undefined && Number(total) > MAX_SERVICE_AMOUNT) {
+  if (total !== undefined && Number(total) > MAX_AMOUNT) {
     return ["price", "amountTooLarge"];
   }
 

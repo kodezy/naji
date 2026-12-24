@@ -4,7 +4,7 @@ import {
   customersOverviewSchema,
   type DeleteCustomerWithTransactionsInput,
 } from "@naji/schemas";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 
 import { useInvalidateLedger } from "@/hooks/use-transactions";
 import { apiFetch } from "@/shared/api/client";
@@ -37,18 +37,14 @@ export function useCustomerDeletionImpact(ids: string[], open: boolean) {
     queryKey: ["customer-deletion-impact", ids],
     queryFn: async ({ signal }) =>
       customerDeletionImpactSchema.parse(
-        await apiFetch<unknown>("/api/customers/deletion-impact", {
-          method: "POST",
-          body: JSON.stringify({ ids }),
-          signal,
-        }),
+        await apiFetch<unknown>(`/api/customers/deletion-impact?${searchParams({ ids: ids.join(",") })}`, { signal }),
       ),
     enabled: open && ids.length > 0,
   });
 }
 
 export function useDeleteCustomer() {
-  const invalidate = useInvalidateCustomerDeletion();
+  const invalidate = useInvalidateLedger();
 
   return useMutation({
     mutationFn: ({ id, confirmation }: { id: string; confirmation?: DeleteCustomerWithTransactionsInput }) =>
@@ -63,18 +59,11 @@ export function useDeleteCustomer() {
 }
 
 export function useBulkDeleteCustomers() {
-  const invalidate = useInvalidateCustomerDeletion();
+  const invalidate = useInvalidateLedger();
 
   return useMutation({
     mutationFn: (ids: string[]) =>
       apiFetch<undefined>("/api/customers/bulk-delete", { method: "POST", body: JSON.stringify({ ids }) }),
     onSuccess: invalidate,
   });
-}
-
-function useInvalidateCustomerDeletion() {
-  const invalidateLedger = useInvalidateLedger();
-  const queryClient = useQueryClient();
-
-  return () => Promise.all([invalidateLedger(), queryClient.invalidateQueries({ queryKey: ["communities"] })]);
 }

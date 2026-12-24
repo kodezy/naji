@@ -9,6 +9,7 @@
   "INTERNAL_ERROR": "Algo deu errado. Tente de novo.",
   "UNAUTHENTICATED": "Entre para continuar.",
   "MEDIA_LIMIT": "Você pode anexar até 5 arquivos.",
+  "STOCK_LIMIT": "O estoque deste ativo ficaria grande demais. Confira a quantidade.",
   "INVALID_REFERENCE": "Esse registro vinculado não foi encontrado.",
   "IN_USE": "Este registro está em uso por transações ou outros registros, então foi mantido.",
   "IDEMPOTENCY_KEY_REUSED": "Este pedido já foi processado.",

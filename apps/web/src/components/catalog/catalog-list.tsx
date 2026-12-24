@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from "@naji/schemas";
 import type { TFunction } from "i18next";
 import { Check, type LucideIcon, Plus, TriangleAlert, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
@@ -5,9 +6,9 @@ import { useTranslation } from "react-i18next";
 
 import { CatalogCreateDialog } from "@/components/catalog/catalog-create-dialog";
 import type { CatalogNoun } from "@/components/catalog/catalog-noun";
-import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyFrame } from "@/components/ui/empty-frame";
 import { Input } from "@/components/ui/input";
 import { RowActions } from "@/components/ui/row-actions";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -163,6 +164,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
                       aria-invalid={Boolean(renameError)}
                       aria-describedby={renameError ? `rename-${item.id}-error` : undefined}
                       autoComplete="off"
+                      maxLength={NAME_MAX_LENGTH}
                       value={editing.name}
                       onChange={(event) => setEditing({ id: item.id, name: event.target.value })}
                       onKeyDown={(event) => event.key === "Escape" && stopEditing()}
@@ -234,7 +236,6 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
 function kindCopy(t: TFunction<"catalog">, noun: CatalogNoun) {
   return {
     new: t(`kinds.${noun}.new`),
-    created: t(`kinds.${noun}.created`),
     deleted: t(`kinds.${noun}.deleted`),
     fallbackName: t(`kinds.${noun}.fallbackName`),
     deleteDescription: t(`kinds.${noun}.deleteDescription`),

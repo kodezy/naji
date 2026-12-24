@@ -5,10 +5,10 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AccountDialog } from "@/components/account/account-dialog";
+import { UserAvatar } from "@/components/account/user-avatar";
 import { LocaleOptions } from "@/components/layout/locale-options";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
 import { ThemeOptions } from "@/components/layout/theme-options";
-import { UserAvatar } from "@/components/layout/user-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -53,4 +53,9 @@ describe("catalog schemas", () => {
     expect(updateServiceSchema.parse({ name: " Dawn run " })).toEqual({ name: "Dawn run" });
     expect(updateServiceSchema.safeParse({ gameId: "g2" }).success).toBe(false);
   });
+
+  it.each([updateAssetSchema, updateServiceSchema])("rejects an update with no field", (schema) => {
+    expect(schema.safeParse({}).success).toBe(false);
+    expect(schema.safeParse({ name: undefined }).success).toBe(false);
+  });
 });
