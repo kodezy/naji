@@ -62,29 +62,29 @@
   },
   "faq": {
     "title": "Perguntas frequentes",
-    "inGame": {
-      "question": "O Naji compra ou vende dentro do jogo?",
-      "answer": "Não. Você negocia no jogo e registra aqui."
+    "spreadsheet": {
+      "question": "Por que não usar uma planilha?",
+      "answer": "O Naji já separa o estoque por jogo, conta e servidor. Se você corrigir uma negociação antiga, custo e lucro são recalculados."
     },
-    "games": {
-      "question": "Quais jogos posso usar?",
-      "answer": "Qualquer um. Basta cadastrar o jogo."
+    "gameAccess": {
+      "question": "O Naji acessa minha conta no jogo?",
+      "answer": "Não. Ele não se conecta ao jogo nem pede sua senha. Você negocia lá e registra aqui, por isso serve para qualquer jogo."
     },
-    "history": {
-      "question": "Posso corrigir uma negociação antiga?",
-      "answer": "Sim. Estoque, custo e lucro são recalculados."
+    "averageCost": {
+      "question": "Comprei o mesmo item por preços diferentes. Como fica o lucro?",
+      "answer": "Cada venda usa o custo médio das unidades que você tem naquela conta e servidor."
+    },
+    "priorStock": {
+      "question": "E o estoque que eu já tinha antes do Naji?",
+      "answer": "Registre as compras com a data em que aconteceram. Sem elas, a venda entra com custo zero e o lucro fica maior que o real."
     },
     "fees": {
-      "question": "O lucro desconta taxas?",
-      "answer": "Não. O lucro usa os valores que você registra."
+      "question": "O lucro desconta a taxa do marketplace?",
+      "answer": "Não automaticamente. Registre na venda o valor que você recebeu, já sem a taxa."
     },
-    "mobile": {
-      "question": "Funciona no celular?",
-      "answer": "Sim, direto no navegador."
-    },
-    "privacy": {
-      "question": "Quem vê meus dados?",
-      "answer": "Outros usuários não veem seus registros. Um app de IA só tem acesso se você conectar."
+    "assistant": {
+      "question": "O que um app de IA pode fazer com meus dados?",
+      "answer": "Só o que você permitir: consultar, também registrar e editar, ou ainda excluir. Você desconecta quando quiser."
     }
   },
   "closing": "Comece pela sua próxima venda",

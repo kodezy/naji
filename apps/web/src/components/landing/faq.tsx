@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
-const QUESTIONS = ["inGame", "games", "history", "fees", "mobile", "privacy"] as const;
+const QUESTIONS = ["spreadsheet", "gameAccess", "averageCost", "priorStock", "fees", "assistant"] as const;
 
 export function Faq() {
   const { t } = useTranslation("landing");

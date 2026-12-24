@@ -120,12 +120,12 @@ describe("LandingPage", () => {
   it("opens one answer at a time", async () => {
     await renderLanding();
 
-    await userEvent.click(screen.getByRole("button", { name: "Does it work on a phone?" }));
-    expect(screen.getByText("Yes, right in the browser.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Does Naji access my game account?" }));
+    expect(screen.getByText(/^No. It does not connect/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Which games can I use?" }));
-    expect(screen.getByText("Any game. You just add it.")).toBeInTheDocument();
-    expect(screen.queryByText("Yes, right in the browser.")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Does profit account for marketplace fees?" }));
+    expect(screen.getByText(/^Not automatically/)).toBeInTheDocument();
+    expect(screen.queryByText(/^No. It does not connect/)).not.toBeInTheDocument();
   });
 
   it("shows the profit of the average cost example", async () => {
