@@ -475,6 +475,17 @@ describe("TransactionsPage", () => {
     expect(params.get("sort")).toBe("customer");
   });
 
+  it("ignores a sort and a page size the API would refuse", async () => {
+    renderPage("/?sort=unknown&order=asc&pageSize=500");
+
+    expect(await screen.findByRole("columnheader", { name: "Date" })).toHaveAttribute("aria-sort", "descending");
+
+    const params = new URLSearchParams(transactionCalls()[0]?.split("?")[1]);
+
+    expect(params.has("sort")).toBe(false);
+    expect(params.get("pageSize")).toBe("25");
+  });
+
   it("sends the page and search from the URL to the API", async () => {
     renderPage("/?page=2&q=sword&gameId=g1&from=2026-11-01&to=2026-11-30");
 

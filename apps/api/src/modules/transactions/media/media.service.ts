@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 
 import { MAX_TRANSACTION_ATTACHMENTS, type TransactionMediaDto } from "@naji/schemas";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import { APP_CONFIG, type AppConfig } from "../../../shared/config/config.js";
 import { AppError, fieldError, invalidMedia, notFound } from "../../../shared/http/app-error.js";
-import { StorageService } from "../../../shared/storage/storage.service.js";
+import { isMissingObject, StorageService } from "../../../shared/storage/storage.service.js";
 import { toMediaDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
 import { type Attachment, contentDisposition, type Upload, validateAttachment } from "./attachment.js";
@@ -19,6 +19,8 @@ type MediaFile = { bytes: Uint8Array; mediaType: string; disposition: string };
 
 @Injectable()
 export class TransactionMediaService {
+  private readonly logger = new Logger(TransactionMediaService.name);
+
   constructor(
     @Inject(TransactionMediaRepository) private readonly media: TransactionMediaRepository,
     @Inject(StorageService) private readonly storage: StorageService,
@@ -84,8 +86,8 @@ export class TransactionMediaService {
         mediaType,
         disposition: contentDisposition(isImage && !download ? "inline" : "attachment", row.filename),
       };
-    } catch {
-      throw notFound();
+    } catch (error) {
+      throw isMissingObject(error) ? notFound() : error;
     }
   }
 
@@ -97,11 +99,17 @@ export class TransactionMediaService {
     }
 
     await this.storage.delete(this.bucket, row.storageKey);
-    await this.media.remove(row.id);
+    await this.media.remove(userId, row.id);
   }
 
   async discard(storageKeys: string[]): Promise<void> {
-    await Promise.all(storageKeys.map((key) => this.storage.delete(this.bucket, key).catch(() => undefined)));
+    await Promise.all(
+      storageKeys.map((key) =>
+        this.storage
+          .delete(this.bucket, key)
+          .catch((error: unknown) => this.logger.error(`Could not delete the stored object ${key}: ${String(error)}`)),
+      ),
+    );
   }
 
   private async save(

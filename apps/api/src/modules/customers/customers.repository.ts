@@ -2,6 +2,7 @@ import type { Prisma } from "@naji/database";
 import type { CreateCustomerInput, UpdateCustomerInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
+import { containsText } from "../../shared/prisma/contains.js";
 import type { DateRange } from "../../shared/prisma/date-range.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 import { recognizedRecords } from "../../shared/prisma/recognized.js";
@@ -17,7 +18,7 @@ export class CustomersRepository {
 
   list(userId: string, search?: string) {
     return this.prisma.customer.findMany({
-      where: { userId, name: search ? { contains: search, mode: "insensitive" } : undefined },
+      where: { userId, name: containsText(search) },
       include: WITH_COMMUNITIES,
       orderBy: { name: "asc" },
     });

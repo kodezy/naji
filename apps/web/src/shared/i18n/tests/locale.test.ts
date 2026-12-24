@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readSavedLocale, resolveLocale, STORAGE_KEY, saveLocale } from "../locale";
+import { LOCALE_STORAGE_KEY, readSavedLocale, resolveLocale, saveLocale } from "../locale";
 
 describe("resolveLocale", () => {
   it.each([
@@ -41,6 +41,6 @@ describe("locale storage", () => {
   it("saves a locale under naji.locale", () => {
     saveLocale("pt-BR");
 
-    expect(localStorage.getItem(STORAGE_KEY)).toBe("pt-BR");
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("pt-BR");
   });
 });

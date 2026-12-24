@@ -1,3 +1,4 @@
+import { NAME_MAX_LENGTH } from "@naji/schemas";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -42,5 +43,19 @@ describe("CreatableCombobox empty option", () => {
 
     expect(screen.getByRole("option", { name: "No customer" }).querySelector("svg")).toHaveClass("opacity-0");
     expect(screen.getByRole("option", { name: "John" }).querySelector("svg")).toHaveClass("opacity-100");
+  });
+});
+
+describe("CreatableCombobox search", () => {
+  it("stops at the longest name the API accepts", async () => {
+    renderCombobox("");
+    await userEvent.click(screen.getByRole("combobox", { name: "Customer" }));
+
+    const search = screen.getByPlaceholderText("Search customer");
+
+    await userEvent.click(search);
+    await userEvent.paste("x".repeat(NAME_MAX_LENGTH + 1));
+
+    expect(search).toHaveValue("x".repeat(NAME_MAX_LENGTH));
   });
 });

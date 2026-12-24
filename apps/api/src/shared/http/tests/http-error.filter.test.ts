@@ -1,3 +1,4 @@
+import { Prisma } from "@naji/database";
 import { type ArgumentsHost, HttpException, Logger, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 
@@ -27,6 +28,15 @@ describe("HttpErrorFilter", () => {
 
     expect(status).toHaveBeenCalledWith(404);
     expect(json).toHaveBeenCalledWith({ code: "NOT_FOUND", message: "Cannot GET /x" });
+  });
+
+  it("maps a record that is already gone to NOT_FOUND", () => {
+    const { status, json } = run(
+      new Prisma.PrismaClientKnownRequestError("No record was found", { code: "P2025", clientVersion: "test" }),
+    );
+
+    expect(status).toHaveBeenCalledWith(404);
+    expect(json).toHaveBeenCalledWith({ code: "NOT_FOUND", message: "Resource not found" });
   });
 
   it("maps a 429 AppError to RATE_LIMITED", () => {

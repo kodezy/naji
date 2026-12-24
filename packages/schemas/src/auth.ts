@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { textSchema } from "./common.js";
+
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 export const PROFILE_PHOTO_MAX_CHARS = 80_000;
@@ -57,8 +59,7 @@ export const updateProfileNameSchema = z.object({
 });
 
 export const userProfileSchema = z.object({
-  name: z
-    .string()
+  name: textSchema
     .trim()
     .min(1)
     .max(PERSON_NAME_MAX * 2 + 1),

@@ -7,7 +7,7 @@ import { uniqueName } from "../../../shared/prisma/unique-violation.js";
 import { inGame, ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
-import { serviceAmounts } from "./service-pricing.js";
+import { recognizedTotal } from "./service-pricing.js";
 import { type ServiceRow, ServicesRepository } from "./services.repository.js";
 
 type ServiceInput = CreateServiceTransactionInput | UpdateServiceTransactionInput;
@@ -28,7 +28,7 @@ export class ServicesService {
 
   async update(tx: Tx, userId: string, id: string, input: UpdateServiceTransactionInput): Promise<TransactionDto> {
     const row = await this.resolve(tx, userId, input);
-    const updated = await this.services.update(tx, id, row);
+    const updated = await this.services.update(tx, userId, id, row);
 
     return toTransactionDto(updated);
   }
@@ -39,7 +39,7 @@ export class ServicesService {
     const accountId = await this.references.account(tx, userId, gameId, input.accountId);
     const serverId = await this.references.server(tx, userId, gameId, input.serverId);
     const customerId = await this.references.customer(tx, userId, input);
-    const { recognized } = serviceAmounts(input);
+    const total = recognizedTotal(input);
     const startedAt = fromIsoDateTime(input.startedAt);
 
     return {
@@ -55,7 +55,7 @@ export class ServicesService {
       startedAt,
       completedAt: input.completedAt ? fromIsoDateTime(input.completedAt) : null,
       description: input.description || null,
-      total: recognized?.toFixed(2) ?? null,
+      total: total?.toFixed(2) ?? null,
     };
   }
 

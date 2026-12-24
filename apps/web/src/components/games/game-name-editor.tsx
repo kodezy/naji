@@ -1,4 +1,4 @@
-import type { Game } from "@naji/schemas";
+import { type Game, NAME_MAX_LENGTH } from "@naji/schemas";
 import { type FormEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -50,6 +50,7 @@ export function GameNameEditor({ game, className, inputClassName, onClose }: Gam
         aria-label={t("gameName")}
         aria-invalid={Boolean(error)}
         autoComplete="off"
+        maxLength={NAME_MAX_LENGTH}
         className={inputClassName}
         value={name}
         onChange={(event) => setName(event.target.value)}

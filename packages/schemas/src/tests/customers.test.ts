@@ -24,4 +24,8 @@ describe("customer schemas", () => {
   it("rejects unknown keys on update", () => {
     expect(updateCustomerSchema.safeParse({ id: "x" }).success).toBe(false);
   });
+
+  it("rejects an update with no field", () => {
+    expect(updateCustomerSchema.safeParse({}).success).toBe(false);
+  });
 });

@@ -59,7 +59,7 @@ export function TransactionsView({
   const { effectiveGameId, gameCatalog } = useGameScope();
   const navigate = useNavigate();
   const { sort, toggle } = useTableSort(TRANSACTION_SORT_ORDERS, DEFAULT_TRANSACTION_SORT, true);
-  const sorted = sort?.key === search.sort ? { ...search, order: sort?.order } : search;
+  const sorted = sort?.key === search.sort ? { ...search, order: sort?.order } : { ...search, sort: undefined };
   const requestSearch = { ...sorted, status };
   const scope = { recordKind };
   const transactions = useTransactions(requestSearch, true, scope);

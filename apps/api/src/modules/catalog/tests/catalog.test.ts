@@ -305,8 +305,43 @@ describe("catalog", () => {
     const game = await createGame(owner);
     const response = await intruder.post("/api/accounts").send({ gameId: game.id, name: "Main" });
 
-    expect(response.status).toBe(422);
-    expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
+    expect(response.status).toBe(404);
+    expect(apiErrorSchema.parse(response.body).code).toBe("NOT_FOUND");
+  });
+
+  it("answers 404 for an id with a null character", async () => {
+    const agent = await signedUp();
+
+    expect((await agent.get("/api/games/a%00b")).status).toBe(404);
+  });
+
+  it("answers 404, not 500, when the same game is deleted twice at once", async () => {
+    const agent = await signedUp();
+    const game = await createGame(agent);
+    const responses = await Promise.all(Array.from({ length: 6 }, () => agent.delete(`/api/games/${game.id}`)));
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([204, 404, 404, 404, 404, 404]);
+  });
+
+  it("matches % and _ literally in the asset search", async () => {
+    const agent = await signedUp();
+    const game = await createGame(agent);
+    const itemId = await categoryId(agent, game.id);
+
+    for (const name of ["Sword", "Potion 50%", "Blue_Gem"]) {
+      await agent.post("/api/assets").send({ gameId: game.id, categoryId: itemId, name });
+    }
+
+    const search = async (q: string) =>
+      assetSchema
+        .array()
+        .parse((await agent.get(`/api/assets?q=${encodeURIComponent(q)}`)).body)
+        .map(({ name }) => name);
+
+    expect(await search("%")).toEqual(["Potion 50%"]);
+    expect(await search("_")).toEqual(["Blue_Gem"]);
+    expect(await search("\\")).toEqual([]);
+    expect(await search("swo")).toEqual(["Sword"]);
   });
 
   it("isolates records between users", async () => {
@@ -430,8 +465,8 @@ describe("catalog", () => {
       const game = await createGame(agent);
       const [level] = await serviceTypesOf(agent, game.id);
 
-      expect((await agent.post("/api/service-types").send({ gameId: "missing", name: "Raid" })).status).toBe(422);
-      expect((await intruder.post("/api/service-types").send({ gameId: game.id, name: "Raid" })).status).toBe(422);
+      expect((await agent.post("/api/service-types").send({ gameId: "missing", name: "Raid" })).status).toBe(404);
+      expect((await intruder.post("/api/service-types").send({ gameId: game.id, name: "Raid" })).status).toBe(404);
       expect((await intruder.get(`/api/service-types/${level?.id}`)).status).toBe(404);
       expect((await intruder.patch(`/api/service-types/${level?.id}`).send({ name: "X" })).status).toBe(404);
       expect((await intruder.delete(`/api/service-types/${level?.id}`)).status).toBe(404);
@@ -563,7 +598,7 @@ describe("catalog", () => {
 
       expect(
         (await intruder.post("/api/services").send({ gameId: game.id, serviceTypeId: level?.id, name: "X" })).status,
-      ).toBe(422);
+      ).toBe(404);
       expect((await intruder.get(`/api/services/${created.id}`)).status).toBe(404);
       expect((await intruder.patch(`/api/services/${created.id}`).send({ name: "X" })).status).toBe(404);
       expect((await intruder.delete(`/api/services/${created.id}`)).status).toBe(404);

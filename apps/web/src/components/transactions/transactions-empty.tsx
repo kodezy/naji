@@ -2,10 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { Receipt, SearchX, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyFrame } from "@/components/layout/empty-frame";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { Button } from "@/components/ui/button";
 import { CreateButton } from "@/components/ui/create-button";
+import { EmptyFrame } from "@/components/ui/empty-frame";
 
 export type EmptyKind = "none" | "filtered" | "error";
 

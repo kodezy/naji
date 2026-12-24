@@ -1,5 +1,7 @@
 import type { Prisma } from "@naji/database";
 
+import type { RecordType } from "../money/trade-summary.js";
+
 const COMPLETED_SERVICE = {
   recordKind: "SERVICE",
   serviceDetail: { is: { status: "COMPLETED" } },
@@ -10,8 +12,6 @@ export const assetTrades = { recordKind: "ASSET" } satisfies Prisma.TransactionW
 export const recognizedRecords = { OR: [assetTrades, COMPLETED_SERVICE] } satisfies Prisma.TransactionWhereInput;
 
 export const recognizedSales = { OR: [{ type: "SELL" }, COMPLETED_SERVICE] } satisfies Prisma.TransactionWhereInput;
-
-export type RecordType = "BUY" | "SELL" | "SERVICE";
 
 export function recordType(type: "BUY" | "SELL" | null): RecordType {
   return type ?? "SERVICE";

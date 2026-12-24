@@ -9,6 +9,7 @@
   "INTERNAL_ERROR": "Something went wrong. Try again.",
   "UNAUTHENTICATED": "Log in to continue.",
   "MEDIA_LIMIT": "You can attach up to 5 files.",
+  "STOCK_LIMIT": "The stock of this asset would be too large. Check the quantity.",
   "INVALID_REFERENCE": "That linked record was not found.",
   "IN_USE": "This record is in use by transactions or other records, so it was kept.",
   "IDEMPOTENCY_KEY_REUSED": "This request was already processed.",

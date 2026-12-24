@@ -8,7 +8,7 @@ import type { z } from "zod";
 import { ConnectedAppsPanel } from "@/components/account/connected-apps-panel";
 import { CreatePasswordForm } from "@/components/account/create-password-form";
 import { PasswordForm } from "@/components/account/password-form";
-import { UserAvatar } from "@/components/layout/user-avatar";
+import { UserAvatar } from "@/components/account/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";

@@ -106,7 +106,7 @@ export class TransactionsService {
     const scope = { gameId };
     const rows = await this.transactions.findForRemoval(tx, userId, scope);
 
-    await this.assets.lock(tx, assetTrades(rows));
+    await this.assets.lock(tx, userId, assetTrades(rows));
     await this.transactions.lockForRemoval(tx, userId, scope);
 
     if ((await this.transactions.findForRemoval(tx, userId, scope)).length !== expected) {
@@ -128,7 +128,7 @@ export class TransactionsService {
       throw notFound();
     }
 
-    await this.assets.lock(tx, assetTrades(rows));
+    await this.assets.lock(tx, userId, assetTrades(rows));
     await this.transactions.lockForRemoval(tx, userId, scope);
 
     const locked = await this.transactions.findForRemoval(tx, userId, scope);
@@ -144,7 +144,7 @@ export class TransactionsService {
     const keys = await this.transactions.mediaKeys(tx, userId, scope);
 
     await this.transactions.removeMany(tx, userId, scope);
-    await this.assets.rebuild(tx, assetTrades(locked));
+    await this.assets.rebuild(tx, userId, assetTrades(locked));
 
     return keys;
   }

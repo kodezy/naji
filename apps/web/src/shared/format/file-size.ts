@@ -1,7 +1,7 @@
 import type { Locale } from "@/shared/i18n/locale";
 
 const KILOBYTE = 1024;
-const MEGABYTE = KILOBYTE * KILOBYTE;
+export const MEGABYTE = KILOBYTE * KILOBYTE;
 
 export function formatFileSize(bytes: number, locale: Locale): string {
   if (bytes >= MEGABYTE) {

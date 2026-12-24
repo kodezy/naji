@@ -7,10 +7,15 @@ describe("safeRedirect", () => {
     expect(safeRedirect("/transactions?x=1")).toBe("/transactions?x=1");
   });
 
-  it.each(["https://evil.example", "//evil.example", "/\\evil.example", undefined, 42])(
-    "falls back for %s",
-    (target) => {
-      expect(safeRedirect(target)).toBe("/");
-    },
-  );
+  it.each([
+    "https://evil.example",
+    "//evil.example",
+    "/\\evil.example",
+    "/\t/evil.example",
+    "/\n/evil.example",
+    undefined,
+    42,
+  ])("falls back for %s", (target) => {
+    expect(safeRedirect(target)).toBe("/");
+  });
 });

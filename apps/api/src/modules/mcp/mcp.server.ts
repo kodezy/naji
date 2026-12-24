@@ -9,7 +9,8 @@ import {
 import { Logger } from "@nestjs/common";
 import { z } from "zod";
 
-import { AppError } from "../../shared/http/app-error.js";
+import { AppError, forbiddenScope } from "../../shared/http/app-error.js";
+import { toAppError } from "../../shared/http/to-app-error.js";
 import type { AccessTokenUser } from "../auth/oauth/access-token.guard.js";
 import { allows, annotationsOf, levelOf, type RegisteredTool } from "./tools/tool.js";
 
@@ -69,7 +70,7 @@ export function createMcpServer(
 async function callTool(user: AccessTokenUser, tool: RegisteredTool, args: unknown): Promise<CallToolResult> {
   try {
     if (!allows(user.level, levelOf(tool))) {
-      throw new AppError(403, "FORBIDDEN_SCOPE", "The access level of this connection does not allow this tool");
+      throw forbiddenScope("The access level of this connection does not allow this tool");
     }
 
     const parsed = tool.input.safeParse(args);
@@ -102,11 +103,13 @@ function failure(user: AccessTokenUser, tool: RegisteredTool, error: unknown): C
 }
 
 function errorBody(error: unknown): { code: string; message: string; details?: unknown } {
-  if (error instanceof AppError) {
+  const known = toAppError(error);
+
+  if (known) {
     return {
-      code: error.code,
-      message: error.message,
-      ...(error.details === undefined ? {} : { details: error.details }),
+      code: known.code,
+      message: known.message,
+      ...(known.details === undefined ? {} : { details: known.details }),
     };
   }
 

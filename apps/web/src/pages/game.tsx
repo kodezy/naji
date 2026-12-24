@@ -93,21 +93,32 @@ function GameTabs({ tab }: { tab: GameTab }) {
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const list = listRef.current;
-    if (!strip || !list) return;
+
+    if (!strip || !list) {
+      return;
+    }
 
     const syncScroll = () => {
       const selected = list.querySelector(`[data-game-tab="${tab}"]`);
-      if (selected) revealTab(strip, selected);
+
+      if (selected) {
+        revealTab(strip, selected);
+      }
 
       updateScrollEdges(strip);
     };
 
     syncScroll();
-    if (typeof ResizeObserver === "undefined") return;
+
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
 
     const observer = new ResizeObserver(syncScroll);
+
     observer.observe(strip);
     observer.observe(list);
+
     return () => observer.disconnect();
   }, [tab, updateScrollEdges]);
 
@@ -130,7 +141,9 @@ function GameTabs({ tab }: { tab: GameTab }) {
               data-game-tab={value}
               className="shrink-0 whitespace-nowrap"
               onFocus={(event) => {
-                if (stripRef.current) revealTab(stripRef.current, event.currentTarget);
+                if (stripRef.current) {
+                  revealTab(stripRef.current, event.currentTarget);
+                }
               }}
             >
               {t(value)}
@@ -149,6 +162,9 @@ function revealTab(strip: HTMLDivElement, tab: Element) {
   const clippedStart = tabBounds.left - stripBounds.left - edgeInset;
   const clippedEnd = tabBounds.right - stripBounds.right + edgeInset;
 
-  if (clippedStart < 0) strip.scrollLeft += clippedStart;
-  else if (clippedEnd > 0) strip.scrollLeft += clippedEnd;
+  if (clippedStart < 0) {
+    strip.scrollLeft += clippedStart;
+  } else if (clippedEnd > 0) {
+    strip.scrollLeft += clippedEnd;
+  }
 }

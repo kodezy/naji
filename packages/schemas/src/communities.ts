@@ -2,12 +2,15 @@ import { z } from "zod";
 
 import {
   amountSchema,
+  hasField,
   isoDateSchema,
   isoDateTimeSchema,
   isPeriodOrdered,
   nameSchema,
   periodOrderIssue,
+  SEND_A_FIELD,
   searchSchema,
+  textSchema,
   uniqueIdsSchema,
 } from "./common.js";
 
@@ -46,13 +49,12 @@ export const DEFAULT_COMMUNITY_ICON: CommunityIcon = "users-round";
 export const LINK_MAX_LENGTH = 2048;
 export const NOTE_MAX_LENGTH = 500;
 
-export const linkSchema = z
-  .string()
+export const linkSchema = textSchema
   .trim()
   .max(LINK_MAX_LENGTH)
   .refine(isWebAddress, "Enter a link that starts with http:// or https://");
 
-const noteSchema = z.string().trim().max(NOTE_MAX_LENGTH);
+const noteSchema = textSchema.trim().max(NOTE_MAX_LENGTH);
 
 export const createCommunitySchema = z.strictObject({
   name: nameSchema,
@@ -70,7 +72,7 @@ export const updateCommunitySchema = z
     note: noteSchema.nullable().optional(),
     customerIds: uniqueIdsSchema.optional(),
   })
-  .refine((value) => Object.values(value).some((field) => field !== undefined), { message: "Send at least one field" });
+  .refine(hasField, SEND_A_FIELD);
 
 export const communitiesQuerySchema = z
   .object({

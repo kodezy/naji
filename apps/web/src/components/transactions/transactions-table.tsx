@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TableEmptyRow } from "@/components/ui/table-empty-row";
+import { TableRefreshBar } from "@/components/ui/table-refresh-bar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
@@ -113,15 +114,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
   return (
     <div className="overflow-hidden rounded-lg border">
       {props.selectionBar}
-      <div className="h-0.5" aria-hidden={!refreshing}>
-        {refreshing && (
-          <div
-            role="progressbar"
-            aria-label={t("loading")}
-            className="h-full w-full animate-pulse bg-muted-foreground"
-          />
-        )}
-      </div>
+      <TableRefreshBar active={refreshing} label={t("loading")} />
       <Table
         className={cn(
           "table-fixed",
@@ -256,6 +249,20 @@ function NameCell({ value }: { value: string | undefined }) {
   return <TableCell className="truncate">{value ?? <span className="text-muted-foreground">—</span>}</TableCell>;
 }
 
+function AttachmentMark({ count }: { count: number }) {
+  const { t } = useTranslation("transactions");
+
+  if (count === 0) {
+    return null;
+  }
+
+  return (
+    <span role="img" aria-label={t("rowAttachments", { count })} className="inline-flex shrink-0 text-muted-foreground">
+      <Paperclip aria-hidden className="size-3.5" />
+    </span>
+  );
+}
+
 function TransactionRow({
   item,
   columnCount,
@@ -313,22 +320,12 @@ function TransactionRow({
             <TableCell className="overflow-hidden">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-medium">{name}</span>
-                {item.media.length > 0 && (
-                  <span
-                    role="img"
-                    aria-label={t("rowAttachments", { count: item.media.length })}
-                    className="inline-flex shrink-0 text-muted-foreground"
-                  >
-                    <Paperclip aria-hidden className="size-3.5" />
-                  </span>
-                )}
+                <AttachmentMark count={item.media.length} />
               </div>
             </TableCell>
             <NameCell value={item.account?.name} />
             <NameCell value={item.server?.name} />
-            <TableCell className="truncate">
-              {item.customer?.name ?? <span className="text-muted-foreground">—</span>}
-            </TableCell>
+            <NameCell value={item.customer?.name} />
             <TableCell className="text-right">
               {item.recordKind === "SERVICE" ? <Empty /> : <Quantity value={item.quantity} />}
             </TableCell>
@@ -399,23 +396,13 @@ function ServiceCells({ item, gameName }: { item: ServiceTransactionDto; gameNam
             <CategoryIcon icon={item.serviceType.icon} className="size-3.5" />
             {item.serviceType.name}
           </span>
-          {item.media.length > 0 && (
-            <span
-              role="img"
-              aria-label={t("rowAttachments", { count: item.media.length })}
-              className="inline-flex shrink-0 text-muted-foreground"
-            >
-              <Paperclip aria-hidden className="size-3.5" />
-            </span>
-          )}
+          <AttachmentMark count={item.media.length} />
         </div>
       </TableCell>
       <TableCell className={item.status === "CANCELED" ? "text-muted-foreground" : undefined}>
         <ServiceStatusLabel status={item.status} />
       </TableCell>
-      <TableCell className="truncate">
-        {item.customer?.name ?? <span className="text-muted-foreground">—</span>}
-      </TableCell>
+      <NameCell value={item.customer?.name} />
       <NameCell value={gameName} />
       <TableCell className="text-right tabular">
         {item.pricing === "HOURLY" ? t("perHour", { value: money(item.price) }) : <Money value={item.price} />}

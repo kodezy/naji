@@ -5,8 +5,7 @@ import type { Request } from "express";
 import { APP_CONFIG, type AppConfig } from "../config/config.js";
 import { usesAccessTokenAuth } from "./access-token-auth.js";
 import { AppError } from "./app-error.js";
-
-const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+import { isSafeMethod } from "./safe-methods.js";
 
 @Injectable()
 export class OriginGuard implements CanActivate {
@@ -18,7 +17,7 @@ export class OriginGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();
 
-    if (SAFE_METHODS.has(request.method) || usesAccessTokenAuth(this.reflector, context)) {
+    if (isSafeMethod(request.method) || usesAccessTokenAuth(this.reflector, context)) {
       return true;
     }
 

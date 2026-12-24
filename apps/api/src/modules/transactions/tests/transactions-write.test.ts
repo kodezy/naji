@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { apiErrorSchema, assetSchema, assetTransactionSchema } from "@naji/schemas";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetDatabase } from "../../../../test/support/db.js";
 import { testApp } from "../../../../test/support/http.js";
@@ -13,6 +13,7 @@ import {
   transactionBody,
 } from "../../../../test/support/ledger-fixture.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
+import { AssetsRepository } from "../assets/assets.repository.js";
 
 type Fixture = LedgerFixture;
 
@@ -338,6 +339,79 @@ describe("transactions write path", () => {
     expect(row.costOfSale?.toFixed(2)).toBe("75.00");
     expect(row.profit?.toFixed(2)).toBe("75.00");
     expect(await stockOf(f)).toEqual({ quantity: 1n, cost: "75.00" });
+  });
+
+  it("reprices thousands of later trades when a buy is inserted before them", { timeout: 30_000 }, async () => {
+    const { app } = await ready;
+    const f = await fixture();
+    const first = assetTransactionSchema.parse((await post(f, { occurredOn: "2026-01-01T00:00" })).body);
+    const prisma = app.get(PrismaService);
+    const { id: _, sequence: __, ...stored } = await prisma.transaction.findUniqueOrThrow({ where: { id: first.id } });
+    const later = 8000;
+
+    await prisma.transaction.createMany({
+      data: Array.from({ length: later }, (_, index) => ({
+        ...stored,
+        type: index === later - 1 ? "SELL" : "BUY",
+        occurredOn: new Date(Date.UTC(2026, 0, 2, 0, index)),
+      })),
+    });
+
+    const response = await post(f, { occurredOn: "2025-12-31T00:00", total: "8101.00" });
+    const rows = await prisma.transaction.findMany({ orderBy: [{ occurredOn: "asc" }, { sequence: "asc" }] });
+
+    expect(response.status).toBe(201);
+    expect(rows.map(({ balanceQuantity }) => Number(balanceQuantity)).slice(0, 3)).toEqual([1, 2, 3]);
+    expect(rows.at(-2)).toMatchObject({ balanceQuantity: BigInt(later + 1), costOfSale: null, profit: null });
+    expect(rows.at(-1)?.costOfSale?.toFixed(10)).toBe("101.0000000000");
+    expect(rows.at(-1)?.profit?.toFixed(10)).toBe("-1.0000000000");
+    expect(await stockOf(f)).toEqual({ quantity: BigInt(later), cost: "808000.00" });
+  });
+
+  it("refuses a trade that takes the stock of an asset past the largest exact quantity", async () => {
+    const f = await fixture();
+
+    expect((await post(f, { quantity: Number.MAX_SAFE_INTEGER })).status).toBe(201);
+
+    const samePile = await post(f, { quantity: 1 });
+    const otherPile = await post(f, { quantity: 1, accountId: f.otherAccountId });
+
+    expect(samePile.status).toBe(422);
+    expect(apiErrorSchema.parse(samePile.body).code).toBe("STOCK_LIMIT");
+    expect(otherPile.status).toBe(422);
+    expect((await f.agent.get("/api/inventory")).status).toBe(200);
+    expect(await stockOf(f)).toEqual({ quantity: BigInt(Number.MAX_SAFE_INTEGER), cost: "100.00" });
+  });
+
+  it.each([
+    { total: "1000000000000.00" },
+    { occurredOn: "0000-01-01T00:00" },
+    { description: "a\u0000b" },
+    { newCustomer: { name: "a\u0000b" } },
+  ])("answers 400 for a value the database cannot hold: %j", async (overrides) => {
+    const f = await fixture();
+    const response = await post(f, overrides);
+
+    expect(response.status).toBe(400);
+    expect(apiErrorSchema.parse(response.body).code).toBe("VALIDATION_ERROR");
+  });
+
+  it("answers a conflict when a referenced record is deleted during the write", async () => {
+    const { app } = await ready;
+    const f = await fixture();
+    const assets = app.get(AssetsRepository);
+    const ensureStock = assets.ensureStock.bind(assets);
+
+    vi.spyOn(assets, "ensureStock").mockImplementationOnce(async (...args) => {
+      await app.get(PrismaService).account.delete({ where: { id: f.accountId } });
+
+      return ensureStock(...args);
+    });
+
+    const response = await post(f);
+
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.parse(response.body).code).toBe("CONFLICT");
   });
 
   it("records the full sale, adds a later purchase in full, and replays a backdated buy", async () => {

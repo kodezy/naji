@@ -1,10 +1,10 @@
-import { Decimal, round10 } from "../../../../shared/money/decimal.js";
+import { Decimal, roundCost } from "../../../../shared/money/decimal.js";
 
-export type Balance = { quantity: bigint; cost: Decimal };
+type Balance = { quantity: bigint; cost: Decimal };
 
 export type LedgerEntry = { id: string; type: "BUY" | "SELL"; quantity: bigint; total: Decimal };
 
-type ReplayedEntry = LedgerEntry & {
+export type ReplayedEntry = LedgerEntry & {
   costOfSale: Decimal | null;
   profit: Decimal | null;
   balanceQuantity: bigint;
@@ -42,7 +42,7 @@ function applySell(balance: Balance, entry: LedgerEntry): { balance: Balance; sa
     };
   }
 
-  const costOfSale = round10(balance.cost.times(entry.quantity.toString()).dividedBy(balance.quantity.toString()));
+  const costOfSale = roundCost(balance.cost.times(entry.quantity.toString()).dividedBy(balance.quantity.toString()));
 
   return {
     balance: { quantity: balance.quantity - entry.quantity, cost: balance.cost.minus(costOfSale) },

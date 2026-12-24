@@ -16,6 +16,7 @@ import {
   periodOrderIssue,
   searchSchema,
   sortOrderSchema,
+  textSchema,
 } from "./common.js";
 import { newCustomerSchema } from "./customers.js";
 
@@ -25,19 +26,15 @@ export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 export const ATTACHMENT_EXTENSIONS = ["txt", "yaml", "yml", "json", "jpg", "jpeg", "png", "webp"] as const;
 export const ATTACHMENT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_BILLABLE_MINUTES = 1_000_000;
-export const MAX_SERVICE_AMOUNT = 999_999_999_999.99;
 
 const quantitySchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
-const descriptionSchema = z.string().trim().max(DESCRIPTION_MAX_LENGTH);
+const descriptionSchema = textSchema.trim().max(DESCRIPTION_MAX_LENGTH);
 
 export const transactionTypeSchema = z.enum(["BUY", "SELL"]);
 export const recordKindSchema = z.enum(["ASSET", "SERVICE"]);
 export const serviceStatusSchema = z.enum(["IN_PROGRESS", "COMPLETED", "CANCELED"]);
 export const servicePricingSchema = z.enum(["FIXED", "HOURLY"]);
 
-const serviceAmountSchema = moneySchema.refine((value) => Number(value) <= MAX_SERVICE_AMOUNT, {
-  message: "Amount is out of range",
-});
 const billableMinutesSchema = z.number().int().min(1).max(MAX_BILLABLE_MINUTES);
 
 const transactionFields = {
@@ -105,7 +102,7 @@ const serviceFields = {
   serverId: idSchema.optional(),
   status: serviceStatusSchema,
   pricing: servicePricingSchema,
-  price: serviceAmountSchema,
+  price: moneySchema,
   billableMinutes: billableMinutesSchema.optional(),
   startedAt: isoDateTimeSchema,
   completedAt: isoDateTimeSchema.optional(),

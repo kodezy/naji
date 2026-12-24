@@ -14,14 +14,15 @@ import { useTranslation } from "react-i18next";
 
 import { CommunityIcon } from "@/components/communities/community-icon";
 import type { CustomerSortKey } from "@/components/customers/customer-sort";
-import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyFrame } from "@/components/ui/empty-frame";
 import { RowActions } from "@/components/ui/row-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TableEmptyRow } from "@/components/ui/table-empty-row";
+import { TableRefreshBar } from "@/components/ui/table-refresh-bar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
@@ -100,15 +101,7 @@ export function CustomersTable(props: CustomersTableProps) {
   return (
     <div className="overflow-hidden rounded-lg border">
       {props.selectionBar}
-      <div className="h-0.5" aria-hidden={!refreshing}>
-        {refreshing && (
-          <div
-            role="progressbar"
-            aria-label={t("loading")}
-            className="h-full w-full animate-pulse bg-muted-foreground"
-          />
-        )}
-      </div>
+      <TableRefreshBar active={refreshing} label={t("loading")} />
       <Table className={cn("table-fixed", !empty && "min-w-[1024px]", refreshing && "opacity-60")}>
         <colgroup>
           {COLUMNS.map(({ key, width }) => (

@@ -214,7 +214,7 @@ describe("transaction attachments HTTP", () => {
       expect(exact.status).toBe(201);
       expect(transactionMediaSchema.parse(exact.body).byteSize).toBe(FIVE_MIB);
       expect(over.status).toBe(422);
-      expect(apiErrorSchema.parse(over.body).code).toBe("INVALID_MEDIA");
+      expect(over.body).toMatchObject({ code: "INVALID_MEDIA", details: { reason: "too-large" } });
     });
 
     it("lets only one of several concurrent uploads take the last slot and cleans up the rest", async () => {
@@ -300,6 +300,22 @@ describe("transaction attachments HTTP", () => {
       expect(response.status).toBe(500);
       expect(removed).toHaveBeenCalledWith(testBucket, put.mock.calls[0]?.[1]);
       expect(await app.get(PrismaService).transactionMedia.count()).toBe(0);
+    });
+
+    it("answers 404 for a missing object and 500 when the storage is down", async () => {
+      const f = await fixture();
+      const id = await create(f);
+      const { url, id: mediaId } = transactionMediaSchema.parse(
+        (await attach(f.agent, mediaUrl(id), text("a"), { filename: "a.txt" })).body,
+      );
+
+      vi.spyOn(storage, "get").mockRejectedValueOnce(new Error("s3 unavailable"));
+
+      expect((await f.agent.get(url)).status).toBe(500);
+
+      await storage.delete(testBucket as string, (await rowOf(mediaId)).storageKey);
+
+      expect((await f.agent.get(url)).status).toBe(404);
     });
 
     it("deletes the object then the row, and keeps the row when the object cannot be removed", async () => {

@@ -1,13 +1,11 @@
+import { MINUS, type Tone } from "@/shared/format/signed";
 import { LOCALE_CONFIG, type Locale } from "@/shared/i18n/locale";
 
-const MINUS = "−";
 const GROUPED_BR = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/;
 const PLAIN_BR = /^\d+(,\d{1,2})?$/;
 const DOT_DECIMAL = /^\d+\.\d{1,2}$/;
 const GROUPED_US = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/;
 const PLAIN_US = /^\d+(\.\d{1,2})?$/;
-
-type Tone = "profit" | "loss" | "neutral";
 
 const cache = new Map<string, Intl.NumberFormat>();
 

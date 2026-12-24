@@ -1,6 +1,7 @@
 import { Prisma } from "@naji/database";
 import type { TransactionLocationQuery, TransactionSort } from "@naji/schemas";
 
+import { escapeLike } from "../../shared/prisma/contains.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 
 const SORT_COLUMNS = {
@@ -58,7 +59,7 @@ export function transactionListScope(
   }
 
   if (query.q) {
-    const pattern = `%${query.q}%`;
+    const pattern = `%${escapeLike(query.q)}%`;
 
     filters.push(
       Prisma.sql`(a.name ILIKE ${pattern} OR sv.name ILIKE ${pattern} OR st.name ILIKE ${pattern} OR c.name ILIKE ${pattern} OR t.description ILIKE ${pattern})`,
@@ -70,9 +71,9 @@ export function transactionListScope(
       ? Prisma.sql`LEFT JOIN asset a ON a.id = t."assetId" AND a."userId" = t."userId"`
       : Prisma.empty;
   const serviceJoin = needsService(query, sort)
-    ? Prisma.sql`LEFT JOIN "serviceDetail" sd ON sd."transactionId" = t.id
-    LEFT JOIN service sv ON sv.id = sd."serviceId"
-    LEFT JOIN "serviceType" st ON st.id = sv."serviceTypeId"`
+    ? Prisma.sql`LEFT JOIN "serviceDetail" sd ON sd."transactionId" = t.id AND sd."userId" = t."userId"
+    LEFT JOIN service sv ON sv.id = sd."serviceId" AND sv."userId" = t."userId"
+    LEFT JOIN "serviceType" st ON st.id = sv."serviceTypeId" AND st."userId" = t."userId"`
     : Prisma.empty;
   const customerJoin =
     query.q || sort === "customer"

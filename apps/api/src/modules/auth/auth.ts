@@ -13,12 +13,12 @@ import type { ConnectionsService } from "./connections/connections.service.js";
 import { createAuthMail } from "./mail/auth-mail.js";
 import { keepLocaleForCallback } from "./mail/email-locale.js";
 import { mcpPlugin, withRefreshScope } from "./oauth/oauth.js";
+import { WEB_PATHS } from "./web-paths.js";
 
 export const AUTH = Symbol("AUTH");
 
 export type Auth = ReturnType<typeof createAuth>;
 
-const AUTH_ERROR_PATH = "/login";
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7;
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
 const EMAIL_VERIFICATION_EXPIRES_IN_SECONDS = 60 * 60 * 24;
@@ -31,6 +31,7 @@ export function createAuth(
   connections: Pick<ConnectionsService, "disconnectAll">,
 ) {
   const authMail = createAuthMail(mail, config.authUrl);
+  const sensitive = { window: config.rateLimit.authSensitiveWindowSec, max: config.rateLimit.authSensitiveMax };
 
   return betterAuth({
     basePath: "/api/auth",
@@ -39,7 +40,7 @@ export function createAuth(
     trustedOrigins: config.trustedOrigins,
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     account: { modelName: "authAccount" },
-    onAPIError: { errorURL: AUTH_ERROR_PATH },
+    onAPIError: { errorURL: WEB_PATHS.login },
     socialProviders: {
       google: { ...config.social.google, requireEmailVerification: true },
       discord: { ...config.social.discord, requireEmailVerification: true },
@@ -80,26 +81,11 @@ export function createAuth(
       max: config.rateLimit.authMax,
       storage: "memory",
       customRules: {
-        "/sign-in/email": {
-          window: config.rateLimit.authSensitiveWindowSec,
-          max: config.rateLimit.authSensitiveMax,
-        },
-        "/sign-up/email": {
-          window: config.rateLimit.authSensitiveWindowSec,
-          max: config.rateLimit.authSensitiveMax,
-        },
-        "/change-password": {
-          window: config.rateLimit.authSensitiveWindowSec,
-          max: config.rateLimit.authSensitiveMax,
-        },
-        "/send-verification-email": {
-          window: config.rateLimit.authSensitiveWindowSec,
-          max: config.rateLimit.authSensitiveMax,
-        },
-        "/request-password-reset": {
-          window: config.rateLimit.authSensitiveWindowSec,
-          max: config.rateLimit.authSensitiveMax,
-        },
+        "/sign-in/email": sensitive,
+        "/sign-up/email": sensitive,
+        "/change-password": sensitive,
+        "/send-verification-email": sensitive,
+        "/request-password-reset": sensitive,
       },
     },
     hooks: {

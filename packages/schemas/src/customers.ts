@@ -2,11 +2,13 @@ import { z } from "zod";
 
 import {
   amountSchema,
+  hasField,
   isoDateSchema,
   isoDateTimeSchema,
   isPeriodOrdered,
   nameSchema,
   periodOrderIssue,
+  SEND_A_FIELD,
   searchSchema,
   uniqueIdsSchema,
 } from "./common.js";
@@ -22,11 +24,13 @@ export const createCustomerSchema = z.strictObject({
   ...newCustomerSchema.shape,
   communityIds: uniqueIdsSchema.optional(),
 });
-export const updateCustomerSchema = z.strictObject({
-  name: nameSchema.optional(),
-  phone: phoneSchema.nullable().optional(),
-  communityIds: uniqueIdsSchema.optional(),
-});
+export const updateCustomerSchema = z
+  .strictObject({
+    name: nameSchema.optional(),
+    phone: phoneSchema.nullable().optional(),
+    communityIds: uniqueIdsSchema.optional(),
+  })
+  .refine(hasField, SEND_A_FIELD);
 export const customersQuerySchema = z
   .object({
     q: searchSchema,

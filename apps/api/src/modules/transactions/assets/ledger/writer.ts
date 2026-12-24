@@ -1,25 +1,37 @@
 import { Prisma } from "@naji/database";
+import { INVENTORY_COST_SCALE } from "@naji/schemas";
 
+import { stockLimit } from "../../../../shared/http/app-error.js";
 import { Decimal } from "../../../../shared/money/decimal.js";
 import { assetTrade } from "./asset-trade.js";
-import { type LedgerEntry, replay } from "./replay.js";
+import { type LedgerEntry, type ReplayedEntry, replay } from "./replay.js";
+
+const MAX_QUANTITY = BigInt(Number.MAX_SAFE_INTEGER);
 
 export type Position = { occurredOn: Date; sequence: bigint };
 
-export async function lockStocks(tx: Prisma.TransactionClient, stockIds: string[]): Promise<void> {
+export async function lockStocks(tx: Prisma.TransactionClient, userId: string, stockIds: string[]): Promise<void> {
   const ids = [...new Set(stockIds)].sort();
 
   if (ids.length === 0) {
     return;
   }
 
-  await tx.$queryRaw`SELECT "id" FROM "stock" WHERE "id" IN (${Prisma.join(ids)}) ORDER BY "id" FOR UPDATE`;
+  await tx.$queryRaw`
+    SELECT "id" FROM "stock" WHERE "userId" = ${userId} AND "id" IN (${Prisma.join(ids)}) ORDER BY "id" FOR UPDATE
+  `;
 }
 
-export async function rebuildFrom(tx: Prisma.TransactionClient, stockId: string, from: Position): Promise<void> {
-  const before = await balanceBefore(tx, stockId, from);
+export async function rebuildFrom(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  stockId: string,
+  from: Position,
+): Promise<void> {
+  const before = await balanceBefore(tx, userId, stockId, from);
   const stored = await tx.transaction.findMany({
     where: {
+      userId,
       stockId,
       recordKind: "ASSET",
       OR: [{ occurredOn: { gt: from.occurredOn } }, { occurredOn: from.occurredOn, sequence: { gte: from.sequence } }],
@@ -35,23 +47,30 @@ export async function rebuildFrom(tx: Prisma.TransactionClient, stockId: string,
   }));
   const { entries: replayed, final } = replay(before, entries);
 
-  for (const [index, entry] of replayed.entries()) {
-    const row = rows[index];
-
-    if (row && !isUpToDate(row, entry)) {
-      await tx.transaction.update({
-        where: { id: entry.id },
-        data: {
-          costOfSale: entry.costOfSale?.toFixed(10) ?? null,
-          profit: entry.profit?.toFixed(10) ?? null,
-          balanceQuantity: entry.balanceQuantity,
-          balanceCost: entry.balanceCost.toFixed(10),
-        },
-      });
-    }
+  if (exceedsQuantity(replayed) && !exceedsQuantity(rows)) {
+    throw stockLimit();
   }
 
-  await tx.stock.update({ where: { id: stockId }, data: { quantity: final.quantity, cost: final.cost.toFixed(10) } });
+  await saveEntries(
+    tx,
+    userId,
+    replayed.filter((entry, index) => {
+      const row = rows[index];
+
+      return row && !isUpToDate(row, entry);
+    }),
+  );
+
+  const { assetId, quantity: previous } = await tx.stock.findUniqueOrThrow({ where: { id: stockId, userId } });
+
+  await tx.stock.update({
+    where: { id: stockId, userId },
+    data: { quantity: final.quantity, cost: final.cost.toFixed(INVENTORY_COST_SCALE) },
+  });
+
+  if (final.quantity > previous) {
+    await requireStorableStock(tx, userId, assetId);
+  }
 }
 
 export function isBefore(left: Position, right: Position): boolean {
@@ -60,9 +79,44 @@ export function isBefore(left: Position, right: Position): boolean {
   return difference < 0 || (difference === 0 && left.sequence < right.sequence);
 }
 
-async function balanceBefore(tx: Prisma.TransactionClient, stockId: string, from: Position) {
+async function saveEntries(tx: Prisma.TransactionClient, userId: string, entries: ReplayedEntry[]): Promise<void> {
+  if (entries.length === 0) {
+    return;
+  }
+
+  const changes = entries.map((entry) => ({
+    id: entry.id,
+    costOfSale: entry.costOfSale?.toFixed(INVENTORY_COST_SCALE) ?? null,
+    profit: entry.profit?.toFixed(INVENTORY_COST_SCALE) ?? null,
+    balanceQuantity: entry.balanceQuantity.toString(),
+    balanceCost: entry.balanceCost.toFixed(INVENTORY_COST_SCALE),
+  }));
+
+  await tx.$executeRaw`
+    UPDATE "transaction" AS t
+    SET "costOfSale" = c."costOfSale",
+        "profit" = c."profit",
+        "balanceQuantity" = c."balanceQuantity",
+        "balanceCost" = c."balanceCost"
+    FROM jsonb_to_recordset(${JSON.stringify(changes)}::jsonb) AS c(
+      "id" text, "costOfSale" numeric, "profit" numeric, "balanceQuantity" bigint, "balanceCost" numeric
+    )
+    WHERE t."id" = c."id" AND t."userId" = ${userId}
+  `;
+}
+
+async function requireStorableStock(tx: Prisma.TransactionClient, userId: string, assetId: string): Promise<void> {
+  const { _sum } = await tx.stock.aggregate({ where: { userId, assetId }, _sum: { quantity: true } });
+
+  if ((_sum.quantity ?? 0n) > MAX_QUANTITY) {
+    throw stockLimit();
+  }
+}
+
+async function balanceBefore(tx: Prisma.TransactionClient, userId: string, stockId: string, from: Position) {
   const stored = await tx.transaction.findFirst({
     where: {
+      userId,
       stockId,
       recordKind: "ASSET",
       OR: [{ occurredOn: { lt: from.occurredOn } }, { occurredOn: from.occurredOn, sequence: { lt: from.sequence } }],
@@ -77,6 +131,10 @@ async function balanceBefore(tx: Prisma.TransactionClient, stockId: string, from
     : { quantity: 0n, cost: new Decimal(0) };
 }
 
+function exceedsQuantity(entries: { balanceQuantity: bigint }[]): boolean {
+  return entries.some(({ balanceQuantity }) => balanceQuantity > MAX_QUANTITY);
+}
+
 function isUpToDate(
   row: {
     costOfSale: Prisma.Decimal | null;
@@ -88,7 +146,7 @@ function isUpToDate(
 ): boolean {
   return (
     row.balanceQuantity === entry.balanceQuantity &&
-    row.balanceCost.equals(entry.balanceCost.toFixed(10)) &&
+    row.balanceCost.equals(entry.balanceCost.toFixed(INVENTORY_COST_SCALE)) &&
     sameDecimal(row.costOfSale, entry.costOfSale) &&
     sameDecimal(row.profit, entry.profit)
   );
@@ -99,5 +157,5 @@ function sameDecimal(stored: Prisma.Decimal | null, computed: Decimal | null): b
     return stored === computed;
   }
 
-  return stored.equals(computed.toFixed(10));
+  return stored.equals(computed.toFixed(INVENTORY_COST_SCALE));
 }

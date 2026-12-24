@@ -53,14 +53,15 @@ export type AppConfig = {
 export const APP_CONFIG = Symbol("APP_CONFIG");
 
 const MIN_SECRET_LENGTH = 32;
+const DEFAULT_API_PORT = 3000;
 const DEFAULT_RATE_LIMIT_WINDOW_SEC = 60;
 const DEFAULT_RATE_LIMIT_MAX = 300;
 const DEFAULT_RATE_LIMIT_MCP_WINDOW_SEC = 60;
 const DEFAULT_RATE_LIMIT_MCP_MAX = 1200;
 const DEFAULT_RATE_LIMIT_AUTH_WINDOW_SEC = 60;
 const DEFAULT_RATE_LIMIT_AUTH_MAX = 60;
-const DEFAULT_AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
-const DEFAULT_AUTH_SENSITIVE_MAX = 5;
+const AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
+const AUTH_SENSITIVE_MAX = 5;
 const DEFAULT_OAUTH_ACCESS_TOKEN_TTL_SEC = 15 * 60;
 const REALTIME_HEARTBEAT_MS = 25_000;
 const REALTIME_LIFETIME_MS = 15 * 60_000;
@@ -72,7 +73,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const authSecret = requireValue(env, "BETTER_AUTH_SECRET", problems);
   const authUrl = requireValue(env, "BETTER_AUTH_URL", problems);
   const trustedOrigins = requireValue(env, "TRUSTED_ORIGINS", problems);
-  const port = parsePort(env.API_PORT, "API_PORT", 3000, problems);
+  const port = parsePort(env.API_PORT, "API_PORT", DEFAULT_API_PORT, problems);
   const windowSec = parseOptionalPositiveInt(
     env.RATE_LIMIT_WINDOW_SEC,
     DEFAULT_RATE_LIMIT_WINDOW_SEC,
@@ -149,8 +150,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       mcpLimit,
       authWindowSec,
       authMax,
-      authSensitiveWindowSec: DEFAULT_AUTH_SENSITIVE_WINDOW_SEC,
-      authSensitiveMax: DEFAULT_AUTH_SENSITIVE_MAX,
+      authSensitiveWindowSec: AUTH_SENSITIVE_WINDOW_SEC,
+      authSensitiveMax: AUTH_SENSITIVE_MAX,
     },
     mail,
     social,

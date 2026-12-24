@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { McpAddress } from "@/components/account/mcp-address";
-import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyFrame } from "@/components/ui/empty-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConnections, useDisconnectApp } from "@/hooks/use-connections";
 import { describeApiError } from "@/shared/api/describe-error";

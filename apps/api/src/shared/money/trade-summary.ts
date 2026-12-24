@@ -1,6 +1,7 @@
 import { toIsoDateTime } from "../date/iso-date.js";
-import type { RecordType } from "../prisma/recognized.js";
 import { type Amount, sumAmounts } from "./decimal.js";
+
+export type RecordType = "BUY" | "SELL" | "SERVICE";
 
 export type TradeGroup = {
   type: RecordType;

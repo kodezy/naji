@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { assetTransactionSchema } from "@naji/schemas";
+import { assetTransactionSchema, customerSchema } from "@naji/schemas";
 import type { INestApplication } from "@nestjs/common";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -92,6 +92,21 @@ describe("realtime change stream", () => {
 
     expect(messages(mine)).toHaveLength(2);
     expect(messages(theirs)).toHaveLength(0);
+  });
+
+  it("sends nothing when a deletion impact is read", async () => {
+    const ana = customerSchema.parse((await fixture.agent.post("/api/customers").send({ name: "Ana" })).body);
+    const mine = await stream();
+
+    await pause(SETTLE_MS);
+
+    const customer = await fixture.agent.get(`/api/customers/deletion-impact?ids=${ana.id}`);
+    const game = await fixture.agent.get(`/api/games/${fixture.gameId}/deletion-impact`);
+
+    await pause(SETTLE_MS);
+
+    expect([customer.status, game.status]).toEqual([200, 200]);
+    expect(messages(mine)).toHaveLength(0);
   });
 
   it("sends a message for an attachment upload", async () => {

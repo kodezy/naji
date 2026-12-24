@@ -87,6 +87,10 @@ export class StorageService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
+export function isMissingObject(error: unknown): boolean {
+  return error instanceof Error && error.name === "NoSuchKey";
+}
+
 function isBucketAlreadyPresent(error: unknown): boolean {
   return error instanceof Error && (error.name === "BucketAlreadyOwnedByYou" || error.name === "BucketAlreadyExists");
 }

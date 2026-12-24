@@ -2,8 +2,8 @@ import { Swords, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { GameRow } from "@/components/games/game-row";
-import { EmptyFrame } from "@/components/layout/empty-frame";
 import { Button } from "@/components/ui/button";
+import { EmptyFrame } from "@/components/ui/empty-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts, useAssets, useGames, useServers } from "@/hooks/use-catalog";
 import { useFormat } from "@/shared/i18n/use-format";
