@@ -5,6 +5,7 @@ import type { AppConfig } from "../../../shared/config/config.js";
 
 export const MCP_PATH = "/api/mcp";
 
+const REFRESH_SCOPE = "offline_access";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export function mcpPlugin(config: AppConfig) {
@@ -14,8 +15,9 @@ export function mcpPlugin(config: AppConfig) {
     loginPage: "/login",
     consentPage: "/connect",
     resource,
-    resources: [{ identifier: resource, allowedScopes: [...MCP_SCOPES] }],
-    scopes: [...MCP_SCOPES, "offline_access"],
+    resources: [{ identifier: resource, allowedScopes: [...MCP_SCOPES, REFRESH_SCOPE] }],
+    resourceSeedMode: "overwrite",
+    scopes: [...MCP_SCOPES, REFRESH_SCOPE],
     accessTokenExpiresIn: config.oauth.accessTokenTtlSec,
     rateLimit: {
       register: { window: config.rateLimit.authSensitiveWindowSec, max: config.rateLimit.authSensitiveMax },
@@ -30,9 +32,9 @@ export function mcpPlugin(config: AppConfig) {
 export function withRefreshScope(query: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
   const scopes = typeof query?.scope === "string" ? query.scope.split(" ").filter(Boolean) : [];
 
-  if (!scopes.some((scope) => scope.startsWith("mcp:")) || scopes.includes("offline_access")) {
+  if (!scopes.some((scope) => scope.startsWith("mcp:")) || scopes.includes(REFRESH_SCOPE)) {
     return query;
   }
 
-  return { ...query, scope: [...scopes, "offline_access"].join(" ") };
+  return { ...query, scope: [...scopes, REFRESH_SCOPE].join(" ") };
 }

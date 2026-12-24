@@ -34,4 +34,8 @@ export class ConnectionsService {
       throw notFound();
     }
   }
+
+  disconnectAll(userId: string): Promise<void> {
+    return this.connections.revokeAll(userId);
+  }
 }

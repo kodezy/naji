@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/support/db.js";
 import { newAgent, testApp } from "../../../../test/support/http.js";
 import { signUp } from "../../../../test/support/ledger-fixture.js";
+import { connectMcp } from "../../../../test/support/mcp-client.js";
 import { linkPath } from "../../../../test/support/outbox.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
@@ -151,6 +152,23 @@ describe("password reset", () => {
     expect((await second.get("/api/me")).status).toBe(401);
     expect((await signIn(PASSWORD)).status).toBe(401);
     expect((await signIn(NEW_PASSWORD)).status).toBe(200);
+  });
+
+  it("disconnects every app of the user and leaves other users' apps", async () => {
+    const { app } = await ready;
+    const agent = await signUp(app);
+    const other = await signUp(app, "other@mail.com");
+
+    await connectMcp(app, agent);
+    await connectMcp(app, other);
+
+    expect((await submitReset(tokenOf(await resetLink()))).status).toBe(200);
+
+    const { id } = await app.get(PrismaService).user.findUniqueOrThrow({ where: { email: EMAIL } });
+
+    expect(await app.get(PrismaService).oauthConsent.count({ where: { userId: id } })).toBe(0);
+    expect(await app.get(PrismaService).oauthRefreshToken.count({ where: { userId: id } })).toBe(0);
+    expect((await other.get("/api/connections")).body).toHaveLength(1);
   });
 
   it("refuses a token that was already used", async () => {

@@ -1,11 +1,15 @@
 import { changePasswordSchema } from "@naji/schemas";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useConnections, useDisconnectAllApps } from "@/hooks/use-connections";
+import { describeApiError } from "@/shared/api/describe-error";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
@@ -24,6 +28,9 @@ type PasswordValues = z.infer<typeof formSchema>;
 
 export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) {
   const { t } = useTranslation("account");
+  const { data: apps = [] } = useConnections();
+  const disconnectAll = useDisconnectAllApps();
+  const [disconnectApps, setDisconnectApps] = useState(false);
   const {
     register,
     handleSubmit,
@@ -57,7 +64,20 @@ export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean
     }
 
     reset();
-    notifySuccess(t("passwordChanged"));
+
+    if (!disconnectApps || apps.length === 0) {
+      notifySuccess(t("passwordChanged"));
+
+      return;
+    }
+
+    try {
+      await disconnectAll.mutateAsync();
+      setDisconnectApps(false);
+      notifySuccess(t("passwordChangedAppsDisconnected"));
+    } catch (failure) {
+      notifyError(t("appsNotDisconnected", { reason: describeApiError(failure) }));
+    }
   }
 
   return (
@@ -93,6 +113,22 @@ export function PasswordForm({ onDirtyChange }: { onDirtyChange: (dirty: boolean
             <Input id="confirm-password" type="password" autoComplete="new-password" {...register("confirmPassword")} />
           </FieldControl>
         </Field>
+        {apps.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-lg border px-3 py-3 text-sm">
+            <p id="connected-apps-notice" className="text-muted-foreground wrap-anywhere">
+              {t("appsStayConnected", { apps: apps.map(({ name }) => name).join(", ") })}
+            </p>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="disconnect-apps"
+                checked={disconnectApps}
+                aria-describedby="connected-apps-notice"
+                onCheckedChange={(checked) => setDisconnectApps(checked === true)}
+              />
+              <Label htmlFor="disconnect-apps">{t("disconnectAppsToo")}</Label>
+            </div>
+          </div>
+        )}
       </FormDialogBody>
       <FormDialogFooter submitLabel={t("changePassword")} submitting={isSubmitting} submitDisabled={!isDirty} />
     </form>

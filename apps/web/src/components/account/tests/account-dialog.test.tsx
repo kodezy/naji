@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountDialog } from "@/components/account/account-dialog";
 import { Toaster } from "@/components/ui/sonner";
+import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { authClient } from "@/shared/auth/client";
 import { fileToProfilePhoto } from "@/shared/auth/profile-photo";
 import { setLocale } from "@/shared/i18n/store";
@@ -13,10 +14,16 @@ vi.mock("@/shared/auth/client", () => ({
   authClient: { changePassword: vi.fn(), listAccounts: vi.fn(), requestPasswordReset: vi.fn(), updateUser: vi.fn() },
 }));
 
+vi.mock("@/shared/api/client", async (original) => ({
+  ...(await original<typeof import("@/shared/api/client")>()),
+  apiFetch: vi.fn(),
+}));
+
 vi.mock("@/shared/auth/profile-photo", () => ({
   fileToProfilePhoto: vi.fn(),
 }));
 
+const fetcher = vi.mocked(apiFetch);
 const changePassword = vi.mocked(authClient.changePassword);
 const listAccounts = vi.mocked(authClient.listAccounts);
 const requestPasswordReset = vi.mocked(authClient.requestPasswordReset);
@@ -24,6 +31,13 @@ const updateUser = vi.mocked(authClient.updateUser);
 const toPhoto = vi.mocked(fileToProfilePhoto);
 
 const user = { name: "Jonathan Viebrantz", email: "jonathan@mail.com", image: null as string | null };
+
+const CONNECTIONS = ["Claude", "ChatGPT"].map((name) => ({
+  id: name,
+  name,
+  level: "write",
+  connectedAt: "2026-12-01T12:00:00.000Z",
+}));
 
 function renderDialog(overrides: Partial<typeof user> = {}, onOpenChange = vi.fn()) {
   render(
@@ -46,6 +60,8 @@ async function fillPasswords(current: string, next: string, confirm: string) {
 
 describe("AccountDialog", () => {
   beforeEach(() => {
+    fetcher.mockReset();
+    fetcher.mockResolvedValue([]);
     changePassword.mockReset();
     listAccounts.mockReset();
     listAccounts.mockResolvedValue({ data: [{ providerId: "credential" }], error: null } as never);
@@ -187,6 +203,75 @@ describe("AccountDialog", () => {
       newPassword: "new-horse-battery-1",
       revokeOtherSessions: true,
     });
+  });
+
+  it("says nothing about apps when none is connected", async () => {
+    renderDialog();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Security" }));
+
+    expect(screen.queryByRole("checkbox", { name: "Disconnect the apps too" })).not.toBeInTheDocument();
+  });
+
+  it("names the apps that keep access and leaves them connected by default", async () => {
+    fetcher.mockResolvedValue(CONNECTIONS);
+    changePassword.mockResolvedValue({ data: {}, error: null } as never);
+    renderDialog();
+
+    expect(await screen.findByText(/these apps keep their access: Claude, ChatGPT\./)).toBeInTheDocument();
+
+    await fillPasswords("correct-horse-battery", "new-horse-battery-1", "new-horse-battery-1");
+
+    await waitFor(() => expect(screen.getByLabelText("Current password")).toHaveValue(""));
+
+    expect(changePassword).toHaveBeenCalledTimes(1);
+    expect(fetcher).not.toHaveBeenCalledWith("/api/connections", { method: "DELETE" });
+  });
+
+  it("disconnects the apps after the password changes when asked", async () => {
+    fetcher.mockResolvedValue(CONNECTIONS);
+    changePassword.mockResolvedValue({ data: {}, error: null } as never);
+    renderDialog();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Security" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Disconnect the apps too" }));
+    await fillPasswords("correct-horse-battery", "new-horse-battery-1", "new-horse-battery-1");
+
+    expect(
+      await screen.findByText("Password changed. Other sessions were logged out and the apps disconnected."),
+    ).toBeInTheDocument();
+    expect(fetcher).toHaveBeenCalledWith("/api/connections", { method: "DELETE" });
+  });
+
+  it("keeps the apps connected when the password is refused", async () => {
+    fetcher.mockResolvedValue(CONNECTIONS);
+    changePassword.mockResolvedValue({ data: null, error: { code: "INVALID_PASSWORD", message: "x" } } as never);
+    renderDialog();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Security" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Disconnect the apps too" }));
+    await fillPasswords("wrong-password-1", "new-horse-battery-1", "new-horse-battery-1");
+
+    expect(await screen.findByText("The current password is wrong.")).toBeInTheDocument();
+    expect(fetcher).not.toHaveBeenCalledWith("/api/connections", { method: "DELETE" });
+  });
+
+  it("says the apps are still connected when disconnecting them fails", async () => {
+    fetcher.mockImplementation(async (_path, init) => {
+      if (init?.method === "DELETE") {
+        throw new ApiRequestError(500, { code: "INTERNAL_ERROR", message: "Unexpected error" });
+      }
+
+      return CONNECTIONS;
+    });
+    changePassword.mockResolvedValue({ data: {}, error: null } as never);
+    renderDialog();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Security" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Disconnect the apps too" }));
+    await fillPasswords("correct-horse-battery", "new-horse-battery-1", "new-horse-battery-1");
+
+    expect(await screen.findByText(/Password changed, but the apps are still connected/)).toBeInTheDocument();
   });
 
   it("shows the error for a wrong current password", async () => {

@@ -9,6 +9,7 @@ import type { z } from "zod";
 
 import type { AppConfig } from "../../shared/config/config.js";
 import type { MailSender } from "../../shared/mail/mail.js";
+import type { ConnectionsService } from "./connections/connections.service.js";
 import { createAuthMail } from "./mail/auth-mail.js";
 import { keepLocaleForCallback } from "./mail/email-locale.js";
 import { mcpPlugin, withRefreshScope } from "./oauth/oauth.js";
@@ -23,7 +24,12 @@ const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
 const EMAIL_VERIFICATION_EXPIRES_IN_SECONDS = 60 * 60 * 24;
 const RESET_PASSWORD_EXPIRES_IN_SECONDS = 60 * 60;
 
-export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSender) {
+export function createAuth(
+  prisma: PrismaClient,
+  config: AppConfig,
+  mail: MailSender,
+  connections: Pick<ConnectionsService, "disconnectAll">,
+) {
   const authMail = createAuthMail(mail, config.authUrl);
 
   return betterAuth({
@@ -46,6 +52,7 @@ export function createAuth(prisma: PrismaClient, config: AppConfig, mail: MailSe
       resetPasswordTokenExpiresIn: RESET_PASSWORD_EXPIRES_IN_SECONDS,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: authMail.sendResetPassword,
+      onPasswordReset: ({ user }) => connections.disconnectAll(user.id),
       onExistingUserSignUp: authMail.onExistingUserSignUp,
       password: {
         hash: (password) => argon2.hash(password, { type: argon2.argon2id }),
