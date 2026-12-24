@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type StatCardProps = { label: string; icon: LucideIcon; value: ReactNode };
+type StatCardProps = { label: string; icon: LucideIcon; value: ReactNode; children?: ReactNode };
 
-export function StatCard({ label, icon: Icon, value }: StatCardProps) {
+export function StatCard({ label, icon: Icon, value, children }: StatCardProps) {
   return (
     <Card className="h-full gap-1 py-4">
       <CardContent className="flex flex-col gap-1 px-4">
@@ -19,6 +19,7 @@ export function StatCard({ label, icon: Icon, value }: StatCardProps) {
         ) : (
           <p className="animate-in text-xl font-semibold fade-in-0 duration-200">{value}</p>
         )}
+        {children}
       </CardContent>
     </Card>
   );

@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ProfitChart } from "@/components/performance/profit-chart";
 import { PurchasesSalesChart } from "@/components/performance/purchases-sales-chart";
 import { RankingCard } from "@/components/performance/ranking-card";
+import { StatComparison } from "@/components/performance/stat-comparison";
 import { type AssetSubject, TopAssets } from "@/components/performance/top-assets";
 import { type CustomerSubject, TopCustomers } from "@/components/performance/top-customers";
 import { type ServiceSubject, TopServices } from "@/components/performance/top-services";
@@ -63,7 +64,7 @@ export function PerformancePage() {
     topServices,
     topServiceCategories,
   } = usePerformance(search, { customers: customerMetric, assets: assetMetric, games: gameMetric });
-  const current = summary.data;
+  const current = summary.data?.current;
   const empty = !summary.isPlaceholderData && current?.totalPurchases === "0.00" && current.totalSales === "0.00";
   const scope: FilterSearch = {
     ...Object.fromEntries(PERFORMANCE_FILTER_KEYS.map((key) => [key, search[key]])),
@@ -107,20 +108,28 @@ export function PerformancePage() {
               label={t("purchases")}
               icon={ShoppingCart}
               value={current && <Money value={current.totalPurchases} />}
-            />
+            >
+              <StatComparison indicator="totalPurchases" summary={summary.data} />
+            </StatCard>
           </Reveal>
           <Reveal delay={0.08}>
-            <StatCard label={t("sales")} icon={Tag} value={current && <Money value={current.totalSales} />} />
+            <StatCard label={t("sales")} icon={Tag} value={current && <Money value={current.totalSales} />}>
+              <StatComparison indicator="totalSales" summary={summary.data} />
+            </StatCard>
           </Reveal>
           <Reveal delay={0.12}>
             <StatCard
               label={t("profit")}
               icon={TrendingUp}
               value={current && <SignedAmount value={current.realizedProfit} />}
-            />
+            >
+              <StatComparison indicator="realizedProfit" summary={summary.data} />
+            </StatCard>
           </Reveal>
           <Reveal delay={0.16}>
-            <StatCard label={t("balance")} icon={Wallet} value={current && <SignedAmount value={current.balance} />} />
+            <StatCard label={t("balance")} icon={Wallet} value={current && <SignedAmount value={current.balance} />}>
+              <StatComparison indicator="balance" summary={summary.data} />
+            </StatCard>
           </Reveal>
         </div>
         <Reveal delay={0.2}>

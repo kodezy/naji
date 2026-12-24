@@ -234,7 +234,7 @@ describe("PerformancePage", () => {
   it("defaults the period to this month and the metric to profit", async () => {
     renderPerformance("/performance");
 
-    await waitFor(() => expect(callsTo("/api/performance/summary")).toHaveLength(1));
+    await waitFor(() => expect(callsTo("/api/performance/summary")).toHaveLength(2));
 
     const params = callsTo("/api/performance/summary")[0];
 
@@ -530,6 +530,29 @@ describe("PerformancePage", () => {
     expect(await screen.findByText("Top games")).toBeInTheDocument();
     expect(await screen.findByText("Top assets")).toBeInTheDocument();
     expect(await screen.findByText("Top services")).toBeInTheDocument();
+  });
+
+  it("compares each indicator with the previous period under the same filters", async () => {
+    const base = fetcher.getMockImplementation();
+
+    fetcher.mockImplementation(async (path) =>
+      path.startsWith("/api/performance/summary") && path.includes("from=2026-10-01")
+        ? { totalPurchases: "300.00", totalSales: "200.00", realizedProfit: "-40.00", balance: "-100.00" }
+        : base?.(path),
+    );
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&gameId=g1");
+
+    const card = async (label: string) =>
+      (await screen.findByText(label, { selector: "p" })).closest("[data-slot=card]") as HTMLElement;
+
+    await waitFor(async () => expect(await card("Purchases")).toHaveTextContent("Up20%vs. Oct 1–31"));
+
+    expect(await card("Sales")).toHaveTextContent("Down10%vs. Oct 1–31");
+    expect(await card("Profit")).toHaveTextContent("Up$100.00vs. Oct 1–31");
+    expect(await card("Balance")).toHaveTextContent("Down$80.00vs. Oct 1–31");
+    expect(within(await card("Purchases")).getByText("20%")).not.toHaveClass("text-profit");
+    expect(within(await card("Sales")).getByText("10%")).toHaveClass("text-loss");
+    expect(callsTo("/api/performance/summary").map((params) => params.get("gameId"))).toEqual(["g1", "g1"]);
   });
 
   it("ranks assets by ROI with the profit beside it", async () => {
