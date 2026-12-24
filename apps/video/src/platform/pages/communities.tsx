@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, CalendarDays, ChevronRight, Search, Shield } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, ChevronRight, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCurrentFrame } from "remotion";
 import { DiscordIcon, TelegramIcon, WhatsAppIcon } from "web/brand-icons";
@@ -34,7 +34,7 @@ const COMMUNITIES: Community[] = [
   },
   {
     name: "Aurora",
-    icon: <Shield size={26} />,
+    icon: <DiscordIcon />,
     members: 2,
     bought: 412.5,
     sold: 698.4,
@@ -79,7 +79,7 @@ const COMMUNITIES: Community[] = [
   },
   {
     name: "Steel Wolves",
-    icon: <Shield size={26} />,
+    icon: <WhatsAppIcon />,
     members: 1,
     bought: 96,
     sold: 151.2,
