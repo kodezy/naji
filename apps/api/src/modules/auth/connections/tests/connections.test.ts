@@ -5,7 +5,7 @@ import { z } from "zod";
 import { resetDatabase } from "../../../../../test/support/db.js";
 import { newAgent, testApp } from "../../../../../test/support/http.js";
 import { signUp } from "../../../../../test/support/ledger-fixture.js";
-import { connectMcp } from "../../../../../test/support/mcp-client.js";
+import { connectMcp, MCP_URL, type TestOAuthProvider } from "../../../../../test/support/mcp-client.js";
 import { PrismaService } from "../../../../shared/prisma/prisma.service.js";
 
 const INITIALIZE = {
@@ -14,6 +14,19 @@ const INITIALIZE = {
   method: "initialize",
   params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } },
 };
+
+function refresh(origin: string, provider: TestOAuthProvider) {
+  return fetch(`${origin}/api/auth/oauth2/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: provider.issuedTokens?.refresh_token ?? "",
+      client_id: provider.information?.client_id ?? "",
+      resource: MCP_URL,
+    }),
+  });
+}
 
 describe("connections", () => {
   const ready = testApp((config) => {
@@ -93,21 +106,40 @@ describe("connections", () => {
     expect(await prisma.oauthRefreshToken.count({ where: { clientId } })).toBe(0);
     expect((await agent.get("/api/connections")).body).toEqual([]);
 
-    const refreshed = await fetch(`${origin}/api/auth/oauth2/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "refresh_token",
-        refresh_token: provider.issuedTokens?.refresh_token ?? "",
-        client_id: clientId,
-      }),
-    });
-
-    expect(refreshed.status).toBeGreaterThanOrEqual(400);
+    expect((await refresh(origin, provider)).status).toBe(400);
 
     await new Promise((resolve) => setTimeout(resolve, 2100));
 
     expect((await call(accessToken)).status).toBe(401);
+  });
+
+  it("keeps an app connected after the person signs out", async () => {
+    const { app } = await ready;
+    const agent = await signUp(app);
+    const { provider, origin } = await connectMcp(app, agent);
+
+    expect((await agent.post("/api/auth/sign-out").send({})).status).toBe(200);
+    expect((await refresh(origin, provider)).status).toBe(200);
+  });
+
+  it("keeps apps connected after a password change and disconnects them all on request", async () => {
+    const { app } = await ready;
+    const agent = await signUp(app);
+    const other = await signUp(app, "other@mail.com");
+    const first = await connectMcp(app, agent);
+    const second = await connectMcp(app, agent);
+    const foreign = await connectMcp(app, other);
+    const changed = await agent
+      .post("/api/auth/change-password")
+      .send({ currentPassword: "correct-horse-battery", newPassword: "another-secret-phrase" });
+
+    expect(changed.status).toBe(200);
+    expect((await refresh(first.origin, first.provider)).status).toBe(200);
+
+    expect((await agent.delete("/api/connections")).status).toBe(204);
+    expect((await agent.get("/api/connections")).body).toEqual([]);
+    expect((await refresh(second.origin, second.provider)).status).toBe(400);
+    expect((await refresh(foreign.origin, foreign.provider)).status).toBe(200);
   });
 
   it("lets an app connect again and go through consent again after disconnecting", async () => {

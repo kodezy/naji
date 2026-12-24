@@ -95,11 +95,11 @@ The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 - Create a login with first name, last name, email, and password. Sign-up sends a confirmation link and does not sign in; sign-in stays blocked until the email is confirmed, and opening the link confirms it and signs in.
 - Resend the confirmation link, after 60 seconds on screen. A sign-in with the right password and an unconfirmed email sends nothing: the sign-in screen says the email is not confirmed and asks whether to send the link, then shows the "check your email" screen once the person agrees.
 - Sign up with an email that already has an account looks like any other sign-up. The owner of that account gets an email with a link to sign in and one to reset the password.
-- "Forgot password?" on sign-in asks for an email and always answers "if an account exists, we sent a link". The link works once for 1 hour, sets a new password, and signs out every session of the account. Resetting does not confirm the email.
+- "Forgot password?" on sign-in asks for an email and always answers "if an account exists, we sent a link". The link works once for 1 hour, sets a new password, signs out every session of the account, and disconnects every connected app; the screen says so before the person confirms. Resetting does not confirm the email.
 - Log in and log out.
 - Sign in or sign up with Google or Discord from the sign-in and sign-up screens. A new person gets an account with the provider's name and photo. When the provider reports the email as verified, the new account's email counts as confirmed, and a person who already has an account with that email, confirmed, is signed in to it. When it does not, a new person gets no session: every attempt sends the confirmation link to that email, in the language of the interface, and the sign-in screen says the email is not confirmed. An existing account is never linked while its own email is unconfirmed or the provider's is unverified; the sign-in screen asks for the password instead. When the provider fails, is cancelled, or the attempt expires, the sign-in screen says so.
 - Restrict access to the data of the authenticated user.
-- Open Account from the user menu to change the name, profile photo, and password. The last name is optional there, because a provider may not give one. A password change invalidates the other sessions. A person who only signs in with a provider has no password to change: Security offers to email the link that creates one.
+- Open Account from the user menu to change the name, profile photo, and password. The last name is optional there, because a provider may not give one. A password change invalidates the other sessions. Connected apps keep their access: the form names them and offers to disconnect them too. A person who only signs in with a provider has no password to change: Security offers to email the link that creates one.
 
 ### Transactions
 
@@ -213,7 +213,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - From Account, Connections, copy the Naji address and add it to an AI app. The app asks to connect; Naji shows who is asking, where the approval returns to, and the account, and the person chooses an access level: Read, Read and write, or Full access. Only the levels the app asked for are offered, Read and write is preselected, and Full access never is.
 - The app then works on all of that person's data at the approved level, with the same rules as the web: stock, average cost, and profit stay consistent, another user's data stays out of reach, and a retried create does not duplicate.
 - Read covers the catalog, transactions, inventory, performance, customers, and communities. Read and write adds creating and editing. Full access adds deleting. Attachments stay in the web.
-- Connected apps are listed with their level and date. Disconnecting asks for confirmation and removes the app's access; it can ask to connect again.
+- Connected apps are listed with their level and date. Disconnecting asks for confirmation and removes the app's access; it can ask to connect again. Otherwise an app stays connected when the person signs out or their session expires.
 - Open screens refresh by themselves after any change, whether it came from another tab or an assistant.
 
 ### Filters

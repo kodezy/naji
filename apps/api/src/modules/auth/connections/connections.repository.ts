@@ -30,4 +30,12 @@ export class ConnectionsRepository {
       return count > 0;
     });
   }
+
+  async revokeAll(userId: string): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.oauthConsent.deleteMany({ where: { userId } }),
+      this.prisma.oauthRefreshToken.deleteMany({ where: { userId } }),
+      this.prisma.oauthAccessToken.deleteMany({ where: { userId } }),
+    ]);
+  }
 }

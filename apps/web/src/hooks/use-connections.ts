@@ -21,3 +21,12 @@ export function useDisconnectApp() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CONNECTIONS_QUERY_KEY }),
   });
 }
+
+export function useDisconnectAllApps() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => apiFetch<undefined>("/api/connections", { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CONNECTIONS_QUERY_KEY }),
+  });
+}

@@ -16,8 +16,9 @@ import { MeController } from "./me.controller.js";
     ConnectionsService,
     {
       provide: AUTH,
-      inject: [PrismaService, APP_CONFIG, MAIL_SENDER],
-      useFactory: (prisma: PrismaService, config: AppConfig, mail: MailSender) => createAuth(prisma, config, mail),
+      inject: [PrismaService, APP_CONFIG, MAIL_SENDER, ConnectionsService],
+      useFactory: (prisma: PrismaService, config: AppConfig, mail: MailSender, connections: ConnectionsService) =>
+        createAuth(prisma, config, mail, connections),
     },
   ],
   exports: [AUTH],
