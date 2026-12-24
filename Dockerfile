@@ -13,14 +13,27 @@ COPY . .
 
 RUN pnpm install --frozen-lockfile
 RUN pnpm build
+RUN pnpm --filter api deploy --legacy --prod /deploy/api
 
-FROM base AS api
-
-ENV NODE_ENV=production
+FROM base AS migrate
 
 COPY --from=build /app /app
 
-WORKDIR /app/apps/api
+WORKDIR /app/packages/database
+
+USER node
+
+CMD ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+
+FROM node:26-slim AS api
+
+ENV NODE_ENV=production
+
+WORKDIR /app
+
+COPY --from=build /deploy/api .
+
+USER node
 
 EXPOSE 3000
 

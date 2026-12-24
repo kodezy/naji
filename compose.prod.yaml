@@ -17,8 +17,7 @@ services:
   migrate:
     build:
       context: .
-      target: api
-    command: ["pnpm", "--filter", "@naji/database", "db:deploy"]
+      target: migrate
     environment:
       DATABASE_URL: postgresql://naji:${POSTGRES_PASSWORD}@postgres:5432/naji
     depends_on:
@@ -54,6 +53,13 @@ services:
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY}
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
+      RATE_LIMIT_WINDOW_SEC: ${RATE_LIMIT_WINDOW_SEC:-}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-}
+      RATE_LIMIT_MCP_WINDOW_SEC: ${RATE_LIMIT_MCP_WINDOW_SEC:-}
+      RATE_LIMIT_MCP_MAX: ${RATE_LIMIT_MCP_MAX:-}
+      RATE_LIMIT_AUTH_WINDOW_SEC: ${RATE_LIMIT_AUTH_WINDOW_SEC:-}
+      RATE_LIMIT_AUTH_MAX: ${RATE_LIMIT_AUTH_MAX:-}
+      OAUTH_ACCESS_TOKEN_TTL_SEC: ${OAUTH_ACCESS_TOKEN_TTL_SEC:-}
     depends_on:
       postgres:
         condition: service_healthy
