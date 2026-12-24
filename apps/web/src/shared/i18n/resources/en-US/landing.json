@@ -62,29 +62,29 @@
   },
   "faq": {
     "title": "Common questions",
-    "inGame": {
-      "question": "Does Naji buy or sell inside the game?",
-      "answer": "No. You trade in the game and record it here."
+    "spreadsheet": {
+      "question": "Why not just use a spreadsheet?",
+      "answer": "Naji already splits stock by game, account, and server. Correct an old trade, and cost and profit are recalculated."
     },
-    "games": {
-      "question": "Which games can I use?",
-      "answer": "Any game. You just add it."
+    "gameAccess": {
+      "question": "Does Naji access my game account?",
+      "answer": "No. It does not connect to the game or ask for your password. You trade there and record it here, so it works for any game."
     },
-    "history": {
-      "question": "Can I correct an old trade?",
-      "answer": "Yes. Stock, cost, and profit are recalculated."
+    "averageCost": {
+      "question": "I bought the same item at different prices. How is profit calculated?",
+      "answer": "Each sale uses the average cost of the units you hold in that account and server."
+    },
+    "priorStock": {
+      "question": "What about stock I had before Naji?",
+      "answer": "Record those purchases with the dates they happened. Without them, the sale counts as zero cost and profit looks higher than it was."
     },
     "fees": {
-      "question": "Are fees taken out of profit?",
-      "answer": "No. Profit uses the amounts you record."
+      "question": "Does profit account for marketplace fees?",
+      "answer": "Not automatically. Record the sale with the amount you received, after the fee."
     },
-    "mobile": {
-      "question": "Does it work on a phone?",
-      "answer": "Yes, right in the browser."
-    },
-    "privacy": {
-      "question": "Who can see my data?",
-      "answer": "Other users cannot see your records. An AI app gets access only if you connect it."
+    "assistant": {
+      "question": "What can an AI app do with my data?",
+      "answer": "Only what you allow: read, also record and edit, or delete as well. You can disconnect it at any time."
     }
   },
   "closing": "Start with your next sale",
