@@ -7,6 +7,8 @@ export const REFERENCE_SEARCH_MIN_LENGTH = 2;
 export const REFERENCE_SEARCH_LIMIT = 20;
 
 export const REFERENCE_SOURCES = {
+  tibiaWiki: { name: "TibiaWiki", url: "https://tibia.fandom.com" },
+  tibiaData: { name: "TibiaData", url: "https://tibiadata.com" },
   osrsWiki: { name: "Old School RuneScape Wiki", url: "https://oldschool.runescape.wiki" },
 } as const;
 
