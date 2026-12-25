@@ -35,6 +35,8 @@ export function DeleteGameDialog({ game, onClose }: DeleteGameDialogProps) {
   const hasRecords = records.length > 0;
   const confirmed = !hasRecords || typedName.trim() === name;
 
+  const components = { strong: <strong className="font-semibold text-foreground" /> };
+
   async function confirm() {
     if (!impact.data || !ready || !confirmed) {
       return;
@@ -69,7 +71,6 @@ export function DeleteGameDialog({ game, onClose }: DeleteGameDialogProps) {
         t(countKey, { count: impact.data[kind], quantity: quantity(impact.data[kind]) }),
       ),
     );
-    const components = { strong: <strong className="font-semibold text-foreground" /> };
 
     return hasRecords ? (
       <Trans t={t} i18nKey="deleteGameImpact" values={{ records: list }} components={components} />
@@ -96,7 +97,9 @@ export function DeleteGameDialog({ game, onClose }: DeleteGameDialogProps) {
       )}
       {ready && hasRecords && (
         <label className="grid gap-1.5 text-sm" htmlFor={nameId}>
-          {t("typeGameName", { name })}
+          <span>
+            <Trans t={t} i18nKey="typeGameName" values={{ name }} components={components} />
+          </span>
           <Input
             id={nameId}
             autoComplete="off"

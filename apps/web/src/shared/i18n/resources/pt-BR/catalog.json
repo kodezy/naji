@@ -47,7 +47,7 @@
   "deleteGameDescription": "Este jogo será excluído <strong>permanentemente</strong>.",
   "deleteGameImpact": "Este jogo e {{records}} serão excluídos <strong>permanentemente</strong>. Isso não pode ser desfeito.",
   "deleteGameWithRecords": "Excluir jogo e registros",
-  "typeGameName": "Digite {{name}} para confirmar",
+  "typeGameName": "Digite <strong>{{name}}</strong> para confirmar",
   "gameDeletedWithRecords": "Jogo e registros excluídos",
   "gameDeletionChanged": "Nada foi excluído. O jogo ou seus registros mudaram. Revise os dados da exclusão e tente novamente.",
   "gameDeletionImpactLoading": "Verificando os registros do jogo…",

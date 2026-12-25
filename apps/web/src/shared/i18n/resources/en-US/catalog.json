@@ -47,7 +47,7 @@
   "deleteGameDescription": "This game will be <strong>permanently</strong> deleted.",
   "deleteGameImpact": "This game and {{records}} will be <strong>permanently</strong> deleted. This cannot be undone.",
   "deleteGameWithRecords": "Delete game and records",
-  "typeGameName": "Type {{name}} to confirm",
+  "typeGameName": "Type <strong>{{name}}</strong> to confirm",
   "gameDeletedWithRecords": "Game and records deleted",
   "gameDeletionChanged": "Nothing was deleted. The game or its records changed. Review the deletion details and try again.",
   "gameDeletionImpactLoading": "Checking the game's records…",
