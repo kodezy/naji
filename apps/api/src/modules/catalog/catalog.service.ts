@@ -22,6 +22,7 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { conflict, inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
+import { ReferenceCatalogService } from "../reference/reference.service.js";
 import { TransactionMediaService } from "../transactions/media/media.service.js";
 import { TransactionsService } from "../transactions/transactions.service.js";
 import { toAccount, toAsset, toCategory, toGame, toServer, toService, toServiceType } from "./catalog.mapper.js";
@@ -40,12 +41,20 @@ const DEFAULT_SERVICE_TYPES = [
   { name: "Intermediary", icon: "handshake" },
 ] as const;
 
+const DEFAULT_CONTENTS = {
+  categories: DEFAULT_CATEGORIES,
+  serviceTypes: DEFAULT_SERVICE_TYPES,
+  currencies: [],
+  servers: [],
+};
+
 @Injectable()
 export class CatalogService {
   constructor(
     @Inject(CatalogRepository) private readonly catalog: CatalogRepository,
     @Inject(TransactionsService) private readonly transactions: TransactionsService,
     @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
+    @Inject(ReferenceCatalogService) private readonly reference: ReferenceCatalogService,
   ) {}
 
   async listGames(userId: string) {
@@ -58,10 +67,12 @@ export class CatalogService {
     return toGame(await this.findGame(userId, id));
   }
 
-  async createGame(userId: string, { name }: CreateGameInput) {
-    return toGame(
-      await uniqueName(() => this.catalog.createGame(userId, name, DEFAULT_CATEGORIES, DEFAULT_SERVICE_TYPES)),
-    );
+  async createGame(userId: string, { name, reference }: CreateGameInput) {
+    const contents = reference
+      ? { referenceId: reference.gameId, ...(await this.reference.gameTemplate(reference)) }
+      : DEFAULT_CONTENTS;
+
+    return toGame(await uniqueName(() => this.catalog.createGame(userId, { name, ...contents })));
   }
 
   async updateGame(userId: string, id: string, input: UpdateGameInput) {

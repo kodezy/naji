@@ -585,7 +585,9 @@ describe("TransactionsPage with services", () => {
         return emptyPage;
       }
 
-      return path === "/api/service-types" ? [{ id: "st1", gameId: "g1", name: "Quest", icon: "tag" }] : [];
+      return path === "/api/service-types"
+        ? [{ id: "st1", gameId: "g1", name: "Quest", icon: "tag", referenceId: null }]
+        : [];
     });
 
     const router = renderPage("/?gameId=g1");

@@ -12,8 +12,6 @@ export const REFERENCE_SOURCES = {
   osrsWiki: { name: "Old School RuneScape Wiki", url: "https://oldschool.runescape.wiki" },
 } as const;
 
-export const referenceLocaleSchema = z.enum(["pt-BR", "en-US"]);
-
 export const referenceNamesSchema = z.object({ "en-US": z.string(), "pt-BR": z.string().nullable() });
 
 export const referenceSourceSchema = z.object({ name: z.string(), url: z.url() });
@@ -61,7 +59,6 @@ export const referenceEntrySchema = z.union([
   referenceServerSchema,
 ]);
 
-export type ReferenceLocale = z.infer<typeof referenceLocaleSchema>;
 export type ReferenceNames = z.infer<typeof referenceNamesSchema>;
 export type ReferenceSource = z.infer<typeof referenceSourceSchema>;
 export type ReferenceGame = z.infer<typeof referenceGameSchema>;

@@ -3,6 +3,7 @@ import { REFERENCE_SEARCH_LIMIT } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
+import { CURRENCY_CATEGORY } from "./currency-category.js";
 
 type ItemRow = {
   id: string;
@@ -29,6 +30,17 @@ export class ReferenceRepository {
 
   findGame(id: string) {
     return this.prisma.referenceGame.findUnique({ where: { id }, select: { active: true, loadedAt: true } });
+  }
+
+  findGameTemplate(id: string, serverIds: string[]) {
+    return this.prisma.referenceGame.findUnique({
+      where: { id, active: true, loadedAt: { not: null } },
+      select: {
+        categories: { where: ACTIVE, orderBy: { name: "asc" } },
+        items: { where: { ...ACTIVE, category: { kind: "ASSET", name: CURRENCY_CATEGORY } }, orderBy: { name: "asc" } },
+        servers: { where: { id: { in: serverIds } } },
+      },
+    });
   }
 
   listServers(gameId: string) {

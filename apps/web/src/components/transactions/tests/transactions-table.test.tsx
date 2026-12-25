@@ -227,7 +227,9 @@ describe("TransactionsTable", () => {
   });
 
   it("shows date, type, game, asset, account, and server on the row", async () => {
-    fetcher.mockImplementation(async (path: string) => (path === "/api/games" ? [{ id: "g", name: "Tibia" }] : []));
+    fetcher.mockImplementation(async (path: string) =>
+      path === "/api/games" ? [{ id: "g", name: "Tibia", referenceId: null }] : [],
+    );
     renderTable({ data: page([transaction()]) });
 
     const row = screen.getAllByRole("row")[1] as HTMLElement;
@@ -368,7 +370,7 @@ describe("TransactionsTable", () => {
   });
 
   it("explains the profit of an expanded sale and shows its game, location, note, and photos", async () => {
-    fetcher.mockResolvedValue([{ id: "g", name: "Tibia" }]);
+    fetcher.mockResolvedValue([{ id: "g", name: "Tibia", referenceId: null }]);
     renderTable({
       openIds: new Set(["t1"]),
       data: page([

@@ -1,6 +1,14 @@
 import { z } from "zod";
 
-import { hasField, idSchema, nameSchema, SEND_A_FIELD, searchSchema } from "./common.js";
+import {
+  hasField,
+  idSchema,
+  nameSchema,
+  referenceLocaleSchema,
+  SEND_A_FIELD,
+  searchSchema,
+  uniqueIdsSchema,
+} from "./common.js";
 
 export const CATEGORY_ICON_KEYS = [
   "package",
@@ -44,7 +52,10 @@ export const CATEGORY_ICON_KEYS = [
 
 export const categoryIconSchema = z.enum(CATEGORY_ICON_KEYS);
 
-export const createGameSchema = z.strictObject({ name: nameSchema });
+export const createGameSchema = z.strictObject({
+  name: nameSchema,
+  reference: z.strictObject({ gameId: idSchema, serverIds: uniqueIdsSchema, locale: referenceLocaleSchema }).optional(),
+});
 export const updateGameSchema = z.strictObject({ name: nameSchema });
 
 export const gameDeletionImpactSchema = z.object({
@@ -100,35 +111,47 @@ export const updateServiceSchema = z
 export const gameScopedQuerySchema = z.object({ gameId: idSchema.optional() });
 export const assetsQuerySchema = gameScopedQuerySchema.extend({ q: searchSchema });
 
-export const gameSchema = z.object({ id: z.string(), name: z.string() });
+const referenceIdSchema = z.string().nullable();
+
+export const gameSchema = z.object({ id: z.string(), name: z.string(), referenceId: referenceIdSchema });
 export const accountSchema = z.object({ id: z.string(), gameId: z.string(), name: z.string() });
-export const serverSchema = z.object({ id: z.string(), gameId: z.string(), name: z.string() });
+export const serverSchema = z.object({
+  id: z.string(),
+  gameId: z.string(),
+  name: z.string(),
+  referenceId: referenceIdSchema,
+});
 export const categorySchema = z.object({
   id: z.string(),
   gameId: z.string(),
   name: z.string(),
   icon: categoryIconSchema,
+  referenceId: referenceIdSchema,
 });
 export const serviceTypeSchema = z.object({
   id: z.string(),
   gameId: z.string(),
   name: z.string(),
   icon: categoryIconSchema,
+  referenceId: referenceIdSchema,
 });
 export const assetSchema = z.object({
   id: z.string(),
   gameId: z.string(),
   categoryId: z.string(),
   name: z.string(),
+  referenceId: referenceIdSchema,
 });
 export const serviceSchema = z.object({
   id: z.string(),
   gameId: z.string(),
   serviceTypeId: z.string(),
   name: z.string(),
+  referenceId: referenceIdSchema,
 });
 
 export type CategoryIcon = z.infer<typeof categoryIconSchema>;
+export type GameReferenceInput = NonNullable<CreateGameInput["reference"]>;
 export type CreateGameInput = z.infer<typeof createGameSchema>;
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;
 export type GameDeletionImpact = z.infer<typeof gameDeletionImpactSchema>;

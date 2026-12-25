@@ -1,5 +1,7 @@
 import type { CategoryIcon, ReferenceSource } from "@naji/schemas";
 
+import { CURRENCY_CATEGORY } from "../../currency-category.js";
+
 export type CuratedCategory = { id: string; name: string; icon: CategoryIcon };
 export type CuratedCurrency = { id: string; name: string; namePt?: string };
 export type CuratedService = { id: string; name: string; namePt: string; category: string };
@@ -16,8 +18,6 @@ export type CuratedGame = {
   services: CuratedService[];
   servers?: CuratedServers;
 };
-
-export const CURRENCY_CATEGORY = "Currency";
 
 export const ASSET_CATEGORIES: CuratedCategory[] = [
   { id: "item", name: "Item", icon: "package" },

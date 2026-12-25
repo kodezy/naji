@@ -15,6 +15,16 @@ import { containsText } from "../../shared/prisma/contains.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 
 type Named = { gameId: string; name: string };
+type NewCategory = { name: string; icon: string; referenceId?: string };
+
+type NewGame = {
+  name: string;
+  referenceId?: string;
+  categories: readonly NewCategory[];
+  serviceTypes: readonly NewCategory[];
+  currencies: readonly { name: string; referenceId: string; categoryReferenceId: string }[];
+  servers: readonly { name: string; referenceId: string }[];
+};
 
 @Injectable()
 export class CatalogRepository {
@@ -32,20 +42,25 @@ export class CatalogRepository {
     return (await this.prisma.game.findFirst({ where: { id, userId }, select: { id: true } })) !== null;
   }
 
-  createGame(
-    userId: string,
-    name: string,
-    categories: readonly { name: string; icon: string }[],
-    serviceTypes: readonly { name: string; icon: string }[],
-  ) {
+  createGame(userId: string, { name, referenceId, categories, serviceTypes, currencies, servers }: NewGame) {
     return this.prisma.$transaction(async (tx) => {
-      const created = await tx.game.create({ data: { userId, name } });
-
-      await tx.category.createMany({
-        data: categories.map((category) => ({ userId, gameId: created.id, ...category })),
+      const created = await tx.game.create({ data: { userId, name, referenceId } });
+      const scope = { userId, gameId: created.id };
+      const createdCategories = await tx.category.createManyAndReturn({
+        data: categories.map((category) => ({ ...scope, ...category })),
       });
-      await tx.serviceType.createMany({
-        data: serviceTypes.map((type) => ({ userId, gameId: created.id, ...type })),
+
+      await tx.serviceType.createMany({ data: serviceTypes.map((type) => ({ ...scope, ...type })) });
+      await tx.server.createMany({ data: servers.map((server) => ({ ...scope, ...server })) });
+
+      const categoryIds = new Map(createdCategories.map((category) => [category.referenceId, category.id]));
+
+      await tx.asset.createMany({
+        data: currencies.flatMap(({ categoryReferenceId, ...currency }) => {
+          const categoryId = categoryIds.get(categoryReferenceId);
+
+          return categoryId ? [{ ...scope, ...currency, categoryId }] : [];
+        }),
       });
 
       return created;

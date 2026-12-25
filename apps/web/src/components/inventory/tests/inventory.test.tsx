@@ -25,8 +25,8 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 
 const fetcher = vi.mocked(apiFetch);
 
-const TIBIA = { id: "g1", name: "Tibia" };
-const RAGNAROK = { id: "g2", name: "Ragnarok" };
+const TIBIA = { id: "g1", name: "Tibia", referenceId: null };
+const RAGNAROK = { id: "g2", name: "Ragnarok", referenceId: null };
 
 const SWORD: InventoryAsset = {
   assetId: "x1",

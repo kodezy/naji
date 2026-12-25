@@ -49,9 +49,9 @@ describe("Categories", () => {
     fetcher.mockReset();
     fetcher.mockImplementation(async (path, init) =>
       init?.method
-        ? { id: "c1", gameId: "g1", name: "Item", icon: "package" }
+        ? { id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }
         : path === "/api/categories"
-          ? [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }]
+          ? [{ id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }]
           : [],
     );
   });
@@ -150,7 +150,9 @@ describe("Categories", () => {
         throw new ApiRequestError(409, { code: "IN_USE", message: "The category has assets" });
       }
 
-      return path === "/api/categories" ? [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }] : [];
+      return path === "/api/categories"
+        ? [{ id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }]
+        : [];
     });
     renderCategories();
 
@@ -180,7 +182,9 @@ describe("Categories", () => {
         throw new ApiRequestError(500, { code: "INTERNAL_ERROR", message: "Unexpected error" });
       }
 
-      return path === "/api/categories" ? [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }] : [];
+      return path === "/api/categories"
+        ? [{ id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }]
+        : [];
     });
     renderCategories();
 

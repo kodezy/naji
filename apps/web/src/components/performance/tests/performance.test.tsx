@@ -60,8 +60,8 @@ const responses: Record<string, unknown> = {
   "/api/performance/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00" }],
   "/api/performance/top-communities": [{ communityId: "m1", name: "Guild", value: "70.00" }],
   "/api/games": [
-    { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z" },
-    { id: "g2", name: "Albion", createdAt: "2026-11-01T00:00:00Z" },
+    { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z", referenceId: null },
+    { id: "g2", name: "Albion", createdAt: "2026-11-01T00:00:00Z", referenceId: null },
   ],
   "/api/accounts": [
     { id: "a1", gameId: "g1", name: "Knight" },

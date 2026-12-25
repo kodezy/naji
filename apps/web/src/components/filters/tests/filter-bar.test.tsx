@@ -18,21 +18,21 @@ import { setLocale } from "@/shared/i18n/store";
 const CATALOGS = {
   serviceTypes: [],
   games: [
-    { id: "g1", name: "Tibia" },
-    { id: "g2", name: "Ragnarok" },
+    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g2", name: "Ragnarok", referenceId: null },
   ],
   accounts: [
     { id: "a1", gameId: "g1", name: "Main" },
     { id: "a2", gameId: "g2", name: "Bank" },
   ],
   servers: [
-    { id: "w1", gameId: "g1", name: "Antica" },
-    { id: "w2", gameId: "g2", name: "Chaos" },
+    { id: "w1", gameId: "g1", name: "Antica", referenceId: null },
+    { id: "w2", gameId: "g2", name: "Chaos", referenceId: null },
   ],
-  categories: [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }],
+  categories: [{ id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }],
   assets: [
-    { id: "x1", gameId: "g1", categoryId: "c1", name: "Sword" },
-    { id: "x2", gameId: "g2", categoryId: "c2", name: "Sword" },
+    { id: "x1", gameId: "g1", categoryId: "c1", name: "Sword", referenceId: null },
+    { id: "x2", gameId: "g2", categoryId: "c2", name: "Sword", referenceId: null },
   ],
   customers: [{ id: "u1", name: "Ana", phone: null, communities: [] }],
   communities: [{ id: "m1", name: "Guild", icon: "headset", link: null, note: null }],
@@ -226,7 +226,10 @@ describe("FilterBar", () => {
 
   it("enforces the shared selection maximum without preventing removals", async () => {
     const ids = Array.from({ length: MAX_FILTER_IDS }, (_, index) => `g${index + 10}`);
-    const games = [...ids.map((id) => ({ id, name: id })), { id: "g1", name: "Tibia" }];
+    const games = [
+      ...ids.map((id) => ({ id, name: id, referenceId: null })),
+      { id: "g1", name: "Tibia", referenceId: null },
+    ];
     const user = userEvent.setup();
     const router = renderBar(`/?gameId=${ids.join(",")}`, { catalogs: { games } });
 

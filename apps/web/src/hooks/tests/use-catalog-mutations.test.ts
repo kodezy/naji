@@ -25,12 +25,12 @@ describe("catalog mutations", () => {
   });
 
   it("returns the created item parsed with its schema", async () => {
-    fetcher.mockResolvedValue({ id: "g1", name: "Tibia" });
+    fetcher.mockResolvedValue({ id: "g1", name: "Tibia", referenceId: null });
 
     const { result } = renderHook(() => useCreateCatalogItem("games"), { wrapper });
     const game = await result.current.mutateAsync({ name: "Tibia" });
 
-    expect(game).toEqual({ id: "g1", name: "Tibia" });
+    expect(game).toEqual({ id: "g1", name: "Tibia", referenceId: null });
     expect(fetcher).toHaveBeenCalledWith("/api/games", { method: "POST", body: JSON.stringify({ name: "Tibia" }) });
   });
 
