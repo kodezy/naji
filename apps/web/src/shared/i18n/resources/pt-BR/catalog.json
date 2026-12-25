@@ -83,7 +83,8 @@
       "rename": "Renomear servidor",
       "empty": "Nenhum servidor ainda",
       "emptyHint": "Um servidor ou reino.",
-      "title": "Novo servidor"
+      "title": "Novo servidor",
+      "matchingName": "Já existe um servidor chamado {{name}} neste jogo."
     },
     "asset": {
       "new": "Novo ativo",
@@ -130,7 +131,8 @@
       "rename": "Renomear categoria",
       "empty": "Nenhuma categoria ainda",
       "emptyHint": "Grupos para os ativos deste jogo.",
-      "title": "Nova categoria de ativo"
+      "title": "Nova categoria de ativo",
+      "matchingName": "Já existe uma categoria chamada {{name}} neste jogo."
     },
     "serviceCategory": {
       "new": "Nova categoria",
@@ -145,7 +147,8 @@
       "loadFailed": "Não foi possível carregar as categorias de serviço",
       "rename": "Renomear categoria de serviço",
       "empty": "Nenhuma categoria de serviço ainda",
-      "emptyHint": "O tipo de trabalho que você faz, como Level ou Quest."
+      "emptyHint": "O tipo de trabalho que você faz, como Level ou Quest.",
+      "matchingName": "Já existe uma categoria de serviço chamada {{name}} neste jogo."
     }
   },
   "icons": {

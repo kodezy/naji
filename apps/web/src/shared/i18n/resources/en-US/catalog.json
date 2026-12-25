@@ -83,7 +83,8 @@
       "rename": "Rename server",
       "empty": "No servers yet",
       "emptyHint": "A server or realm.",
-      "title": "New server"
+      "title": "New server",
+      "matchingName": "A server named {{name}} already exists in this game."
     },
     "asset": {
       "new": "New asset",
@@ -130,7 +131,8 @@
       "rename": "Rename category",
       "empty": "No categories yet",
       "emptyHint": "Groups for this game's assets.",
-      "title": "New asset category"
+      "title": "New asset category",
+      "matchingName": "A category named {{name}} already exists in this game."
     },
     "serviceCategory": {
       "new": "New category",
@@ -145,7 +147,8 @@
       "loadFailed": "Could not load the service categories",
       "rename": "Rename service category",
       "empty": "No service categories yet",
-      "emptyHint": "The kind of work you do, like Level or Quest."
+      "emptyHint": "The kind of work you do, like Level or Quest.",
+      "matchingName": "A service category named {{name}} already exists in this game."
     }
   },
   "icons": {

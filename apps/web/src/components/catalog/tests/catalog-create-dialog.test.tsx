@@ -149,4 +149,25 @@ describe("CatalogList asset names", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save name" }));
     expect(otherName).toHaveAccessibleDescription("A record with this name already exists.");
   });
+
+  it.each([
+    ["server", "Rename server", "A server named Gold already exists in this game."],
+    ["category", "Rename category", "A category named Gold already exists in this game."],
+  ] as const)("flags a %s name used in another letter case on the field", async (noun, label, message) => {
+    const onRename = vi.fn().mockRejectedValue(duplicate);
+    render(
+      <TooltipProvider>
+        <CatalogList {...listProps} noun={noun} items={assets} onRename={onRename} />
+      </TooltipProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit Shield" }));
+    const name = screen.getByRole("textbox", { name: label });
+    await userEvent.clear(name);
+    await userEvent.type(name, "gold");
+
+    expect(name).toHaveAccessibleDescription(message);
+    await userEvent.click(screen.getByRole("button", { name: "Save name" }));
+    expect(name).toHaveAccessibleDescription("A record with this name already exists.");
+  });
 });

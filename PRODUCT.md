@@ -189,7 +189,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - Each game also owns service categories, created with `Level`, `Quest`, `Skill`, and `Intermediary`, each with its own icon. Service categories can be renamed, are unique within their game, take an icon from the same set as asset categories, and cannot be deleted while a service uses them.
 - Each game owns its known services, each with a name and a service category. A service name is unique within its game regardless of letter case, can be renamed, can move to another service category of its game, and cannot be deleted while a transaction uses it. A rename or a category change shows on the service's past transactions. A new service can also be registered while recording a service, by name and category, and cannot be created from an edit.
 - A game's page has four tabs: Accounts, Servers, Assets, and Services. Assets holds the known assets and the asset categories; Services holds the known services and the service categories.
-- Accounts, servers, categories, assets, and services are managed on the game. A user cannot have two games whose names differ only by letter case. Account, server, and category names are unique within their game. Asset names are unique within their game regardless of letter case.
+- Accounts, servers, categories, assets, and services are managed on the game. A user cannot have two games whose names differ only by letter case. Account names are unique within their game. Server, category, and asset names are unique within their game regardless of letter case.
 
 ### Customers
 
