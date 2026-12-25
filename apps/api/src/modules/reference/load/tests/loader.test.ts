@@ -129,7 +129,6 @@ describe("reference load", () => {
   it.each([
     ["an empty source", [], "The source returned no items"],
     ["a blank name", [item(1, " ")], "Too small"],
-    ["one id with two names", [item(1, "Axe"), item(1, "Bow")], "more than one name"],
     ["an unknown category", [{ ...item(1, "Axe"), category: "Weapon" }], "Unknown category Weapon"],
   ])("keeps the current data on %s", async (_case, items, message) => {
     await load(gameOf(numbered(2)));
@@ -170,6 +169,17 @@ describe("reference load", () => {
       { name: "x".repeat(101), reason: "too long" },
       { name: "gold", reason: "repeated" },
     ]);
+  });
+
+  it("keeps one name for an id listed twice, whatever the source order", async () => {
+    const names = [item(1, "Death guard (tier 50)"), item(1, "Death guard")];
+
+    const report = await load(gameOf(names));
+    const reordered = await load(gameOf(names.toReversed()));
+
+    expect(await itemNames({ sourceId: "1" })).toEqual(["Death guard"]);
+    expect(report.skipped).toEqual([{ name: "Death guard (tier 50)", reason: "repeated" }]);
+    expect(reordered.items).toEqual(UNCHANGED);
   });
 
   it("writes nothing on a dry run and still reports", async () => {

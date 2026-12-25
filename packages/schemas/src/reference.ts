@@ -10,6 +10,9 @@ export const REFERENCE_SOURCES = {
   tibiaWiki: { name: "TibiaWiki", url: "https://tibia.fandom.com" },
   tibiaData: { name: "TibiaData", url: "https://tibiadata.com" },
   osrsWiki: { name: "Old School RuneScape Wiki", url: "https://oldschool.runescape.wiki" },
+  runescapeWiki: { name: "RuneScape Wiki", url: "https://runescape.wiki" },
+  csgoApi: { name: "CSGO-API", url: "https://github.com/ByMykel/CSGO-API" },
+  albionData: { name: "ao-bin-dumps", url: "https://github.com/ao-data/ao-bin-dumps" },
 } as const;
 
 export const referenceNamesSchema = z.object({ "en-US": z.string(), "pt-BR": z.string().nullable() });

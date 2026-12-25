@@ -95,15 +95,13 @@ function keepUnique<T extends Entry>(curated: T[], imported: T[]): { entries: T[
   const entries: T[] = [];
   const skipped: Skipped[] = [];
 
-  for (const entry of [...curated, ...imported.toSorted((a, b) => sourceOrder.compare(a.sourceId, b.sourceId))]) {
+  for (const entry of [...curated, ...imported.toSorted(bySource)]) {
     const key = entry.name.toLowerCase();
 
     if (Math.max(entry.name.length, entry.namePt?.length ?? 0) > NAME_MAX_LENGTH) {
       skipped.push({ name: entry.name, reason: "too long" });
-    } else if (names.has(key)) {
+    } else if (names.has(key) || sourceIds.has(entry.sourceId)) {
       skipped.push({ name: entry.name, reason: "repeated" });
-    } else if (sourceIds.has(entry.sourceId)) {
-      throw new Error(`The source uses the id ${entry.sourceId} for more than one name`);
     } else {
       names.add(key);
       sourceIds.add(entry.sourceId);
@@ -112,4 +110,8 @@ function keepUnique<T extends Entry>(curated: T[], imported: T[]): { entries: T[
   }
 
   return { entries, skipped };
+}
+
+function bySource(a: Entry, b: Entry): number {
+  return sourceOrder.compare(a.sourceId, b.sourceId) || sourceOrder.compare(a.name, b.name);
 }
