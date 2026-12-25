@@ -17,7 +17,10 @@ const LEDGER_KEYS = [
   "performance",
   "customers",
   "communities",
+  "servers",
+  "categories",
   "assets",
+  "serviceTypes",
   "services",
   "inventory",
 ] as const;

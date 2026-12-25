@@ -23,18 +23,23 @@ import { hourlyTotal } from "@/components/transactions/service-total";
 import { formatHours, parseHours } from "@/shared/format/hours";
 import { formatMoney, parseMoneyInput } from "@/shared/format/money";
 import type { Locale } from "@/shared/i18n/locale";
+import { type ReferencePick, toReferenceInput } from "@/shared/reference/reference-pick";
 
 const GROUPED_QUANTITY_BR = /^\d{1,3}(\.\d{3})+$/;
 const GROUPED_QUANTITY_US = /^\d{1,3}(,\d{3})+$/;
 const PLAIN_QUANTITY = /^\d+$/;
+
+const referencePickSchema = z.custom<ReferencePick | null>();
 
 export type TransactionFormValues = {
   type: TransactionType;
   gameId: string;
   accountId: string;
   serverId: string;
+  newServerReference: ReferencePick | null;
   assetId: string;
   newAssetName: string;
+  newAssetReference: ReferencePick | null;
   newAssetCategoryId: string;
   customerId: string;
   newCustomerName: string;
@@ -44,6 +49,7 @@ export type TransactionFormValues = {
   description: string;
   serviceId: string;
   newServiceName: string;
+  newServiceReference: ReferencePick | null;
   newServiceTypeId: string;
   startedAt: string;
   status: ServiceStatus;
@@ -78,8 +84,10 @@ export function createDefaults(gameId: string, today: string): TransactionFormVa
     gameId,
     accountId: "",
     serverId: "",
+    newServerReference: null,
     assetId: "",
     newAssetName: "",
+    newAssetReference: null,
     newAssetCategoryId: "",
     customerId: "",
     newCustomerName: "",
@@ -97,12 +105,30 @@ export function editDefaults(transaction: TransactionDto, locale: Locale): Trans
     : assetEditDefaults(transaction, locale);
 }
 
-export function toCreateInput(values: TransactionFormValues, locale: Locale): CreateAssetTransactionInput {
-  const asset = values.assetId
-    ? { assetId: values.assetId }
-    : { newAsset: { name: values.newAssetName, categoryId: values.newAssetCategoryId } };
+export function withSavedRecords(values: TransactionFormValues, saved: TransactionDto): TransactionFormValues {
+  return {
+    ...values,
+    ...(saved.recordKind === "SERVICE" ? { serviceId: saved.serviceId } : { assetId: saved.assetId }),
+    serverId: saved.serverId ?? "",
+    newServerReference: null,
+    newAssetName: "",
+    newAssetReference: null,
+    newAssetCategoryId: "",
+    newServiceName: "",
+    newServiceReference: null,
+    newServiceTypeId: "",
+    customerId: saved.customerId ?? "",
+    newCustomerName: "",
+  };
+}
 
-  return { ...sharedFields(values, locale), ...asset, ...customerFields(values) };
+export function toCreateInput(values: TransactionFormValues, locale: Locale): CreateAssetTransactionInput {
+  return {
+    ...sharedFields(values, locale),
+    ...assetFields(values),
+    ...serverFields(values),
+    ...customerFields(values),
+  };
 }
 
 export function toUpdateInput(values: TransactionFormValues, locale: Locale): UpdateAssetTransactionInput {
@@ -114,11 +140,12 @@ export function toUpdateInput(values: TransactionFormValues, locale: Locale): Up
 }
 
 export function toServiceCreateInput(values: TransactionFormValues, locale: Locale): CreateServiceTransactionInput {
-  const service = values.serviceId
-    ? { serviceId: values.serviceId }
-    : { newService: { name: values.newServiceName, serviceTypeId: values.newServiceTypeId } };
-
-  return { ...serviceFields(values, locale), ...service, ...customerFields(values) };
+  return {
+    ...serviceFields(values, locale),
+    ...serviceChoice(values),
+    ...serverFields(values),
+    ...customerFields(values),
+  };
 }
 
 export function toServiceUpdateInput(values: TransactionFormValues, locale: Locale): UpdateServiceTransactionInput {
@@ -133,6 +160,7 @@ function sharedShape() {
     }),
     accountId: z.string(),
     serverId: z.string(),
+    newServerReference: referencePickSchema,
     customerId: z.string(),
     newCustomerName: z.string().trim(),
     description: z
@@ -150,12 +178,14 @@ function looseShape() {
     type: transactionTypeSchema,
     assetId: z.string(),
     newAssetName: z.string(),
+    newAssetReference: referencePickSchema,
     newAssetCategoryId: z.string(),
     quantity: z.string(),
     total: z.string(),
     occurredOn: z.string(),
     serviceId: z.string(),
     newServiceName: z.string(),
+    newServiceReference: referencePickSchema,
     newServiceTypeId: z.string(),
     startedAt: z.string(),
     status: serviceStatusSchema,
@@ -196,7 +226,7 @@ function buildAssetSchema(locale: Locale) {
       }),
     })
     .superRefine((values, context) => {
-      if (!values.assetId && !values.newAssetName) {
+      if (!values.assetId && !values.newAssetName && !values.newAssetReference) {
         context.addIssue({
           code: "custom",
           path: ["assetId"],
@@ -234,7 +264,7 @@ function buildServiceSchema(locale: Locale) {
       const completed = values.status === "COMPLETED";
       const hourly = values.pricing === "HOURLY";
 
-      if (!values.serviceId && !values.newServiceName) {
+      if (!values.serviceId && !values.newServiceName && !values.newServiceReference) {
         issue("serviceId", "chooseService");
       }
 
@@ -300,6 +330,7 @@ function serviceDefaults(startedAt: string) {
   return {
     serviceId: "",
     newServiceName: "",
+    newServiceReference: null,
     newServiceTypeId: "",
     startedAt,
     status: "IN_PROGRESS" as const,
@@ -373,6 +404,30 @@ function serviceFields(values: TransactionFormValues, locale: Locale) {
     completedAt: values.status === "COMPLETED" ? values.completedAt : undefined,
     description: values.description || undefined,
   };
+}
+
+function assetFields({ assetId, newAssetName, newAssetReference, newAssetCategoryId }: TransactionFormValues) {
+  if (assetId) {
+    return { assetId };
+  }
+
+  return newAssetReference
+    ? { newAsset: { ...toReferenceInput(newAssetReference), categoryId: newAssetCategoryId || undefined } }
+    : { newAsset: { name: newAssetName, categoryId: newAssetCategoryId } };
+}
+
+function serviceChoice({ serviceId, newServiceName, newServiceReference, newServiceTypeId }: TransactionFormValues) {
+  if (serviceId) {
+    return { serviceId };
+  }
+
+  return newServiceReference
+    ? { newService: { ...toReferenceInput(newServiceReference), serviceTypeId: newServiceTypeId || undefined } }
+    : { newService: { name: newServiceName, serviceTypeId: newServiceTypeId } };
+}
+
+function serverFields({ newServerReference }: TransactionFormValues) {
+  return newServerReference ? { newServer: toReferenceInput(newServerReference) } : {};
 }
 
 function customerFields({ customerId, newCustomerName }: TransactionFormValues) {

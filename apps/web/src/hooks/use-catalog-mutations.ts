@@ -7,6 +7,8 @@ const RELATED_KEYS = ["transactions", "performance", "inventory"] as const;
 
 const DEPENDENT_RESOURCES: Partial<Record<CatalogResource, CatalogResource[]>> = {
   games: ["servers", "assets", "categories", "serviceTypes", "services"],
+  assets: ["categories"],
+  services: ["serviceTypes"],
   customers: ["communities"],
   communities: ["customers"],
 };
