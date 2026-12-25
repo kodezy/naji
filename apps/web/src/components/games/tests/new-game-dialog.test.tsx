@@ -28,7 +28,6 @@ const TIBIA = {
   id: "r1",
   slug: "tibia",
   names: { "en-US": "Tibia", "pt-BR": null },
-  sources: [{ name: "TibiaWiki", url: "https://tibia.fandom.com" }],
   itemCount: 4933,
   serverCount: 2,
 };

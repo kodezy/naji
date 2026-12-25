@@ -1,4 +1,4 @@
-import type { CategoryIcon, ReferenceSource } from "@naji/schemas";
+import type { CategoryIcon } from "@naji/schemas";
 
 import { CURRENCY_CATEGORY } from "../../currency-category.js";
 
@@ -11,7 +11,6 @@ export type CuratedGame = {
   slug: string;
   name: string;
   namePt?: string;
-  sources: ReferenceSource[];
   assetCategories: CuratedCategory[];
   serviceCategories: CuratedCategory[];
   currencies: CuratedCurrency[];

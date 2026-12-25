@@ -53,8 +53,8 @@ export async function loadGame(
       }
 
       if (!dryRun) {
-        const { slug, name, namePt = null, sources } = curated;
-        const data = { name, namePt, sources, loadedAt: new Date() };
+        const { slug, name, namePt = null } = curated;
+        const data = { name, namePt, loadedAt: new Date() };
 
         await tx.referenceGame.upsert({ where: { slug }, create: { id: gameId, slug, ...data }, update: data });
 

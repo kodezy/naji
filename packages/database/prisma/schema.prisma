@@ -38,7 +38,6 @@ model ReferenceGame {
   slug       String              @unique
   name       String
   namePt     String?
-  sources    Json
   active     Boolean             @default(true)
   loadedAt   DateTime?
   servers    ReferenceServer[]

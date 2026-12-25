@@ -1,11 +1,8 @@
-import { REFERENCE_SOURCES } from "@naji/schemas";
-
 import { ASSET_CATEGORIES, BOSS_CATEGORY, type CuratedGame, SERVICE_CATEGORIES } from "./curated-game.js";
 
 export const tibia: CuratedGame = {
   slug: "tibia",
   name: "Tibia",
-  sources: [REFERENCE_SOURCES.tibiaWiki, REFERENCE_SOURCES.tibiaData],
   assetCategories: ASSET_CATEGORIES,
   serviceCategories: [...SERVICE_CATEGORIES, BOSS_CATEGORY, { id: "hunt", name: "Hunt", icon: "swords" }],
   currencies: [
