@@ -28,6 +28,87 @@ enum ServicePricing {
   HOURLY
 }
 
+enum ReferenceKind {
+  ASSET
+  SERVICE
+}
+
+model ReferenceGame {
+  id         String              @id @default(uuid())
+  slug       String              @unique
+  name       String
+  namePt     String?
+  sources    Json
+  active     Boolean             @default(true)
+  loadedAt   DateTime?
+  servers    ReferenceServer[]
+  categories ReferenceCategory[]
+  items      ReferenceItem[]
+  services   ReferenceService[]
+
+  @@map("referenceGame")
+}
+
+model ReferenceServer {
+  id        String        @id @default(uuid())
+  gameId    String
+  sourceId  String
+  name      String
+  retiredAt DateTime?
+  game      ReferenceGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, sourceId])
+  @@map("referenceServer")
+}
+
+model ReferenceCategory {
+  id        String             @id @default(uuid())
+  gameId    String
+  kind      ReferenceKind
+  sourceId  String
+  name      String
+  icon      String
+  retiredAt DateTime?
+  game      ReferenceGame      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  items     ReferenceItem[]
+  services  ReferenceService[]
+
+  @@unique([gameId, kind, sourceId])
+  @@map("referenceCategory")
+}
+
+model ReferenceItem {
+  id         String            @id @default(uuid())
+  gameId     String
+  categoryId String
+  sourceId   String
+  name       String
+  namePt     String?
+  searchText String
+  retiredAt  DateTime?
+  game       ReferenceGame     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  category   ReferenceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([gameId, sourceId])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@map("referenceItem")
+}
+
+model ReferenceService {
+  id         String            @id @default(uuid())
+  gameId     String
+  categoryId String
+  sourceId   String
+  name       String
+  namePt     String?
+  retiredAt  DateTime?
+  game       ReferenceGame     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  category   ReferenceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([gameId, sourceId])
+  @@map("referenceService")
+}
+
 model User {
   id                  String              @id
   name                String

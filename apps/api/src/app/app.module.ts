@@ -12,6 +12,7 @@ import { McpModule } from "../modules/mcp/mcp.module.js";
 import { PerformanceModule } from "../modules/performance/performance.module.js";
 import { RealtimeInterceptor } from "../modules/realtime/realtime.interceptor.js";
 import { RealtimeModule } from "../modules/realtime/realtime.module.js";
+import { ReferenceModule } from "../modules/reference/reference.module.js";
 import { TransactionsModule } from "../modules/transactions/transactions.module.js";
 import type { AppConfig } from "../shared/config/config.js";
 import { ConfigModule } from "../shared/config/config.module.js";
@@ -35,6 +36,7 @@ import { StorageModule } from "../shared/storage/storage.module.js";
     StorageModule,
     AuthModule,
     CatalogModule,
+    ReferenceModule,
     CustomersModule,
     CommunitiesModule,
     PerformanceModule,

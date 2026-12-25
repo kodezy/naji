@@ -1,0 +1,68 @@
+import { Prisma } from "@naji/database";
+import { REFERENCE_SEARCH_LIMIT } from "@naji/schemas";
+import { Inject, Injectable } from "@nestjs/common";
+
+import { PrismaService } from "../../shared/prisma/prisma.service.js";
+
+type ItemRow = {
+  id: string;
+  name: string;
+  namePt: string | null;
+  categoryId: string;
+  categoryName: string;
+  categoryIcon: string;
+};
+
+const ACTIVE = { retiredAt: null };
+
+@Injectable()
+export class ReferenceRepository {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  listGames() {
+    return this.prisma.referenceGame.findMany({
+      where: { active: true, loadedAt: { not: null } },
+      include: { _count: { select: { items: { where: ACTIVE }, servers: { where: ACTIVE } } } },
+      orderBy: { name: "asc" },
+    });
+  }
+
+  findGame(id: string) {
+    return this.prisma.referenceGame.findUnique({ where: { id }, select: { active: true, loadedAt: true } });
+  }
+
+  listServers(gameId: string) {
+    return this.prisma.referenceServer.findMany({
+      where: { gameId, ...ACTIVE },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    });
+  }
+
+  listServices(gameId: string) {
+    return this.prisma.referenceService.findMany({
+      where: { gameId, ...ACTIVE },
+      include: { category: true },
+      orderBy: { name: "asc" },
+    });
+  }
+
+  searchItems(gameId: string, text: string) {
+    const words = text.split(" ").map((word) => Prisma.sql`item."searchText" LIKE ${`%${word}%`}`);
+
+    return this.prisma.$queryRaw<ItemRow[]>`
+      SELECT item."id", item."name", item."namePt",
+             category."id" AS "categoryId", category."name" AS "categoryName", category."icon" AS "categoryIcon"
+      FROM "referenceItem" item
+      JOIN "referenceCategory" category ON category."id" = item."categoryId"
+      WHERE item."gameId" = ${gameId} AND item."retiredAt" IS NULL AND ${Prisma.join(words, " AND ")}
+      ORDER BY CASE
+        WHEN item."searchText" LIKE ${`%\n${text}\n%`} THEN 0
+        WHEN item."searchText" LIKE ${`%\n${text}%`} THEN 1
+        WHEN item."searchText" LIKE ${`% ${text}%`} THEN 2
+        ELSE 3
+      END, item."name", item."sourceId"
+      LIMIT ${REFERENCE_SEARCH_LIMIT}
+    `;
+  }
+}
