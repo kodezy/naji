@@ -78,13 +78,13 @@ const OVERVIEW = {
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia" },
-    { id: "g2", name: "Ragnarok" },
+    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g2", name: "Ragnarok", referenceId: null },
   ],
   "/api/service-types": [
-    { id: "st1", gameId: "g1", name: "Hunt", icon: "tag" },
-    { id: "st2", gameId: "g1", name: "Quest", icon: "tag" },
-    { id: "st3", gameId: "g2", name: "Escort", icon: "tag" },
+    { id: "st1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
+    { id: "st2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
+    { id: "st3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
   ],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null }],
 };

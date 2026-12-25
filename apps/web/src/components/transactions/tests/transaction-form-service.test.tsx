@@ -21,26 +21,26 @@ const fetcher = vi.mocked(apiFetch);
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia" },
-    { id: "g2", name: "Ragnarok" },
+    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g2", name: "Ragnarok", referenceId: null },
   ],
   "/api/accounts": [
     { id: "a1", gameId: "g1", name: "Main" },
     { id: "a2", gameId: "g2", name: "Alt" },
   ],
-  "/api/servers": [{ id: "w1", gameId: "g1", name: "Antica" }],
-  "/api/categories": [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }],
-  "/api/assets": [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword" }],
+  "/api/servers": [{ id: "w1", gameId: "g1", name: "Antica", referenceId: null }],
+  "/api/categories": [{ id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }],
+  "/api/assets": [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null }],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null, communities: [] }],
   "/api/services": [
-    { id: "sv1", gameId: "g1", serviceTypeId: "s1", name: "Dwarf hunt" },
-    { id: "sv2", gameId: "g1", serviceTypeId: "s2", name: "Dwarf quest" },
-    { id: "sv3", gameId: "g2", serviceTypeId: "s3", name: "Escort run" },
+    { id: "sv1", gameId: "g1", serviceTypeId: "s1", name: "Dwarf hunt", referenceId: null },
+    { id: "sv2", gameId: "g1", serviceTypeId: "s2", name: "Dwarf quest", referenceId: null },
+    { id: "sv3", gameId: "g2", serviceTypeId: "s3", name: "Escort run", referenceId: null },
   ],
   "/api/service-types": [
-    { id: "s1", gameId: "g1", name: "Hunt", icon: "tag" },
-    { id: "s2", gameId: "g1", name: "Quest", icon: "tag" },
-    { id: "s3", gameId: "g2", name: "Escort", icon: "tag" },
+    { id: "s1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
+    { id: "s2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
+    { id: "s3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
   ],
 };
 
@@ -274,7 +274,7 @@ describe("TransactionForm in Service mode", () => {
 
     fetcher.mockImplementation(async (path, init) => {
       if (path === "/api/services" && hasWinner) {
-        return [{ id: "new", gameId: "g1", serviceTypeId: "s1", name: "ELF QUEST" }];
+        return [{ id: "new", gameId: "g1", serviceTypeId: "s1", name: "ELF QUEST", referenceId: null }];
       }
 
       if (init?.method === "POST") {

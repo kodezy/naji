@@ -21,8 +21,8 @@ vi.mock("@tanstack/react-router", () => ({
 
 const fetcher = vi.mocked(apiFetch);
 const games = [
-  { id: "g1", name: "Tibia" },
-  { id: "g2", name: "Ragnarok" },
+  { id: "g1", name: "Tibia", referenceId: null },
+  { id: "g2", name: "Ragnarok", referenceId: null },
 ];
 
 function catalogReply(path: string) {
@@ -31,7 +31,7 @@ function catalogReply(path: string) {
   }
 
   if (path === "/api/games") {
-    return [{ id: "g1", name: "Tibia" }];
+    return [{ id: "g1", name: "Tibia", referenceId: null }];
   }
 
   return [];
@@ -200,7 +200,7 @@ describe("TransactionDialog", () => {
       }
 
       if (path === "/api/games") {
-        return [{ id: "g1", name: "Tibia" }];
+        return [{ id: "g1", name: "Tibia", referenceId: null }];
       }
 
       return [];
@@ -217,11 +217,11 @@ describe("TransactionDialog", () => {
   it("stays clean after the only game is filled in and fields are visited", async () => {
     fetcher.mockImplementation(async (path) => {
       if (path === "/api/games") {
-        return [{ id: "g1", name: "Tibia" }];
+        return [{ id: "g1", name: "Tibia", referenceId: null }];
       }
 
       if (path === "/api/assets") {
-        return [{ id: "gold", gameId: "g1", categoryId: "c1", name: "Gold" }];
+        return [{ id: "gold", gameId: "g1", categoryId: "c1", name: "Gold", referenceId: null }];
       }
 
       return path === "/api/transactions/suggestion" ? null : [];

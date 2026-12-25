@@ -25,7 +25,7 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 }));
 
 const fetcher = vi.mocked(apiFetch);
-const tibia = { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z" };
+const tibia = { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z", referenceId: null };
 
 function renderPage(Page: React.ComponentType) {
   const root = createRootRoute();

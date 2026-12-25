@@ -37,21 +37,21 @@ const fetcher = vi.mocked(apiFetch);
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia" },
-    { id: "g2", name: "Ragnarok" },
+    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g2", name: "Ragnarok", referenceId: null },
   ],
   "/api/accounts": [
     { id: "a1", gameId: "g1", name: "Main" },
     { id: "a2", gameId: "g2", name: "Alt" },
   ],
   "/api/servers": [
-    { id: "w1", gameId: "g1", name: "Antica" },
-    { id: "w2", gameId: "g2", name: "Odin" },
+    { id: "w1", gameId: "g1", name: "Antica", referenceId: null },
+    { id: "w2", gameId: "g2", name: "Odin", referenceId: null },
   ],
-  "/api/categories": [{ id: "c1", gameId: "g1", name: "Item", icon: "package" }],
+  "/api/categories": [{ id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }],
   "/api/assets": [
-    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword" },
-    { id: "gold", gameId: "g1", categoryId: "c1", name: "Gold" },
+    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null },
+    { id: "gold", gameId: "g1", categoryId: "c1", name: "Gold", referenceId: null },
   ],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null }],
 };
@@ -738,7 +738,7 @@ describe("TransactionForm", () => {
     let hasWinner = false;
     fetcher.mockImplementation(async (path, init) => {
       if (path === "/api/assets" && hasWinner) {
-        return [{ id: "new", gameId: "g1", categoryId: "c1", name: "FIRE AXE" }];
+        return [{ id: "new", gameId: "g1", categoryId: "c1", name: "FIRE AXE", referenceId: null }];
       }
 
       if (init?.method === "POST") {

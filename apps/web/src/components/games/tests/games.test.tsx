@@ -51,37 +51,37 @@ const fetcher = vi.mocked(apiFetch);
 
 const data: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia" },
-    { id: "g2", name: "Ragnarok" },
-    { id: "g4", name: "MapleStory" },
+    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g2", name: "Ragnarok", referenceId: null },
+    { id: "g4", name: "MapleStory", referenceId: null },
   ],
   "/api/accounts": [
     { id: "a1", gameId: "g1", name: "Main" },
     { id: "a2", gameId: "g1", name: "Alt" },
   ],
-  "/api/servers": [{ id: "w1", gameId: "g1", name: "Antica" }],
+  "/api/servers": [{ id: "w1", gameId: "g1", name: "Antica", referenceId: null }],
   "/api/categories": [
-    { id: "c1", gameId: "g1", name: "Item", icon: "package" },
-    { id: "c2", gameId: "g1", name: "Character", icon: "user-round" },
-    { id: "c3", gameId: "g1", name: "Currency", icon: "coins" },
+    { id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null },
+    { id: "c2", gameId: "g1", name: "Character", icon: "user-round", referenceId: null },
+    { id: "c3", gameId: "g1", name: "Currency", icon: "coins", referenceId: null },
   ],
   "/api/service-types": [
-    { id: "s1", gameId: "g1", name: "Hunt", icon: "tag" },
-    { id: "s2", gameId: "g1", name: "Quest", icon: "tag" },
-    { id: "s3", gameId: "g2", name: "Escort", icon: "tag" },
+    { id: "s1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
+    { id: "s2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
+    { id: "s3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
   ],
   "/api/services": [
-    { id: "sv1", gameId: "g1", serviceTypeId: "s1", name: "Dwarf hunt" },
-    { id: "sv2", gameId: "g1", serviceTypeId: "s2", name: "Elf quest" },
-    { id: "sv3", gameId: "g2", serviceTypeId: "s3", name: "Escort run" },
+    { id: "sv1", gameId: "g1", serviceTypeId: "s1", name: "Dwarf hunt", referenceId: null },
+    { id: "sv2", gameId: "g1", serviceTypeId: "s2", name: "Elf quest", referenceId: null },
+    { id: "sv3", gameId: "g2", serviceTypeId: "s3", name: "Escort run", referenceId: null },
   ],
   "/api/games/g1/deletion-impact": { accounts: 2, servers: 1, assets: 2, services: 2, transactions: 14 },
   "/api/games/g2/deletion-impact": { accounts: 0, servers: 0, assets: 1, services: 0, transactions: 0 },
   "/api/games/g4/deletion-impact": { accounts: 0, servers: 0, assets: 0, services: 0, transactions: 0 },
   "/api/assets": [
-    { id: "gold", gameId: "g1", categoryId: "c3", name: "Gold" },
-    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword" },
-    { id: "zeny", gameId: "g2", categoryId: "c1", name: "Zeny" },
+    { id: "gold", gameId: "g1", categoryId: "c3", name: "Gold", referenceId: null },
+    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null },
+    { id: "zeny", gameId: "g2", categoryId: "c1", name: "Zeny", referenceId: null },
   ],
 };
 
@@ -189,7 +189,7 @@ describe("Games", () => {
 
   it("creates a game and opens it", async () => {
     fetcher.mockImplementation(async (path, init) =>
-      init?.method ? { id: "g3", name: "Ragnarok" } : (data[path] ?? []),
+      init?.method ? { id: "g3", name: "Ragnarok", referenceId: null } : (data[path] ?? []),
     );
     wrap(<GamesPage />);
 
@@ -491,7 +491,7 @@ describe("Games", () => {
 
   it("creates and renames a service category in its own game", async () => {
     fetcher.mockImplementation(async (path, init) =>
-      init?.method ? { id: "s9", gameId: "g1", name: "Saved", icon: "tag" } : (data[path] ?? []),
+      init?.method ? { id: "s9", gameId: "g1", name: "Saved", icon: "tag", referenceId: null } : (data[path] ?? []),
     );
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
@@ -519,7 +519,7 @@ describe("Games", () => {
 
   it("changes a service category icon", async () => {
     fetcher.mockImplementation(async (path, init) =>
-      init?.method ? { id: "s1", gameId: "g1", name: "Hunt", icon: "sword" } : (data[path] ?? []),
+      init?.method ? { id: "s1", gameId: "g1", name: "Hunt", icon: "sword", referenceId: null } : (data[path] ?? []),
     );
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 
+import { ReferenceModule } from "../reference/reference.module.js";
 import { TransactionsModule } from "../transactions/transactions.module.js";
 import { AccountsController } from "./accounts.controller.js";
 import { AssetsController } from "./assets.controller.js";
@@ -12,7 +13,7 @@ import { ServiceTypesController } from "./service-types.controller.js";
 import { ServicesController } from "./services.controller.js";
 
 @Module({
-  imports: [TransactionsModule],
+  imports: [ReferenceModule, TransactionsModule],
   controllers: [
     GamesController,
     AccountsController,

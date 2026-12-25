@@ -1,19 +1,31 @@
 import {
   categoryIconSchema,
   foldSearchText,
+  type GameReferenceInput,
   type ReferenceGame,
   type ReferenceItem,
+  type ReferenceLocale,
   type ReferenceServer,
   type ReferenceService,
   referenceSourceSchema,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { notFound } from "../../shared/http/app-error.js";
+import { invalidReference, notFound } from "../../shared/http/app-error.js";
 import { ReferenceRepository } from "./reference.repository.js";
 
 type EntryRow = { id: string; name: string; namePt: string | null };
 type CategoryRow = { id: string; name: string; icon: string };
+
+export type LinkedEntry = { referenceId: string; name: string };
+export type LinkedCategory = LinkedEntry & { icon: string };
+
+export type GameTemplate = {
+  categories: LinkedCategory[];
+  serviceTypes: LinkedCategory[];
+  currencies: (LinkedEntry & { categoryReferenceId: string })[];
+  servers: LinkedEntry[];
+};
 
 @Injectable()
 export class ReferenceCatalogService {
@@ -63,6 +75,29 @@ export class ReferenceCatalogService {
     return rows.map((row) => toEntry(row, { id: row.categoryId, name: row.categoryName, icon: row.categoryIcon }));
   }
 
+  async gameTemplate({ gameId, serverIds, locale }: GameReferenceInput): Promise<GameTemplate> {
+    const template = await this.reference.findGameTemplate(gameId, serverIds);
+
+    if (!template) {
+      throw invalidReference("The known game is not available", { field: "reference.gameId" });
+    }
+
+    if (template.servers.length !== serverIds.length) {
+      throw invalidReference("A server does not belong to the known game", { field: "reference.serverIds" });
+    }
+
+    return {
+      categories: template.categories.filter(({ kind }) => kind === "ASSET").map(toLinkedCategory),
+      serviceTypes: template.categories.filter(({ kind }) => kind === "SERVICE").map(toLinkedCategory),
+      currencies: template.items.map((item) => ({
+        referenceId: item.id,
+        name: nameIn(item, locale),
+        categoryReferenceId: item.categoryId,
+      })),
+      servers: template.servers.map(({ id, name }) => ({ referenceId: id, name })),
+    };
+  }
+
   private async isOffered(gameId: string): Promise<boolean> {
     const game = await this.reference.findGame(gameId);
 
@@ -76,6 +111,14 @@ export class ReferenceCatalogService {
 
 function toEntry(row: EntryRow, { id, name, icon }: CategoryRow) {
   return { id: row.id, names: toNames(row), category: { id, name, icon: categoryIconSchema.parse(icon) } };
+}
+
+function toLinkedCategory({ id, name, icon }: CategoryRow): LinkedCategory {
+  return { referenceId: id, name, icon };
+}
+
+function nameIn({ name, namePt }: { name: string; namePt: string | null }, locale: ReferenceLocale): string {
+  return locale === "pt-BR" ? (namePt ?? name) : name;
 }
 
 function toNames({ name, namePt }: { name: string; namePt: string | null }) {
