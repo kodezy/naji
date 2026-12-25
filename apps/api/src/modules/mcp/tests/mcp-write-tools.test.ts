@@ -249,7 +249,7 @@ describe("MCP write tools", () => {
   it("creates a game from the reference, records a first use, and links or unlinks, but not for a reader", async () => {
     const { app } = await ready;
     const tibia = await insertReferenceGame(app.get(PrismaService), { items: ["Magic Sword"], servers: ["Antica"] });
-    const reference = { gameId: tibia.id, serverIds: [], locale: "en-US" };
+    const reference = { gameId: tibia.id, locale: "en-US" };
     const entry = (referenceId: string) => ({ referenceId, locale: "en-US" });
     const found = await call(client, "search_reference", { kind: "items", gameId: tibia.id, q: "sword" });
     const game = await call(client, "create_catalog_item", { kind: "game", data: { name: "New Tibia", reference } });

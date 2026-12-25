@@ -33,13 +33,7 @@ const TIBIA = {
 };
 const CS2 = { ...TIBIA, id: "r2", slug: "cs2", names: { "en-US": "Counter-Strike 2", "pt-BR": null }, serverCount: 0 };
 
-const data: Record<string, unknown> = {
-  "/api/reference/games": [TIBIA, CS2],
-  "/api/reference/games/r1/servers": [
-    { id: "s1", name: "Antica" },
-    { id: "s2", name: "Secura" },
-  ],
-};
+const data: Record<string, unknown> = { "/api/reference/games": [TIBIA, CS2] };
 
 function respond(routes: Record<string, unknown>, create: () => unknown = () => game("g1", "Tibia")) {
   fetcher.mockImplementation(async (path, init) => (init?.method ? create() : (routes[path] ?? [])));
@@ -63,8 +57,18 @@ function sent() {
   return post && JSON.parse(String(post[1]?.body));
 }
 
-function searchField() {
-  return screen.getByRole("combobox", { name: "Search or type a new game" });
+async function openPicker() {
+  await waitFor(() => expect(fetcher).toHaveBeenCalledWith("/api/reference/games"));
+  await userEvent.click(nameField());
+  await screen.findByRole("option", { name: "Tibia" });
+}
+
+function nameField(name = "Name") {
+  return screen.getByRole("combobox", { name });
+}
+
+function optionNames() {
+  return screen.getAllByRole("option").map((option) => option.textContent);
 }
 
 describe("NewGameDialog", () => {
@@ -75,83 +79,73 @@ describe("NewGameDialog", () => {
     respond(data);
   });
 
-  it("creates a known game with the ticked servers, by keyboard", async () => {
+  it("starts with the list closed", () => {
     renderDialog();
-    await screen.findByRole("option", { name: "Tibia" });
 
+    expect(nameField()).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create game" })).toBeDisabled();
+  });
+
+  it("creates a known game by keyboard, without asking for anything else", async () => {
+    renderDialog();
+    expect(nameField()).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("option", { name: "Tibia" });
     await userEvent.keyboard("tib{Enter}");
 
-    expect(screen.getByLabelText("Name")).toHaveValue("Tibia");
-    expect(screen.getByLabelText("Name")).toHaveFocus();
-    expect(screen.getByText("Includes categories and suggestions for 4,933 items.")).toBeInTheDocument();
+    expect(nameField()).toHaveTextContent("Tibia");
+    expect(
+      screen.getByText("Includes servers, categories, services, and suggestions for 4,933 items."),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
 
-    await userEvent.click(await screen.findByRole("combobox", { name: "Servers (optional)" }));
-    await userEvent.click(screen.getByRole("option", { name: "Antica" }));
-    await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Create game" }));
-
     await waitFor(() => expect(navigate).toHaveBeenCalled());
 
-    expect(sent()).toEqual({ name: "Tibia", reference: { gameId: "r1", serverIds: ["s1"], locale: "en-US" } });
+    expect(sent()).toEqual({ name: "Tibia", reference: { gameId: "r1", locale: "en-US" } });
   });
 
-  it.each([
-    { picked: ["Antica"], summary: "1 server" },
-    { picked: ["Antica", "Secura"], summary: "2 servers" },
-  ])("shows $summary on the server field", async ({ picked, summary }) => {
+  it("does not promise servers for a game without them", async () => {
     renderDialog();
-    await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
-    const field = await screen.findByRole("combobox", { name: "Servers (optional)" });
-    await userEvent.click(field);
+    await openPicker();
+    await userEvent.click(screen.getByRole("option", { name: "Counter-Strike 2" }));
 
-    for (const name of picked) {
-      await userEvent.click(screen.getByRole("option", { name }));
-    }
-
-    expect(field).toHaveTextContent(summary);
-    expect(field).not.toHaveTextContent("No servers");
-  });
-
-  it("asks for no server when the game has none", async () => {
-    renderDialog();
-    await userEvent.click(await screen.findByRole("option", { name: "Counter-Strike 2" }));
-
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(fetcher).not.toHaveBeenCalledWith("/api/reference/games/r2/servers");
+    expect(screen.getByText("Includes categories, services, and suggestions for 4,933 items.")).toBeInTheDocument();
   });
 
   it("finds a game by its short name", async () => {
     renderDialog();
-    await screen.findByRole("option", { name: "Tibia" });
-    await userEvent.type(searchField(), "cs2");
+    await openPicker();
+    await userEvent.keyboard("cs2");
 
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Counter-Strike 2",
-      "Create 'cs2'",
-    ]);
+    expect(optionNames()).toEqual(["Counter-Strike 2", "Create 'cs2'"]);
   });
 
   it("offers to create only a typed name that no known game has", async () => {
     renderDialog();
-    await screen.findByRole("option", { name: "Tibia" });
+    await openPicker();
 
-    expect(screen.queryByRole("option", { name: /^Create/ })).not.toBeInTheDocument();
+    expect(optionNames()).toEqual(["Counter-Strike 2", "Tibia"]);
 
-    await userEvent.type(searchField(), " TIBIA ");
+    await userEvent.keyboard(" TIBIA ");
 
-    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(optionNames()).toEqual(["Tibia"]);
 
-    await userEvent.type(searchField(), "{Backspace} Classic");
+    await userEvent.keyboard("{Backspace} Classic");
 
-    expect(screen.getByRole("option", { name: "Create 'TIBIA Classic'" })).toBeInTheDocument();
+    expect(optionNames()).toEqual(["Create 'TIBIA Classic'"]);
   });
 
-  it("creates a custom game from the typed name", async () => {
+  it("creates a custom game from the typed name, even after picking a known one", async () => {
     renderDialog();
-    await screen.findByRole("option", { name: "Tibia" });
-    await userEvent.type(searchField(), "Private server{Enter}");
+    await openPicker();
+    await userEvent.click(screen.getByRole("option", { name: "Tibia" }));
+    await userEvent.click(nameField());
+    await userEvent.keyboard("Private server{Enter}");
 
-    expect(screen.getByLabelText("Name")).toHaveValue("Private server");
+    expect(nameField()).toHaveTextContent("Private server");
+    expect(screen.queryByText(/^Includes/)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Create game" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -159,36 +153,27 @@ describe("NewGameDialog", () => {
     expect(sent()).toEqual({ name: "Private server" });
   });
 
-  it("returns to the list with the search kept", async () => {
-    renderDialog();
-    await screen.findByRole("option", { name: "Tibia" });
-    await userEvent.type(searchField(), "tib");
-    await userEvent.click(screen.getByRole("option", { name: "Tibia" }));
-    await userEvent.click(screen.getByRole("button", { name: "Choose another game" }));
-
-    expect(searchField()).toHaveValue("tib");
-    expect(searchField()).toHaveFocus();
-  });
-
   it("offers to open the game that already has the name", async () => {
     respond({ ...data, "/api/games": [game("g7", "tibia")] }, () => {
       throw new ApiRequestError(409, { code: "DUPLICATE_NAME", message: "Duplicate" });
     });
     renderDialog();
-    await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
+    await openPicker();
+    await userEvent.click(screen.getByRole("option", { name: "Tibia" }));
     await userEvent.click(screen.getByRole("button", { name: "Create game" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("A record with this name already exists.");
     expect(screen.getByRole("link", { name: "Open tibia" })).toHaveAttribute("href", "/games/g7");
-    expect(screen.getByLabelText("Name")).toHaveValue("Tibia");
+    expect(nameField()).toHaveTextContent("Tibia");
 
-    await userEvent.type(screen.getByLabelText("Name"), " 2");
+    await userEvent.click(nameField());
+    await userEvent.keyboard("Tibia 2{Enter}");
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open tibia" })).not.toBeInTheDocument();
   });
 
-  it("asks only for a name when the known games fail to load", async () => {
+  it("asks for a typed name when the known games fail to load", async () => {
     fetcher.mockImplementation(async (path) => {
       if (path === "/api/reference/games") {
         throw new Error("offline");
@@ -198,16 +183,16 @@ describe("NewGameDialog", () => {
     });
     renderDialog();
 
-    expect(await screen.findByLabelText("Name")).toHaveValue("");
-    expect(screen.queryByRole("button", { name: "Choose another game" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "Name" })).toHaveValue("");
   });
 
   it("speaks Portuguese and sends the language with the choice", async () => {
     setLocale("pt-BR");
     renderDialog();
+    await userEvent.click(nameField("Nome"));
     await userEvent.click(await screen.findByRole("option", { name: "Counter-Strike 2" }));
 
-    expect(screen.getByText("Inclui categorias e sugestões de 4.933 itens.")).toBeInTheDocument();
+    expect(screen.getByText("Inclui categorias, serviços e sugestões de 4.933 itens.")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Criar jogo" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());

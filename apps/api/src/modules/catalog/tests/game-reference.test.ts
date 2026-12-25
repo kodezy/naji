@@ -133,7 +133,7 @@ describe("linking a game to the reference", () => {
 
   it("unlinks one game, keeps its records, and leaves other games linked", async () => {
     const { prisma, tibia, agent, gameId } = await setup();
-    const reference = { gameId: tibia.id, serverIds: [tibia.serverId("Antica")], locale: "en-US" };
+    const reference = { gameId: tibia.id, locale: "en-US" };
     const linkedGame = await agent.post("/api/games").send({ name: "Other Tibia", reference });
 
     await addAssets(agent, gameId, ["Magic Sword"]);

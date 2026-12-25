@@ -4,6 +4,7 @@ import {
   categorySchema,
   gameSchema,
   serverSchema,
+  serviceSchema,
   serviceTypeSchema,
 } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -34,18 +35,19 @@ describe("creating a game from the reference", () => {
     const { app } = await ready;
     const prisma = app.get(PrismaService);
     const tibia = await insertReferenceGame(prisma, {
-      servers: ["Antica", "Secura"],
+      servers: ["Antica", "Secura", { name: "Gone", retired: true }],
       items: [{ name: "Gold Coin", namePt: "Moeda de Ouro", category: "Currency" }, "Magic Sword"],
-      services: ["Soul War"],
+      services: [
+        { name: "Bestiary", namePt: "Bestiário", category: "Boss" },
+        { name: "Old Quest", retired: true },
+      ],
     });
 
     return { prisma, tibia, agent: await signUp(app) };
   }
 
   function create(agent: TestAgent, tibia: ReferenceSeed, { name = "Tibia", ...reference }: Record<string, unknown>) {
-    return agent
-      .post("/api/games")
-      .send({ name, reference: { gameId: tibia.id, serverIds: [], locale: "en-US", ...reference } });
+    return agent.post("/api/games").send({ name, reference: { gameId: tibia.id, locale: "en-US", ...reference } });
   }
 
   async function list<T extends z.ZodType>(agent: TestAgent, path: string, schema: T) {
@@ -59,15 +61,16 @@ describe("creating a game from the reference", () => {
       prisma.category.count(),
       prisma.serviceType.count(),
       prisma.asset.count(),
+      prisma.service.count(),
     ]);
 
     return counts.reduce((total, count) => total + count, 0);
   }
 
-  it("creates linked categories, currencies, and only the chosen servers", async () => {
+  it("creates linked categories, currencies, services, and every active server, but no other item", async () => {
     const { agent, tibia } = await setup();
 
-    const response = await create(agent, tibia, { serverIds: [tibia.serverId("Antica")] });
+    const response = await create(agent, tibia, {});
     const game = gameSchema.parse(response.body);
     const categories = await list(agent, "categories", categorySchema);
     const serviceTypes = await list(agent, "service-types", serviceTypeSchema);
@@ -85,20 +88,27 @@ describe("creating a game from the reference", () => {
     );
     expect(await list(agent, "servers", serverSchema)).toMatchObject([
       { gameId: game.id, name: "Antica", referenceId: tibia.serverId("Antica") },
+      { gameId: game.id, name: "Secura", referenceId: tibia.serverId("Secura") },
     ]);
     expect(await list(agent, "assets", assetSchema)).toMatchObject([
       { name: "Gold Coin", categoryId: currency?.id, referenceId: tibia.itemId("Gold Coin") },
     ]);
-    expect((await agent.get("/api/services")).body).toEqual([]);
+    expect(await list(agent, "services", serviceSchema)).toMatchObject([
+      {
+        name: "Bestiary",
+        serviceTypeId: serviceTypes.find(({ name }) => name === "Boss")?.id,
+        referenceId: tibia.serviceId("Bestiary"),
+      },
+    ]);
   });
 
-  it("creates no server when none is chosen and saves names in the chosen language", async () => {
+  it("saves names in the chosen language", async () => {
     const { agent, tibia } = await setup();
 
     await create(agent, tibia, { locale: "pt-BR" });
 
-    expect(await list(agent, "servers", serverSchema)).toEqual([]);
     expect((await list(agent, "assets", assetSchema)).map(({ name }) => name)).toEqual(["Moeda de Ouro"]);
+    expect((await list(agent, "services", serviceSchema)).map(({ name }) => name)).toEqual(["Bestiário"]);
   });
 
   it("creates nothing when the name is already used in another case", async () => {
@@ -106,27 +116,11 @@ describe("creating a game from the reference", () => {
 
     await agent.post("/api/games").send({ name: "tibia" });
     const before = await countRecords(prisma);
-    const response = await create(agent, tibia, { serverIds: [tibia.serverId("Antica")] });
+    const response = await create(agent, tibia, {});
 
     expect(response.status).toBe(409);
     expect(apiErrorSchema.parse(response.body).code).toBe("DUPLICATE_NAME");
     expect(await countRecords(prisma)).toBe(before);
-  });
-
-  it("refuses a server of another game and leaves nothing behind", async () => {
-    const { prisma, agent, tibia } = await setup();
-    const other = await insertReferenceGame(prisma, { slug: "other", name: "Other", servers: ["Europe"] });
-
-    const response = await create(agent, tibia, {
-      serverIds: [tibia.serverId("Antica"), other.serverId("Europe")],
-    });
-
-    expect(response.status).toBe(422);
-    expect(apiErrorSchema.parse(response.body)).toMatchObject({
-      code: "INVALID_REFERENCE",
-      details: { field: "reference.serverIds" },
-    });
-    expect(await countRecords(prisma)).toBe(0);
   });
 
   it.each([{ active: false }, { loaded: false }, null])("refuses a game that is not offered: %o", async (state) => {

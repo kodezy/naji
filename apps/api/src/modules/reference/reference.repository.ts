@@ -34,13 +34,14 @@ export class ReferenceRepository {
     return this.prisma.referenceGame.findUnique({ where: { id }, select: { active: true, loadedAt: true } });
   }
 
-  findGameTemplate(id: string, serverIds: string[]) {
+  findGameTemplate(id: string) {
     return this.prisma.referenceGame.findUnique({
       where: { id, active: true, loadedAt: { not: null } },
       select: {
         categories: { where: ACTIVE, orderBy: { name: "asc" } },
         items: { where: { ...ACTIVE, category: { kind: "ASSET", name: CURRENCY_CATEGORY } }, orderBy: { name: "asc" } },
-        servers: { where: { id: { in: serverIds } } },
+        servers: { where: ACTIVE, orderBy: { name: "asc" } },
+        services: { where: ACTIVE, orderBy: { name: "asc" } },
       },
     });
   }
