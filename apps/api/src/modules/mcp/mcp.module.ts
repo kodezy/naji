@@ -12,6 +12,8 @@ import { InventoryService } from "../inventory/inventory.service.js";
 import { PerformanceModule } from "../performance/performance.module.js";
 import { PerformanceService } from "../performance/performance.service.js";
 import { RealtimeModule } from "../realtime/realtime.module.js";
+import { ReferenceModule } from "../reference/reference.module.js";
+import { ReferenceCatalogService } from "../reference/reference.service.js";
 import { TransactionsModule } from "../transactions/transactions.module.js";
 import { TransactionsService } from "../transactions/transactions.service.js";
 import { McpController } from "./mcp.controller.js";
@@ -22,6 +24,7 @@ import { customerTools } from "./tools/customers.js";
 import { inventoryTools } from "./tools/inventory.js";
 import { getMe } from "./tools/me.js";
 import { performanceTools } from "./tools/performance.js";
+import { referenceTools } from "./tools/reference.js";
 import { transactionTools } from "./tools/transactions.js";
 
 @Module({
@@ -34,6 +37,7 @@ import { transactionTools } from "./tools/transactions.js";
     InventoryModule,
     TransactionsModule,
     RealtimeModule,
+    ReferenceModule,
   ],
   controllers: [McpController],
   providers: [
@@ -46,6 +50,7 @@ import { transactionTools } from "./tools/transactions.js";
         PerformanceService,
         InventoryService,
         TransactionsService,
+        ReferenceCatalogService,
       ],
       useFactory: (
         catalog: CatalogService,
@@ -54,6 +59,7 @@ import { transactionTools } from "./tools/transactions.js";
         performance: PerformanceService,
         inventory: InventoryService,
         transactions: TransactionsService,
+        reference: ReferenceCatalogService,
       ) => [
         getMe,
         ...catalogTools(catalog),
@@ -62,6 +68,7 @@ import { transactionTools } from "./tools/transactions.js";
         ...performanceTools(performance),
         ...customerTools(customers),
         ...communityTools(communities),
+        ...referenceTools(reference),
       ],
     },
   ],

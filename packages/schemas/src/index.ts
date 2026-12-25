@@ -7,4 +7,5 @@ export * from "./customers.js";
 export * from "./inventory.js";
 export * from "./mcp.js";
 export * from "./performance.js";
+export * from "./reference.js";
 export * from "./transactions.js";

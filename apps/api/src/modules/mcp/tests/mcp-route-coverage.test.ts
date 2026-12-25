@@ -39,6 +39,10 @@ const MAPPED: Record<string, string> = {
   "GET /api/performance/top-games": "get_ranking",
   "GET /api/performance/top-service-categories": "get_ranking",
   "GET /api/performance/top-services": "get_ranking",
+  "GET /api/reference/games": "search_reference",
+  "GET /api/reference/games/:id/servers": "search_reference",
+  "GET /api/reference/games/:id/services": "search_reference",
+  "GET /api/reference/games/:id/items": "search_reference",
   ...Object.fromEntries(
     CATALOG.flatMap((kind) => [
       [`GET /api/${kind}`, "list_catalog"],
