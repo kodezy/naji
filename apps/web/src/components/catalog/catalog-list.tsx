@@ -242,6 +242,6 @@ function kindCopy(t: TFunction<"catalog">, noun: CatalogNoun) {
   };
 }
 
-function isUniqueByCase(noun: CatalogNoun): noun is "asset" | "service" {
-  return noun === "asset" || noun === "service";
+function isUniqueByCase(noun: CatalogNoun): noun is Exclude<CatalogNoun, "account"> {
+  return noun !== "account";
 }

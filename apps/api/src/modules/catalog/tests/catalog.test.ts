@@ -287,6 +287,28 @@ describe("catalog", () => {
     expect(assetSchema.parse((await owner.get(`/api/assets/${distinctAsset.id}`)).body)).toEqual(distinctAsset);
   });
 
+  it.each(["servers", "categories"])("uses case-insensitive names for %s within each game", async (resource) => {
+    const agent = await signedUp();
+    const game = await createGame(agent);
+    const otherGame = await createGame(agent, "Ragnarok");
+    const create = (gameId: string, name: string) => agent.post(`/api/${resource}`).send({ gameId, name });
+    const antica = await create(game.id, "Antica");
+    const secura = await create(game.id, "Secura");
+
+    const duplicate = await create(game.id, " aNTICA ");
+    const clash = await agent.patch(`/api/${resource}/${secura.body.id}`).send({ name: "antica" });
+    const ownCase = await agent.patch(`/api/${resource}/${antica.body.id}`).send({ name: "ANTICA" });
+    const elsewhere = await create(otherGame.id, "antica");
+
+    for (const refused of [duplicate, clash]) {
+      expect(refused.status).toBe(409);
+      expect(apiErrorSchema.parse(refused.body).code).toBe("DUPLICATE_NAME");
+    }
+
+    expect([ownCase.status, ownCase.body.name]).toEqual([200, "ANTICA"]);
+    expect(elsewhere.status).toBe(201);
+  });
+
   it("rejects deleting a category that has assets", async () => {
     const agent = await signedUp();
     const game = await createGame(agent);
