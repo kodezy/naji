@@ -8,7 +8,6 @@ import {
   referenceLocaleSchema,
   SEND_A_FIELD,
   searchSchema,
-  uniqueIdsSchema,
 } from "./common.js";
 
 export const CATEGORY_ICON_KEYS = [
@@ -55,7 +54,7 @@ export const categoryIconSchema = z.enum(CATEGORY_ICON_KEYS);
 
 export const createGameSchema = z.strictObject({
   name: nameSchema,
-  reference: z.strictObject({ gameId: idSchema, serverIds: uniqueIdsSchema, locale: referenceLocaleSchema }).optional(),
+  reference: z.strictObject({ gameId: idSchema, locale: referenceLocaleSchema }).optional(),
 });
 export const updateGameSchema = z.strictObject({ name: nameSchema });
 

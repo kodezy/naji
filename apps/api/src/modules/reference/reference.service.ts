@@ -22,10 +22,13 @@ export type LinkedEntry = { referenceId: string; name: string };
 export type LinkedCategory = LinkedEntry & { icon: string };
 export type CategorizedEntry = LinkedEntry & { category: LinkedCategory };
 
+export type TemplateEntry = LinkedEntry & { categoryReferenceId: string };
+
 export type GameTemplate = {
   categories: LinkedCategory[];
   serviceTypes: LinkedCategory[];
-  currencies: (LinkedEntry & { categoryReferenceId: string })[];
+  currencies: TemplateEntry[];
+  services: TemplateEntry[];
   servers: LinkedEntry[];
 };
 
@@ -76,25 +79,18 @@ export class ReferenceCatalogService {
     return rows.map((row) => toEntry(row, { id: row.categoryId, name: row.categoryName, icon: row.categoryIcon }));
   }
 
-  async gameTemplate({ gameId, serverIds, locale }: GameReferenceInput): Promise<GameTemplate> {
-    const template = await this.reference.findGameTemplate(gameId, serverIds);
+  async gameTemplate({ gameId, locale }: GameReferenceInput): Promise<GameTemplate> {
+    const template = await this.reference.findGameTemplate(gameId);
 
     if (!template) {
       throw invalidReference("The known game is not available", { field: "reference.gameId" });
     }
 
-    if (template.servers.length !== serverIds.length) {
-      throw invalidReference("A server does not belong to the known game", { field: "reference.serverIds" });
-    }
-
     return {
       categories: template.categories.filter(({ kind }) => kind === "ASSET").map(toLinkedCategory),
       serviceTypes: template.categories.filter(({ kind }) => kind === "SERVICE").map(toLinkedCategory),
-      currencies: template.items.map((item) => ({
-        referenceId: item.id,
-        name: nameIn(item, locale),
-        categoryReferenceId: item.categoryId,
-      })),
+      currencies: template.items.map((item) => toTemplateEntry(item, locale)),
+      services: template.services.map((service) => toTemplateEntry(service, locale)),
       servers: template.servers.map(({ id, name }) => ({ referenceId: id, name })),
     };
   }
@@ -185,6 +181,10 @@ function inKnownGame<T extends object>(entry: T | null | "", field: string): T {
 
 function toCategorized(entry: EntryRow, category: CategoryRow, locale: ReferenceLocale): CategorizedEntry {
   return { referenceId: entry.id, name: nameIn(entry, locale), category: toLinkedCategory(category) };
+}
+
+function toTemplateEntry(entry: EntryRow & { categoryId: string }, locale: ReferenceLocale): TemplateEntry {
+  return { referenceId: entry.id, name: nameIn(entry, locale), categoryReferenceId: entry.categoryId };
 }
 
 function toLinkedCategory({ id, name, icon }: CategoryRow): LinkedCategory {

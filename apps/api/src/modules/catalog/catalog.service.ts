@@ -50,6 +50,7 @@ const DEFAULT_CONTENTS = {
   categories: DEFAULT_CATEGORIES,
   serviceTypes: DEFAULT_SERVICE_TYPES,
   currencies: [],
+  services: [],
   servers: [],
 };
 

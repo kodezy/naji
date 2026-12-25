@@ -42,8 +42,9 @@ describe("first use of reference entries", () => {
       services: [{ name: "Bestiary", namePt: "Bestiário", category: "Boss" }],
     });
     const agent = await signUp(app);
-    const reference = { gameId: tibia.id, serverIds: [], locale: "en-US" };
-    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia", reference })).body);
+    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia" })).body);
+
+    await agent.put(`/api/games/${game.id}/reference`).send({ gameId: tibia.id });
 
     return { prisma, agent, tibia, gameId: game.id };
   }
