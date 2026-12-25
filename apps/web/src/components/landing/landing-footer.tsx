@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { SectionLink } from "@/components/landing/section-link";
@@ -14,6 +15,12 @@ export function LandingFooter() {
           {LANDING_SECTIONS.map((section) => (
             <SectionLink key={section} section={section} />
           ))}
+          <Link
+            to="/credits"
+            className="flex min-h-10 items-center rounded-md text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
+          >
+            {t("credits.title")}
+          </Link>
         </nav>
       </div>
     </footer>

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './../routes/index'
 import { Route as AuthenticatedRouteImport } from './../routes/_authenticated'
 import { Route as CheckEmailRouteImport } from './../routes/check-email'
 import { Route as ConnectRouteImport } from './../routes/connect'
+import { Route as CreditsRouteImport } from './../routes/credits'
 import { Route as ForgotPasswordRouteImport } from './../routes/forgot-password'
 import { Route as LoginRouteImport } from './../routes/login'
 import { Route as ResetPasswordRouteImport } from './../routes/reset-password'
@@ -43,6 +44,11 @@ const CheckEmailRoute = CheckEmailRouteImport.update({
 const ConnectRoute = ConnectRouteImport.update({
   id: '/connect',
   path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreditsRoute = CreditsRouteImport.update({
+  id: '/credits',
+  path: '/credits',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/check-email': typeof CheckEmailRoute
   '/connect': typeof ConnectRoute
+  '/credits': typeof CreditsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/check-email': typeof CheckEmailRoute
   '/connect': typeof ConnectRoute
+  '/credits': typeof CreditsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/check-email': typeof CheckEmailRoute
   '/connect': typeof ConnectRoute
+  '/credits': typeof CreditsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/'
     | '/check-email'
     | '/connect'
+    | '/credits'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/'
     | '/check-email'
     | '/connect'
+    | '/credits'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/check-email'
     | '/connect'
+    | '/credits'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
@@ -223,6 +235,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   CheckEmailRoute: typeof CheckEmailRoute
   ConnectRoute: typeof ConnectRoute
+  CreditsRoute: typeof CreditsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -257,6 +270,13 @@ declare module '@tanstack/react-router' {
       path: '/connect'
       fullPath: '/connect'
       preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/credits': {
+      id: '/credits'
+      path: '/credits'
+      fullPath: '/credits'
+      preLoaderRoute: typeof CreditsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -377,6 +397,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   CheckEmailRoute: CheckEmailRoute,
   ConnectRoute: ConnectRoute,
+  CreditsRoute: CreditsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
