@@ -94,7 +94,7 @@ function listOptions<T>(path: string, schema: z.ZodType<T>) {
   });
 }
 
-function useSettled(value: string): string {
+export function useSettled(value: string): string {
   const [settled, setSettled] = useState(value);
 
   useEffect(() => {

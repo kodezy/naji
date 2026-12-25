@@ -5,12 +5,14 @@ import { CatalogSection } from "@/components/catalog/catalog-section";
 import { CategoriesList } from "@/components/categories/categories-list";
 import { AssetsList } from "@/components/games/assets-list";
 import { useAssets, useCategories } from "@/hooks/use-catalog";
+import { useReferenceGameId } from "@/hooks/use-reference";
 
 type Section = "assets" | "categories";
 
 export function AssetsTab({ gameId }: { gameId: string }) {
   const { t } = useTranslation("catalog");
   const [creating, setCreating] = useState<Section>();
+  const isLinked = useReferenceGameId(gameId) !== null;
   const hasAssets = (useAssets().data ?? []).some((asset) => asset.gameId === gameId);
   const hasCategories = (useCategories().data ?? []).some((category) => category.gameId === gameId);
 
@@ -31,7 +33,7 @@ export function AssetsTab({ gameId }: { gameId: string }) {
       <CatalogSection
         title={t("assets")}
         newLabel={t("kinds.asset.new")}
-        canCreate={hasAssets}
+        canCreate={isLinked || hasAssets}
         onNew={() => setCreating("assets")}
       >
         <AssetsList

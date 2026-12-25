@@ -10,15 +10,23 @@ import { cn } from "@/shared/cn";
 type CategoryPickerProps = {
   itemId: string;
   itemName: string;
-  categoryId: string;
+  categoryId: string | undefined;
+  fallbackName?: string;
   categories: Category[];
   onChange: (categoryId: string) => void;
 };
 
-export function CategoryPicker({ itemId, itemName, categoryId, categories, onChange }: CategoryPickerProps) {
+export function CategoryPicker({
+  itemId,
+  itemName,
+  categoryId,
+  fallbackName,
+  categories,
+  onChange,
+}: CategoryPickerProps) {
   const { t } = useTranslation("catalog");
   const [open, setOpen] = useState(false);
-  const current = categories.find((category) => category.id === categoryId);
+  const current = categories.find((category) => category.id === categoryId)?.name ?? fallbackName;
 
   if (!current) {
     return null;
@@ -33,7 +41,7 @@ export function CategoryPicker({ itemId, itemName, categoryId, categories, onCha
           className="max-w-40 px-2 font-normal text-muted-foreground"
           aria-label={t("categoryFor", { name: itemName })}
         >
-          <span className="truncate">{current.name}</span>
+          <span className="truncate">{current}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-48 p-1">

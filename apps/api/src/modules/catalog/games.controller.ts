@@ -3,13 +3,15 @@ import {
   createGameSchema,
   type DeleteGameWithRecordsInput,
   deleteGameWithRecordsSchema,
+  type GameAssetsQuery,
+  gameAssetsQuerySchema,
   type LinkGameInput,
   linkGameSchema,
   type SessionUser,
   type UpdateGameInput,
   updateGameSchema,
 } from "@naji/schemas";
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
@@ -41,6 +43,15 @@ export class GamesController {
     @Body(new ZodValidationPipe(updateGameSchema)) body: UpdateGameInput,
   ) {
     return this.catalog.updateGame(user.id, id, body);
+  }
+
+  @Get(":id/assets")
+  assets(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Query(new ZodValidationPipe(gameAssetsQuerySchema)) query: GameAssetsQuery,
+  ) {
+    return this.catalog.pageAssets(user.id, id, query);
   }
 
   @Put(":id/reference")

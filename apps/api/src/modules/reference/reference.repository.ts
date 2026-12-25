@@ -82,15 +82,27 @@ export class ReferenceRepository {
     });
   }
 
-  searchItems(gameId: string, text: string) {
-    const words = text.split(" ").map((word) => Prisma.sql`item."searchText" LIKE ${`%${word}%`}`);
+  listItemsById(gameId: string, ids: string[]) {
+    return this.prisma.referenceItem.findMany({
+      where: { gameId, id: { in: ids }, ...ACTIVE },
+      include: { category: true },
+    });
+  }
 
+  activeItems(gameId: string, text: string): Prisma.Sql {
+    return Prisma.sql`
+      SELECT item."id", item."name", item."namePt" FROM "referenceItem" item
+      WHERE item."gameId" = ${gameId} AND item."retiredAt" IS NULL AND ${hasWords(text)}
+    `;
+  }
+
+  searchItems(gameId: string, text: string) {
     return this.prisma.$queryRaw<ItemRow[]>`
       SELECT item."id", item."name", item."namePt",
              category."id" AS "categoryId", category."name" AS "categoryName", category."icon" AS "categoryIcon"
       FROM "referenceItem" item
       JOIN "referenceCategory" category ON category."id" = item."categoryId"
-      WHERE item."gameId" = ${gameId} AND item."retiredAt" IS NULL AND ${Prisma.join(words, " AND ")}
+      WHERE item."gameId" = ${gameId} AND item."retiredAt" IS NULL AND ${hasWords(text)}
       ORDER BY CASE
         WHEN item."searchText" LIKE ${`%\n${text}\n%`} THEN 0
         WHEN item."searchText" LIKE ${`%\n${text}%`} THEN 1
@@ -100,6 +112,13 @@ export class ReferenceRepository {
       LIMIT ${REFERENCE_SEARCH_LIMIT}
     `;
   }
+}
+
+function hasWords(text: string): Prisma.Sql {
+  return Prisma.join(
+    text.split(" ").map((word) => Prisma.sql`item."searchText" LIKE ${`%${word}%`}`),
+    " AND ",
+  );
 }
 
 function activeNames(kind: NamedKind, gameId: string): Prisma.Sql {
