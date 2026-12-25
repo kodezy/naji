@@ -28,7 +28,6 @@ export type GameTemplate = {
   serviceTypes: KnownCategory[];
   currencies: TemplateEntry[];
   services: TemplateEntry[];
-  servers: KnownEntry[];
 };
 
 @Injectable()
@@ -43,7 +42,6 @@ export class ReferenceCatalogService {
       slug: game.slug,
       name: game.name,
       itemCount: game._count.items,
-      serverCount: game._count.servers,
     }));
   }
 
@@ -100,7 +98,6 @@ export class ReferenceCatalogService {
       serviceTypes: template.categories.filter(({ kind }) => kind === "SERVICE").map(toKnownCategory),
       currencies: template.items.map((item) => toTemplateEntry(item)),
       services: template.services.map((service) => toTemplateEntry(service)),
-      servers: template.servers.map(({ id, name }) => ({ referenceId: id, name })),
     };
   }
 

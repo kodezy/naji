@@ -67,7 +67,7 @@ describe("creating a game from the reference", () => {
     return counts.reduce((total, count) => total + count, 0);
   }
 
-  it("creates the known categories, currencies, services, and every active server, but no other item", async () => {
+  it("creates the known categories, currencies, and services, but no server and no other item", async () => {
     const { agent, tibia } = await setup();
 
     const response = await create(agent, tibia, {});
@@ -86,10 +86,7 @@ describe("creating a game from the reference", () => {
     expect(serviceTypes.map(({ name, referenceId }) => [name, referenceId])).toEqual(
       ["Boss", "Level", "Quest"].map((name) => [name, tibia.categoryId("SERVICE", name)]),
     );
-    expect(await list(agent, "servers", serverSchema)).toMatchObject([
-      { gameId: game.id, name: "Antica", referenceId: tibia.serverId("Antica") },
-      { gameId: game.id, name: "Secura", referenceId: tibia.serverId("Secura") },
-    ]);
+    expect(await list(agent, "servers", serverSchema)).toEqual([]);
     expect(await list(agent, "assets", assetSchema)).toMatchObject([
       { name: "Gold Coin", categoryId: currency?.id, referenceId: tibia.itemId("Gold Coin") },
     ]);

@@ -43,7 +43,6 @@ describe("first use of reference entries", () => {
 
     await prisma.asset.deleteMany();
     await prisma.service.deleteMany();
-    await prisma.server.deleteMany();
 
     return { prisma, agent, tibia, gameId: game.id };
   }

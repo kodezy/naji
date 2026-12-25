@@ -22,7 +22,7 @@ export class ReferenceRepository {
   listGames() {
     return this.prisma.referenceGame.findMany({
       where: { active: true, loadedAt: { not: null } },
-      include: { _count: { select: { items: { where: ACTIVE }, servers: { where: ACTIVE } } } },
+      include: { _count: { select: { items: { where: ACTIVE } } } },
       orderBy: { name: "asc" },
     });
   }
@@ -37,7 +37,6 @@ export class ReferenceRepository {
       select: {
         categories: { where: ACTIVE, orderBy: { name: "asc" } },
         items: { where: { ...ACTIVE, category: { kind: "ASSET", name: CURRENCY_CATEGORY } }, orderBy: { name: "asc" } },
-        servers: { where: ACTIVE, orderBy: { name: "asc" } },
         services: { where: ACTIVE, orderBy: { name: "asc" } },
       },
     });

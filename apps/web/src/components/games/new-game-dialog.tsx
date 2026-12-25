@@ -13,14 +13,12 @@ import { useReferenceGames } from "@/hooks/use-reference";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { sameFoldedName } from "@/shared/format/name";
-import { useFormat } from "@/shared/i18n/use-format";
 import { findGames } from "@/shared/reference/known-games";
 
 type NewGameDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
 export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
   const { t } = useTranslation("catalog");
-  const { quantity } = useFormat();
   const navigate = useNavigate();
   const create = useCreateCatalogItem("games");
   const games = useGames();
@@ -130,14 +128,6 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
               </Link>
             )}
           </div>
-          {known && (
-            <p className="text-sm text-muted-foreground">
-              {t(known.serverCount > 0 ? "includesServersAndItems" : "includesItems", {
-                count: known.itemCount,
-                quantity: quantity(known.itemCount),
-              })}
-            </p>
-          )}
         </FormDialogBody>
         <FormDialogFooter submitting={create.isPending} submitDisabled={!chosenName} submitLabel={t("createGame")} />
       </form>

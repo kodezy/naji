@@ -51,7 +51,6 @@ const DEFAULT_CONTENTS = {
   serviceTypes: DEFAULT_SERVICE_TYPES,
   currencies: [],
   services: [],
-  servers: [],
 };
 
 @Injectable()
