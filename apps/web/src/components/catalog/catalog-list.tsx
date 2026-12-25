@@ -4,7 +4,7 @@ import { Check, type LucideIcon, Plus, TriangleAlert, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CatalogCreateDialog } from "@/components/catalog/catalog-create-dialog";
+import { CatalogCreateDialog, type CreateSuggestions } from "@/components/catalog/catalog-create-dialog";
 import type { CatalogNoun } from "@/components/catalog/catalog-noun";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -16,7 +16,7 @@ import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { sameFoldedName } from "@/shared/format/name";
 
-type Item = { id: string; name: string };
+type Item = { id: string; name: string; referenceId?: string | null };
 
 type CatalogListProps<T extends Item> = {
   noun: CatalogNoun;
@@ -27,6 +27,7 @@ type CatalogListProps<T extends Item> = {
   emptyIcon: LucideIcon;
   createPrefix?: ReactNode;
   createExtra?: ReactNode;
+  suggestions?: CreateSuggestions;
   renderPrefix?: (item: T) => ReactNode;
   renderMeta?: (item: T) => ReactNode;
   onCreatingChange: (open: boolean) => void;
@@ -221,6 +222,8 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
         open={creating}
         createPrefix={createPrefix}
         createExtra={createExtra}
+        suggestions={props.suggestions}
+        records={items}
         nameSuggestion={nameSuggestion}
         onOpenChange={onCreatingChange}
         onCreate={props.onCreate}

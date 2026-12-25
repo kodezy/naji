@@ -13,6 +13,7 @@ import { queryOptions, type UseQueryResult, useQuery } from "@tanstack/react-que
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 
+import { useGames } from "@/hooks/use-catalog";
 import { apiFetch } from "@/shared/api/client";
 import type { Suggestion } from "@/shared/reference/suggestions";
 
@@ -30,6 +31,10 @@ export const useReferenceGames = (): UseQueryResult<ReferenceGame[]> =>
 
 export const useReferenceServers = (gameId: GameId): UseQueryResult<ReferenceServer[]> =>
   useQuery({ ...listOptions(`games/${gameId}/servers`, referenceServerSchema), enabled: Boolean(gameId) });
+
+export function useReferenceGameId(gameId: string): string | null {
+  return useGames().data?.find(({ id }) => id === gameId)?.referenceId ?? null;
+}
 
 export function useSuggestions(kind: SuggestionKind, gameId: GameId, typed: string): Suggestions {
   const items = useItemSearch(kind === "items" ? gameId : null, typed);
