@@ -95,6 +95,23 @@ describe("NewGameDialog", () => {
     expect(sent()).toEqual({ name: "Tibia", reference: { gameId: "r1", serverIds: ["s1"], locale: "en-US" } });
   });
 
+  it.each([
+    { picked: ["Antica"], summary: "1 server" },
+    { picked: ["Antica", "Secura"], summary: "2 servers" },
+  ])("shows $summary on the server field", async ({ picked, summary }) => {
+    renderDialog();
+    await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
+    const field = await screen.findByRole("combobox", { name: "Servers (optional)" });
+    await userEvent.click(field);
+
+    for (const name of picked) {
+      await userEvent.click(screen.getByRole("option", { name }));
+    }
+
+    expect(field).toHaveTextContent(summary);
+    expect(field).not.toHaveTextContent("No servers");
+  });
+
   it("asks for no server when the game has none", async () => {
     renderDialog();
     await userEvent.click(await screen.findByRole("option", { name: "Counter-Strike 2" }));

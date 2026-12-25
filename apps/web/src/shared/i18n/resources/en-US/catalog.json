@@ -18,6 +18,8 @@
   "openNamed": "Open {{name}}",
   "serversOptional": "Servers (optional)",
   "noServersChosen": "No servers",
+  "serversSelected_one": "{{count}} server",
+  "serversSelected_other": "{{count}} servers",
   "searchServer": "Search server",
   "clearServers": "Clear servers",
   "removeNamed": "Remove {{name}}",

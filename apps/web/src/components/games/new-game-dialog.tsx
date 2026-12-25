@@ -150,6 +150,7 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
               <MultiPicker
                 label={t("serversOptional")}
                 noneLabel={t("noServersChosen")}
+                summary={serverIds.length > 0 ? t("serversSelected", { count: serverIds.length }) : undefined}
                 searchLabel={t("searchServer")}
                 clearLabel={t("clearServers")}
                 removeLabel={(server) => t("removeNamed", { name: server })}
