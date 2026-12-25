@@ -3,14 +3,16 @@ import type { ComponentProps } from "react";
 import { Controller, type FieldErrors, type UseFormReturn, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
+import type { CreatableCombobox } from "@/components/catalog/creatable-combobox";
+import { ReferenceCombobox } from "@/components/catalog/reference-combobox";
+import { NewEntryCategorySelect } from "@/components/categories/new-entry-category-select";
 import { SaleStock, type SaleStockStatus } from "@/components/transactions/sale-stock";
 import type { TransactionFormValues } from "@/components/transactions/transaction-values";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFormat } from "@/shared/i18n/use-format";
+import type { ReferencePick } from "@/shared/reference/reference-pick";
 
 type AssetFieldsProps = {
   form: UseFormReturn<TransactionFormValues>;
@@ -20,6 +22,7 @@ type AssetFieldsProps = {
   optionStock: ComponentProps<typeof CreatableCombobox>["optionStock"];
   saleStock: SaleStockStatus | undefined;
   hasGame: boolean;
+  referenceGameId: string | null;
   allowCreate: boolean;
   maskTotal: (value: string, inputType: string, onChange: (next: string) => void) => void;
   onTotalPaste: () => void;
@@ -35,6 +38,7 @@ export function AssetFields(props: AssetFieldsProps) {
     optionStock,
     saleStock,
     hasGame,
+    referenceGameId,
     allowCreate,
     maskTotal,
     onTotalPaste,
@@ -43,18 +47,28 @@ export function AssetFields(props: AssetFieldsProps) {
   const { t } = useTranslation("transactions");
   const { money } = useFormat();
   const { control, setValue, clearErrors } = form;
-  const newAssetName = useWatch({ control, name: "newAssetName" });
+  const [newAssetName, newAssetReference] = useWatch({ control, name: ["newAssetName", "newAssetReference"] });
 
   function changeAsset(id: string) {
-    setValue("assetId", id, { shouldDirty: true, shouldValidate: true });
     setValue("newAssetName", "");
+    setValue("newAssetReference", null);
     setValue("newAssetCategoryId", "");
+    setValue("assetId", id, { shouldDirty: true, shouldValidate: true });
   }
 
   function createAsset(name: string) {
     clearErrors("assetId");
     setValue("assetId", "", { shouldDirty: true });
+    setValue("newAssetReference", null);
     setValue("newAssetName", name, { shouldDirty: true, shouldValidate: true });
+  }
+
+  function pickAsset(pick: ReferencePick) {
+    clearErrors(["assetId", "newAssetCategoryId"]);
+    setValue("assetId", "", { shouldDirty: true });
+    setValue("newAssetName", "");
+    setValue("newAssetCategoryId", "");
+    setValue("newAssetReference", pick, { shouldDirty: true });
   }
 
   return (
@@ -80,7 +94,10 @@ export function AssetFields(props: AssetFieldsProps) {
           name="assetId"
           render={({ field }) => (
             <FieldControl>
-              <CreatableCombobox
+              <ReferenceCombobox
+                kind="items"
+                referenceGameId={referenceGameId}
+                picked={newAssetReference}
                 id="tx-asset"
                 label={t("asset")}
                 placeholder={t("searchOrCreateAsset")}
@@ -90,38 +107,35 @@ export function AssetFields(props: AssetFieldsProps) {
                 emptyText={t("noResults")}
                 value={field.value}
                 pendingName={newAssetName}
-                options={assets}
+                records={assets}
                 optionStock={optionStock}
                 allowCreate={allowCreate}
                 disabled={!hasGame}
                 triggerRef={field.ref}
                 onSelect={changeAsset}
+                onPick={pickAsset}
                 onCreate={createAsset}
               />
             </FieldControl>
           )}
         />
       </Field>
-      {newAssetName && (
+      {(newAssetName || newAssetReference) && (
         <Field label={t("category")} htmlFor="tx-category" error={errors.newAssetCategoryId?.message}>
           <Controller
             control={control}
             name="newAssetCategoryId"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FieldControl>
-                  <SelectTrigger id="tx-category" ref={field.ref} aria-label={t("category")} className="w-full">
-                    <SelectValue placeholder={t("chooseCategory")} />
-                  </SelectTrigger>
-                </FieldControl>
-                <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <NewEntryCategorySelect
+                id="tx-category"
+                label={t("category")}
+                placeholder={t("chooseCategory")}
+                categories={categories}
+                picked={newAssetReference?.category}
+                value={field.value}
+                triggerRef={field.ref}
+                onChange={field.onChange}
+              />
             )}
           />
         </Field>

@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { sameFoldedName } from "@/shared/format/name";
-import { referenceName } from "@/shared/format/reference-name";
 import type { Locale } from "@/shared/i18n/locale";
 import { useLocale } from "@/shared/i18n/store";
+import { referenceName } from "@/shared/reference/reference-name";
 
 type KnownGamePickerProps = {
   games: ReferenceGame[];

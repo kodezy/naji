@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
+import { CreatableCombobox } from "@/components/catalog/creatable-combobox";
 
 function renderCombobox(value: string) {
   render(

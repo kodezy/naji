@@ -16,8 +16,8 @@ import { useReferenceGames, useReferenceServers } from "@/hooks/use-reference";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { sameFoldedName } from "@/shared/format/name";
-import { referenceName } from "@/shared/format/reference-name";
 import { useFormat } from "@/shared/i18n/use-format";
+import { referenceName } from "@/shared/reference/reference-name";
 
 type NewGameDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 

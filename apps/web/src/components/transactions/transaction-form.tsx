@@ -12,6 +12,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import { CreatableCombobox } from "@/components/catalog/creatable-combobox";
+import { ReferenceCombobox } from "@/components/catalog/reference-combobox";
 import { AssetFields } from "@/components/transactions/asset-fields";
 import {
   attachmentsAreDirty,
@@ -21,7 +23,6 @@ import {
   revokePreviews,
   stagedAttachment,
 } from "@/components/transactions/attachments";
-import { CreatableCombobox } from "@/components/transactions/creatable-combobox";
 import { ServiceFields } from "@/components/transactions/service-fields";
 import { TransactionAttachments } from "@/components/transactions/transaction-attachments";
 import {
@@ -34,6 +35,7 @@ import {
   toServiceCreateInput,
   toServiceUpdateInput,
   toUpdateInput,
+  withSavedRecords,
 } from "@/components/transactions/transaction-values";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
@@ -66,6 +68,7 @@ import { useZodForm } from "@/shared/forms/use-zod-form";
 import { zodResolver } from "@/shared/forms/zod-resolver";
 import { useFormat } from "@/shared/i18n/use-format";
 import { randomUuid } from "@/shared/id/random-uuid";
+import type { ReferencePick } from "@/shared/reference/reference-pick";
 
 const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
 const SERVICE_FOCUS_ORDER = ["gameId", "serviceId", "price"] as const;
@@ -133,15 +136,29 @@ export function TransactionForm({
   const { errors, dirtyFields, isSubmitting } = formState;
   const edited = Object.keys(dirtyFields).length > 0;
   const attachmentsDirty = attachmentsAreDirty(attachments, baselineIds);
-  const [type, gameId, accountId, serverId, assetId, newAssetName, newCustomerName, occurredOn, quantity] = useWatch({
+  const [
+    type,
+    gameId,
+    accountId,
+    serverId,
+    newServerReference,
+    assetId,
+    newAssetName,
+    newAssetReference,
+    newCustomerName,
+    occurredOn,
+    quantity,
+  ] = useWatch({
     control,
     name: [
       "type",
       "gameId",
       "accountId",
       "serverId",
+      "newServerReference",
       "assetId",
       "newAssetName",
+      "newAssetReference",
       "newCustomerName",
       "occurredOn",
       "quantity",
@@ -161,10 +178,12 @@ export function TransactionForm({
     },
     !isSavingOrSaved,
   );
-  const available = isNewSale && newAssetName ? 0 : balance.data?.quantityAtDate;
+  const sellsFromNothing = Boolean(newAssetName || newAssetReference || (assetId && newServerReference));
+  const available = isNewSale && sellsFromNothing ? 0 : balance.data?.quantityAtDate;
   const saleQuantity = parseQuantityInput(quantity, locale);
   const excess = available !== undefined && saleQuantity !== null ? saleQuantity - available : 0;
-  const elsewhere = excess > 0 ? otherStocks(balance.data?.stocks ?? [], accountId, serverId) : [];
+  const elsewhere =
+    excess > 0 ? otherStocks(balance.data?.stocks ?? [], accountId, newServerReference ? null : serverId) : [];
 
   useEffect(() => {
     if (isEdit || !selling) {
@@ -233,15 +252,19 @@ export function TransactionForm({
   const gameAccounts = accounts.filter((candidate) => candidate.gameId === gameId);
   const gameServers = servers.filter((candidate) => candidate.gameId === gameId);
   const gameAssets = assets.filter((candidate) => candidate.gameId === gameId);
+  const creating = !isEdit && !committed.current;
+  const referenceGameId = (creating && games.find((game) => game.id === gameId)?.referenceId) || null;
   const stockByAsset = new Map(inventory.data?.map((asset) => [asset.assetId, asset.quantity]));
   const optionStock =
     !isEdit && inventory.data && !inventory.isPlaceholderData
       ? new Map(
-          gameAssets.map(({ id }) => {
-            const value = formatQuantity(stockByAsset.get(id) ?? 0);
+          gameAssets
+            .filter(({ id }) => !referenceGameId || stockByAsset.get(id))
+            .map(({ id }) => {
+              const value = formatQuantity(stockByAsset.get(id) ?? 0);
 
-            return [id, { value, description: t("assetStock", { value }) }];
-          }),
+              return [id, { value, description: t("assetStock", { value }) }];
+            }),
         )
       : undefined;
   const gameCategories = categories.filter((category) => category.gameId === gameId);
@@ -253,11 +276,14 @@ export function TransactionForm({
     onChange(next);
     setValue("accountId", "", { shouldDirty: true });
     setValue("serverId", "", { shouldDirty: true });
+    setValue("newServerReference", null);
     setValue("assetId", "", { shouldDirty: true });
     setValue("newAssetName", "");
+    setValue("newAssetReference", null);
     setValue("newAssetCategoryId", "");
     setValue("serviceId", "", { shouldDirty: true });
     setValue("newServiceName", "");
+    setValue("newServiceReference", null);
     setValue("newServiceTypeId", "");
     autoLocation.current = undefined;
     stashedLocation.current = undefined;
@@ -271,9 +297,20 @@ export function TransactionForm({
     onChange(next);
   }
 
+  function changeServer(next: string, onChange: (value: string) => void) {
+    setValue("newServerReference", null);
+    changeLocation(next, onChange);
+  }
+
+  function pickServer(pick: ReferencePick, onChange: (value: string) => void) {
+    changeLocation("", onChange);
+    setValue("newServerReference", pick, { shouldDirty: true });
+  }
+
   function selectStock(stock: InventoryStock) {
     changeLocation(stock.accountId ?? "", (next) => setValue("accountId", next, { shouldDirty: true }));
     setValue("serverId", stock.serverId ?? "", { shouldDirty: true });
+    setValue("newServerReference", null);
     setFocus("accountId");
   }
 
@@ -302,6 +339,7 @@ export function TransactionForm({
       stashedLocation.current = undefined;
     }
 
+    setValue("newServerReference", null);
     clearErrors();
     setKind(next);
   }
@@ -344,7 +382,7 @@ export function TransactionForm({
         const staged = new Map(attachments.flatMap((item) => (item.file ? [[item.file, item] as const] : [])));
 
         committed.current = { id: result.transaction.id, media: result.transaction.media };
-        form.reset(values);
+        form.reset("recordKind" in result.transaction ? withSavedRecords(values, result.transaction) : values);
         setAttachments([
           ...attachmentsFromMedia(result.transaction.media),
           ...result.failedUploads.map(({ file, operationId }) => {
@@ -495,7 +533,8 @@ export function TransactionForm({
             services={gameServices}
             serviceTypes={gameServiceTypes}
             hasGame={Boolean(gameId)}
-            allowCreate={!isEdit}
+            referenceGameId={referenceGameId}
+            allowCreate={creating}
             maskPrice={changeTotal}
             onPricePaste={() => {
               pastePending.current = true;
@@ -510,7 +549,8 @@ export function TransactionForm({
             optionStock={optionStock}
             saleStock={isNewSale ? { loading: balance.isLoading, available, excess, elsewhere } : undefined}
             hasGame={Boolean(gameId)}
-            allowCreate={!isEdit}
+            referenceGameId={referenceGameId}
+            allowCreate={creating}
             maskTotal={changeTotal}
             onTotalPaste={() => {
               pastePending.current = true;
@@ -550,27 +590,53 @@ export function TransactionForm({
             <Controller
               control={control}
               name="serverId"
-              render={({ field }) => (
-                <Select
-                  value={field.value || NONE}
-                  onValueChange={(next) => changeLocation(next === NONE ? "" : next, field.onChange)}
-                  disabled={!gameId}
-                >
+              render={({ field }) =>
+                referenceGameId ? (
                   <FieldControl>
-                    <SelectTrigger id="tx-server" ref={field.ref} aria-label={t("server")} className="w-full">
-                      <SelectValue placeholder={t("noServer")} />
-                    </SelectTrigger>
+                    <ReferenceCombobox
+                      id="tx-server"
+                      kind="servers"
+                      label={t("server")}
+                      placeholder={t("noServer")}
+                      searchPlaceholder={t("searchServer")}
+                      createLabel={(name) => t("createNamed", { name })}
+                      newLabel={(name) => t("newNamed", { name })}
+                      emptyText={t("noResults")}
+                      emptyOption={t("noServer")}
+                      referenceGameId={referenceGameId}
+                      records={gameServers}
+                      value={field.value}
+                      picked={newServerReference}
+                      pendingName=""
+                      allowCreate={false}
+                      triggerRef={field.ref}
+                      onSelect={(next) => changeServer(next, field.onChange)}
+                      onPick={(pick) => pickServer(pick, field.onChange)}
+                      onCreate={() => undefined}
+                    />
                   </FieldControl>
-                  <SelectContent>
-                    <SelectItem value={NONE}>{t("noServer")}</SelectItem>
-                    {gameServers.map((server) => (
-                      <SelectItem key={server.id} value={server.id}>
-                        {server.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+                ) : (
+                  <Select
+                    value={field.value || NONE}
+                    onValueChange={(next) => changeServer(next === NONE ? "" : next, field.onChange)}
+                    disabled={!gameId}
+                  >
+                    <FieldControl>
+                      <SelectTrigger id="tx-server" ref={field.ref} aria-label={t("server")} className="w-full">
+                        <SelectValue placeholder={t("noServer")} />
+                      </SelectTrigger>
+                    </FieldControl>
+                    <SelectContent>
+                      <SelectItem value={NONE}>{t("noServer")}</SelectItem>
+                      {gameServers.map((server) => (
+                        <SelectItem key={server.id} value={server.id}>
+                          {server.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )
+              }
             />
           </Field>
         </div>
@@ -591,7 +657,7 @@ export function TransactionForm({
                   value={field.value}
                   pendingName={newCustomerName}
                   options={customers}
-                  allowCreate={!isEdit}
+                  allowCreate={creating}
                   emptyOption={t("noCustomer")}
                   triggerRef={field.ref}
                   onSelect={(id) => {
@@ -636,7 +702,7 @@ function soleStock(quantity: number | undefined, stocks: InventoryStock[] | unde
   return stocks[0];
 }
 
-function otherStocks(stocks: InventoryStock[], accountId: string, serverId: string) {
+function otherStocks(stocks: InventoryStock[], accountId: string, serverId: string | null) {
   return stocks
     .filter((stock) => (stock.accountId ?? "") !== accountId || (stock.serverId ?? "") !== serverId)
     .sort((a, b) => b.quantity - a.quantity);
