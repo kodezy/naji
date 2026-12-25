@@ -1,8 +1,10 @@
+import type { Prisma } from "@naji/database";
 import {
   categoryIconSchema,
   foldSearchText,
   type GameReferenceInput,
   type ReferenceGame,
+  type ReferenceInput,
   type ReferenceItem,
   type ReferenceLocale,
   type ReferenceServer,
@@ -19,6 +21,7 @@ type CategoryRow = { id: string; name: string; icon: string };
 
 export type LinkedEntry = { referenceId: string; name: string };
 export type LinkedCategory = LinkedEntry & { icon: string };
+export type CategorizedEntry = LinkedEntry & { category: LinkedCategory };
 
 export type GameTemplate = {
   categories: LinkedCategory[];
@@ -98,6 +101,39 @@ export class ReferenceCatalogService {
     };
   }
 
+  async resolveServer(
+    tx: Prisma.TransactionClient,
+    gameId: string | null,
+    { referenceId }: ReferenceInput,
+    field: string,
+  ): Promise<LinkedEntry> {
+    const { id, name } = inKnownGame(gameId && (await this.reference.findServer(tx, gameId, referenceId)), field);
+
+    return { referenceId: id, name };
+  }
+
+  async resolveItem(
+    tx: Prisma.TransactionClient,
+    gameId: string | null,
+    { referenceId, locale }: ReferenceInput,
+    field: string,
+  ): Promise<CategorizedEntry> {
+    const item = inKnownGame(gameId && (await this.reference.findItem(tx, gameId, referenceId)), field);
+
+    return toCategorized(item, item.category, locale);
+  }
+
+  async resolveService(
+    tx: Prisma.TransactionClient,
+    gameId: string | null,
+    { referenceId, locale }: ReferenceInput,
+    field: string,
+  ): Promise<CategorizedEntry> {
+    const service = inKnownGame(gameId && (await this.reference.findService(tx, gameId, referenceId)), field);
+
+    return toCategorized(service, service.category, locale);
+  }
+
   private async isOffered(gameId: string): Promise<boolean> {
     const game = await this.reference.findGame(gameId);
 
@@ -111,6 +147,18 @@ export class ReferenceCatalogService {
 
 function toEntry(row: EntryRow, { id, name, icon }: CategoryRow) {
   return { id: row.id, names: toNames(row), category: { id, name, icon: categoryIconSchema.parse(icon) } };
+}
+
+function inKnownGame<T extends object>(entry: T | null | "", field: string): T {
+  if (!entry) {
+    throw invalidReference("The entry does not belong to the known game", { field });
+  }
+
+  return entry;
+}
+
+function toCategorized(entry: EntryRow, category: CategoryRow, locale: ReferenceLocale): CategorizedEntry {
+  return { referenceId: entry.id, name: nameIn(entry, locale), category: toLinkedCategory(category) };
 }
 
 function toLinkedCategory({ id, name, icon }: CategoryRow): LinkedCategory {

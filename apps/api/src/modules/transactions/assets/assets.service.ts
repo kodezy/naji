@@ -3,7 +3,9 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { fromIsoDateTime } from "../../../shared/date/iso-date.js";
 import { conflict, invalidReference } from "../../../shared/http/app-error.js";
+import { ensureAsset, type FirstUseScope } from "../../../shared/prisma/first-use.js";
 import { uniqueName } from "../../../shared/prisma/unique-violation.js";
+import { ReferenceCatalogService } from "../../reference/reference.service.js";
 import { ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
@@ -18,6 +20,7 @@ type AssetInput = Pick<
 > & {
   assetId?: string;
   newAsset?: CreateAssetTransactionInput["newAsset"];
+  newServer?: CreateAssetTransactionInput["newServer"];
   customerId?: string;
   newCustomer?: CreateAssetTransactionInput["newCustomer"];
 };
@@ -29,6 +32,7 @@ export class AssetsService {
   constructor(
     @Inject(AssetsRepository) private readonly assets: AssetsRepository,
     @Inject(ReferenceResolver) private readonly references: ReferenceResolver,
+    @Inject(ReferenceCatalogService) private readonly reference: ReferenceCatalogService,
   ) {}
 
   async create(tx: Tx, userId: string, input: CreateAssetTransactionInput): Promise<TransactionDto> {
@@ -102,27 +106,32 @@ export class AssetsService {
   }
 
   private async resolveReferences(tx: Tx, userId: string, input: AssetInput): Promise<References> {
-    const gameId = await this.references.game(tx, userId, input.gameId);
+    const scope = await this.references.game(tx, userId, input.gameId);
+    const { gameId } = scope;
     const accountId = await this.references.account(tx, userId, gameId, input.accountId);
-    const assetId = await this.resolveAsset(tx, userId, gameId, input);
-    const serverId = await this.references.server(tx, userId, gameId, input.serverId);
+    const assetId = await this.resolveAsset(tx, scope, input);
+    const serverId = await this.references.server(tx, scope, input);
     const customerId = await this.references.customer(tx, userId, input);
 
     return { gameId, accountId, assetId, serverId, customerId };
   }
 
-  private async resolveAsset(tx: Tx, userId: string, gameId: string, input: AssetInput) {
+  private async resolveAsset(tx: Tx, scope: FirstUseScope, input: AssetInput) {
+    const { userId, gameId } = scope;
     const { newAsset } = input;
 
+    if (newAsset && "referenceId" in newAsset) {
+      const { categoryId } = newAsset;
+      const entry = await this.reference.resolveItem(tx, scope.referenceGameId, newAsset, "assetId");
+      const chosenCategoryId = categoryId && (await this.requireCategory(tx, scope, categoryId));
+
+      return ensureAsset(tx, scope, { ...entry, chosenCategoryId });
+    }
+
     if (newAsset) {
-      const category = await this.assets.findCategory(tx, userId, gameId, newAsset.categoryId);
-
-      if (!category) {
-        throw invalidReference("The category does not belong to this game");
-      }
-
+      const categoryId = await this.requireCategory(tx, scope, newAsset.categoryId);
       const asset = await uniqueName(
-        () => this.assets.createAsset(tx, userId, gameId, category.id, newAsset.name),
+        () => this.assets.createAsset(tx, userId, gameId, categoryId, newAsset.name),
         undefined,
         { field: "assetId" },
       );
@@ -137,6 +146,16 @@ export class AssetsService {
     }
 
     return asset.id;
+  }
+
+  private async requireCategory(tx: Tx, { userId, gameId }: FirstUseScope, id: string): Promise<string> {
+    const category = await this.assets.findCategory(tx, userId, gameId, id);
+
+    if (!category) {
+      throw invalidReference("The category does not belong to this game");
+    }
+
+    return category.id;
   }
 
   private async requireUnchanged(tx: Tx, userId: string, trades: StoredTrade[], action: "edited" | "deleted") {

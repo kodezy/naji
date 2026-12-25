@@ -1,3 +1,4 @@
+import type { Prisma } from "@naji/database";
 import type {
   AssetsQuery,
   CreateAccountInput,
@@ -21,6 +22,7 @@ import type {
 import { Inject, Injectable } from "@nestjs/common";
 
 import { conflict, inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
+import { ensureAsset, ensureServer, ensureService, type FirstUseScope } from "../../shared/prisma/first-use.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { ReferenceCatalogService } from "../reference/reference.service.js";
 import { TransactionMediaService } from "../transactions/media/media.service.js";
@@ -170,6 +172,17 @@ export class CatalogService {
   }
 
   async createServer(userId: string, input: CreateServerInput) {
+    if ("referenceId" in input) {
+      const id = await this.catalog.transact(async (tx) => {
+        const scope = await this.firstUseScope(tx, userId, input.gameId);
+        const entry = await this.reference.resolveServer(tx, scope.referenceGameId, input, "referenceId");
+
+        return ensureServer(tx, scope, entry);
+      });
+
+      return this.getServer(userId, id);
+    }
+
     await this.requireGame(userId, input.gameId);
 
     return toServer(await uniqueName(() => this.catalog.createServer(userId, input)));
@@ -266,6 +279,23 @@ export class CatalogService {
   }
 
   async createService(userId: string, input: CreateServiceInput) {
+    if ("referenceId" in input) {
+      const { gameId, serviceTypeId } = input;
+
+      if (serviceTypeId) {
+        await this.requireServiceType(userId, serviceTypeId, gameId);
+      }
+
+      const id = await this.catalog.transact(async (tx) => {
+        const scope = await this.firstUseScope(tx, userId, gameId);
+        const entry = await this.reference.resolveService(tx, scope.referenceGameId, input, "referenceId");
+
+        return ensureService(tx, scope, { ...entry, chosenCategoryId: serviceTypeId });
+      });
+
+      return this.getService(userId, id);
+    }
+
     await this.requireGame(userId, input.gameId);
     await this.requireServiceType(userId, input.serviceTypeId, input.gameId);
 
@@ -303,6 +333,23 @@ export class CatalogService {
   }
 
   async createAsset(userId: string, input: CreateAssetInput) {
+    if ("referenceId" in input) {
+      const { gameId, categoryId } = input;
+
+      if (categoryId) {
+        await this.requireCategory(userId, categoryId, gameId);
+      }
+
+      const id = await this.catalog.transact(async (tx) => {
+        const scope = await this.firstUseScope(tx, userId, gameId);
+        const entry = await this.reference.resolveItem(tx, scope.referenceGameId, input, "referenceId");
+
+        return ensureAsset(tx, scope, { ...entry, chosenCategoryId: categoryId });
+      });
+
+      return this.getAsset(userId, id);
+    }
+
     await this.requireGame(userId, input.gameId);
     await this.requireCategory(userId, input.categoryId, input.gameId);
 
@@ -355,6 +402,12 @@ export class CatalogService {
 
   private async findAsset(userId: string, id: string) {
     return orNotFound(await this.catalog.findAsset(userId, id));
+  }
+
+  private async firstUseScope(tx: Prisma.TransactionClient, userId: string, gameId: string): Promise<FirstUseScope> {
+    const game = orNotFound(await this.catalog.findGame(userId, gameId, tx));
+
+    return { userId, gameId, referenceGameId: game.referenceId };
   }
 
   private async requireGame(userId: string, id: string) {
