@@ -27,6 +27,7 @@
 - Inventory with the cost tied up in stock and how long each asset has been held.
 - Customers and communities with their own summaries, and a catalog of games, accounts, servers, categories, assets, and services.
 - Retroactive edits and deletes reprice later balances and profits. A sale can be recorded before its purchase; the pile stays at zero, and a purchase dated before the sale recalculates the profit.
+- Known games (Tibia, Old School RuneScape, RuneScape 3, Counter-Strike 2, and Albion Online) with real item and server names suggested while you type.
 - Filters and period kept in the URL, so a reload or a shared link restores the same view.
 - Log in with email, Google, or Discord.
 - Connect an AI app such as Claude or ChatGPT over MCP, with read, write, or full access that you can revoke at any time.
@@ -80,9 +81,15 @@ To explore the app with data, load the demo account (`demo@naji.dev` / `naji-dem
 pnpm db:seed
 ```
 
+To suggest real game, item, and server names, load the known games. This reads public sources and takes about a minute:
+
+```bash
+pnpm reference:load
+```
+
 ## Architecture
 
-- `apps/api`: NestJS API with auth, catalog, customers, communities, transactions, performance, inventory, the MCP endpoint, and the change stream.
+- `apps/api`: NestJS API with auth, known games, catalog, customers, communities, transactions, performance, inventory, the MCP endpoint, and the change stream.
 - `apps/web`: React SPA with TanStack Router and Query, Tailwind, shadcn, and Recharts.
 - `apps/video`: Remotion source of the landing page tour, installed on its own.
 - `packages/schemas`: Zod contracts shared by the API and the web app.
@@ -152,6 +159,12 @@ Requires a server with Docker, ports 80 and 443 open, and a domain on Cloudflare
 
    ```bash
    docker compose -f compose.prod.yaml up -d --build
+   ```
+
+7. **Known games:** load the names Naji suggests, now and whenever you want to refresh them. Add `--dry-run` to see the changes without writing:
+
+   ```bash
+   docker compose -f compose.prod.yaml run --rm --build reference-load
    ```
 
 To use AWS S3 instead of R2, omit `S3_ENDPOINT` and set `S3_REGION` to the bucket's region. Any other SMTP provider works with its own `SMTP_*` values.

@@ -82,6 +82,19 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  reference-load:
+    build:
+      context: .
+      target: api
+    profiles: ["tools"]
+    entrypoint: ["node", "dist/modules/reference/load/load.js"]
+    environment:
+      DATABASE_URL: postgresql://naji:${POSTGRES_PASSWORD}@postgres:5432/naji
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
   web:
     build:
       context: .

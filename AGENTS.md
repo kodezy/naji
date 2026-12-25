@@ -14,6 +14,7 @@ Code: `apps/api` (NestJS API), `apps/web` (React SPA), `apps/video` (Remotion so
 - Dev: `pnpm dev` (API on 3000, web on 5173; Vite proxies `/api` to the API).
 - Validate: `pnpm lint && pnpm typecheck && pnpm test` (API integration tests need Postgres, Redis, and MinIO; `S3_BUCKET_TEST` is `naji-test`, and each run empties `REDIS_URL_TEST`).
 - Also: `pnpm build`, `pnpm format`, `pnpm db:seed` (demo account with data; development only).
+- Known games: `pnpm reference:load [game...]` loads their names into the database from the public sources; `--dry-run` writes nothing. Tests never call the sources.
 - Landing tour video (run in `apps/video`, which has its own `pnpm install`): `pnpm studio`, `pnpm typecheck`, and `pnpm render`, which overwrites the files the landing page serves.
 - Database (run in `packages/database`): `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:deploy`.
 
@@ -26,6 +27,7 @@ CI runs the same checks in `.github/workflows/ci.yml`.
 - **ESM:** the repo is ESM (`"type": "module"`); relative imports and Node rules follow it.
 - **Contracts live only in `packages/schemas`.** Money is a decimal string, quantities are safe integers, period bounds are `YYYY-MM-DD`, and trade timestamps are `YYYY-MM-DDTHH:mm`. Zod schemas are the DTOs; mappers never return Prisma rows.
 - **Isolation by `userId`:** every query filters by it, and another user's resource returns 404.
+- **Only the load command writes reference tables**, and Performance, Inventory, and the ledger never read them.
 - **Only `transactions` writes inventory** (`Transaction`, `Stock`, `TransactionMedia`); Performance and customer summaries only read. `IdempotencyKey` is written only by `shared/idempotency`, which any write endpoint can wrap itself in.
 - **Money is shown as `R$ 1.234,56` or `$1,234.56`**, following the selected language. Stored values are plain decimal strings with no currency.
 - **English for the repo, two languages for the product:** code, docs, and commits are in English; the product interface has Portuguese (Brazil) and English (United States).
