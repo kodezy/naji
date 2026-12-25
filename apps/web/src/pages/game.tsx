@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 
 import { AccountsTab } from "@/components/games/accounts-tab";
 import { AssetsTab } from "@/components/games/assets-tab";
-import { GameReference } from "@/components/games/game-reference";
 import { GameTitle } from "@/components/games/game-title";
 import { ServersTab } from "@/components/games/servers-tab";
 import { ServicesTab } from "@/components/games/services-tab";
@@ -55,7 +54,6 @@ export function GamePage({ gameId, tab, onTabChange }: GamePageProps) {
             </Link>
           </p>
         )}
-        {game && <GameReference game={game} />}
         {game && (
           <Tabs value={tab} onValueChange={(next) => onTabChange(next as GameTab)}>
             <GameTabs tab={tab} />

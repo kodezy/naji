@@ -6,14 +6,14 @@ export const albion: CuratedGame = {
   assetCategories: ASSET_CATEGORIES,
   serviceCategories: SERVICE_CATEGORIES,
   currencies: [
-    { id: "silver", name: "Silver", namePt: "Prata" },
-    { id: "gold", name: "Gold", namePt: "Ouro" },
+    { id: "silver", name: "Silver" },
+    { id: "gold", name: "Gold" },
   ],
   services: [
-    { id: "pve-fame", name: "PvE Fame", namePt: "Fama PvE", category: "Level" },
-    { id: "pvp-fame", name: "PvP Fame", namePt: "Fama PvP", category: "Level" },
-    { id: "spec", name: "Spec", namePt: "Spec", category: "Skill" },
-    { id: "gathering", name: "Gathering", namePt: "Coleta", category: "Skill" },
+    { id: "pve-fame", name: "PvE Fame", category: "Level" },
+    { id: "pvp-fame", name: "PvP Fame", category: "Level" },
+    { id: "spec", name: "Spec", category: "Skill" },
+    { id: "gathering", name: "Gathering", category: "Skill" },
   ],
   servers: {
     source: "https://albiononline.com/news/invasion-day-nov-2026",

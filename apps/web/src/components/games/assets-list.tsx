@@ -14,7 +14,6 @@ import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from
 import { useGameAssets } from "@/hooks/use-game-assets";
 import { describeApiError } from "@/shared/api/describe-error";
 import { notifyError } from "@/shared/feedback/notify";
-import { useLocale } from "@/shared/i18n/store";
 import { findPickedCategory, type ReferencePick, toReferenceInput } from "@/shared/reference/reference-pick";
 
 type AssetsListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
@@ -23,7 +22,6 @@ type AssetRow = GameAsset & { id: string };
 
 export function AssetsList({ gameId, creating, onCreatingChange }: AssetsListProps) {
   const { t } = useTranslation("catalog");
-  const locale = useLocale();
   const { rows, ownAssets, referenceGameId, loading, failed, refetch, paging } = useGameAssets(gameId);
   const items = rows.map((row) => ({ ...row, id: rowId(row) }));
   const categories = (useCategories().data ?? []).filter((category) => category.gameId === gameId);
@@ -52,8 +50,7 @@ export function AssetsList({ gameId, creating, onCreatingChange }: AssetsListPro
 
   async function updateRow({ asset, item }: AssetRow, body: { name?: string; categoryId?: string }) {
     const saved =
-      asset ??
-      (item && (await create.mutateAsync({ gameId, referenceId: item.id, locale, categoryId: body.categoryId })));
+      asset ?? (item && (await create.mutateAsync({ gameId, referenceId: item.id, categoryId: body.categoryId })));
 
     if (saved) {
       await update.mutateAsync({ id: saved.id, body });

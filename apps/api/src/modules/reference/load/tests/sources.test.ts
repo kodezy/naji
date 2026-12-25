@@ -147,17 +147,17 @@ describe("Counter-Strike 2 source", () => {
 });
 
 describe("Albion source", () => {
-  it("adds tier and enchantment to both names and skips unnamed items", async () => {
+  it("adds tier and enchantment to the name and skips unnamed items", async () => {
     const { items } = await importFrom(fetchAlbion, () => [
-      { UniqueName: "T5_ORE", LocalizedNames: { "EN-US": "Titanium Ore", "PT-BR": "Minério de Titânio" }, Index: "1" },
-      { UniqueName: "T4_POTION_HEAL@1", LocalizedNames: { "EN-US": "Healing Potion", "PT-BR": "Poção de Cura" } },
+      { UniqueName: "T5_ORE", LocalizedNames: { "EN-US": "Titanium Ore" }, Index: "1" },
+      { UniqueName: "T4_POTION_HEAL@1", LocalizedNames: { "EN-US": "Healing Potion" } },
       { UniqueName: "UNIQUE_HIDEOUT", LocalizedNames: { "EN-US": "Hideout Construction Kit" } },
       { UniqueName: "T1_HIDDEN", LocalizedNames: null },
     ]);
 
     expect(items).toEqual([
-      { sourceId: "T5_ORE", name: "Titanium Ore T5", namePt: "Minério de Titânio T5", category: "Item" },
-      { sourceId: "T4_POTION_HEAL@1", name: "Healing Potion T4.1", namePt: "Poção de Cura T4.1", category: "Item" },
+      { sourceId: "T5_ORE", name: "Titanium Ore T5", category: "Item" },
+      { sourceId: "T4_POTION_HEAL@1", name: "Healing Potion T4.1", category: "Item" },
       { sourceId: "UNIQUE_HIDEOUT", name: "Hideout Construction Kit", category: "Item" },
     ]);
   });

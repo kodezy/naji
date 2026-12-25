@@ -1,17 +1,15 @@
 import { z } from "zod";
 
 import { assetSchema, categoryIconSchema } from "./catalog.js";
-import { idSchema, NAME_MAX_LENGTH, paginationQuerySchema, referenceLocaleSchema, textSchema } from "./common.js";
+import { idSchema, NAME_MAX_LENGTH, paginationQuerySchema, textSchema } from "./common.js";
 
 export const REFERENCE_SEARCH_MIN_LENGTH = 2;
 export const REFERENCE_SEARCH_LIMIT = 20;
 
-export const referenceNamesSchema = z.object({ "en-US": z.string(), "pt-BR": z.string().nullable() });
-
 export const referenceGameSchema = z.object({
   id: z.string(),
   slug: z.string(),
-  names: referenceNamesSchema,
+  name: z.string(),
   itemCount: z.int().nonnegative(),
   serverCount: z.int().nonnegative(),
 });
@@ -22,13 +20,13 @@ export const referenceCategoryRefSchema = z.object({ id: z.string(), name: z.str
 
 export const referenceServiceSchema = z.object({
   id: z.string(),
-  names: referenceNamesSchema,
+  name: z.string(),
   category: referenceCategoryRefSchema,
 });
 
 export const referenceItemSchema = z.object({
   id: z.string(),
-  names: referenceNamesSchema,
+  name: z.string(),
   category: referenceCategoryRefSchema,
 });
 
@@ -38,7 +36,6 @@ export const referenceItemsQuerySchema = z.object({
 
 export const gameAssetsQuerySchema = paginationQuerySchema.extend({
   q: textSchema.trim().max(NAME_MAX_LENGTH).default(""),
-  locale: referenceLocaleSchema,
 });
 
 export const gameAssetSchema = z.object({
@@ -63,7 +60,6 @@ export const referenceEntrySchema = z.union([
   referenceServerSchema,
 ]);
 
-export type ReferenceNames = z.infer<typeof referenceNamesSchema>;
 export type ReferenceGame = z.infer<typeof referenceGameSchema>;
 export type ReferenceServer = z.infer<typeof referenceServerSchema>;
 export type ReferenceCategoryRef = z.infer<typeof referenceCategoryRefSchema>;

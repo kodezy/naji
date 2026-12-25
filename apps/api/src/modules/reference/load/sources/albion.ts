@@ -8,7 +8,7 @@ const itemsSchema = z
   .array(
     z.object({
       UniqueName: z.string(),
-      LocalizedNames: z.object({ "EN-US": z.string().optional(), "PT-BR": z.string().optional() }).nullish(),
+      LocalizedNames: z.object({ "EN-US": z.string().optional() }).nullish(),
     }),
   )
   .min(1);
@@ -18,7 +18,7 @@ export const fetchAlbion: SourceAdapter = async (client) => {
 
   return {
     items: items.flatMap(({ UniqueName, LocalizedNames }) => {
-      const { "EN-US": name, "PT-BR": namePt } = LocalizedNames ?? {};
+      const name = LocalizedNames?.["EN-US"];
       const suffix = tierSuffix(UniqueName);
 
       return name
@@ -26,7 +26,6 @@ export const fetchAlbion: SourceAdapter = async (client) => {
             {
               sourceId: UniqueName,
               name: `${name}${suffix}`,
-              namePt: namePt ? `${namePt}${suffix}` : undefined,
               category: "Item",
             },
           ]

@@ -36,7 +36,7 @@ describe("reference catalog reads", () => {
     const agent = await signUp(app, `${encodeURIComponent(q).replace(/%/g, "")}@mail.com`);
     const response = await agent.get(`/api/reference/games/${gameId}/items`).query({ q });
 
-    return items.parse(response.body).map(({ names }) => names["en-US"]);
+    return items.parse(response.body).map(({ name }) => name);
   }
 
   it("lists only loaded and active games with their active counts", async () => {
@@ -55,7 +55,7 @@ describe("reference catalog reads", () => {
       {
         id: tibia.id,
         slug: "tibia",
-        names: { "en-US": "Tibia", "pt-BR": null },
+        name: "Tibia",
         itemCount: 1,
         serverCount: 1,
       },
@@ -66,7 +66,7 @@ describe("reference catalog reads", () => {
     const { prisma, agent } = await setup();
     const tibia = await insertReferenceGame(prisma, {
       servers: ["Secura", "Antica", { name: "Gone", retired: true }],
-      services: [{ name: "Boss kill", namePt: "Matar boss", category: "Boss" }],
+      services: [{ name: "Boss kill", category: "Boss" }],
     });
 
     const servers = await agent.get(`/api/reference/games/${tibia.id}/servers`);
@@ -79,7 +79,7 @@ describe("reference catalog reads", () => {
     expect(services.body).toEqual([
       {
         id: tibia.serviceId("Boss kill"),
-        names: { "en-US": "Boss kill", "pt-BR": "Matar boss" },
+        name: "Boss kill",
         category: { id: tibia.categoryId("SERVICE", "Boss"), name: "Boss", icon: "skull" },
       },
     ]);
@@ -89,14 +89,13 @@ describe("reference catalog reads", () => {
     ["words in any order", "redline ak47", ["AK-47 | Redline (Field-Tested)"]],
     ["punctuation", "ak-47 | red", ["AK-47 | Redline (Field-Tested)"]],
     ["joined punctuation", "field tested", ["AK-47 | Redline (Field-Tested)"]],
-    ["accents", "pocao", ["Health Potion"]],
-    ["the other language", "poção de vida", ["Health Potion"]],
+    ["accents", "jotunn", ["Jötunn Helm"]],
     ["nothing left after folding", "--", []],
     ["a missing word", "redline awp", []],
   ])("matches %s", async (_case, q, expected) => {
     const { app } = await ready;
     const cs = await insertReferenceGame(app.get(PrismaService), {
-      items: ["AK-47 | Redline (Field-Tested)", { name: "Health Potion", namePt: "Poção de Vida" }],
+      items: ["AK-47 | Redline (Field-Tested)", "Jötunn Helm"],
     });
 
     expect(await namesFound(cs.id, q)).toEqual(expected);

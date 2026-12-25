@@ -10,7 +10,7 @@ import { sameFoldedName } from "@/shared/format/name";
 
 const NAVIGATION_KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End"]);
 
-type Option = { id: string; name: string; aliases?: string[] };
+type Option = { id: string; name: string };
 
 export type CreatableComboboxProps = {
   id?: string;
@@ -47,10 +47,7 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
   const [highlighted, setHighlighted] = useState("");
   const navigated = useRef(false);
   const typed = search.trim();
-  const canCreate =
-    allowCreate &&
-    typed !== "" &&
-    !options.some(({ name, aliases = [] }) => [name, ...aliases].some((known) => sameFoldedName(known, typed)));
+  const canCreate = allowCreate && typed !== "" && !options.some(({ name }) => sameFoldedName(name, typed));
   const createValue = `__create__${typed}`;
   const firstOption = options[0]?.id;
   const selectedName = props.selectedName ?? options.find((option) => option.id === value)?.name;

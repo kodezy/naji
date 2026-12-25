@@ -6,10 +6,8 @@ import {
   createCatalogItemInputSchema,
   getCatalogItemInputSchema,
   itemsOf,
-  linkedGameSchema,
   listCatalogInputSchema,
   removedSchema,
-  setGameReferenceInputSchema,
   type UpdateCatalogItemInput,
   updateCatalogItemInputSchema,
 } from "@naji/schemas";
@@ -65,7 +63,7 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
       title: "Create a catalog item",
       effect: "create",
       description:
-        "Creates one catalog item of the given kind with its data. Creating a game also creates its default categories and service types, or, with a reference from search_reference, the categories, currencies, servers, and services of that known game. In a game linked to a known game, a server, asset, or service takes a referenceId and locale instead of a name, and an existing record of the same entry or name is returned. Names are unique per scope; case is ignored except for accounts.",
+        "Creates one catalog item of the given kind with its data. Creating a game also creates its default categories and service types, or, with a reference from search_reference, the categories, currencies, servers, and services of that known game. In a game created from a known one, a server, asset, or service takes a referenceId instead of a name, and an existing record of the same entry or name is returned. Names are unique per scope; case is ignored except for accounts.",
       input: createCatalogItemInputSchema,
       output: catalogItemSchema,
       run: (user, input) => create(catalog, user.id, input),
@@ -78,19 +76,6 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
       input: updateCatalogItemInputSchema,
       output: catalogItemSchema,
       run: (user, input) => update(catalog, user.id, input),
-    }),
-    defineTool({
-      name: "set_game_reference",
-      title: "Link a game to the reference catalog",
-      effect: "update",
-      description:
-        "Links a game to a known game from search_reference, so its records with the same names are matched, or unlinks it when referenceGameId is null. Records are never created, renamed, or removed. Returns how many records were matched.",
-      input: setGameReferenceInputSchema,
-      output: linkedGameSchema,
-      run: async (user, { id, referenceGameId }) =>
-        referenceGameId
-          ? catalog.linkGame(user.id, id, { gameId: referenceGameId })
-          : { game: await catalog.unlinkGame(user.id, id), attached: 0 },
     }),
     defineTool({
       name: "delete_catalog_item",

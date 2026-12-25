@@ -19,9 +19,7 @@ const COIN = { id: "x2", gameId: "g1", categoryId: "c1", name: "Coin", reference
 
 const catalog: Record<string, unknown> = {
   "/api/games": [{ id: "g1", name: "Tibia", referenceId: "r1" }],
-  "/api/reference/games": [
-    { id: "r1", slug: "tibia", names: { "en-US": "Tibia", "pt-BR": null }, itemCount: 60, serverCount: 0 },
-  ],
+  "/api/reference/games": [{ id: "r1", slug: "tibia", name: "Tibia", itemCount: 60, serverCount: 0 }],
   "/api/categories": [
     { id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: "rc1" },
     { id: "c2", gameId: "g1", name: "Gear", icon: "tag", referenceId: null },
@@ -30,7 +28,7 @@ const catalog: Record<string, unknown> = {
 };
 
 function item(id: string, name: string) {
-  return { id, names: { "en-US": name, "pt-BR": null }, category: { id: "rc1", name: "Item", icon: "package" } };
+  return { id, name, category: { id: "rc1", name: "Item", icon: "package" } };
 }
 
 const rows = [
@@ -82,7 +80,7 @@ describe("assets of a known game", () => {
     expect(screen.getByRole("button", { name: "Category for Axe" })).toHaveTextContent("Item");
 
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
-    await waitFor(() => expect(pageRequests().at(-1)).toMatchObject({ page: "2", pageSize: "25", locale: "en-US" }));
+    await waitFor(() => expect(pageRequests().at(-1)).toMatchObject({ page: "2", pageSize: "25" }));
 
     await userEvent.type(screen.getByRole("searchbox", { name: "Search assets" }), "axe");
     await waitFor(() => expect(pageRequests().at(-1)).toMatchObject({ page: "1", q: "axe" }));
@@ -107,7 +105,7 @@ describe("assets of a known game", () => {
     await waitFor(() => expect(mutations()).toHaveLength(2));
 
     expect(mutations()).toEqual([
-      ["POST", "/api/assets", { gameId: "g1", referenceId: "i1", locale: "en-US" }],
+      ["POST", "/api/assets", { gameId: "g1", referenceId: "i1" }],
       ["PATCH", "/api/assets/saved", { name: "Big Axe" }],
     ]);
   });

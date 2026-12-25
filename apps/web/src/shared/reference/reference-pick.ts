@@ -4,8 +4,8 @@ import { sameFoldedName } from "@/shared/format/name";
 
 export type ReferencePick = ReferenceInput & { name: string; category?: ReferenceCategoryRef };
 
-export function toReferenceInput({ referenceId, locale }: ReferencePick): ReferenceInput {
-  return { referenceId, locale };
+export function toReferenceInput({ referenceId }: ReferencePick): ReferenceInput {
+  return { referenceId };
 }
 
 export function findPickedCategory(categories: Category[], picked: ReferenceCategoryRef): Category | undefined {

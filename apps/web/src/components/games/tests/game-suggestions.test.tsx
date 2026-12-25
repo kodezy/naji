@@ -36,14 +36,14 @@ const catalog: Record<string, unknown> = {
   "/api/reference/games/r1/services": [
     {
       id: "rs1",
-      names: { "en-US": "Bestiary", "pt-BR": "Bestiário" },
+      name: "Bestiary",
       category: { id: "rc2", name: "Hunt", icon: "swords" },
     },
   ],
   "/api/reference/games/r1/items?q=magic": [
     {
       id: "i1",
-      names: { "en-US": "Magic Sword", "pt-BR": null },
+      name: "Magic Sword",
       category: { id: "rc1", name: "Item", icon: "package" },
     },
   ],
@@ -93,7 +93,7 @@ describe("creating catalog entries in a linked game", () => {
 
     expect(await create("server")).toEqual({
       path: "/api/servers",
-      body: { gameId: "g1", referenceId: "s2", locale: "en-US" },
+      body: { gameId: "g1", referenceId: "s2" },
     });
   });
 
@@ -112,7 +112,7 @@ describe("creating catalog entries in a linked game", () => {
 
     expect(await create("asset")).toEqual({
       path: "/api/assets",
-      body: { gameId: "g1", referenceId: "i1", locale: "en-US", categoryId: "c1" },
+      body: { gameId: "g1", referenceId: "i1", categoryId: "c1" },
     });
   });
 
@@ -123,7 +123,7 @@ describe("creating catalog entries in a linked game", () => {
     expect(screen.getByRole("combobox", { name: "Category for the new service" })).toHaveTextContent("Hunt");
     expect(await create("service")).toEqual({
       path: "/api/services",
-      body: { gameId: "g1", referenceId: "rs1", locale: "en-US" },
+      body: { gameId: "g1", referenceId: "rs1" },
     });
   });
 

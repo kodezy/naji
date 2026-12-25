@@ -36,9 +36,9 @@ describe("creating a game from the reference", () => {
     const prisma = app.get(PrismaService);
     const tibia = await insertReferenceGame(prisma, {
       servers: ["Antica", "Secura", { name: "Gone", retired: true }],
-      items: [{ name: "Gold Coin", namePt: "Moeda de Ouro", category: "Currency" }, "Magic Sword"],
+      items: [{ name: "Gold Coin", category: "Currency" }, "Magic Sword"],
       services: [
-        { name: "Bestiary", namePt: "Bestiário", category: "Boss" },
+        { name: "Bestiary", category: "Boss" },
         { name: "Old Quest", retired: true },
       ],
     });
@@ -47,7 +47,7 @@ describe("creating a game from the reference", () => {
   }
 
   function create(agent: TestAgent, tibia: ReferenceSeed, { name = "Tibia", ...reference }: Record<string, unknown>) {
-    return agent.post("/api/games").send({ name, reference: { gameId: tibia.id, locale: "en-US", ...reference } });
+    return agent.post("/api/games").send({ name, reference: { gameId: tibia.id, ...reference } });
   }
 
   async function list<T extends z.ZodType>(agent: TestAgent, path: string, schema: T) {
@@ -67,7 +67,7 @@ describe("creating a game from the reference", () => {
     return counts.reduce((total, count) => total + count, 0);
   }
 
-  it("creates linked categories, currencies, services, and every active server, but no other item", async () => {
+  it("creates the known categories, currencies, services, and every active server, but no other item", async () => {
     const { agent, tibia } = await setup();
 
     const response = await create(agent, tibia, {});
@@ -100,15 +100,6 @@ describe("creating a game from the reference", () => {
         referenceId: tibia.serviceId("Bestiary"),
       },
     ]);
-  });
-
-  it("saves names in the chosen language", async () => {
-    const { agent, tibia } = await setup();
-
-    await create(agent, tibia, { locale: "pt-BR" });
-
-    expect((await list(agent, "assets", assetSchema)).map(({ name }) => name)).toEqual(["Moeda de Ouro"]);
-    expect((await list(agent, "services", serviceSchema)).map(({ name }) => name)).toEqual(["Bestiário"]);
   });
 
   it("creates nothing when the name is already used in another case", async () => {

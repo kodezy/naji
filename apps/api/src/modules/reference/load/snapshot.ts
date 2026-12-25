@@ -13,12 +13,11 @@ export type SnapshotCategory = { kind: CategoryKind; sourceId: string; name: str
 export type SnapshotItem = {
   sourceId: string;
   name: string;
-  namePt: string | null;
   searchText: string;
   category: string;
 };
 export type SnapshotServer = { sourceId: string; name: string };
-export type SnapshotService = { sourceId: string; name: string; namePt: string | null; category: string };
+export type SnapshotService = { sourceId: string; name: string; category: string };
 
 export type Skipped = { name: string; reason: "too long" | "repeated" };
 
@@ -30,7 +29,7 @@ export type Snapshot = {
   skipped: Skipped[];
 };
 
-type Entry = { sourceId: string; name: string; namePt?: string | null };
+type Entry = { sourceId: string; name: string };
 
 const sourceOrder = new Intl.Collator("en", { numeric: true });
 
@@ -42,7 +41,6 @@ const importedSchema = z.object({
       z.object({
         sourceId: z.string().min(1),
         name: entryNameSchema,
-        namePt: entryNameSchema.optional(),
         category: z.string(),
       }),
     )
@@ -52,10 +50,9 @@ const importedSchema = z.object({
 
 export function toSnapshot(curated: CuratedGame, imported: ImportedCatalog): Snapshot {
   const { items, servers } = importedSchema.parse(imported);
-  const currencies = curated.currencies.map(({ id, name, namePt }) => ({
+  const currencies = curated.currencies.map(({ id, name }) => ({
     sourceId: curatedId(id),
     name,
-    namePt,
     category: CURRENCY_CATEGORY,
   }));
   const curatedServers = (curated.servers?.entries ?? []).map(({ id, name }) => ({ sourceId: curatedId(id), name }));
@@ -67,18 +64,16 @@ export function toSnapshot(curated: CuratedGame, imported: ImportedCatalog): Sna
       ...curated.assetCategories.map((category) => ({ ...category, kind: "ASSET" as const })),
       ...curated.serviceCategories.map((category) => ({ ...category, kind: "SERVICE" as const })),
     ].map(({ id, name, icon, kind }) => ({ kind, sourceId: curatedId(id), name, icon })),
-    items: keptItems.entries.map(({ sourceId, name, namePt = null, category }) => ({
+    items: keptItems.entries.map(({ sourceId, name, category }) => ({
       sourceId,
       name,
-      namePt,
-      searchText: toSearchText(name, namePt),
+      searchText: toSearchText(name),
       category,
     })),
     servers: keptServers.entries,
-    services: curated.services.map(({ id, name, namePt, category }) => ({
+    services: curated.services.map(({ id, name, category }) => ({
       sourceId: curatedId(id),
       name,
-      namePt,
       category,
     })),
     skipped: [...keptItems.skipped, ...keptServers.skipped],
@@ -98,7 +93,7 @@ function keepUnique<T extends Entry>(curated: T[], imported: T[]): { entries: T[
   for (const entry of [...curated, ...imported.toSorted(bySource)]) {
     const key = entry.name.toLowerCase();
 
-    if (Math.max(entry.name.length, entry.namePt?.length ?? 0) > NAME_MAX_LENGTH) {
+    if (entry.name.length > NAME_MAX_LENGTH) {
       skipped.push({ name: entry.name, reason: "too long" });
     } else if (names.has(key) || sourceIds.has(entry.sourceId)) {
       skipped.push({ name: entry.name, reason: "repeated" });

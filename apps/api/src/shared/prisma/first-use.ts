@@ -61,8 +61,6 @@ async function findOrCreate(
     return existing.id;
   }
 
-  await requireLinkedGame(tx, scope);
-
   if (!existing) {
     await insert({ userId, gameId, referenceId, name });
   }
@@ -97,18 +95,6 @@ async function link(tx: Tx, table: Table, { userId, gameId }: FirstUseScope, id:
     UPDATE ${identifier(table)} SET "referenceId" = ${referenceId}
     WHERE "userId" = ${userId} AND "gameId" = ${gameId} AND "id" = ${id} AND "referenceId" IS NULL
   `;
-}
-
-async function requireLinkedGame(tx: Tx, { userId, gameId, referenceGameId }: FirstUseScope): Promise<void> {
-  const games = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "game"
-    WHERE "userId" = ${userId} AND "id" = ${gameId} AND "referenceId" = ${referenceGameId}
-    FOR SHARE
-  `;
-
-  if (games.length === 0) {
-    throw conflict("The game changed during the request; try again");
-  }
 }
 
 function identifier(table: Table): Prisma.Sql {

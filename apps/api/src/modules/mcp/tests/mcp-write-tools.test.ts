@@ -246,11 +246,11 @@ describe("MCP write tools", () => {
     expect((await fixture.agent.get(`/api/transactions/${mine.data.id}`)).body.total).toBe("100.00");
   });
 
-  it("creates a game from the reference, records a first use, and links or unlinks, but not for a reader", async () => {
+  it("creates a game from the reference, and records a first use", async () => {
     const { app } = await ready;
     const tibia = await insertReferenceGame(app.get(PrismaService), { items: ["Magic Sword"], servers: ["Antica"] });
-    const reference = { gameId: tibia.id, locale: "en-US" };
-    const entry = (referenceId: string) => ({ referenceId, locale: "en-US" });
+    const reference = { gameId: tibia.id };
+    const entry = (referenceId: string) => ({ referenceId });
     const found = await call(client, "search_reference", { kind: "items", gameId: tibia.id, q: "sword" });
     const game = await call(client, "create_catalog_item", { kind: "game", data: { name: "New Tibia", reference } });
     const { assetId: _, accountId: __, serverId: ___, ...trade } = transactionBody(fixture);
@@ -262,16 +262,7 @@ describe("MCP write tools", () => {
         newServer: entry(tibia.serverId("Antica")),
       },
     });
-    const linked = await call(client, "set_game_reference", { id: fixture.gameId, referenceGameId: tibia.id });
-    const reader = (await connectMcp(app, await signUp(app, "reader@mail.com"), { scope: "mcp:read" })).client;
-    const refused = await call(reader, "set_game_reference", { id: fixture.gameId, referenceGameId: null });
-    const unlinked = await call(client, "set_game_reference", { id: fixture.gameId, referenceGameId: null });
-
     expect(recorded.data).toMatchObject({ asset: { name: "Magic Sword" }, server: { name: "Antica" } });
-    expect(linked.data).toMatchObject({ game: { referenceId: tibia.id }, attached: expect.any(Number) });
-    expect(linked.data.attached).toBeGreaterThan(0);
-    expect(refused.data).toMatchObject({ code: "FORBIDDEN_SCOPE" });
-    expect(unlinked.data).toEqual({ game: { ...linked.data.game, referenceId: null }, attached: 0 });
   });
 
   it("marks create tools non-destructive and update tools destructive, and hides them from a read token", async () => {

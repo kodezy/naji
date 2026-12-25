@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { CreatableCombobox, type CreatableComboboxProps } from "@/components/catalog/creatable-combobox";
 import { type SuggestionKind, useSuggestions } from "@/hooks/use-reference";
-import { useLocale } from "@/shared/i18n/store";
 import type { ReferencePick } from "@/shared/reference/reference-pick";
 import { mergeSuggestions, type OwnedRecord } from "@/shared/reference/suggestions";
 
@@ -24,7 +23,6 @@ export function ReferenceCombobox({
   ...props
 }: ReferenceComboboxProps) {
   const { t } = useTranslation("catalog");
-  const locale = useLocale();
   const [typed, setTyped] = useState("");
   const { suggestions, failed, loading } = useSuggestions(kind, referenceGameId, typed);
 
@@ -32,13 +30,13 @@ export function ReferenceCombobox({
     return <CreatableCombobox {...props} options={records} />;
   }
 
-  const options = mergeSuggestions(records, suggestions, typed, locale);
+  const options = mergeSuggestions(records, suggestions, typed);
 
   function select(id: string) {
     const option = options.find((candidate) => candidate.id === id);
 
     if (option?.suggestion) {
-      onPick({ referenceId: id, locale, name: option.name, category: option.suggestion.category });
+      onPick({ referenceId: id, name: option.name, category: option.suggestion.category });
     } else {
       props.onSelect(id);
     }

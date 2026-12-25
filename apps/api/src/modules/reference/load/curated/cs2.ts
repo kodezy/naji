@@ -16,11 +16,11 @@ export const cs2: CuratedGame = {
   serviceCategories: [...SERVICE_CATEGORIES, { id: "rank", name: "Rank", icon: "crown" }],
   currencies: [],
   services: [
-    { id: "premier", name: "Premier", namePt: "Premier", category: "Rank" },
-    { id: "placement-matches", name: "Placement matches", namePt: "Partidas de colocação", category: "Rank" },
-    { id: "competitive", name: "Competitive", namePt: "Competitivo", category: "Rank" },
-    { id: "wingman", name: "Wingman", namePt: "Wingman", category: "Rank" },
-    { id: "faceit", name: "Faceit", namePt: "Faceit", category: "Rank" },
-    { id: "coaching", name: "Coaching", namePt: "Coaching", category: "Skill" },
+    { id: "premier", name: "Premier", category: "Rank" },
+    { id: "placement-matches", name: "Placement matches", category: "Rank" },
+    { id: "competitive", name: "Competitive", category: "Rank" },
+    { id: "wingman", name: "Wingman", category: "Rank" },
+    { id: "faceit", name: "Faceit", category: "Rank" },
+    { id: "coaching", name: "Coaching", category: "Skill" },
   ],
 };

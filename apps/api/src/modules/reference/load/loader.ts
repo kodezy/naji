@@ -24,7 +24,7 @@ export type LoadReport = {
 
 type Tx = Prisma.TransactionClient;
 type Table = "referenceCategory" | "referenceItem" | "referenceServer" | "referenceService";
-type NextRow = { gameId: string; sourceId: string; name: string; namePt?: string | null; kind?: string };
+type NextRow = { gameId: string; sourceId: string; name: string; kind?: string };
 type StoredRow = NextRow & { id: string; retiredAt: Date | null } & Record<string, unknown>;
 type SavedRow = NextRow & { id: string; retiredAt: null };
 type Diff = { table: Table; activeBefore: StoredRow[]; saved: SavedRow[]; retired: StoredRow[]; changes: Changes };
@@ -53,8 +53,8 @@ export async function loadGame(
       }
 
       if (!dryRun) {
-        const { slug, name, namePt = null } = curated;
-        const data = { name, namePt, loadedAt: new Date() };
+        const { slug, name } = curated;
+        const data = { name, loadedAt: new Date() };
 
         await tx.referenceGame.upsert({ where: { slug }, create: { id: gameId, slug, ...data }, update: data });
 
@@ -170,7 +170,7 @@ function changeOf(current: StoredRow | undefined, next: NextRow): Exclude<keyof 
     return "restored";
   }
 
-  if (current.name !== next.name || (current.namePt ?? null) !== (next.namePt ?? null)) {
+  if (current.name !== next.name) {
     return "renamed";
   }
 

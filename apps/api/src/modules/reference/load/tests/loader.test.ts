@@ -14,8 +14,8 @@ const CURATED: CuratedGame = {
   name: "Sample",
   assetCategories: ASSET_CATEGORIES,
   serviceCategories: SERVICE_CATEGORIES,
-  currencies: [{ id: "gold", name: "Gold", namePt: "Ouro" }],
-  services: [{ id: "quest", name: "Quest", namePt: "Missão", category: "Quest" }],
+  currencies: [{ id: "gold", name: "Gold" }],
+  services: [{ id: "quest", name: "Quest", category: "Quest" }],
 };
 
 const UNCHANGED = { added: 0, renamed: 0, updated: 0, restored: 0, retired: 0 };
@@ -71,11 +71,11 @@ describe("reference load", () => {
     expect(report.items).toEqual({ ...UNCHANGED, added: 2 });
     expect(game).toMatchObject({ name: "Sample", active: true, loadedAt: expect.any(Date) });
     expect(game.items).toMatchObject([
-      { sourceId: "curated:gold", namePt: "Ouro", searchText: "\ngold\nouro\n", category: { name: "Currency" } },
+      { sourceId: "curated:gold", searchText: "\ngold\n", category: { name: "Currency" } },
       { sourceId: "1", name: "Magic Sword", searchText: "\nmagic sword\n", category: { name: "Item" } },
     ]);
     expect(game.servers).toMatchObject([{ name: "Antica" }]);
-    expect(game.services).toMatchObject([{ sourceId: "curated:quest", namePt: "Missão" }]);
+    expect(game.services).toMatchObject([{ sourceId: "curated:quest" }]);
   });
 
   it("changes nothing on a second run", async () => {

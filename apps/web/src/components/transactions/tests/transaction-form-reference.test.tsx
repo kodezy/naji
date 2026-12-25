@@ -24,17 +24,9 @@ const WEAPON = { id: "rc1", name: "Item", icon: "package" };
 const HUNT = { id: "rc2", name: "Hunt", icon: "swords" };
 const ITEMS_PATH = "/api/reference/games/r1/items?q=";
 
-const item = (id: string, name: string, namePt: string | null = null) => ({
-  id,
-  names: { "en-US": name, "pt-BR": namePt },
-  category: WEAPON,
-});
+const item = (id: string, name: string) => ({ id, name, category: WEAPON });
 
-const REFERENCE_ITEMS = [
-  item("i1", "Magic Sword"),
-  item("i2", "Magic Longsword"),
-  item("i3", "Fire Axe", "Machado de Fogo"),
-];
+const REFERENCE_ITEMS = [item("i1", "Magic Sword"), item("i2", "Magic Longsword"), item("i3", "Fire Axe")];
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
@@ -57,9 +49,7 @@ const catalog: Record<string, unknown> = {
     { id: "s1", name: "Antica" },
     { id: "s2", name: "Secura" },
   ],
-  "/api/reference/games/r1/services": [
-    { id: "rs1", names: { "en-US": "Bestiary", "pt-BR": "Bestiário" }, category: HUNT },
-  ],
+  "/api/reference/games/r1/services": [{ id: "rs1", name: "Bestiary", category: HUNT }],
 };
 
 const SAVED: AssetTransactionDto = {
@@ -99,7 +89,7 @@ function respond(override: Handler = () => undefined) {
     if (path.startsWith(ITEMS_PATH)) {
       const word = new URLSearchParams(path.split("?")[1]).get("q")?.toLowerCase().split(" ")[0] ?? "";
 
-      return REFERENCE_ITEMS.filter(({ names }) => Object.values(names).some((n) => n?.toLowerCase().includes(word)));
+      return REFERENCE_ITEMS.filter(({ name }) => name.toLowerCase().includes(word));
     }
 
     return catalog[path] ?? [];
@@ -191,7 +181,7 @@ describe("TransactionForm in a linked game", () => {
 
     await save();
 
-    expect(sent().newAsset).toEqual({ referenceId: "i1", locale: "en-US" });
+    expect(sent().newAsset).toEqual({ referenceId: "i1" });
     expect(sent()).not.toHaveProperty("assetId");
   });
 
@@ -202,7 +192,7 @@ describe("TransactionForm in a linked game", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Rare" }));
     await save();
 
-    expect(sent().newAsset).toEqual({ referenceId: "i1", locale: "en-US", categoryId: "c2" });
+    expect(sent().newAsset).toEqual({ referenceId: "i1", categoryId: "c2" });
   });
 
   it("shows the item's own category when the game does not have it", async () => {
@@ -214,7 +204,7 @@ describe("TransactionForm in a linked game", () => {
 
     await save();
 
-    expect(sent().newAsset).toEqual({ referenceId: "i1", locale: "en-US" });
+    expect(sent().newAsset).toEqual({ referenceId: "i1" });
   });
 
   it("offers no Create for the exact name of a suggestion", async () => {
@@ -225,7 +215,7 @@ describe("TransactionForm in a linked game", () => {
     expect(screen.queryByRole("option", { name: /^Create/ })).not.toBeInTheDocument();
   });
 
-  it("keeps the name and language of the choice after the interface language changes", async () => {
+  it("keeps the name of the choice after the interface language changes", async () => {
     await openForm();
     await pick("Asset", "fire", "Fire Axe");
     act(() => setLocale("pt-BR"));
@@ -234,7 +224,7 @@ describe("TransactionForm in a linked game", () => {
 
     await save();
 
-    expect(sent().newAsset).toEqual({ referenceId: "i3", locale: "en-US" });
+    expect(sent().newAsset).toEqual({ referenceId: "i3" });
   });
 
   it("goes back to a typed asset or an own one after choosing a suggestion", async () => {
@@ -352,7 +342,7 @@ describe("TransactionForm in a linked game", () => {
 
     await save();
 
-    expect(sent().newServer).toEqual({ referenceId: "s2", locale: "en-US" });
+    expect(sent().newServer).toEqual({ referenceId: "s2" });
     expect(sent()).not.toHaveProperty("serverId");
   });
 
@@ -401,7 +391,7 @@ describe("TransactionForm in a linked game", () => {
 
     await save("Price");
 
-    expect(sent().newService).toEqual({ referenceId: "rs1", locale: "en-US" });
+    expect(sent().newService).toEqual({ referenceId: "rs1" });
   });
 
   it("keeps what the save created when an upload has to be retried", async () => {

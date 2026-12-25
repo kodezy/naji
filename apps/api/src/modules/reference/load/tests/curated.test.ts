@@ -6,15 +6,11 @@ import { LOADABLE_GAMES } from "../games.js";
 describe.each(LOADABLE_GAMES.map(({ curated }) => [curated.slug, curated] as const))(
   "curated data of %s",
   (_, game) => {
-    it("offers services with both names in a category that exists", () => {
+    it("offers services with a name in a category that exists", () => {
       const categories = game.serviceCategories.map(({ name }) => name);
 
       expect(game.services.length).toBeGreaterThan(0);
-      expect(
-        game.services.filter(
-          ({ name, namePt, category }) => !name.trim() || !namePt.trim() || !categories.includes(category),
-        ),
-      ).toEqual([]);
+      expect(game.services.filter(({ name, category }) => !name.trim() || !categories.includes(category))).toEqual([]);
     });
 
     it("has the asset categories every game starts with", () => {

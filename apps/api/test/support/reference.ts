@@ -2,7 +2,7 @@ import type { PrismaClient } from "@naji/database";
 
 import { toSearchText } from "../../src/modules/reference/search-text.js";
 
-type Entry = string | { name: string; namePt?: string; category?: string; retired?: boolean };
+type Entry = string | { name: string; category?: string; retired?: boolean };
 
 type ReferenceGameSeed = {
   slug?: string;
@@ -54,17 +54,16 @@ export async function insertReferenceGame(prisma: PrismaClient, seed: ReferenceG
       sourceId: String(index + 1),
       name: entry.name,
       retiredAt: entry.retired ? RETIRED_AT : null,
-      namePt: entry.namePt ?? null,
       category: entry.category,
     }));
   const servers = await prisma.referenceServer.createManyAndReturn({
-    data: rows(seed.servers).map(({ namePt: _, category: __, ...row }) => row),
+    data: rows(seed.servers).map(({ category: _, ...row }) => row),
   });
   const items = await prisma.referenceItem.createManyAndReturn({
     data: rows(seed.items).map(({ category = "Item", ...row }) => ({
       ...row,
       categoryId: categoryId("ASSET", category),
-      searchText: toSearchText(row.name, row.namePt),
+      searchText: toSearchText(row.name),
     })),
   });
   const services = await prisma.referenceService.createManyAndReturn({
