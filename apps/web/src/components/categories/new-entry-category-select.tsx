@@ -9,13 +9,14 @@ import { findPickedCategory } from "@/shared/reference/reference-pick";
 const FROM_REFERENCE = "__reference__";
 
 type NewEntryCategorySelectProps = {
-  id: string;
+  id?: string;
   label: string;
   placeholder: string;
   categories: Category[];
   picked: ReferenceCategoryRef | undefined;
   value: string;
   withIcons?: boolean;
+  className?: string;
   triggerRef?: Ref<HTMLButtonElement>;
   onChange: (categoryId: string) => void;
 };
@@ -28,6 +29,7 @@ export function NewEntryCategorySelect({
   picked,
   value,
   withIcons = false,
+  className = "w-full",
   triggerRef,
   onChange,
 }: NewEntryCategorySelectProps) {
@@ -41,7 +43,7 @@ export function NewEntryCategorySelect({
       onValueChange={(next) => onChange(next === FROM_REFERENCE || next === fallback?.id ? "" : next)}
     >
       <FieldControl>
-        <SelectTrigger id={id} ref={triggerRef} aria-label={label} className="w-full">
+        <SelectTrigger id={id} ref={triggerRef} aria-label={label} className={className}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
       </FieldControl>

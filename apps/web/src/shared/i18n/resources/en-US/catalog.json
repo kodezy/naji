@@ -26,6 +26,8 @@
   "suggestionsUnavailable": "Suggestions unavailable",
   "resultCount_one": "{{count}} result",
   "resultCount_other": "{{count}} results",
+  "searchOrTypeName": "Search or type a name",
+  "noResults": "No results",
   "gameDescription": "Enter a name.",
   "gameName": "Game name",
   "gameDeleted": "Game deleted",

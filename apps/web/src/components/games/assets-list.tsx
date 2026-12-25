@@ -5,9 +5,11 @@ import { useTranslation } from "react-i18next";
 import { CatalogList } from "@/components/catalog/catalog-list";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { CategoryPicker } from "@/components/categories/category-picker";
-import { CategorySelect } from "@/components/categories/category-select";
+import { NewEntryCategorySelect } from "@/components/categories/new-entry-category-select";
 import { useAssets, useCategories } from "@/hooks/use-catalog";
 import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { useReferenceGameId } from "@/hooks/use-reference";
+import { type ReferencePick, toReferenceInput } from "@/shared/reference/reference-pick";
 
 type AssetsListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
@@ -20,7 +22,25 @@ export function AssetsList({ gameId, creating, onCreatingChange }: AssetsListPro
   const update = useUpdateCatalogItem("assets");
   const remove = useDeleteCatalogItem("assets");
   const [chosen, setChosen] = useState("");
-  const categoryId = chosen || categories[0]?.id || "";
+  const [picked, setPicked] = useState<ReferencePick | null>(null);
+  const referenceGameId = useReferenceGameId(gameId);
+  const typedCategoryId = chosen || categories[0]?.id || "";
+
+  function pick(next: ReferencePick | null) {
+    setPicked(next);
+
+    if (next) {
+      setChosen("");
+    }
+  }
+
+  function createNamed(name: string) {
+    return create.mutateAsync(
+      picked
+        ? { gameId, ...toReferenceInput(picked), categoryId: chosen || undefined }
+        : { gameId, name, categoryId: typedCategoryId },
+    );
+  }
 
   return (
     <CatalogList
@@ -33,13 +53,18 @@ export function AssetsList({ gameId, creating, onCreatingChange }: AssetsListPro
       onRetry={() => query.refetch()}
       emptyIcon={Gem}
       createExtra={
-        <CategorySelect
-          categories={categories}
-          value={categoryId}
+        <NewEntryCategorySelect
           label={t("categoryForNewAsset")}
+          placeholder={t("category")}
+          categories={categories}
+          picked={picked?.category}
+          value={picked ? chosen : typedCategoryId}
+          withIcons
+          className="w-40"
           onChange={setChosen}
         />
       }
+      suggestions={{ kind: "items", referenceGameId, picked, onPick: pick }}
       renderPrefix={(asset) => {
         const category = categories.find(({ id }) => id === asset.categoryId);
 
@@ -54,7 +79,7 @@ export function AssetsList({ gameId, creating, onCreatingChange }: AssetsListPro
           onChange={(id) => update.mutate({ id: asset.id, body: { categoryId: id } })}
         />
       )}
-      onCreate={(name) => create.mutateAsync({ gameId, name, categoryId })}
+      onCreate={createNamed}
       onRename={(id, name) => update.mutateAsync({ id, body: { name } })}
       onDelete={(id) => remove.mutateAsync(id)}
     />

@@ -5,9 +5,11 @@ import { useTranslation } from "react-i18next";
 import { CatalogList } from "@/components/catalog/catalog-list";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { CategoryPicker } from "@/components/categories/category-picker";
-import { CategorySelect } from "@/components/categories/category-select";
+import { NewEntryCategorySelect } from "@/components/categories/new-entry-category-select";
 import { useServices, useServiceTypes } from "@/hooks/use-catalog";
 import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { useReferenceGameId } from "@/hooks/use-reference";
+import { type ReferencePick, toReferenceInput } from "@/shared/reference/reference-pick";
 
 type ServicesListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
@@ -20,7 +22,25 @@ export function ServicesList({ gameId, creating, onCreatingChange }: ServicesLis
   const update = useUpdateCatalogItem("services");
   const remove = useDeleteCatalogItem("services");
   const [chosen, setChosen] = useState("");
-  const serviceTypeId = chosen || categories[0]?.id || "";
+  const [picked, setPicked] = useState<ReferencePick | null>(null);
+  const referenceGameId = useReferenceGameId(gameId);
+  const typedCategoryId = chosen || categories[0]?.id || "";
+
+  function pick(next: ReferencePick | null) {
+    setPicked(next);
+
+    if (next) {
+      setChosen("");
+    }
+  }
+
+  function createNamed(name: string) {
+    return create.mutateAsync(
+      picked
+        ? { gameId, ...toReferenceInput(picked), serviceTypeId: chosen || undefined }
+        : { gameId, name, serviceTypeId: typedCategoryId },
+    );
+  }
 
   return (
     <CatalogList
@@ -33,13 +53,18 @@ export function ServicesList({ gameId, creating, onCreatingChange }: ServicesLis
       onRetry={() => query.refetch()}
       emptyIcon={HandCoins}
       createExtra={
-        <CategorySelect
-          categories={categories}
-          value={serviceTypeId}
+        <NewEntryCategorySelect
           label={t("categoryForNewService")}
+          placeholder={t("category")}
+          categories={categories}
+          picked={picked?.category}
+          value={picked ? chosen : typedCategoryId}
+          withIcons
+          className="w-40"
           onChange={setChosen}
         />
       }
+      suggestions={{ kind: "services", referenceGameId, picked, onPick: pick }}
       renderPrefix={(service) => {
         const category = categories.find(({ id }) => id === service.serviceTypeId);
 
@@ -54,7 +79,7 @@ export function ServicesList({ gameId, creating, onCreatingChange }: ServicesLis
           onChange={(id) => update.mutate({ id: service.id, body: { serviceTypeId: id } })}
         />
       )}
-      onCreate={(name) => create.mutateAsync({ gameId, name, serviceTypeId })}
+      onCreate={createNamed}
       onRename={(id, name) => update.mutateAsync({ id, body: { name } })}
       onDelete={(id) => remove.mutateAsync(id)}
     />
