@@ -9,6 +9,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "db:seed": "pnpm --filter api seed",
+    "reference:load": "pnpm --filter api reference:load",
     "lint": "biome check .",
     "format": "biome format --write ."
   },
