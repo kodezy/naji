@@ -14,14 +14,13 @@ import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { sameFoldedName } from "@/shared/format/name";
 import { useFormat } from "@/shared/i18n/use-format";
-import { findGames, gameNames } from "@/shared/reference/known-games";
-import { referenceName } from "@/shared/reference/reference-name";
+import { findGames } from "@/shared/reference/known-games";
 
 type NewGameDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
 export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
   const { t } = useTranslation("catalog");
-  const { locale, quantity } = useFormat();
+  const { quantity } = useFormat();
   const navigate = useNavigate();
   const create = useCreateCatalogItem("games");
   const games = useGames();
@@ -32,9 +31,9 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
   const [rejectedName, setRejectedName] = useState<string>();
   const knownGames = reference.data ?? [];
   const hasKnownGames = reference.isPending || knownGames.length > 0;
-  const chosenName = known ? referenceName(known.names, locale) : name.trim();
+  const chosenName = known ? known.name : name.trim();
   const existing = rejectedName ? games.data?.find((game) => sameFoldedName(game.name, rejectedName)) : undefined;
-  const found = findGames(knownGames, search, locale);
+  const found = findGames(knownGames, search);
 
   function change(next: boolean) {
     changeName("");
@@ -60,7 +59,7 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
     }
 
     try {
-      const game = await create.mutateAsync({ name: chosenName, reference: known && { gameId: known.id, locale } });
+      const game = await create.mutateAsync({ name: chosenName, reference: known && { gameId: known.id } });
 
       change(false);
       notifySuccess(t("gameCreated"));
@@ -101,11 +100,7 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
                     value={known?.id ?? ""}
                     selectedName={known && chosenName}
                     pendingName={name}
-                    options={found.map((game) => ({
-                      id: game.id,
-                      name: referenceName(game.names, locale),
-                      aliases: gameNames(game),
-                    }))}
+                    options={found}
                     ranked={{ summary: search ? t("resultCount", { count: found.length }) : "" }}
                     allowCreate
                     onSearchChange={setSearch}

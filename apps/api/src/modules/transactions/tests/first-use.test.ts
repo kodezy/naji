@@ -34,23 +34,22 @@ describe("first use of reference entries", () => {
     const prisma = app.get(PrismaService);
     const tibia = await insertReferenceGame(prisma, {
       servers: ["Antica", { name: "Gone", retired: true }],
-      items: [
-        { name: "Magic Sword", namePt: "Espada Mágica" },
-        { name: "Old Sword", retired: true },
-        { name: "Gold Coin", category: "Currency" },
-      ],
-      services: [{ name: "Bestiary", namePt: "Bestiário", category: "Boss" }],
+      items: ["Magic Sword", { name: "Old Sword", retired: true }, { name: "Gold Coin", category: "Currency" }],
+      services: [{ name: "Bestiary", category: "Boss" }],
     });
     const agent = await signUp(app);
-    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia" })).body);
+    const reference = { gameId: tibia.id };
+    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia", reference })).body);
 
-    await agent.put(`/api/games/${game.id}/reference`).send({ gameId: tibia.id });
+    await prisma.asset.deleteMany();
+    await prisma.service.deleteMany();
+    await prisma.server.deleteMany();
 
     return { prisma, agent, tibia, gameId: game.id };
   }
 
   function itemEntry({ tibia }: Setup, name = "Magic Sword", overrides = {}) {
-    return { referenceId: tibia.itemId(name), locale: "en-US", ...overrides };
+    return { referenceId: tibia.itemId(name), ...overrides };
   }
 
   function buy({ agent, gameId }: Setup, body: Record<string, unknown>, key: string = randomUUID()) {
@@ -83,12 +82,12 @@ describe("first use of reference entries", () => {
     const s = await setup();
 
     const response = await buy(s, {
-      newAsset: itemEntry(s, "Magic Sword", { locale: "pt-BR" }),
-      newServer: { referenceId: s.tibia.serverId("Antica"), locale: "pt-BR" },
+      newAsset: itemEntry(s, "Magic Sword"),
+      newServer: { referenceId: s.tibia.serverId("Antica") },
     });
 
     expect(response.status).toBe(201);
-    expect(response.body).toMatchObject({ asset: { name: "Espada Mágica" }, server: { name: "Antica" } });
+    expect(response.body).toMatchObject({ asset: { name: "Magic Sword" }, server: { name: "Antica" } });
     expect(await swords(s)).toMatchObject([
       { referenceId: s.tibia.itemId("Magic Sword"), category: { name: "Item" }, gameId: s.gameId },
     ]);
@@ -98,13 +97,13 @@ describe("first use of reference entries", () => {
     const s = await setup();
 
     const response = await serve(s, {
-      newService: { referenceId: s.tibia.serviceId("Bestiary"), locale: "pt-BR" },
-      newServer: { referenceId: s.tibia.serverId("Antica"), locale: "pt-BR" },
+      newService: { referenceId: s.tibia.serviceId("Bestiary") },
+      newServer: { referenceId: s.tibia.serverId("Antica") },
     });
 
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({
-      name: "Bestiário",
+      name: "Bestiary",
       serviceType: { name: "Boss" },
       server: { name: "Antica" },
     });
@@ -131,7 +130,7 @@ describe("first use of reference entries", () => {
 
     const response = await buy(s, {
       newAsset: itemEntry(s),
-      newServer: { referenceId: s.tibia.serverId("Antica"), locale: "en-US" },
+      newServer: { referenceId: s.tibia.serverId("Antica") },
     });
 
     expect(response.body).toMatchObject({
@@ -144,7 +143,7 @@ describe("first use of reference entries", () => {
     expect(await s.prisma.server.findMany()).toMatchObject([{ referenceId: s.tibia.serverId("Antica") }]);
   });
 
-  it("puts the asset in the linked category even when it was renamed", async () => {
+  it("puts the asset in the known category even when it was renamed", async () => {
     const s = await setup();
 
     await s.prisma.category.updateMany({ where: { name: "Item" }, data: { name: "Gear" } });
@@ -196,13 +195,13 @@ describe("first use of reference entries", () => {
     const other = await insertReferenceGame(s.prisma, { slug: "other", items: ["Axe"], servers: ["Europe"] });
     const custom = await s.agent.post("/api/games").send({ name: "Custom" });
     const assetId = (await buy(s, { newAsset: itemEntry(s) })).body.assetId;
-    const service = { referenceId: s.tibia.serverId("Antica"), locale: "en-US" };
+    const service = { referenceId: s.tibia.serverId("Antica") };
 
     const responses = await Promise.all([
-      buy(s, { newAsset: { referenceId: other.itemId("Axe"), locale: "en-US" } }),
-      buy(s, { newAsset: { referenceId: "unknown", locale: "en-US" } }),
+      buy(s, { newAsset: { referenceId: other.itemId("Axe") } }),
+      buy(s, { newAsset: { referenceId: "unknown" } }),
       buy(s, { gameId: custom.body.id, newAsset: itemEntry(s) }),
-      buy(s, { assetId, newServer: { referenceId: other.serverId("Europe"), locale: "en-US" } }),
+      buy(s, { assetId, newServer: { referenceId: other.serverId("Europe") } }),
       serve(s, { newService: service }),
     ]);
 
@@ -218,7 +217,7 @@ describe("first use of reference entries", () => {
     await s.prisma.referenceGame.updateMany({ data: { active: false } });
     const response = await buy(s, {
       newAsset: itemEntry(s, "Old Sword"),
-      newServer: { referenceId: s.tibia.serverId("Gone"), locale: "en-US" },
+      newServer: { referenceId: s.tibia.serverId("Gone") },
     });
 
     expect(response.status).toBe(201);
@@ -243,7 +242,7 @@ describe("first use of reference entries", () => {
     await s.prisma.category.deleteMany({ where: { name: "Item" } });
     const response = await buy(s, {
       newAsset: itemEntry(s),
-      newServer: { referenceId: s.tibia.serverId("Antica"), locale: "en-US" },
+      newServer: { referenceId: s.tibia.serverId("Antica") },
       customerId: "unknown",
     });
 
@@ -311,8 +310,8 @@ describe("first use of reference entries", () => {
   it("creates servers, services, and assets from the game page, returning what already exists", async () => {
     const s = await setup();
     const entries = {
-      servers: { referenceId: s.tibia.serverId("Antica"), locale: "en-US" },
-      services: { referenceId: s.tibia.serviceId("Bestiary"), locale: "en-US" },
+      servers: { referenceId: s.tibia.serverId("Antica") },
+      services: { referenceId: s.tibia.serviceId("Bestiary") },
       assets: itemEntry(s),
     };
 

@@ -27,11 +27,11 @@ const onOpenChange = vi.fn();
 const TIBIA = {
   id: "r1",
   slug: "tibia",
-  names: { "en-US": "Tibia", "pt-BR": null },
+  name: "Tibia",
   itemCount: 4933,
   serverCount: 2,
 };
-const CS2 = { ...TIBIA, id: "r2", slug: "cs2", names: { "en-US": "Counter-Strike 2", "pt-BR": null }, serverCount: 0 };
+const CS2 = { ...TIBIA, id: "r2", slug: "cs2", name: "Counter-Strike 2", serverCount: 0 };
 
 const data: Record<string, unknown> = { "/api/reference/games": [TIBIA, CS2] };
 
@@ -103,7 +103,7 @@ describe("NewGameDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create game" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
 
-    expect(sent()).toEqual({ name: "Tibia", reference: { gameId: "r1", locale: "en-US" } });
+    expect(sent()).toEqual({ name: "Tibia", reference: { gameId: "r1" } });
   });
 
   it("does not promise servers for a game without them", async () => {
@@ -186,7 +186,7 @@ describe("NewGameDialog", () => {
     expect(await screen.findByRole("textbox", { name: "Name" })).toHaveValue("");
   });
 
-  it("speaks Portuguese and sends the language with the choice", async () => {
+  it("keeps the known name when the interface is in Portuguese", async () => {
     setLocale("pt-BR");
     renderDialog();
     await userEvent.click(nameField("Nome"));
@@ -197,6 +197,6 @@ describe("NewGameDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Criar jogo" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
 
-    expect(sent().reference.locale).toBe("pt-BR");
+    expect(sent()).toEqual({ name: "Counter-Strike 2", reference: { gameId: "r2" } });
   });
 });

@@ -66,8 +66,6 @@ export const itemsOf = <T extends z.ZodType>(item: T) => z.object({ items: z.arr
 
 export const listCatalogInputSchema = assetsQuerySchema.extend({ kind: catalogKindSchema });
 
-export const setGameReferenceInputSchema = z.object({ id: idSchema, referenceGameId: idSchema.nullable() });
-
 export const getCatalogItemInputSchema = z.object({ kind: catalogKindSchema, id: idSchema });
 
 export const catalogItemSchema = z.union([

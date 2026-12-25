@@ -1,14 +1,6 @@
 import { z } from "zod";
 
-import {
-  hasField,
-  idSchema,
-  nameSchema,
-  type ReferenceLocale,
-  referenceLocaleSchema,
-  SEND_A_FIELD,
-  searchSchema,
-} from "./common.js";
+import { hasField, idSchema, nameSchema, SEND_A_FIELD, searchSchema } from "./common.js";
 
 export const CATEGORY_ICON_KEYS = [
   "package",
@@ -54,11 +46,9 @@ export const categoryIconSchema = z.enum(CATEGORY_ICON_KEYS);
 
 export const createGameSchema = z.strictObject({
   name: nameSchema,
-  reference: z.strictObject({ gameId: idSchema, locale: referenceLocaleSchema }).optional(),
+  reference: z.strictObject({ gameId: idSchema }).optional(),
 });
 export const updateGameSchema = z.strictObject({ name: nameSchema });
-
-export const linkGameSchema = z.strictObject({ gameId: idSchema });
 
 export const gameDeletionImpactSchema = z.object({
   accounts: z.int().nonnegative(),
@@ -73,7 +63,7 @@ export const deleteGameWithRecordsSchema = gameDeletionImpactSchema.extend({ nam
 export const createAccountSchema = z.strictObject({ gameId: idSchema, name: nameSchema });
 export const updateAccountSchema = z.strictObject({ name: nameSchema });
 
-export const referenceFields = { referenceId: idSchema, locale: referenceLocaleSchema };
+export const referenceFields = { referenceId: idSchema };
 
 export const createServerSchema = z.union([
   z.strictObject({ gameId: idSchema, name: nameSchema }),
@@ -119,7 +109,6 @@ export const assetsQuerySchema = gameScopedQuerySchema.extend({ q: searchSchema 
 const referenceIdSchema = z.string().nullable();
 
 export const gameSchema = z.object({ id: z.string(), name: z.string(), referenceId: referenceIdSchema });
-export const linkedGameSchema = z.object({ game: gameSchema, attached: z.int().nonnegative() });
 export const accountSchema = z.object({ id: z.string(), gameId: z.string(), name: z.string() });
 export const serverSchema = z.object({
   id: z.string(),
@@ -157,12 +146,10 @@ export const serviceSchema = z.object({
 });
 
 export type CategoryIcon = z.infer<typeof categoryIconSchema>;
-export type ReferenceInput = { referenceId: string; locale: ReferenceLocale };
+export type ReferenceInput = { referenceId: string };
 export type GameReferenceInput = NonNullable<CreateGameInput["reference"]>;
 export type CreateGameInput = z.infer<typeof createGameSchema>;
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;
-export type LinkGameInput = z.infer<typeof linkGameSchema>;
-export type LinkedGame = z.infer<typeof linkedGameSchema>;
 export type GameDeletionImpact = z.infer<typeof gameDeletionImpactSchema>;
 export type DeleteGameWithRecordsInput = z.infer<typeof deleteGameWithRecordsSchema>;
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;

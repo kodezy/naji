@@ -39,7 +39,7 @@ describe("createTransactionSchema", () => {
   });
 
   it("accepts a reference in place of a name, with an optional category", () => {
-    const reference = { referenceId: "r", locale: "pt-BR" };
+    const reference = { referenceId: "r" };
     const { serverId: _, ...anywhere } = base;
 
     expect(createTransactionSchema.safeParse({ ...anywhere, newAsset: reference, newServer: reference }).success).toBe(
@@ -52,7 +52,7 @@ describe("createTransactionSchema", () => {
   });
 
   it("refuses both serverId and newServer, and a new server on an edit", () => {
-    const newServer = { referenceId: "r", locale: "en-US" };
+    const newServer = { referenceId: "r" };
     const { serverId: _, ...anywhere } = base;
 
     expect(createTransactionSchema.safeParse({ ...base, assetId: "x", newServer }).success).toBe(false);

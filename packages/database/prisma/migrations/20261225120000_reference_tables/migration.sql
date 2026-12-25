@@ -8,8 +8,6 @@ CREATE TABLE "referenceGame" (
     "id" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "namePt" TEXT,
-    "sources" JSONB NOT NULL,
     "active" BOOLEAN NOT NULL DEFAULT true,
     "loadedAt" TIMESTAMP(3),
 
@@ -47,7 +45,6 @@ CREATE TABLE "referenceItem" (
     "categoryId" TEXT NOT NULL,
     "sourceId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "namePt" TEXT,
     "searchText" TEXT NOT NULL,
     "retiredAt" TIMESTAMP(3),
 
@@ -61,7 +58,6 @@ CREATE TABLE "referenceService" (
     "categoryId" TEXT NOT NULL,
     "sourceId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "namePt" TEXT,
     "retiredAt" TIMESTAMP(3),
 
     CONSTRAINT "referenceService_pkey" PRIMARY KEY ("id")

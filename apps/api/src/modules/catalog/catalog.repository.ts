@@ -2,7 +2,6 @@ import { Prisma } from "@naji/database";
 import type {
   CreateCategoryInput,
   CreateServiceTypeInput,
-  ReferenceLocale,
   UpdateAssetInput,
   UpdateCategoryInput,
   UpdateServiceInput,
@@ -13,9 +12,6 @@ import { Inject, Injectable } from "@nestjs/common";
 import { containsText } from "../../shared/prisma/contains.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 
-export const LINKED_TABLES = ["server", "category", "serviceType", "asset", "service"] as const;
-
-type LinkedTable = (typeof LINKED_TABLES)[number];
 type Named = { gameId: string; name: string };
 type NewCategory = { name: string; icon: string; referenceId?: string };
 
@@ -34,7 +30,6 @@ type NewGame = {
 type AssetPageQuery = {
   assetIds: string[];
   items: Prisma.Sql;
-  locale: ReferenceLocale;
   page: number;
   pageSize: number;
 };
@@ -116,44 +111,11 @@ export class CatalogRepository {
   }
 
   async lockGame(tx: Prisma.TransactionClient, userId: string, id: string) {
-    const [game] = await tx.$queryRaw<{ id: string; name: string; referenceId: string | null }[]>`
-      SELECT "id", "name", "referenceId" FROM "game" WHERE "userId" = ${userId} AND "id" = ${id} FOR UPDATE
+    const [game] = await tx.$queryRaw<{ id: string; name: string }[]>`
+      SELECT "id", "name" FROM "game" WHERE "userId" = ${userId} AND "id" = ${id} FOR UPDATE
     `;
 
     return game;
-  }
-
-  setGameReference(tx: Prisma.TransactionClient, userId: string, id: string, referenceId: string | null) {
-    return tx.game.update({ where: { id, userId }, data: { referenceId } });
-  }
-
-  listNames(tx: Prisma.TransactionClient, userId: string, gameId: string, table: LinkedTable) {
-    return tx.$queryRaw<{ id: string; name: string }[]>`
-      SELECT "id", "name" FROM ${identifier(table)} WHERE "userId" = ${userId} AND "gameId" = ${gameId}
-    `;
-  }
-
-  attachReferences(
-    tx: Prisma.TransactionClient,
-    userId: string,
-    table: LinkedTable,
-    links: { id: string; referenceId: string }[],
-  ): Promise<number> {
-    return tx.$executeRaw`
-      UPDATE ${identifier(table)} record SET "referenceId" = link."referenceId"
-      FROM unnest(${links.map(({ id }) => id)}::text[], ${links.map(({ referenceId }) => referenceId)}::text[])
-        AS link("id", "referenceId")
-      WHERE record."userId" = ${userId} AND record."id" = link."id"
-    `;
-  }
-
-  async clearReferences(tx: Prisma.TransactionClient, userId: string, gameId: string) {
-    for (const table of LINKED_TABLES) {
-      await tx.$executeRaw`
-        UPDATE ${identifier(table)} SET "referenceId" = NULL
-        WHERE "userId" = ${userId} AND "gameId" = ${gameId} AND "referenceId" IS NOT NULL
-      `;
-    }
   }
 
   async deleteGameWithContents(tx: Prisma.TransactionClient, userId: string, gameId: string) {
@@ -298,18 +260,16 @@ export class CatalogRepository {
   async pageAssets(
     userId: string,
     gameId: string,
-    { assetIds, items, locale, page, pageSize }: AssetPageQuery,
+    { assetIds, items, page, pageSize }: AssetPageQuery,
   ): Promise<AssetPageRow> {
     const owned = Prisma.sql`FROM "asset" WHERE "userId" = ${userId} AND "gameId" = ${gameId}`;
-    const name = locale === "pt-BR" ? Prisma.sql`coalesce(item."namePt", item."name")` : Prisma.sql`item."name"`;
     const [result] = await this.prisma.$queryRaw<AssetPageRow[]>`
       WITH entry AS MATERIALIZED (
         SELECT "id" AS "assetId", "referenceId" AS "itemId", "name" ${owned} AND "id" = ANY(${assetIds})
         UNION ALL
-        SELECT NULL, item."id", ${name} FROM (${items}) item
+        SELECT NULL, item."id", item."name" FROM (${items}) item
         WHERE item."id" NOT IN (SELECT "referenceId" ${owned} AND "referenceId" IS NOT NULL)
           AND lower(item."name") NOT IN (SELECT lower("name") ${owned})
-          AND lower(coalesce(item."namePt", item."name")) NOT IN (SELECT lower("name") ${owned})
       )
       SELECT (SELECT count(*)::int FROM entry) AS "total",
              coalesce((SELECT jsonb_agg(row) FROM (
@@ -350,8 +310,4 @@ function withCategory(entries: readonly NewEntry[], categories: { id: string; re
 
     return id ? [[entry, id] as const] : [];
   });
-}
-
-function identifier(table: LinkedTable): Prisma.Sql {
-  return Prisma.raw(`"${table}"`);
 }

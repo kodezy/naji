@@ -28,14 +28,14 @@ describe("assets of a linked game", () => {
     const tibia = await insertReferenceGame(prisma, {
       items: [
         "Axe",
-        { name: "Magic Sword", namePt: "Espada Mágica" },
+        "Magic Sword",
         "Rope",
         { name: "Old Sword", retired: true },
         { name: "Gold Coin", category: "Currency" },
       ],
     });
     const agent = await signUp(app);
-    const reference = { gameId: tibia.id, locale: "en-US" };
+    const reference = { gameId: tibia.id };
     const gameId: string = (await agent.post("/api/games").send({ name: "Tibia", reference })).body.id;
     const [category] = await prisma.category.findMany({ where: { gameId, name: "Item" } });
 
@@ -48,9 +48,7 @@ describe("assets of a linked game", () => {
       add: (body: Record<string, unknown>) =>
         agent.post("/api/assets").send({ gameId, categoryId: category?.id, ...body }),
       page: async (query: Record<string, unknown> = {}) =>
-        gameAssetPageSchema.parse(
-          (await agent.get(`/api/games/${gameId}/assets`).query({ locale: "en-US", ...query })).body,
-        ),
+        gameAssetPageSchema.parse((await agent.get(`/api/games/${gameId}/assets`).query(query)).body),
     };
   }
 
@@ -77,7 +75,7 @@ describe("assets of a linked game", () => {
 
   it("lists an item once when the user has it, linked and renamed or typed by hand", async () => {
     const { add, page, tibia, agent } = await setup();
-    const linked = await add({ name: undefined, referenceId: tibia.itemId("Magic Sword"), locale: "en-US" });
+    const linked = await add({ name: undefined, referenceId: tibia.itemId("Magic Sword") });
 
     await agent.patch(`/api/assets/${linked.body.id}`).send({ name: "MS" });
     await add({ name: "AXE" });
@@ -88,10 +86,10 @@ describe("assets of a linked game", () => {
       ["MS", true, true],
       ["Rope", false, true],
     ]);
-    expect(summary((await page({ q: "magica" })).items)).toEqual([["MS", true, true]]);
+    expect(summary((await page({ q: "magic" })).items)).toEqual([["MS", true, true]]);
   });
 
-  it("pages and searches both sources, with names in the asked language", async () => {
+  it("pages and searches both sources, in name order", async () => {
     const { add, page } = await setup();
 
     await add({ name: "Sword Rack" });
@@ -99,19 +97,17 @@ describe("assets of a linked game", () => {
     expect((await page({ page: 2, pageSize: 2 })).items.map(({ name }) => name)).toEqual(["Magic Sword", "Rope"]);
     expect((await page({ page: 2, pageSize: 2 })).total).toBe(5);
     expect((await page({ q: "SWORD" })).items.map(({ name }) => name)).toEqual(["Magic Sword", "Sword Rack"]);
-    expect((await page({ q: "sword magic", locale: "pt-BR" })).items.map(({ name }) => name)).toEqual([
-      "Espada Mágica",
-    ]);
+    expect((await page({ q: "sword magic" })).items.map(({ name }) => name)).toEqual(["Magic Sword"]);
     expect(await page({ q: "nothing" })).toEqual({ items: [], total: 0 });
   });
 
-  it("hides the game from another user and refuses a game that is not linked", async () => {
+  it("hides the game from another user and refuses a game that is not a known one", async () => {
     const { app, agent, gameId } = await setup();
     const stranger = await signUp(app, "stranger@mail.com");
     const custom = await agent.post("/api/games").send({ name: "Custom" });
-    const refused = await agent.get(`/api/games/${custom.body.id}/assets?locale=en-US`);
+    const refused = await agent.get(`/api/games/${custom.body.id}/assets`);
 
-    expect((await stranger.get(`/api/games/${gameId}/assets?locale=en-US`)).status).toBe(404);
+    expect((await stranger.get(`/api/games/${gameId}/assets`)).status).toBe(404);
     expect(refused.status).toBe(409);
     expect(apiErrorSchema.parse(refused.body).code).toBe("CONFLICT");
   });

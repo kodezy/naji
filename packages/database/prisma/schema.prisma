@@ -37,7 +37,6 @@ model ReferenceGame {
   id         String              @id @default(uuid())
   slug       String              @unique
   name       String
-  namePt     String?
   active     Boolean             @default(true)
   loadedAt   DateTime?
   servers    ReferenceServer[]
@@ -86,7 +85,6 @@ model ReferenceItem {
   categoryId String
   sourceId   String
   name       String
-  namePt     String?
   searchText String
   retiredAt  DateTime?
   game       ReferenceGame     @relation(fields: [gameId], references: [id], onDelete: Cascade)
@@ -104,7 +102,6 @@ model ReferenceService {
   categoryId   String
   sourceId     String
   name         String
-  namePt       String?
   retiredAt    DateTime?
   game         ReferenceGame     @relation(fields: [gameId], references: [id], onDelete: Cascade)
   category     ReferenceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)

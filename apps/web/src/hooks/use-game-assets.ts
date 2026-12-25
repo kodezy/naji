@@ -5,12 +5,10 @@ import { useState } from "react";
 import { useAssets } from "@/hooks/use-catalog";
 import { useReferenceGameId, useReferenceGames, useSettled } from "@/hooks/use-reference";
 import { apiFetch } from "@/shared/api/client";
-import { useLocale } from "@/shared/i18n/store";
 
 const STALE_TIME_MS = 60_000;
 
 export function useGameAssets(gameId: string) {
-  const locale = useLocale();
   const own = useAssets();
   const ownAssets = (own.data ?? []).filter((asset) => asset.gameId === gameId);
   const referenceGameId = useReferenceGameId(gameId);
@@ -20,7 +18,7 @@ export function useGameAssets(gameId: string) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const q = useSettled(search.trim());
-  const params = new URLSearchParams({ q, locale, page: String(page), pageSize: String(pageSize) });
+  const params = new URLSearchParams({ q, page: String(page), pageSize: String(pageSize) });
   const paged = useQuery({
     queryKey: ["assets", "page", gameId, params.toString()],
     queryFn: async ({ signal }) =>

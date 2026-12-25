@@ -9,7 +9,7 @@ const FIRST_RETRY_DELAY_MS = 1_000;
 const TOO_MANY_REQUESTS = 429;
 const SERVER_ERROR = 500;
 
-export type ImportedItem = { sourceId: string; name: string; namePt?: string | undefined; category: string };
+export type ImportedItem = { sourceId: string; name: string; category: string };
 export type ImportedServer = { sourceId: string; name: string };
 export type ImportedCatalog = { items: ImportedItem[]; servers: ImportedServer[] };
 

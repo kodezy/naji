@@ -45,10 +45,7 @@ export function useSuggestions(kind: SuggestionKind, gameId: GameId, typed: stri
     return items;
   }
 
-  const suggestions =
-    kind === "servers"
-      ? (servers.data ?? []).map(({ id, name }) => ({ id, names: { "en-US": name, "pt-BR": null } }))
-      : (services.data ?? []);
+  const suggestions = kind === "servers" ? (servers.data ?? []) : (services.data ?? []);
   const { isError, isLoading } = kind === "servers" ? servers : services;
 
   return { suggestions, failed: isError, loading: isLoading };

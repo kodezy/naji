@@ -16,7 +16,6 @@ export const uniqueIdsSchema = z.array(idSchema).max(MAX_FILTER_IDS).refine(hasU
 export const nameSchema = textSchema.trim().min(1).max(NAME_MAX_LENGTH);
 export const searchSchema = textSchema.trim().min(1).optional();
 export const amountSchema = z.string();
-export const referenceLocaleSchema = z.enum(["pt-BR", "en-US"]);
 export const sortOrderSchema = z.enum(["asc", "desc"]);
 
 export const moneySchema = z
@@ -92,7 +91,6 @@ export const apiErrorSchema = z.object({
   details: z.unknown().optional(),
 });
 
-export type ReferenceLocale = z.infer<typeof referenceLocaleSchema>;
 export type SortOrder = z.infer<typeof sortOrderSchema>;
 export type BulkDeleteInput = z.infer<typeof bulkDeleteSchema>;
 export type BulkIdsQuery = z.infer<typeof bulkIdsQuerySchema>;

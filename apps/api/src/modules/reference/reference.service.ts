@@ -6,30 +6,29 @@ import {
   type ReferenceGame,
   type ReferenceInput,
   type ReferenceItem,
-  type ReferenceLocale,
   type ReferenceServer,
   type ReferenceService,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { invalidReference, notFound } from "../../shared/http/app-error.js";
-import { type NamedKind, ReferenceRepository } from "./reference.repository.js";
+import { ReferenceRepository } from "./reference.repository.js";
 
-type EntryRow = { id: string; name: string; namePt: string | null };
+type EntryRow = { id: string; name: string };
 type CategoryRow = { id: string; name: string; icon: string };
 
-export type LinkedEntry = { referenceId: string; name: string };
-export type LinkedCategory = LinkedEntry & { icon: string };
-export type CategorizedEntry = LinkedEntry & { category: LinkedCategory };
+export type KnownEntry = { referenceId: string; name: string };
+export type KnownCategory = KnownEntry & { icon: string };
+export type CategorizedEntry = KnownEntry & { category: KnownCategory };
 
-export type TemplateEntry = LinkedEntry & { categoryReferenceId: string };
+export type TemplateEntry = KnownEntry & { categoryReferenceId: string };
 
 export type GameTemplate = {
-  categories: LinkedCategory[];
-  serviceTypes: LinkedCategory[];
+  categories: KnownCategory[];
+  serviceTypes: KnownCategory[];
   currencies: TemplateEntry[];
   services: TemplateEntry[];
-  servers: LinkedEntry[];
+  servers: KnownEntry[];
 };
 
 @Injectable()
@@ -42,7 +41,7 @@ export class ReferenceCatalogService {
     return games.map((game) => ({
       id: game.id,
       slug: game.slug,
-      names: toNames(game),
+      name: game.name,
       itemCount: game._count.items,
       serverCount: game._count.servers,
     }));
@@ -89,7 +88,7 @@ export class ReferenceCatalogService {
     return items.map((item) => toEntry(item, item.category));
   }
 
-  async gameTemplate({ gameId, locale }: GameReferenceInput): Promise<GameTemplate> {
+  async gameTemplate({ gameId }: GameReferenceInput): Promise<GameTemplate> {
     const template = await this.reference.findGameTemplate(gameId);
 
     if (!template) {
@@ -97,40 +96,12 @@ export class ReferenceCatalogService {
     }
 
     return {
-      categories: template.categories.filter(({ kind }) => kind === "ASSET").map(toLinkedCategory),
-      serviceTypes: template.categories.filter(({ kind }) => kind === "SERVICE").map(toLinkedCategory),
-      currencies: template.items.map((item) => toTemplateEntry(item, locale)),
-      services: template.services.map((service) => toTemplateEntry(service, locale)),
+      categories: template.categories.filter(({ kind }) => kind === "ASSET").map(toKnownCategory),
+      serviceTypes: template.categories.filter(({ kind }) => kind === "SERVICE").map(toKnownCategory),
+      currencies: template.items.map((item) => toTemplateEntry(item)),
+      services: template.services.map((service) => toTemplateEntry(service)),
       servers: template.servers.map(({ id, name }) => ({ referenceId: id, name })),
     };
-  }
-
-  async requireOffered(gameId: string, field: string): Promise<void> {
-    const game = await this.reference.findGame(gameId);
-
-    if (!game?.active || !game.loadedAt) {
-      throw invalidReference("The known game is not available", { field });
-    }
-  }
-
-  async matchNames(
-    tx: Prisma.TransactionClient,
-    gameId: string,
-    kind: NamedKind,
-    names: string[],
-  ): Promise<Map<string, string>> {
-    const matches = await this.reference.findByNames(tx, gameId, kind, names);
-    const entriesPerName = Map.groupBy(matches, ({ name }) => name);
-    const namesPerEntry = Map.groupBy(matches, ({ referenceId }) => referenceId);
-
-    return new Map(
-      matches
-        .filter(
-          ({ name, referenceId }) =>
-            entriesPerName.get(name)?.length === 1 && namesPerEntry.get(referenceId)?.length === 1,
-        )
-        .map(({ name, referenceId }) => [name, referenceId]),
-    );
   }
 
   async resolveServer(
@@ -138,7 +109,7 @@ export class ReferenceCatalogService {
     gameId: string | null,
     { referenceId }: ReferenceInput,
     field: string,
-  ): Promise<LinkedEntry> {
+  ): Promise<KnownEntry> {
     const { id, name } = inKnownGame(gameId && (await this.reference.findServer(tx, gameId, referenceId)), field);
 
     return { referenceId: id, name };
@@ -147,23 +118,23 @@ export class ReferenceCatalogService {
   async resolveItem(
     tx: Prisma.TransactionClient,
     gameId: string | null,
-    { referenceId, locale }: ReferenceInput,
+    { referenceId }: ReferenceInput,
     field: string,
   ): Promise<CategorizedEntry> {
     const item = inKnownGame(gameId && (await this.reference.findItem(tx, gameId, referenceId)), field);
 
-    return toCategorized(item, item.category, locale);
+    return toCategorized(item, item.category);
   }
 
   async resolveService(
     tx: Prisma.TransactionClient,
     gameId: string | null,
-    { referenceId, locale }: ReferenceInput,
+    { referenceId }: ReferenceInput,
     field: string,
   ): Promise<CategorizedEntry> {
     const service = inKnownGame(gameId && (await this.reference.findService(tx, gameId, referenceId)), field);
 
-    return toCategorized(service, service.category, locale);
+    return toCategorized(service, service.category);
   }
 
   private async isOffered(gameId: string): Promise<boolean> {
@@ -178,7 +149,7 @@ export class ReferenceCatalogService {
 }
 
 function toEntry(row: EntryRow, { id, name, icon }: CategoryRow) {
-  return { id: row.id, names: toNames(row), category: { id, name, icon: categoryIconSchema.parse(icon) } };
+  return { id: row.id, name: row.name, category: { id, name, icon: categoryIconSchema.parse(icon) } };
 }
 
 function inKnownGame<T extends object>(entry: T | null | "", field: string): T {
@@ -189,22 +160,14 @@ function inKnownGame<T extends object>(entry: T | null | "", field: string): T {
   return entry;
 }
 
-function toCategorized(entry: EntryRow, category: CategoryRow, locale: ReferenceLocale): CategorizedEntry {
-  return { referenceId: entry.id, name: nameIn(entry, locale), category: toLinkedCategory(category) };
+function toCategorized(entry: EntryRow, category: CategoryRow): CategorizedEntry {
+  return { referenceId: entry.id, name: entry.name, category: toKnownCategory(category) };
 }
 
-function toTemplateEntry(entry: EntryRow & { categoryId: string }, locale: ReferenceLocale): TemplateEntry {
-  return { referenceId: entry.id, name: nameIn(entry, locale), categoryReferenceId: entry.categoryId };
+function toTemplateEntry(entry: EntryRow & { categoryId: string }): TemplateEntry {
+  return { referenceId: entry.id, name: entry.name, categoryReferenceId: entry.categoryId };
 }
 
-function toLinkedCategory({ id, name, icon }: CategoryRow): LinkedCategory {
+function toKnownCategory({ id, name, icon }: CategoryRow): KnownCategory {
   return { referenceId: id, name, icon };
-}
-
-function nameIn({ name, namePt }: { name: string; namePt: string | null }, locale: ReferenceLocale): string {
-  return locale === "pt-BR" ? (namePt ?? name) : name;
-}
-
-function toNames({ name, namePt }: { name: string; namePt: string | null }) {
-  return { "en-US": name, "pt-BR": namePt };
 }
