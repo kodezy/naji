@@ -28,7 +28,7 @@ describe("createTransactionSchema", () => {
   it.each(["BUY", "SELL"])("accepts a new asset and customer on %s", (type) => {
     const input = { ...base, type, newAsset: { name: " Sword ", categoryId: "c" }, newCustomer: { name: "Ana" } };
 
-    expect(createAssetTransactionSchema.parse(input).newAsset?.name).toBe("Sword");
+    expect(createAssetTransactionSchema.parse(input).newAsset).toEqual({ name: "Sword", categoryId: "c" });
   });
 
   it("requires exactly one of assetId and newAsset", () => {
@@ -36,6 +36,28 @@ describe("createTransactionSchema", () => {
     expect(
       createTransactionSchema.safeParse({ ...base, assetId: "x", newAsset: { name: "S", categoryId: "c" } }).success,
     ).toBe(false);
+  });
+
+  it("accepts a reference in place of a name, with an optional category", () => {
+    const reference = { referenceId: "r", locale: "pt-BR" };
+    const { serverId: _, ...anywhere } = base;
+
+    expect(createTransactionSchema.safeParse({ ...anywhere, newAsset: reference, newServer: reference }).success).toBe(
+      true,
+    );
+    expect(createTransactionSchema.safeParse({ ...base, newAsset: { ...reference, categoryId: "c" } }).success).toBe(
+      true,
+    );
+    expect(createTransactionSchema.safeParse({ ...base, newAsset: { ...reference, name: "S" } }).success).toBe(false);
+  });
+
+  it("refuses both serverId and newServer, and a new server on an edit", () => {
+    const newServer = { referenceId: "r", locale: "en-US" };
+    const { serverId: _, ...anywhere } = base;
+
+    expect(createTransactionSchema.safeParse({ ...base, assetId: "x", newServer }).success).toBe(false);
+    expect(updateTransactionSchema.safeParse({ ...anywhere, assetId: "x" }).success).toBe(true);
+    expect(updateTransactionSchema.safeParse({ ...anywhere, assetId: "x", newServer }).success).toBe(false);
   });
 
   it("refuses both customerId and newCustomer", () => {

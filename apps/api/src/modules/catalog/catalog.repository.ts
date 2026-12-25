@@ -1,8 +1,6 @@
 import type { Prisma } from "@naji/database";
 import type {
-  CreateAssetInput,
   CreateCategoryInput,
-  CreateServiceInput,
   CreateServiceTypeInput,
   UpdateAssetInput,
   UpdateCategoryInput,
@@ -34,8 +32,8 @@ export class CatalogRepository {
     return this.prisma.game.findMany({ where: { userId }, orderBy: { name: "asc" } });
   }
 
-  findGame(userId: string, id: string) {
-    return this.prisma.game.findFirst({ where: { id, userId } });
+  findGame(userId: string, id: string, db: Prisma.TransactionClient = this.prisma) {
+    return db.game.findFirst({ where: { id, userId } });
   }
 
   async gameExists(userId: string, id: string) {
@@ -211,7 +209,7 @@ export class CatalogRepository {
     return this.prisma.service.findFirst({ where: { id, userId } });
   }
 
-  createService(userId: string, { gameId, serviceTypeId, name }: CreateServiceInput) {
+  createService(userId: string, { gameId, serviceTypeId, name }: Named & { serviceTypeId: string }) {
     return this.prisma.service.create({ data: { userId, gameId, serviceTypeId, name } });
   }
 
@@ -238,7 +236,7 @@ export class CatalogRepository {
     return this.prisma.asset.findFirst({ where: { id, userId } });
   }
 
-  createAsset(userId: string, { gameId, categoryId, name }: CreateAssetInput) {
+  createAsset(userId: string, { gameId, categoryId, name }: Named & { categoryId: string }) {
     return this.prisma.asset.create({ data: { userId, gameId, categoryId, name } });
   }
 

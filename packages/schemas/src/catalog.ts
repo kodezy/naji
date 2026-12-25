@@ -4,6 +4,7 @@ import {
   hasField,
   idSchema,
   nameSchema,
+  type ReferenceLocale,
   referenceLocaleSchema,
   SEND_A_FIELD,
   searchSchema,
@@ -71,7 +72,12 @@ export const deleteGameWithRecordsSchema = gameDeletionImpactSchema.extend({ nam
 export const createAccountSchema = z.strictObject({ gameId: idSchema, name: nameSchema });
 export const updateAccountSchema = z.strictObject({ name: nameSchema });
 
-export const createServerSchema = z.strictObject({ gameId: idSchema, name: nameSchema });
+export const referenceFields = { referenceId: idSchema, locale: referenceLocaleSchema };
+
+export const createServerSchema = z.union([
+  z.strictObject({ gameId: idSchema, name: nameSchema }),
+  z.strictObject({ gameId: idSchema, ...referenceFields }),
+]);
 export const updateServerSchema = z.strictObject({ name: nameSchema });
 
 export const createCategorySchema = z.strictObject({
@@ -90,20 +96,18 @@ export const createServiceTypeSchema = z.strictObject({
 });
 export const updateServiceTypeSchema = updateCategorySchema;
 
-export const createAssetSchema = z.strictObject({
-  gameId: idSchema,
-  categoryId: idSchema,
-  name: nameSchema,
-});
+export const createAssetSchema = z.union([
+  z.strictObject({ gameId: idSchema, categoryId: idSchema, name: nameSchema }),
+  z.strictObject({ gameId: idSchema, ...referenceFields, categoryId: idSchema.optional() }),
+]);
 export const updateAssetSchema = z
   .strictObject({ categoryId: idSchema.optional(), name: nameSchema.optional() })
   .refine(hasField, SEND_A_FIELD);
 
-export const createServiceSchema = z.strictObject({
-  gameId: idSchema,
-  serviceTypeId: idSchema,
-  name: nameSchema,
-});
+export const createServiceSchema = z.union([
+  z.strictObject({ gameId: idSchema, serviceTypeId: idSchema, name: nameSchema }),
+  z.strictObject({ gameId: idSchema, ...referenceFields, serviceTypeId: idSchema.optional() }),
+]);
 export const updateServiceSchema = z
   .strictObject({ serviceTypeId: idSchema.optional(), name: nameSchema.optional() })
   .refine(hasField, SEND_A_FIELD);
@@ -151,6 +155,7 @@ export const serviceSchema = z.object({
 });
 
 export type CategoryIcon = z.infer<typeof categoryIconSchema>;
+export type ReferenceInput = { referenceId: string; locale: ReferenceLocale };
 export type GameReferenceInput = NonNullable<CreateGameInput["reference"]>;
 export type CreateGameInput = z.infer<typeof createGameSchema>;
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;

@@ -43,6 +43,18 @@ export class ReferenceRepository {
     });
   }
 
+  findServer(tx: Prisma.TransactionClient, gameId: string, id: string) {
+    return tx.referenceServer.findUnique({ where: { id, gameId } });
+  }
+
+  findItem(tx: Prisma.TransactionClient, gameId: string, id: string) {
+    return tx.referenceItem.findUnique({ where: { id, gameId }, include: { category: true } });
+  }
+
+  findService(tx: Prisma.TransactionClient, gameId: string, id: string) {
+    return tx.referenceService.findUnique({ where: { id, gameId }, include: { category: true } });
+  }
+
   listServers(gameId: string) {
     return this.prisma.referenceServer.findMany({
       where: { gameId, ...ACTIVE },
