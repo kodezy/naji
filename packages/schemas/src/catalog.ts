@@ -59,6 +59,8 @@ export const createGameSchema = z.strictObject({
 });
 export const updateGameSchema = z.strictObject({ name: nameSchema });
 
+export const linkGameSchema = z.strictObject({ gameId: idSchema });
+
 export const gameDeletionImpactSchema = z.object({
   accounts: z.int().nonnegative(),
   servers: z.int().nonnegative(),
@@ -118,6 +120,7 @@ export const assetsQuerySchema = gameScopedQuerySchema.extend({ q: searchSchema 
 const referenceIdSchema = z.string().nullable();
 
 export const gameSchema = z.object({ id: z.string(), name: z.string(), referenceId: referenceIdSchema });
+export const linkedGameSchema = z.object({ game: gameSchema, attached: z.int().nonnegative() });
 export const accountSchema = z.object({ id: z.string(), gameId: z.string(), name: z.string() });
 export const serverSchema = z.object({
   id: z.string(),
@@ -159,6 +162,8 @@ export type ReferenceInput = { referenceId: string; locale: ReferenceLocale };
 export type GameReferenceInput = NonNullable<CreateGameInput["reference"]>;
 export type CreateGameInput = z.infer<typeof createGameSchema>;
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;
+export type LinkGameInput = z.infer<typeof linkGameSchema>;
+export type LinkedGame = z.infer<typeof linkedGameSchema>;
 export type GameDeletionImpact = z.infer<typeof gameDeletionImpactSchema>;
 export type DeleteGameWithRecordsInput = z.infer<typeof deleteGameWithRecordsSchema>;
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;

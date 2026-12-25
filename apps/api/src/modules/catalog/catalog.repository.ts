@@ -1,4 +1,4 @@
-import type { Prisma } from "@naji/database";
+import { Prisma } from "@naji/database";
 import type {
   CreateCategoryInput,
   CreateServiceTypeInput,
@@ -12,6 +12,9 @@ import { Inject, Injectable } from "@nestjs/common";
 import { containsText } from "../../shared/prisma/contains.js";
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 
+export const LINKED_TABLES = ["server", "category", "serviceType", "asset", "service"] as const;
+
+type LinkedTable = (typeof LINKED_TABLES)[number];
 type Named = { gameId: string; name: string };
 type NewCategory = { name: string; icon: string; referenceId?: string };
 
@@ -90,11 +93,44 @@ export class CatalogRepository {
   }
 
   async lockGame(tx: Prisma.TransactionClient, userId: string, id: string) {
-    const [game] = await tx.$queryRaw<{ id: string; name: string }[]>`
-      SELECT "id", "name" FROM "game" WHERE "userId" = ${userId} AND "id" = ${id} FOR UPDATE
+    const [game] = await tx.$queryRaw<{ id: string; name: string; referenceId: string | null }[]>`
+      SELECT "id", "name", "referenceId" FROM "game" WHERE "userId" = ${userId} AND "id" = ${id} FOR UPDATE
     `;
 
     return game;
+  }
+
+  setGameReference(tx: Prisma.TransactionClient, userId: string, id: string, referenceId: string | null) {
+    return tx.game.update({ where: { id, userId }, data: { referenceId } });
+  }
+
+  listNames(tx: Prisma.TransactionClient, userId: string, gameId: string, table: LinkedTable) {
+    return tx.$queryRaw<{ id: string; name: string }[]>`
+      SELECT "id", "name" FROM ${identifier(table)} WHERE "userId" = ${userId} AND "gameId" = ${gameId}
+    `;
+  }
+
+  attachReferences(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    table: LinkedTable,
+    links: { id: string; referenceId: string }[],
+  ): Promise<number> {
+    return tx.$executeRaw`
+      UPDATE ${identifier(table)} record SET "referenceId" = link."referenceId"
+      FROM unnest(${links.map(({ id }) => id)}::text[], ${links.map(({ referenceId }) => referenceId)}::text[])
+        AS link("id", "referenceId")
+      WHERE record."userId" = ${userId} AND record."id" = link."id"
+    `;
+  }
+
+  async clearReferences(tx: Prisma.TransactionClient, userId: string, gameId: string) {
+    for (const table of LINKED_TABLES) {
+      await tx.$executeRaw`
+        UPDATE ${identifier(table)} SET "referenceId" = NULL
+        WHERE "userId" = ${userId} AND "gameId" = ${gameId} AND "referenceId" IS NOT NULL
+      `;
+    }
   }
 
   async deleteGameWithContents(tx: Prisma.TransactionClient, userId: string, gameId: string) {
@@ -251,4 +287,8 @@ export class CatalogRepository {
   async hasTransactions(userId: string, where: { accountId?: string; serverId?: string; assetId?: string }) {
     return (await this.prisma.transaction.count({ where: { userId, ...where } })) > 0;
   }
+}
+
+function identifier(table: LinkedTable): Prisma.Sql {
+  return Prisma.raw(`"${table}"`);
 }

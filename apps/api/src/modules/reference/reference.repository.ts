@@ -14,6 +14,8 @@ type ItemRow = {
   categoryIcon: string;
 };
 
+export type NamedKind = "server" | "category" | "serviceType" | "asset" | "service";
+
 const ACTIVE = { retiredAt: null };
 
 @Injectable()
@@ -55,6 +57,14 @@ export class ReferenceRepository {
     return tx.referenceService.findUnique({ where: { id, gameId }, include: { category: true } });
   }
 
+  findByNames(tx: Prisma.TransactionClient, gameId: string, kind: NamedKind, names: string[]) {
+    return tx.$queryRaw<{ name: string; referenceId: string }[]>`
+      SELECT DISTINCT typed."name", entry."id" AS "referenceId"
+      FROM unnest(${names}::text[]) AS typed("name")
+      JOIN (${activeNames(kind, gameId)}) entry ON lower(entry."name") = lower(trim(typed."name"))
+    `;
+  }
+
   listServers(gameId: string) {
     return this.prisma.referenceServer.findMany({
       where: { gameId, ...ACTIVE },
@@ -89,4 +99,37 @@ export class ReferenceRepository {
       LIMIT ${REFERENCE_SEARCH_LIMIT}
     `;
   }
+}
+
+function activeNames(kind: NamedKind, gameId: string): Prisma.Sql {
+  switch (kind) {
+    case "server":
+      return Prisma.sql`SELECT "id", "name" FROM "referenceServer" WHERE "gameId" = ${gameId} AND "retiredAt" IS NULL`;
+    case "category":
+      return activeCategoryNames("ASSET", gameId);
+    case "serviceType":
+      return activeCategoryNames("SERVICE", gameId);
+    case "asset":
+      return activeTranslatedNames("referenceItem", gameId);
+    case "service":
+      return activeTranslatedNames("referenceService", gameId);
+  }
+}
+
+function activeCategoryNames(kind: "ASSET" | "SERVICE", gameId: string): Prisma.Sql {
+  return Prisma.sql`
+    SELECT "id", "name" FROM "referenceCategory"
+    WHERE "gameId" = ${gameId} AND "kind" = ${kind}::"ReferenceKind" AND "retiredAt" IS NULL
+  `;
+}
+
+function activeTranslatedNames(table: "referenceItem" | "referenceService", gameId: string): Prisma.Sql {
+  const source = Prisma.raw(`"${table}"`);
+
+  return Prisma.sql`
+    SELECT "id", "name" FROM ${source} WHERE "gameId" = ${gameId} AND "retiredAt" IS NULL
+    UNION ALL
+    SELECT "id", "namePt" FROM ${source}
+    WHERE "gameId" = ${gameId} AND "retiredAt" IS NULL AND "namePt" IS NOT NULL
+  `;
 }

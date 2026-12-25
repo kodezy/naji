@@ -3,11 +3,13 @@ import {
   createGameSchema,
   type DeleteGameWithRecordsInput,
   deleteGameWithRecordsSchema,
+  type LinkGameInput,
+  linkGameSchema,
   type SessionUser,
   type UpdateGameInput,
   updateGameSchema,
 } from "@naji/schemas";
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
@@ -39,6 +41,21 @@ export class GamesController {
     @Body(new ZodValidationPipe(updateGameSchema)) body: UpdateGameInput,
   ) {
     return this.catalog.updateGame(user.id, id, body);
+  }
+
+  @Put(":id/reference")
+  link(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(linkGameSchema)) body: LinkGameInput,
+  ) {
+    return this.catalog.linkGame(user.id, id, body);
+  }
+
+  @Delete(":id/reference")
+  @HttpCode(204)
+  async unlink(@CurrentUser() user: SessionUser, @Param("id") id: string) {
+    await this.catalog.unlinkGame(user.id, id);
   }
 
   @Get(":id/deletion-impact")
