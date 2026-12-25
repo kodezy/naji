@@ -1,11 +1,8 @@
-import { REFERENCE_SOURCES } from "@naji/schemas";
-
 import { ASSET_CATEGORIES, BOSS_CATEGORY, type CuratedGame, SERVICE_CATEGORIES } from "./curated-game.js";
 
 export const rs3: CuratedGame = {
   slug: "rs3",
   name: "RuneScape 3",
-  sources: [REFERENCE_SOURCES.runescapeWiki],
   assetCategories: ASSET_CATEGORIES,
   serviceCategories: [...SERVICE_CATEGORIES, BOSS_CATEGORY],
   currencies: [{ id: "gold", name: "Gold" }],

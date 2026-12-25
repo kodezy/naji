@@ -1,11 +1,8 @@
-import { REFERENCE_SOURCES } from "@naji/schemas";
-
 import { type CuratedGame, SERVICE_CATEGORIES } from "./curated-game.js";
 
 export const cs2: CuratedGame = {
   slug: "cs2",
   name: "Counter-Strike 2",
-  sources: [REFERENCE_SOURCES.csgoApi],
   assetCategories: [
     { id: "item", name: "Item", icon: "package" },
     { id: "account", name: "Account", icon: "user-round" },

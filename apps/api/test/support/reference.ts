@@ -38,7 +38,6 @@ export async function insertReferenceGame(prisma: PrismaClient, seed: ReferenceG
       name,
       active,
       loadedAt: loaded ? new Date("2026-12-20T00:00:00.000Z") : null,
-      sources: [{ name: "TibiaWiki", url: "https://tibia.fandom.com" }],
     },
   });
   const categories = await prisma.referenceCategory.createManyAndReturn({

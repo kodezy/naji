@@ -56,7 +56,6 @@ describe("reference catalog reads", () => {
         id: tibia.id,
         slug: "tibia",
         names: { "en-US": "Tibia", "pt-BR": null },
-        sources: [{ name: "TibiaWiki", url: "https://tibia.fandom.com" }],
         itemCount: 1,
         serverCount: 1,
       },

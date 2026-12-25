@@ -1,7 +1,6 @@
-import type { Game, ReferenceSource } from "@naji/schemas";
-import { Link } from "@tanstack/react-router";
-import { Link2 } from "lucide-react";
-import { Fragment, useState } from "react";
+import type { Game, ReferenceGame } from "@naji/schemas";
+import { Link2, Unlink2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { LinkGameDialog } from "@/components/games/link-game-dialog";
@@ -12,9 +11,7 @@ import { useReferenceGames } from "@/hooks/use-reference";
 import { describeApiError } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useLocale } from "@/shared/i18n/store";
-
-const TEXT_LINK =
-  "rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+import { referenceName } from "@/shared/reference/reference-name";
 
 export function GameReference({ game }: { game: Game }) {
   const { t } = useTranslation("catalog");
@@ -22,9 +19,7 @@ export function GameReference({ game }: { game: Game }) {
   const [linking, setLinking] = useState(false);
 
   if (game.referenceId) {
-    const sources = knownGames.find(({ id }) => id === game.referenceId)?.sources ?? [];
-
-    return <LinkedGame game={game} sources={sources} />;
+    return <LinkedGame game={game} known={knownGames.find(({ id }) => id === game.referenceId)} />;
   }
 
   if (knownGames.length === 0) {
@@ -48,8 +43,9 @@ export function GameReference({ game }: { game: Game }) {
   );
 }
 
-function LinkedGame({ game, sources }: { game: Game; sources: ReferenceSource[] }) {
+function LinkedGame({ game, known }: { game: Game; known: ReferenceGame | undefined }) {
   const { t } = useTranslation("catalog");
+  const locale = useLocale();
   const unlink = useUnlinkGame(game.id);
   const [confirming, setConfirming] = useState(false);
 
@@ -65,24 +61,10 @@ function LinkedGame({ game, sources }: { game: Game; sources: ReferenceSource[] 
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      {sources.length > 0 && (
-        <>
-          <p>
-            {t("namesFrom")} <SourceLinks sources={sources} />
-          </p>
-          <Link to="/credits" className={TEXT_LINK}>
-            {t("credits")}
-          </Link>
-        </>
-      )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="-ml-2.5 text-xs text-muted-foreground"
-        onClick={() => setConfirming(true)}
-      >
+    <div className="flex flex-wrap items-center gap-x-3 text-muted-foreground">
+      {known && <p>{t("linkedTo", { name: referenceName(known.names, locale) })}</p>}
+      <Button type="button" variant="ghost" size="sm" className="-ml-2.5" onClick={() => setConfirming(true)}>
+        <Unlink2 />
         {t("unlinkGame")}
       </Button>
       <ConfirmDialog
@@ -95,21 +77,5 @@ function LinkedGame({ game, sources }: { game: Game; sources: ReferenceSource[] 
         onOpenChange={setConfirming}
       />
     </div>
-  );
-}
-
-function SourceLinks({ sources }: { sources: ReferenceSource[] }) {
-  const locale = useLocale();
-  const urls = new Map(sources.map(({ name, url }) => [name, url]));
-  const parts = new Intl.ListFormat(locale).formatToParts(urls.keys());
-
-  return parts.map(({ type, value }) =>
-    type === "element" ? (
-      <a key={value} href={urls.get(value)} target="_blank" rel="noopener noreferrer" className={TEXT_LINK}>
-        {value}
-      </a>
-    ) : (
-      <Fragment key={`after-${value}`}>{value}</Fragment>
-    ),
   );
 }

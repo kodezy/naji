@@ -1,11 +1,8 @@
-import { REFERENCE_SOURCES } from "@naji/schemas";
-
 import { ASSET_CATEGORIES, BOSS_CATEGORY, type CuratedGame, SERVICE_CATEGORIES } from "./curated-game.js";
 
 export const osrs: CuratedGame = {
   slug: "osrs",
   name: "Old School RuneScape",
-  sources: [REFERENCE_SOURCES.osrsWiki],
   assetCategories: ASSET_CATEGORIES,
   serviceCategories: [...SERVICE_CATEGORIES, BOSS_CATEGORY, { id: "minigame", name: "Minigame", icon: "ticket" }],
   currencies: [{ id: "gold", name: "Gold" }],

@@ -9,7 +9,6 @@ import {
   type ReferenceLocale,
   type ReferenceServer,
   type ReferenceService,
-  referenceSourceSchema,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -41,7 +40,6 @@ export class ReferenceCatalogService {
       id: game.id,
       slug: game.slug,
       names: toNames(game),
-      sources: referenceSourceSchema.array().parse(game.sources),
       itemCount: game._count.items,
       serverCount: game._count.servers,
     }));

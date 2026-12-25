@@ -1,18 +1,11 @@
-import { NAME_MAX_LENGTH, REFERENCE_SOURCES } from "@naji/schemas";
+import { NAME_MAX_LENGTH } from "@naji/schemas";
 import { describe, expect, it } from "vitest";
 
 import { LOADABLE_GAMES } from "../games.js";
 
-const KNOWN_SOURCES: readonly unknown[] = Object.values(REFERENCE_SOURCES);
-
 describe.each(LOADABLE_GAMES.map(({ curated }) => [curated.slug, curated] as const))(
   "curated data of %s",
   (_, game) => {
-    it("credits only sources in the shared list", () => {
-      expect(game.sources.length).toBeGreaterThan(0);
-      expect(game.sources.filter((source) => !KNOWN_SOURCES.includes(source))).toEqual([]);
-    });
-
     it("offers services with both names in a category that exists", () => {
       const categories = game.serviceCategories.map(({ name }) => name);
 

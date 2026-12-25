@@ -346,11 +346,9 @@ describe("first use of reference entries", () => {
 
     await buy(s, { newAsset: itemEntry(s) });
     const before = await s.prisma.asset.findMany();
-    const { sources } = await s.prisma.referenceGame.findUniqueOrThrow({ where: { slug: "tibia" } });
     const curated: CuratedGame = {
       slug: "tibia",
       name: "Tibia",
-      sources: sources as CuratedGame["sources"],
       assetCategories: [{ id: "Item", name: "Item", icon: "gem" }],
       serviceCategories: [],
       currencies: [],

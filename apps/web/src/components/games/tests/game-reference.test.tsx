@@ -12,10 +12,6 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
   apiFetch: vi.fn(),
 }));
 
-vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
-}));
-
 const fetcher = vi.mocked(apiFetch);
 const custom = { id: "g1", name: "My Tibia", referenceId: null };
 const linked = { ...custom, referenceId: "r1" };
@@ -24,10 +20,6 @@ const TIBIA = {
   id: "r1",
   slug: "tibia",
   names: { "en-US": "Tibia", "pt-BR": null },
-  sources: [
-    { name: "TibiaWiki", url: "https://tibia.fandom.com" },
-    { name: "TibiaData", url: "https://tibiadata.com" },
-  ],
   itemCount: 4933,
   serverCount: 90,
 };
@@ -108,13 +100,11 @@ describe("GameReference", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("credits each source of a linked game", async () => {
+  it("says which known game it is linked to", async () => {
     respond([TIBIA]);
     renderReference(linked);
 
-    expect(await screen.findByRole("link", { name: "TibiaWiki" })).toHaveAttribute("href", "https://tibia.fandom.com");
-    expect(screen.getByText(/^Names from/)).toHaveTextContent("Names from TibiaWiki and TibiaData");
-    expect(screen.getByRole("link", { name: "Credits" })).toHaveAttribute("href", "/credits");
+    expect(await screen.findByText("Linked to Tibia")).toBeInTheDocument();
   });
 
   it("unlinks after confirming that the records stay", async () => {
@@ -137,6 +127,5 @@ describe("GameReference", () => {
     renderReference(linked);
 
     expect(await screen.findByRole("button", { name: "Unlink" })).toBeInTheDocument();
-    expect(screen.queryByText(/Names from/)).not.toBeInTheDocument();
   });
 });

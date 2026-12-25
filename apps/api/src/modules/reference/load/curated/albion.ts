@@ -1,11 +1,8 @@
-import { REFERENCE_SOURCES } from "@naji/schemas";
-
 import { ASSET_CATEGORIES, type CuratedGame, SERVICE_CATEGORIES } from "./curated-game.js";
 
 export const albion: CuratedGame = {
   slug: "albion",
   name: "Albion Online",
-  sources: [REFERENCE_SOURCES.albionData],
   assetCategories: ASSET_CATEGORIES,
   serviceCategories: SERVICE_CATEGORIES,
   currencies: [

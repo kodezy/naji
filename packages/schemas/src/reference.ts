@@ -6,24 +6,12 @@ import { idSchema, NAME_MAX_LENGTH, textSchema } from "./common.js";
 export const REFERENCE_SEARCH_MIN_LENGTH = 2;
 export const REFERENCE_SEARCH_LIMIT = 20;
 
-export const REFERENCE_SOURCES = {
-  tibiaWiki: { name: "TibiaWiki", url: "https://tibia.fandom.com" },
-  tibiaData: { name: "TibiaData", url: "https://tibiadata.com" },
-  osrsWiki: { name: "Old School RuneScape Wiki", url: "https://oldschool.runescape.wiki" },
-  runescapeWiki: { name: "RuneScape Wiki", url: "https://runescape.wiki" },
-  csgoApi: { name: "CSGO-API", url: "https://github.com/ByMykel/CSGO-API" },
-  albionData: { name: "ao-bin-dumps", url: "https://github.com/ao-data/ao-bin-dumps" },
-} as const;
-
 export const referenceNamesSchema = z.object({ "en-US": z.string(), "pt-BR": z.string().nullable() });
-
-export const referenceSourceSchema = z.object({ name: z.string(), url: z.url() });
 
 export const referenceGameSchema = z.object({
   id: z.string(),
   slug: z.string(),
   names: referenceNamesSchema,
-  sources: z.array(referenceSourceSchema),
   itemCount: z.int().nonnegative(),
   serverCount: z.int().nonnegative(),
 });
@@ -63,7 +51,6 @@ export const referenceEntrySchema = z.union([
 ]);
 
 export type ReferenceNames = z.infer<typeof referenceNamesSchema>;
-export type ReferenceSource = z.infer<typeof referenceSourceSchema>;
 export type ReferenceGame = z.infer<typeof referenceGameSchema>;
 export type ReferenceServer = z.infer<typeof referenceServerSchema>;
 export type ReferenceCategoryRef = z.infer<typeof referenceCategoryRefSchema>;

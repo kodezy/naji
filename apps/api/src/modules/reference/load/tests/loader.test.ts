@@ -12,7 +12,6 @@ import { createSourceClient, type ImportedCatalog } from "../source.js";
 const CURATED: CuratedGame = {
   slug: "sample",
   name: "Sample",
-  sources: [{ name: "Sample Wiki", url: "https://sample.test" }],
   assetCategories: ASSET_CATEGORIES,
   serviceCategories: SERVICE_CATEGORIES,
   currencies: [{ id: "gold", name: "Gold", namePt: "Ouro" }],
@@ -70,7 +69,7 @@ describe("reference load", () => {
     });
 
     expect(report.items).toEqual({ ...UNCHANGED, added: 2 });
-    expect(game).toMatchObject({ name: "Sample", active: true, loadedAt: expect.any(Date), sources: CURATED.sources });
+    expect(game).toMatchObject({ name: "Sample", active: true, loadedAt: expect.any(Date) });
     expect(game.items).toMatchObject([
       { sourceId: "curated:gold", namePt: "Ouro", searchText: "\ngold\nouro\n", category: { name: "Currency" } },
       { sourceId: "1", name: "Magic Sword", searchText: "\nmagic sword\n", category: { name: "Item" } },
