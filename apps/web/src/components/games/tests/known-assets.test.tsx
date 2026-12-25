@@ -19,7 +19,7 @@ const COIN = { id: "x2", gameId: "g1", categoryId: "c1", name: "Coin", reference
 
 const catalog: Record<string, unknown> = {
   "/api/games": [{ id: "g1", name: "Tibia", referenceId: "r1" }],
-  "/api/reference/games": [{ id: "r1", slug: "tibia", name: "Tibia", itemCount: 60, serverCount: 0 }],
+  "/api/reference/games": [{ id: "r1", slug: "tibia", name: "Tibia", itemCount: 60 }],
   "/api/categories": [
     { id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: "rc1" },
     { id: "c2", gameId: "g1", name: "Gear", icon: "tag", referenceId: null },

@@ -24,7 +24,6 @@ type NewGame = {
   serviceTypes: readonly NewCategory[];
   currencies: readonly NewEntry[];
   services: readonly NewEntry[];
-  servers: readonly { name: string; referenceId: string }[];
 };
 
 type AssetPageQuery = {
@@ -53,7 +52,7 @@ export class CatalogRepository {
   }
 
   createGame(userId: string, { name, referenceId, ...contents }: NewGame) {
-    const { categories, serviceTypes, currencies, services, servers } = contents;
+    const { categories, serviceTypes, currencies, services } = contents;
 
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.game.create({ data: { userId, name, referenceId } });
@@ -66,7 +65,6 @@ export class CatalogRepository {
         data: serviceTypes.map((type) => ({ ...scope, ...type })),
       });
 
-      await tx.server.createMany({ data: servers.map((server) => ({ ...scope, ...server })) });
       await tx.asset.createMany({
         data: withCategory(currencies, createdCategories).map(([entry, categoryId]) => ({
           ...scope,

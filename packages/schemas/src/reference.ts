@@ -11,7 +11,6 @@ export const referenceGameSchema = z.object({
   slug: z.string(),
   name: z.string(),
   itemCount: z.int().nonnegative(),
-  serverCount: z.int().nonnegative(),
 });
 
 export const referenceServerSchema = z.object({ id: z.string(), name: z.string() });

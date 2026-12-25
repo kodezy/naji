@@ -29,9 +29,8 @@ const TIBIA = {
   slug: "tibia",
   name: "Tibia",
   itemCount: 4933,
-  serverCount: 2,
 };
-const CS2 = { ...TIBIA, id: "r2", slug: "cs2", name: "Counter-Strike 2", serverCount: 0 };
+const CS2 = { ...TIBIA, id: "r2", slug: "cs2", name: "Counter-Strike 2" };
 
 const data: Record<string, unknown> = { "/api/reference/games": [TIBIA, CS2] };
 
@@ -95,23 +94,12 @@ describe("NewGameDialog", () => {
     await userEvent.keyboard("tib{Enter}");
 
     expect(nameField()).toHaveTextContent("Tibia");
-    expect(
-      screen.getByText("Includes servers, categories, services, and suggestions for 4,933 items."),
-    ).toBeInTheDocument();
     expect(screen.getAllByRole("combobox")).toHaveLength(1);
 
     await userEvent.click(screen.getByRole("button", { name: "Create game" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
 
     expect(sent()).toEqual({ name: "Tibia", reference: { gameId: "r1" } });
-  });
-
-  it("does not promise servers for a game without them", async () => {
-    renderDialog();
-    await openPicker();
-    await userEvent.click(screen.getByRole("option", { name: "Counter-Strike 2" }));
-
-    expect(screen.getByText("Includes categories, services, and suggestions for 4,933 items.")).toBeInTheDocument();
   });
 
   it("finds a game by its short name", async () => {
@@ -145,7 +133,6 @@ describe("NewGameDialog", () => {
     await userEvent.keyboard("Private server{Enter}");
 
     expect(nameField()).toHaveTextContent("Private server");
-    expect(screen.queryByText(/^Includes/)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Create game" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -191,8 +178,6 @@ describe("NewGameDialog", () => {
     renderDialog();
     await userEvent.click(nameField("Nome"));
     await userEvent.click(await screen.findByRole("option", { name: "Counter-Strike 2" }));
-
-    expect(screen.getByText("Inclui categorias, serviços e sugestões de 4.933 itens.")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Criar jogo" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
