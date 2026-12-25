@@ -9,8 +9,11 @@ import type {
   CreateServiceInput,
   CreateServiceTypeInput,
   DeleteGameWithRecordsInput,
+  Game,
   GameDeletionImpact,
   GameScopedQuery,
+  LinkedGame,
+  LinkGameInput,
   UpdateAccountInput,
   UpdateAssetInput,
   UpdateCategoryInput,
@@ -28,7 +31,7 @@ import { ReferenceCatalogService } from "../reference/reference.service.js";
 import { TransactionMediaService } from "../transactions/media/media.service.js";
 import { TransactionsService } from "../transactions/transactions.service.js";
 import { toAccount, toAsset, toCategory, toGame, toServer, toService, toServiceType } from "./catalog.mapper.js";
-import { CatalogRepository } from "./catalog.repository.js";
+import { CatalogRepository, LINKED_TABLES } from "./catalog.repository.js";
 
 const DEFAULT_CATEGORIES = [
   { name: "Item", icon: "package" },
@@ -81,6 +84,49 @@ export class CatalogService {
     await this.findGame(userId, id);
 
     return toGame(await uniqueName(() => this.catalog.updateGame(userId, id, input.name)));
+  }
+
+  async linkGame(userId: string, id: string, { gameId }: LinkGameInput): Promise<LinkedGame> {
+    return this.catalog.transact(async (tx) => {
+      const game = orNotFound(await this.catalog.lockGame(tx, userId, id));
+
+      if (game.referenceId === gameId) {
+        return { game: toGame(game), attached: 0 };
+      }
+
+      if (game.referenceId) {
+        throw conflict("The game is linked to another known game. Unlink it first");
+      }
+
+      await this.reference.requireOffered(gameId, "gameId");
+
+      const linked = await this.catalog.setGameReference(tx, userId, id, gameId);
+      let attached = 0;
+
+      for (const table of LINKED_TABLES) {
+        const records = await this.catalog.listNames(tx, userId, id, table);
+        const names = records.map(({ name }) => name);
+        const matches = await this.reference.matchNames(tx, gameId, table, names);
+        const links = records.flatMap(({ id: recordId, name }) => {
+          const referenceId = matches.get(name);
+
+          return referenceId ? [{ id: recordId, referenceId }] : [];
+        });
+
+        attached += await this.catalog.attachReferences(tx, userId, table, links);
+      }
+
+      return { game: toGame(linked), attached };
+    });
+  }
+
+  async unlinkGame(userId: string, id: string): Promise<Game> {
+    return this.catalog.transact(async (tx) => {
+      orNotFound(await this.catalog.lockGame(tx, userId, id));
+      await this.catalog.clearReferences(tx, userId, id);
+
+      return toGame(await this.catalog.setGameReference(tx, userId, id, null));
+    });
   }
 
   async deleteGame(userId: string, id: string) {
@@ -429,7 +475,7 @@ export class CatalogService {
   }
 }
 
-function orNotFound<T>(row: T | null): T {
+function orNotFound<T>(row: T | null | undefined): T {
   if (!row) {
     throw notFound();
   }

@@ -39,6 +39,8 @@ const MAPPED: Record<string, string> = {
   "GET /api/performance/top-games": "get_ranking",
   "GET /api/performance/top-service-categories": "get_ranking",
   "GET /api/performance/top-services": "get_ranking",
+  "PUT /api/games/:id/reference": "set_game_reference",
+  "DELETE /api/games/:id/reference": "set_game_reference",
   "GET /api/reference/games": "search_reference",
   "GET /api/reference/games/:id/servers": "search_reference",
   "GET /api/reference/games/:id/services": "search_reference",

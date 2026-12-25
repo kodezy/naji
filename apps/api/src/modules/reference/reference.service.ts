@@ -14,7 +14,7 @@ import {
 import { Inject, Injectable } from "@nestjs/common";
 
 import { invalidReference, notFound } from "../../shared/http/app-error.js";
-import { ReferenceRepository } from "./reference.repository.js";
+import { type NamedKind, ReferenceRepository } from "./reference.repository.js";
 
 type EntryRow = { id: string; name: string; namePt: string | null };
 type CategoryRow = { id: string; name: string; icon: string };
@@ -99,6 +99,34 @@ export class ReferenceCatalogService {
       })),
       servers: template.servers.map(({ id, name }) => ({ referenceId: id, name })),
     };
+  }
+
+  async requireOffered(gameId: string, field: string): Promise<void> {
+    const game = await this.reference.findGame(gameId);
+
+    if (!game?.active || !game.loadedAt) {
+      throw invalidReference("The known game is not available", { field });
+    }
+  }
+
+  async matchNames(
+    tx: Prisma.TransactionClient,
+    gameId: string,
+    kind: NamedKind,
+    names: string[],
+  ): Promise<Map<string, string>> {
+    const matches = await this.reference.findByNames(tx, gameId, kind, names);
+    const entriesPerName = Map.groupBy(matches, ({ name }) => name);
+    const namesPerEntry = Map.groupBy(matches, ({ referenceId }) => referenceId);
+
+    return new Map(
+      matches
+        .filter(
+          ({ name, referenceId }) =>
+            entriesPerName.get(name)?.length === 1 && namesPerEntry.get(referenceId)?.length === 1,
+        )
+        .map(({ name, referenceId }) => [name, referenceId]),
+    );
   }
 
   async resolveServer(
