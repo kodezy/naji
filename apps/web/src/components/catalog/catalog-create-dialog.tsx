@@ -121,11 +121,8 @@ export function CatalogCreateDialog({
                   searchPlaceholder={t("searchOrTypeName")}
                   createLabel={(typed) => t("createNamed", { name: typed })}
                   newLabel={(typed) => typed}
-                  emptyText={t("noResults")}
-                  value=""
                   pendingName={name}
                   allowCreate
-                  onSelect={(id) => changeName(records.find((record) => record.id === id)?.name ?? "")}
                   onPick={pick}
                   onCreate={changeName}
                 />

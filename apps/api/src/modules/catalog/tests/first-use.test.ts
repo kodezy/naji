@@ -207,7 +207,7 @@ describe("first use of reference entries", () => {
     const found = await s.agent.get(`/api/reference/games/${s.tibia.id}/assets`).query({ q: "magic" });
     const second = await register(s, "assets", assetEntry(s));
 
-    expect(found.body).toHaveLength(1);
+    expect(found.body.items).toHaveLength(1);
     expect(second.status).toBe(201);
     expect(second.body.id).not.toBe(first.body.id);
   });

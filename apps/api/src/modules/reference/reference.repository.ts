@@ -1,5 +1,5 @@
 import { Prisma } from "@naji/database";
-import { REFERENCE_SEARCH_LIMIT } from "@naji/schemas";
+import { REFERENCE_PAGE_SIZE } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
@@ -64,20 +64,16 @@ export class ReferenceRepository {
     });
   }
 
-  searchAssets(gameId: string, text: string) {
+  searchAssets(gameId: string, text: string | undefined, page: number) {
     return this.prisma.$queryRaw<AssetRow[]>`
       SELECT asset."id", asset."name",
              category."id" AS "categoryId", category."name" AS "categoryName", category."icon" AS "categoryIcon"
       FROM "referenceAsset" asset
       JOIN "referenceCategory" category ON category."id" = asset."categoryId"
-      WHERE asset."gameId" = ${gameId} AND asset."retiredAt" IS NULL AND ${hasWords(text)}
-      ORDER BY CASE
-        WHEN asset."searchText" LIKE ${`%\n${text}\n%`} THEN 0
-        WHEN asset."searchText" LIKE ${`%\n${text}%`} THEN 1
-        WHEN asset."searchText" LIKE ${`% ${text}%`} THEN 2
-        ELSE 3
-      END, asset."name", asset."sourceId"
-      LIMIT ${REFERENCE_SEARCH_LIMIT}
+      WHERE asset."gameId" = ${gameId} AND asset."retiredAt" IS NULL
+        ${text ? Prisma.sql`AND ${hasWords(text)}` : Prisma.empty}
+      ORDER BY ${text ? byRank(text) : Prisma.empty} asset."name", asset."sourceId"
+      LIMIT ${REFERENCE_PAGE_SIZE + 1} OFFSET ${(page - 1) * REFERENCE_PAGE_SIZE}
     `;
   }
 }
@@ -87,4 +83,13 @@ function hasWords(text: string): Prisma.Sql {
     text.split(" ").map((word) => Prisma.sql`asset."searchText" LIKE ${`%${word}%`}`),
     " AND ",
   );
+}
+
+function byRank(text: string): Prisma.Sql {
+  return Prisma.sql`CASE
+    WHEN asset."searchText" LIKE ${`%\n${text}\n%`} THEN 0
+    WHEN asset."searchText" LIKE ${`%\n${text}%`} THEN 1
+    WHEN asset."searchText" LIKE ${`% ${text}%`} THEN 2
+    ELSE 3
+  END,`;
 }

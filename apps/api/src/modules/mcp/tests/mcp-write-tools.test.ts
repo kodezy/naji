@@ -252,6 +252,9 @@ describe("MCP write tools", () => {
     const reference = { gameId: tibia.id };
     const found = await call(client, "search_reference", { kind: "assets", gameId: tibia.id, q: "sword" });
     const game = await call(client, "create_catalog_item", { kind: "game", data: { name: "New Tibia", reference } });
+    const beyond = await call(client, "search_reference", { kind: "assets", gameId: tibia.id, page: 2 });
+    expect(beyond.data.items).toEqual([]);
+
     const register = (kind: string, referenceId: string) =>
       call(client, "create_catalog_item", { kind, data: { gameId: game.data.id, referenceId } });
     const asset = await register("asset", found.data.items[0].id);

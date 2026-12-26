@@ -1,66 +1,44 @@
 import { describe, expect, it } from "vitest";
 
-import { mergeSuggestions, type OwnedRecord, type Suggestion } from "@/shared/reference/suggestions";
+import { type OwnedRecord, offeredNames, type Suggestion } from "@/shared/reference/suggestions";
 
-const record = (id: string, name: string, referenceId: string | null = null): OwnedRecord => ({
-  id,
-  name,
-  referenceId,
-});
+const record = (name: string, referenceId: string | null = null): OwnedRecord => ({ name, referenceId });
 
 const suggestion = (id: string, name: string): Suggestion => ({ id, name });
 
-const names = (...args: Parameters<typeof mergeSuggestions>) => mergeSuggestions(...args).map(({ name }) => name);
+const names = (...args: Parameters<typeof offeredNames>) => offeredNames(...args).map(({ name }) => name);
 
-describe("mergeSuggestions", () => {
-  it("orders both lists together: exact, start, start of a word, any word", () => {
-    const records = [record("1", "Old Magic Sword"), record("2", "The Swordmagic")];
-    const suggestions = [suggestion("a", "Magic Sword of Fire"), suggestion("b", "Magic Sword")];
-
-    expect(names([...records, record("3", "Swordless Magician")], suggestions, "magic sword")).toEqual([
-      "Magic Sword",
-      "Magic Sword of Fire",
-      "Old Magic Sword",
-      "Swordless Magician",
-      "The Swordmagic",
-    ]);
-  });
-
-  it("puts the person's own records first on a tie, then sorts by name", () => {
-    const records = [record("1", "Sword Z"), record("2", "Sword Y")];
-    const suggestions = [suggestion("a", "Sword B"), suggestion("b", "Sword A")];
-
-    expect(names(records, suggestions, "sword")).toEqual(["Sword Y", "Sword Z", "Sword A", "Sword B"]);
-  });
-
-  it("lists every record and suggestion before typing", () => {
-    expect(names([record("1", "Secura")], [suggestion("a", "Antica")], "")).toEqual(["Secura", "Antica"]);
+describe("offeredNames", () => {
+  it("keeps the order received before typing", () => {
+    expect(names([], [suggestion("a", "Antica"), suggestion("b", "Secura")], "")).toEqual(["Antica", "Secura"]);
   });
 
   it.each([
-    ["its link", record("1", "My sword", "a")],
-    ["its name in another case", record("1", " magic sword ")],
-  ])("shows an owned entry once, found by %s", (_, owned) => {
-    const options = mergeSuggestions([owned], [suggestion("a", "Magic Sword")], "");
-
-    expect(options.map(({ id }) => id)).toEqual(["1"]);
+    ["its link", record("My sword", "a")],
+    ["its name in another case", record(" magic sword ")],
+  ])("leaves out a registered name, found by %s", (_, owned) => {
+    expect(names([owned], [suggestion("a", "Magic Sword"), suggestion("b", "Magic Wand")], "")).toEqual(["Magic Wand"]);
   });
 
-  it("finds a renamed record by the name of the entry it is linked to", () => {
-    expect(names([record("1", "MS", "a")], [suggestion("a", "Magic Sword")], "magic")).toEqual(["MS"]);
-  });
+  it("ranks typed text: exact, start, start of a word, any word", () => {
+    const known = [
+      suggestion("a", "Swordless Magic"),
+      suggestion("b", "Old Magic Sword"),
+      suggestion("c", "Magic Sword of Fire"),
+      suggestion("d", "Magic Sword"),
+    ];
 
-  it("keeps names that differ only in punctuation apart", () => {
-    expect(names([record("1", "AK47")], [suggestion("a", "AK-47")], "ak47")).toEqual(["AK47", "AK-47"]);
+    expect(names([], known, "magic sword")).toEqual([
+      "Magic Sword",
+      "Magic Sword of Fire",
+      "Old Magic Sword",
+      "Swordless Magic",
+    ]);
   });
 
   it("drops earlier results that no longer match", () => {
     expect(names([], [suggestion("a", "Magic Sword"), suggestion("b", "Magic Wand")], "magic s")).toEqual([
       "Magic Sword",
     ]);
-  });
-
-  it("still finds a record whose name has no letters or digits", () => {
-    expect(names([record("1", "★")], [], "★")).toEqual(["★"]);
   });
 });
