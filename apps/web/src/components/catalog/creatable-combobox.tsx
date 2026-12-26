@@ -20,6 +20,7 @@ export type CreatableComboboxProps = {
   createLabel: (name: string) => string;
   newLabel: (name: string) => string;
   emptyText: string;
+  noOptionsText?: string;
   value: string;
   selectedName?: string;
   pendingName: string;
@@ -112,9 +113,9 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
             onValueChange={changeSearch}
           />
           <CommandList>
-            <CommandEmpty>{props.emptyText}</CommandEmpty>
+            <CommandEmpty>{(!typed && props.noOptionsText) || props.emptyText}</CommandEmpty>
             <CommandGroup>
-              {emptyOption && !(ranked && typed) && (
+              {emptyOption && (
                 <CommandItem
                   value="__none__"
                   onSelect={() => {

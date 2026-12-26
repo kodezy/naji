@@ -8,7 +8,7 @@ import { mergeSuggestions, type OwnedRecord } from "@/shared/reference/suggestio
 
 type ReferenceComboboxProps = Omit<CreatableComboboxProps, "options" | "selectedName" | "ranked" | "onSearchChange"> & {
   kind: SuggestionKind;
-  referenceGameId: string | null;
+  referenceGameId: string;
   records: OwnedRecord[];
   picked: ReferencePick | null;
   onPick: (pick: ReferencePick) => void;
@@ -25,10 +25,6 @@ export function ReferenceCombobox({
   const { t } = useTranslation("catalog");
   const [typed, setTyped] = useState("");
   const { suggestions, failed, loading } = useSuggestions(kind, referenceGameId, typed);
-
-  if (!referenceGameId) {
-    return <CreatableCombobox {...props} options={records} />;
-  }
 
   const options = mergeSuggestions(records, suggestions, typed);
 

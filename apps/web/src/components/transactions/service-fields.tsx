@@ -2,7 +2,7 @@ import type { Service, ServicePricing, ServiceStatus, ServiceType } from "@naji/
 import { Controller, type FieldErrors, type UseFormReturn, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { ReferenceCombobox } from "@/components/catalog/reference-combobox";
+import { CreatableCombobox } from "@/components/catalog/creatable-combobox";
 import { NewEntryCategorySelect } from "@/components/categories/new-entry-category-select";
 import { ServiceStatusLabel } from "@/components/transactions/service-status";
 import { hourlyTotal } from "@/components/transactions/service-total";
@@ -17,7 +17,6 @@ import { toIsoDateTime } from "@/shared/format/date";
 import { parseHours } from "@/shared/format/hours";
 import { parseMoneyInput } from "@/shared/format/money";
 import { useFormat } from "@/shared/i18n/use-format";
-import type { ReferencePick } from "@/shared/reference/reference-pick";
 
 const STATUSES: ServiceStatus[] = ["IN_PROGRESS", "COMPLETED", "CANCELED"];
 const PRICINGS: ServicePricing[] = ["FIXED", "HOURLY"];
@@ -28,21 +27,19 @@ type ServiceFieldsProps = {
   services: Service[];
   serviceTypes: ServiceType[];
   hasGame: boolean;
-  referenceGameId: string | null;
   allowCreate: boolean;
   maskPrice: (value: string, inputType: string, onChange: (next: string) => void) => void;
   onPricePaste: () => void;
 };
 
 export function ServiceFields(props: ServiceFieldsProps) {
-  const { form, errors, services, serviceTypes, hasGame, referenceGameId, allowCreate, maskPrice, onPricePaste } =
-    props;
+  const { form, errors, services, serviceTypes, hasGame, allowCreate, maskPrice, onPricePaste } = props;
   const { t } = useTranslation("transactions");
   const { locale, money } = useFormat();
   const { control, setValue, register } = form;
-  const [status, pricing, price, hours, newServiceName, newServiceReference] = useWatch({
+  const [status, pricing, price, hours, newServiceName] = useWatch({
     control,
-    name: ["status", "pricing", "price", "hours", "newServiceName", "newServiceReference"],
+    name: ["status", "pricing", "price", "hours", "newServiceName"],
   });
   const hourly = pricing === "HOURLY";
   const completed = status === "COMPLETED";
@@ -68,7 +65,6 @@ export function ServiceFields(props: ServiceFieldsProps) {
 
   function changeService(id: string) {
     setValue("newServiceName", "");
-    setValue("newServiceReference", null);
     setValue("newServiceTypeId", "");
     setValue("serviceId", id, { shouldDirty: true, shouldValidate: true });
   }
@@ -76,16 +72,7 @@ export function ServiceFields(props: ServiceFieldsProps) {
   function createService(name: string) {
     form.clearErrors("serviceId");
     setValue("serviceId", "", { shouldDirty: true });
-    setValue("newServiceReference", null);
     setValue("newServiceName", name, { shouldDirty: true, shouldValidate: true });
-  }
-
-  function pickService(pick: ReferencePick) {
-    form.clearErrors(["serviceId", "newServiceTypeId"]);
-    setValue("serviceId", "", { shouldDirty: true });
-    setValue("newServiceName", "");
-    setValue("newServiceTypeId", "");
-    setValue("newServiceReference", pick, { shouldDirty: true });
   }
 
   return (
@@ -96,10 +83,7 @@ export function ServiceFields(props: ServiceFieldsProps) {
           name="serviceId"
           render={({ field }) => (
             <FieldControl>
-              <ReferenceCombobox
-                kind="services"
-                referenceGameId={referenceGameId}
-                picked={newServiceReference}
+              <CreatableCombobox
                 id="tx-service"
                 label={t("service")}
                 placeholder={t("searchOrCreateService")}
@@ -107,21 +91,21 @@ export function ServiceFields(props: ServiceFieldsProps) {
                 createLabel={(name) => t("createNamed", { name })}
                 newLabel={(name) => t("newNamed", { name })}
                 emptyText={t("noResults")}
+                noOptionsText={allowCreate ? t("noServicesYet") : undefined}
                 value={field.value}
                 pendingName={newServiceName}
-                records={services}
+                options={services}
                 allowCreate={allowCreate}
                 disabled={!hasGame}
                 triggerRef={field.ref}
                 onSelect={changeService}
-                onPick={pickService}
                 onCreate={createService}
               />
             </FieldControl>
           )}
         />
       </Field>
-      {(newServiceName || newServiceReference) && (
+      {newServiceName && (
         <Field label={t("serviceCategory")} htmlFor="tx-service-type" error={errors.newServiceTypeId?.message}>
           <Controller
             control={control}
@@ -132,7 +116,6 @@ export function ServiceFields(props: ServiceFieldsProps) {
                 label={t("serviceCategory")}
                 placeholder={t("chooseCategory")}
                 categories={serviceTypes}
-                picked={newServiceReference?.category}
                 value={field.value}
                 withIcons
                 triggerRef={field.ref}
