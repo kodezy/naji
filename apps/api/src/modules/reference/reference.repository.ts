@@ -4,7 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../../shared/prisma/prisma.service.js";
 
-type ItemRow = {
+type AssetRow = {
   id: string;
   name: string;
   categoryId: string;
@@ -40,8 +40,8 @@ export class ReferenceRepository {
     return tx.referenceServer.findUnique({ where: { id, gameId } });
   }
 
-  findItem(tx: Prisma.TransactionClient, gameId: string, id: string) {
-    return tx.referenceItem.findUnique({ where: { id, gameId }, include: { category: true } });
+  findAsset(tx: Prisma.TransactionClient, gameId: string, id: string) {
+    return tx.referenceAsset.findUnique({ where: { id, gameId }, include: { category: true } });
   }
 
   findService(tx: Prisma.TransactionClient, gameId: string, id: string) {
@@ -64,19 +64,19 @@ export class ReferenceRepository {
     });
   }
 
-  searchItems(gameId: string, text: string) {
-    return this.prisma.$queryRaw<ItemRow[]>`
-      SELECT item."id", item."name",
+  searchAssets(gameId: string, text: string) {
+    return this.prisma.$queryRaw<AssetRow[]>`
+      SELECT asset."id", asset."name",
              category."id" AS "categoryId", category."name" AS "categoryName", category."icon" AS "categoryIcon"
-      FROM "referenceItem" item
-      JOIN "referenceCategory" category ON category."id" = item."categoryId"
-      WHERE item."gameId" = ${gameId} AND item."retiredAt" IS NULL AND ${hasWords(text)}
+      FROM "referenceAsset" asset
+      JOIN "referenceCategory" category ON category."id" = asset."categoryId"
+      WHERE asset."gameId" = ${gameId} AND asset."retiredAt" IS NULL AND ${hasWords(text)}
       ORDER BY CASE
-        WHEN item."searchText" LIKE ${`%\n${text}\n%`} THEN 0
-        WHEN item."searchText" LIKE ${`%\n${text}%`} THEN 1
-        WHEN item."searchText" LIKE ${`% ${text}%`} THEN 2
+        WHEN asset."searchText" LIKE ${`%\n${text}\n%`} THEN 0
+        WHEN asset."searchText" LIKE ${`%\n${text}%`} THEN 1
+        WHEN asset."searchText" LIKE ${`% ${text}%`} THEN 2
         ELSE 3
-      END, item."name", item."sourceId"
+      END, asset."name", asset."sourceId"
       LIMIT ${REFERENCE_SEARCH_LIMIT}
     `;
   }
@@ -84,7 +84,7 @@ export class ReferenceRepository {
 
 function hasWords(text: string): Prisma.Sql {
   return Prisma.join(
-    text.split(" ").map((word) => Prisma.sql`item."searchText" LIKE ${`%${word}%`}`),
+    text.split(" ").map((word) => Prisma.sql`asset."searchText" LIKE ${`%${word}%`}`),
     " AND ",
   );
 }

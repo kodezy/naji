@@ -36,7 +36,7 @@ describe("creating a game from the reference", () => {
     const prisma = app.get(PrismaService);
     const tibia = await insertReferenceGame(prisma, {
       servers: ["Antica", "Secura", { name: "Gone", retired: true }],
-      items: [{ name: "Gold Coin", category: "Currency" }, "Magic Sword"],
+      assets: [{ name: "Gold Coin", category: "Currency" }, "Magic Sword"],
       services: [
         { name: "Bestiary", category: "Boss" },
         { name: "Old Quest", retired: true },
@@ -94,7 +94,7 @@ describe("creating a game from the reference", () => {
     const { agent, tibia } = await setup();
     const { id: gameId } = gameSchema.parse((await create(agent, tibia, {})).body);
     const picks = [
-      ["assets", tibia.itemId("Gold Coin")],
+      ["assets", tibia.assetId("Gold Coin")],
       ["services", tibia.serviceId("Bestiary")],
     ];
 

@@ -1,11 +1,11 @@
 import {
   REFERENCE_SEARCH_MIN_LENGTH,
+  type ReferenceAsset,
   type ReferenceGame,
-  type ReferenceItem,
   type ReferenceServer,
   type ReferenceService,
+  referenceAssetSchema,
   referenceGameSchema,
-  referenceItemSchema,
   referenceServerSchema,
   referenceServiceSchema,
 } from "@naji/schemas";
@@ -20,7 +20,7 @@ import type { Suggestion } from "@/shared/reference/suggestions";
 const STALE_TIME_MS = 5 * 60_000;
 const SEARCH_DELAY_MS = 200;
 
-export type SuggestionKind = "items" | "servers" | "services";
+export type SuggestionKind = "assets" | "servers" | "services";
 
 export type Suggestions = { suggestions: Suggestion[]; failed: boolean; loading: boolean };
 
@@ -37,12 +37,12 @@ export function useReferenceGameId(gameId: string): string | null {
 }
 
 export function useSuggestions(kind: SuggestionKind, gameId: GameId, typed: string): Suggestions {
-  const items = useItemSearch(kind === "items" ? gameId : null, typed);
+  const assets = useAssetSearch(kind === "assets" ? gameId : null, typed);
   const servers = useReferenceServers(kind === "servers" ? gameId : null);
   const services = useReferenceServices(kind === "services" ? gameId : null);
 
-  if (kind === "items") {
-    return items;
+  if (kind === "assets") {
+    return assets;
   }
 
   const suggestions = kind === "servers" ? (servers.data ?? []) : (services.data ?? []);
@@ -54,11 +54,11 @@ export function useSuggestions(kind: SuggestionKind, gameId: GameId, typed: stri
 const useReferenceServices = (gameId: GameId): UseQueryResult<ReferenceService[]> =>
   useQuery({ ...listOptions(`games/${gameId}/services`, referenceServiceSchema), enabled: Boolean(gameId) });
 
-function useItemSearch(gameId: GameId, typed: string): Suggestions {
+function useAssetSearch(gameId: GameId, typed: string): Suggestions {
   const settled = useSettled(typed);
   const searchable = Boolean(gameId) && typed.length >= REFERENCE_SEARCH_MIN_LENGTH;
   const { data, isError, isFetching } = useQuery({
-    ...itemOptions(gameId, settled),
+    ...assetOptions(gameId, settled),
     enabled: searchable && settled.length >= REFERENCE_SEARCH_MIN_LENGTH,
     placeholderData: (previous, query) => (query?.queryKey[1] === gameId ? previous : undefined),
   });
@@ -70,14 +70,14 @@ function useItemSearch(gameId: GameId, typed: string): Suggestions {
   };
 }
 
-function itemOptions(gameId: GameId, q: string) {
+function assetOptions(gameId: GameId, q: string) {
   return queryOptions({
-    queryKey: ["reference-items", gameId, q],
-    queryFn: async ({ signal }): Promise<ReferenceItem[]> =>
-      referenceItemSchema
+    queryKey: ["reference-assets", gameId, q],
+    queryFn: async ({ signal }): Promise<ReferenceAsset[]> =>
+      referenceAssetSchema
         .array()
         .parse(
-          await apiFetch<unknown>(`/api/reference/games/${gameId}/items?${new URLSearchParams({ q })}`, { signal }),
+          await apiFetch<unknown>(`/api/reference/games/${gameId}/assets?${new URLSearchParams({ q })}`, { signal }),
         ),
     staleTime: STALE_TIME_MS,
   });

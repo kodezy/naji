@@ -17,14 +17,14 @@ function importFrom(adapter: SourceAdapter, answer: (url: URL) => unknown) {
 }
 
 describe("RuneScape price mapping", () => {
-  it("keeps the id and name of each item and drops the rest", async () => {
+  it("keeps the id and name of each asset and drops the rest", async () => {
     const catalog = await importFrom(fetchOsrs, () => [
       { examine: "An old amulet.", id: 10344, members: true, icon: "3rd Age amulet.png", name: "3rd Age amulet" },
       { examine: "A whip.", id: 4151, members: true, value: 120001, icon: "Abyssal whip.png", name: "Abyssal whip" },
     ]);
 
     expect(catalog).toEqual({
-      items: [
+      assets: [
         { sourceId: "10344", name: "3rd Age amulet", category: "Item" },
         { sourceId: "4151", name: "Abyssal whip", category: "Item" },
       ],
@@ -37,7 +37,7 @@ describe("RuneScape price mapping", () => {
       url.pathname === "/api/v2/rs/mapping" ? [{ id: 50109, name: "'Ancient gizmos' blueprint", limit: 2 }] : [],
     );
 
-    expect(catalog.items).toEqual([{ sourceId: "50109", name: "'Ancient gizmos' blueprint", category: "Item" }]);
+    expect(catalog.assets).toEqual([{ sourceId: "50109", name: "'Ancient gizmos' blueprint", category: "Item" }]);
   });
 
   it("refuses an empty mapping", async () => {
@@ -75,7 +75,7 @@ describe("Tibia sources", () => {
     });
 
     expect(catalog).toEqual({
-      items: [
+      assets: [
         { sourceId: "96948", name: "25 Years Backpack", category: "Item" },
         { sourceId: "64912", name: "Abacus (Replica)", category: "Item" },
       ],
@@ -128,12 +128,12 @@ describe("Counter-Strike 2 source", () => {
   };
 
   it("keeps one entry per market name, in the category of its kind", async () => {
-    const { items } = await importFrom(
+    const { assets } = await importFrom(
       fetchCs2,
       (url) => FILES[url.pathname.split("/").at(-1)?.replace(".json", "") ?? ""] ?? [{ market_hash_name: null }],
     );
 
-    expect(items.map(({ name, category }) => [name, category])).toEqual([
+    expect(assets.map(({ name, category }) => [name, category])).toEqual([
       ["AK-47 | Redline (Field-Tested)", "Skin"],
       ["★ Bayonet | Doppler (Factory New)", "Knife"],
       ["★ Hand Wraps | Spruce DDPAT (Factory New)", "Gloves"],
@@ -142,20 +142,20 @@ describe("Counter-Strike 2 source", () => {
       ["Sticker Capsule", "Item"],
       ["Gift Package", "Item"],
     ]);
-    expect(items.every(({ sourceId, name }) => sourceId === name)).toBe(true);
+    expect(assets.every(({ sourceId, name }) => sourceId === name)).toBe(true);
   });
 });
 
 describe("Albion source", () => {
-  it("adds tier and enchantment to the name and skips unnamed items", async () => {
-    const { items } = await importFrom(fetchAlbion, () => [
+  it("adds tier and enchantment to the name and skips unnamed assets", async () => {
+    const { assets } = await importFrom(fetchAlbion, () => [
       { UniqueName: "T5_ORE", LocalizedNames: { "EN-US": "Titanium Ore" }, Index: "1" },
       { UniqueName: "T4_POTION_HEAL@1", LocalizedNames: { "EN-US": "Healing Potion" } },
       { UniqueName: "UNIQUE_HIDEOUT", LocalizedNames: { "EN-US": "Hideout Construction Kit" } },
       { UniqueName: "T1_HIDDEN", LocalizedNames: null },
     ]);
 
-    expect(items).toEqual([
+    expect(assets).toEqual([
       { sourceId: "T5_ORE", name: "Titanium Ore T5", category: "Item" },
       { sourceId: "T4_POTION_HEAL@1", name: "Healing Potion T4.1", category: "Item" },
       { sourceId: "UNIQUE_HIDEOUT", name: "Hideout Construction Kit", category: "Item" },

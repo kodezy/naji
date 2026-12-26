@@ -15,7 +15,7 @@ export type LoadOptions = { dryRun?: boolean; allowLargeDrop?: boolean };
 export type Changes = { added: number; renamed: number; updated: number; restored: number; retired: number };
 
 export type LoadReport = {
-  items: Changes;
+  assets: Changes;
   servers: Changes;
   services: Changes;
   categories: Changes;
@@ -23,7 +23,7 @@ export type LoadReport = {
 };
 
 type Tx = Prisma.TransactionClient;
-type Table = "referenceCategory" | "referenceItem" | "referenceServer" | "referenceService";
+type Table = "referenceCategory" | "referenceAsset" | "referenceServer" | "referenceService";
 type NextRow = { gameId: string; sourceId: string; name: string; kind?: string };
 type StoredRow = NextRow & { id: string; retiredAt: Date | null } & Record<string, unknown>;
 type SavedRow = NextRow & { id: string; retiredAt: null };
@@ -48,7 +48,7 @@ export async function loadGame(
       const diffs = await compare(tx, gameId, snapshot);
 
       if (!allowLargeDrop) {
-        refuseLargeDrop(diffs.items, "items");
+        refuseLargeDrop(diffs.assets, "assets");
         refuseLargeDrop(diffs.servers, "servers");
       }
 
@@ -58,13 +58,13 @@ export async function loadGame(
 
         await tx.referenceGame.upsert({ where: { slug }, create: { id: gameId, slug, ...data }, update: data });
 
-        for (const diff of [diffs.categories, diffs.servers, diffs.items, diffs.services]) {
+        for (const diff of [diffs.categories, diffs.servers, diffs.assets, diffs.services]) {
           await write(tx, diff);
         }
       }
 
       return {
-        items: diffs.items.changes,
+        assets: diffs.assets.changes,
         servers: diffs.servers.changes,
         services: diffs.services.changes,
         categories: diffs.categories.changes,
@@ -117,11 +117,11 @@ async function compare(tx: Tx, gameId: string, snapshot: Snapshot) {
       gameId,
       snapshot.servers.map((server) => ({ gameId, ...server })),
     ),
-    items: await diffTable(
+    assets: await diffTable(
       tx,
-      "referenceItem",
+      "referenceAsset",
       gameId,
-      snapshot.items.map((item) => inCategory("ASSET", item)),
+      snapshot.assets.map((asset) => inCategory("ASSET", asset)),
     ),
     services: await diffTable(
       tx,

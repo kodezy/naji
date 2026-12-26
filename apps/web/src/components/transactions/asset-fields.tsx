@@ -95,7 +95,7 @@ export function AssetFields(props: AssetFieldsProps) {
           render={({ field }) => (
             <FieldControl>
               <ReferenceCombobox
-                kind="items"
+                kind="assets"
                 referenceGameId={referenceGameId}
                 picked={newAssetReference}
                 id="tx-asset"

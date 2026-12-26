@@ -27,7 +27,7 @@
 - Inventory with the cost tied up in stock and how long each asset has been held.
 - Customers and communities with their own summaries, and a catalog of games, accounts, servers, categories, assets, and services.
 - Retroactive edits and deletes reprice later balances and profits. A sale can be recorded before its purchase; the pile stays at zero, and a purchase dated before the sale recalculates the profit.
-- Known games (Tibia, Old School RuneScape, RuneScape 3, Counter-Strike 2, and Albion Online) with real item and server names suggested while you type.
+- Known games (Tibia, Old School RuneScape, RuneScape 3, Counter-Strike 2, and Albion Online) with real asset and server names suggested while you type.
 - Filters and period kept in the URL, so a reload or a shared link restores the same view.
 - Log in with email, Google, or Discord.
 - Connect an AI app such as Claude or ChatGPT over MCP, with read, write, or full access that you can revoke at any time.
@@ -81,7 +81,7 @@ To explore the app with data, load the demo account (`demo@naji.dev` / `naji-dem
 pnpm db:seed
 ```
 
-To suggest real game, item, and server names, load the known games. This reads public sources and takes about a minute:
+To suggest real game, asset, and server names, load the known games. This reads public sources and takes about a minute:
 
 ```bash
 pnpm reference:load

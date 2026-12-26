@@ -337,7 +337,7 @@ export class CatalogService {
 
       const id = await this.catalog.transact(async (tx) => {
         const scope = await this.firstUseScope(tx, userId, gameId);
-        const entry = await this.reference.resolveItem(tx, scope.referenceGameId, input, "referenceId");
+        const entry = await this.reference.resolveAsset(tx, scope.referenceGameId, input, "referenceId");
 
         return ensureAsset(tx, scope, { ...entry, chosenCategoryId: categoryId });
       });

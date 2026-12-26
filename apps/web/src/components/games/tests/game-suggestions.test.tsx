@@ -40,7 +40,7 @@ const catalog: Record<string, unknown> = {
       category: { id: "rc2", name: "Hunt", icon: "swords" },
     },
   ],
-  "/api/reference/games/r1/items?q=magic": [
+  "/api/reference/games/r1/assets?q=magic": [
     {
       id: "i1",
       name: "Magic Sword",

@@ -248,10 +248,10 @@ describe("MCP write tools", () => {
 
   it("creates a game from the reference, and records a first use", async () => {
     const { app } = await ready;
-    const tibia = await insertReferenceGame(app.get(PrismaService), { items: ["Magic Sword"], servers: ["Antica"] });
+    const tibia = await insertReferenceGame(app.get(PrismaService), { assets: ["Magic Sword"], servers: ["Antica"] });
     const reference = { gameId: tibia.id };
     const entry = (referenceId: string) => ({ referenceId });
-    const found = await call(client, "search_reference", { kind: "items", gameId: tibia.id, q: "sword" });
+    const found = await call(client, "search_reference", { kind: "assets", gameId: tibia.id, q: "sword" });
     const game = await call(client, "create_catalog_item", { kind: "game", data: { name: "New Tibia", reference } });
     const { assetId: _, accountId: __, serverId: ___, ...trade } = transactionBody(fixture);
     const recorded = await call(client, "create_transaction", {

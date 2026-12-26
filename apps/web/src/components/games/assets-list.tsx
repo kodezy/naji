@@ -64,7 +64,7 @@ export function AssetsList({ gameId, creating, onCreatingChange }: AssetsListPro
           onChange={setChosen}
         />
       }
-      suggestions={{ kind: "items", referenceGameId, picked, onPick: pick }}
+      suggestions={{ kind: "assets", referenceGameId, picked, onPick: pick }}
       renderPrefix={(asset) => {
         const category = categories.find(({ id }) => id === asset.categoryId);
 

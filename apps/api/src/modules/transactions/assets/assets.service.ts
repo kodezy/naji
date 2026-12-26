@@ -122,7 +122,7 @@ export class AssetsService {
 
     if (newAsset && "referenceId" in newAsset) {
       const { categoryId } = newAsset;
-      const entry = await this.reference.resolveItem(tx, scope.referenceGameId, newAsset, "assetId");
+      const entry = await this.reference.resolveAsset(tx, scope.referenceGameId, newAsset, "assetId");
       const chosenCategoryId = categoryId && (await this.requireCategory(tx, scope, categoryId));
 
       return ensureAsset(tx, scope, { ...entry, chosenCategoryId });

@@ -9,7 +9,7 @@ export const CURATED_PREFIX = "curated:";
 
 export type CategoryKind = "ASSET" | "SERVICE";
 export type SnapshotCategory = { kind: CategoryKind; sourceId: string; name: string; icon: string };
-export type SnapshotItem = {
+export type SnapshotAsset = {
   sourceId: string;
   name: string;
   searchText: string;
@@ -22,7 +22,7 @@ export type Skipped = { name: string; reason: "too long" | "repeated" };
 
 export type Snapshot = {
   categories: SnapshotCategory[];
-  items: SnapshotItem[];
+  assets: SnapshotAsset[];
   servers: SnapshotServer[];
   services: SnapshotService[];
   skipped: Skipped[];
@@ -35,7 +35,7 @@ const sourceOrder = new Intl.Collator("en", { numeric: true });
 const entryNameSchema = textSchema.trim().min(1);
 
 const importedSchema = z.object({
-  items: z
+  assets: z
     .array(
       z.object({
         sourceId: z.string().min(1),
@@ -43,19 +43,19 @@ const importedSchema = z.object({
         category: z.string(),
       }),
     )
-    .min(1, "The source returned no items"),
+    .min(1, "The source returned no assets"),
   servers: z.array(z.object({ sourceId: z.string().min(1), name: entryNameSchema })),
 });
 
 export function toSnapshot(curated: CuratedGame, imported: ImportedCatalog): Snapshot {
-  const { items, servers } = importedSchema.parse(imported);
+  const { assets, servers } = importedSchema.parse(imported);
   const currencies = curated.currencies.map(({ id, name }) => ({
     sourceId: curatedId(id),
     name,
     category: CURRENCY_CATEGORY,
   }));
   const curatedServers = (curated.servers?.entries ?? []).map(({ id, name }) => ({ sourceId: curatedId(id), name }));
-  const keptItems = keepUnique(currencies, items);
+  const keptAssets = keepUnique(currencies, assets);
   const keptServers = keepUnique(curatedServers, servers);
 
   return {
@@ -63,7 +63,7 @@ export function toSnapshot(curated: CuratedGame, imported: ImportedCatalog): Sna
       ...curated.assetCategories.map((category) => ({ ...category, kind: "ASSET" as const })),
       ...curated.serviceCategories.map((category) => ({ ...category, kind: "SERVICE" as const })),
     ].map(({ id, name, icon, kind }) => ({ kind, sourceId: curatedId(id), name, icon })),
-    items: keptItems.entries.map(({ sourceId, name, category }) => ({
+    assets: keptAssets.entries.map(({ sourceId, name, category }) => ({
       sourceId,
       name,
       searchText: toSearchText(name),
@@ -75,7 +75,7 @@ export function toSnapshot(curated: CuratedGame, imported: ImportedCatalog): Sna
       name,
       category,
     })),
-    skipped: [...keptItems.skipped, ...keptServers.skipped],
+    skipped: [...keptAssets.skipped, ...keptServers.skipped],
   };
 }
 

@@ -1,4 +1,4 @@
-import { type ReferenceItemsQuery, referenceItemsQuerySchema } from "@naji/schemas";
+import { type ReferenceAssetsQuery, referenceAssetsQuerySchema } from "@naji/schemas";
 import { Controller, Get, Inject, Param, Query } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
@@ -23,8 +23,11 @@ export class ReferenceController {
     return this.reference.listServices(id);
   }
 
-  @Get("games/:id/items")
-  items(@Param("id") id: string, @Query(new ZodValidationPipe(referenceItemsQuerySchema)) query: ReferenceItemsQuery) {
-    return this.reference.searchItems(id, query.q);
+  @Get("games/:id/assets")
+  assets(
+    @Param("id") id: string,
+    @Query(new ZodValidationPipe(referenceAssetsQuerySchema)) query: ReferenceAssetsQuery,
+  ) {
+    return this.reference.searchAssets(id, query.q);
   }
 }

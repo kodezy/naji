@@ -3,9 +3,9 @@ import {
   categoryIconSchema,
   foldSearchText,
   type GameReferenceInput,
+  type ReferenceAsset,
   type ReferenceGame,
   type ReferenceInput,
-  type ReferenceItem,
   type ReferenceServer,
   type ReferenceService,
 } from "@naji/schemas";
@@ -58,7 +58,7 @@ export class ReferenceCatalogService {
     return services.map((service) => toEntry(service, service.category));
   }
 
-  async searchItems(gameId: string, typed: string): Promise<ReferenceItem[]> {
+  async searchAssets(gameId: string, typed: string): Promise<ReferenceAsset[]> {
     const offered = await this.isOffered(gameId);
     const text = foldSearchText(typed);
 
@@ -66,7 +66,7 @@ export class ReferenceCatalogService {
       return [];
     }
 
-    const rows = await this.reference.searchItems(gameId, text);
+    const rows = await this.reference.searchAssets(gameId, text);
 
     return rows.map((row) => toEntry(row, { id: row.categoryId, name: row.categoryName, icon: row.categoryIcon }));
   }
@@ -95,15 +95,15 @@ export class ReferenceCatalogService {
     return { referenceId: id, name };
   }
 
-  async resolveItem(
+  async resolveAsset(
     tx: Prisma.TransactionClient,
     gameId: string | null,
     { referenceId }: ReferenceInput,
     field: string,
   ): Promise<CategorizedEntry> {
-    const item = inKnownGame(gameId && (await this.reference.findItem(tx, gameId, referenceId)), field);
+    const asset = inKnownGame(gameId && (await this.reference.findAsset(tx, gameId, referenceId)), field);
 
-    return toCategorized(item, item.category);
+    return toCategorized(asset, asset.category);
   }
 
   async resolveService(

@@ -10,7 +10,7 @@ type ReferenceGameSeed = {
   active?: boolean;
   loaded?: boolean;
   servers?: Entry[];
-  items?: Entry[];
+  assets?: Entry[];
   services?: Entry[];
 };
 
@@ -59,8 +59,8 @@ export async function insertReferenceGame(prisma: PrismaClient, seed: ReferenceG
   const servers = await prisma.referenceServer.createManyAndReturn({
     data: rows(seed.servers).map(({ category: _, ...row }) => row),
   });
-  const items = await prisma.referenceItem.createManyAndReturn({
-    data: rows(seed.items).map(({ category = "Item", ...row }) => ({
+  const assets = await prisma.referenceAsset.createManyAndReturn({
+    data: rows(seed.assets).map(({ category = "Item", ...row }) => ({
       ...row,
       categoryId: categoryId("ASSET", category),
       searchText: toSearchText(row.name),
@@ -78,7 +78,7 @@ export async function insertReferenceGame(prisma: PrismaClient, seed: ReferenceG
   return {
     id: game.id,
     serverId: idOf(servers),
-    itemId: idOf(items),
+    assetId: idOf(assets),
     serviceId: idOf(services),
     categoryId,
   };
