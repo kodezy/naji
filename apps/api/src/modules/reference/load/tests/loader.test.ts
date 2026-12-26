@@ -3,7 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { resetDatabase } from "../../../../../test/support/db.js";
-import { ASSET_CATEGORIES, type CuratedGame, SERVICE_CATEGORIES } from "../curated/curated-game.js";
+import { ASSET_CATEGORIES, type CuratedGame, QUEST_CATEGORY } from "../curated/curated-game.js";
 import type { LoadableGame } from "../games.js";
 import { run } from "../load.js";
 import { type LoadOptions, loadGame, lockGame } from "../loader.js";
@@ -13,7 +13,7 @@ const CURATED: CuratedGame = {
   slug: "sample",
   name: "Sample",
   assetCategories: ASSET_CATEGORIES,
-  serviceCategories: SERVICE_CATEGORIES,
+  serviceCategories: [QUEST_CATEGORY],
   currencies: [{ id: "gold", name: "Gold" }],
   services: [{ id: "quest", name: "Quest", category: "Quest" }],
 };

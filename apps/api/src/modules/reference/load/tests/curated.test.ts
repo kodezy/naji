@@ -3,6 +3,14 @@ import { describe, expect, it } from "vitest";
 
 import { LOADABLE_GAMES } from "../games.js";
 
+const SERVICE_CATEGORY_NAMES = {
+  cs2: ["Rank", "Farm", "Coaching", "Intermediary"],
+  albion: ["Fame", "Gathering", "Intermediary"],
+  osrs: ["Skill", "Quest", "Boss", "Minigame", "Intermediary"],
+  rs3: ["Skill", "Quest", "Boss", "Intermediary"],
+  tibia: ["Level", "Quest", "Skill", "Intermediary", "Boss", "Hunt"],
+};
+
 describe.each(LOADABLE_GAMES.map(({ curated }) => [curated.slug, curated] as const))(
   "curated data of %s",
   (_, game) => {
@@ -44,3 +52,11 @@ describe.each(LOADABLE_GAMES.map(({ curated }) => [curated.slug, curated] as con
     });
   },
 );
+
+it("offers in each game only the service categories that exist in it", () => {
+  const names = Object.fromEntries(
+    LOADABLE_GAMES.map(({ curated }) => [curated.slug, curated.serviceCategories.map(({ name }) => name)]),
+  );
+
+  expect(names).toEqual(SERVICE_CATEGORY_NAMES);
+});

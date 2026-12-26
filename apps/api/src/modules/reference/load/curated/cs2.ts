@@ -1,4 +1,4 @@
-import { type CuratedGame, SERVICE_CATEGORIES } from "./curated-game.js";
+import { type CuratedGame, INTERMEDIARY_CATEGORY } from "./curated-game.js";
 
 export const cs2: CuratedGame = {
   slug: "cs2",
@@ -13,7 +13,12 @@ export const cs2: CuratedGame = {
     { id: "sticker", name: "Sticker", icon: "ticket" },
     { id: "case", name: "Case", icon: "box" },
   ],
-  serviceCategories: [...SERVICE_CATEGORIES, { id: "rank", name: "Rank", icon: "crown" }],
+  serviceCategories: [
+    { id: "rank", name: "Rank", icon: "crown" },
+    { id: "farm", name: "Farm", icon: "sparkles" },
+    { id: "coaching", name: "Coaching", icon: "book-open" },
+    INTERMEDIARY_CATEGORY,
+  ],
   currencies: [],
   services: [
     { id: "premier", name: "Premier", category: "Rank" },
@@ -21,6 +26,8 @@ export const cs2: CuratedGame = {
     { id: "competitive", name: "Competitive", category: "Rank" },
     { id: "wingman", name: "Wingman", category: "Rank" },
     { id: "faceit", name: "Faceit", category: "Rank" },
-    { id: "coaching", name: "Coaching", category: "Skill" },
+    { id: "armory-pass", name: "Armory Pass", category: "Farm" },
+    { id: "service-medal", name: "Service Medal", category: "Farm" },
+    { id: "coaching", name: "Coaching", category: "Coaching" },
   ],
 };
