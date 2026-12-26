@@ -1,12 +1,16 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CreatableCombobox, type CreatableComboboxProps } from "@/components/catalog/creatable-combobox";
 import { type SuggestionKind, useSuggestions } from "@/hooks/use-reference";
 import type { ReferencePick } from "@/shared/reference/reference-pick";
-import { mergeSuggestions, type OwnedRecord } from "@/shared/reference/suggestions";
+import { type OwnedRecord, offeredNames } from "@/shared/reference/suggestions";
 
-type ReferenceComboboxProps = Omit<CreatableComboboxProps, "options" | "selectedName" | "ranked" | "onSearchChange"> & {
+const LOAD_AHEAD = "0px 0px 200px";
+
+type ComboboxOwnedProps = "value" | "selectedName" | "options" | "emptyText" | "ranked" | "onSearchChange" | "onSelect";
+
+type ReferenceComboboxProps = Omit<CreatableComboboxProps, ComboboxOwnedProps> & {
   kind: SuggestionKind;
   referenceGameId: string;
   records: OwnedRecord[];
@@ -24,32 +28,61 @@ export function ReferenceCombobox({
 }: ReferenceComboboxProps) {
   const { t } = useTranslation("catalog");
   const [typed, setTyped] = useState("");
-  const { suggestions, failed, loading } = useSuggestions(kind, referenceGameId, typed);
-
-  const options = mergeSuggestions(records, suggestions, typed);
+  const { suggestions, failed, loading, nextPage } = useSuggestions(kind, referenceGameId, typed);
+  const options = offeredNames(records, suggestions, typed);
+  const waiting = loading || (Boolean(nextPage) && !failed);
+  const count = t(nextPage ? "moreResults" : "resultCount", { count: options.length });
 
   function select(id: string) {
     const option = options.find((candidate) => candidate.id === id);
 
-    if (option?.suggestion) {
-      onPick({ referenceId: id, name: option.name, category: option.suggestion.category });
-    } else {
-      props.onSelect(id);
+    if (option) {
+      onPick({ referenceId: id, name: option.name, category: option.category });
     }
   }
 
   return (
     <CreatableCombobox
       {...props}
-      value={picked?.referenceId ?? props.value}
-      selectedName={picked?.name ?? records.find(({ id }) => id === props.value)?.name}
+      value={picked?.referenceId ?? ""}
+      selectedName={picked?.name}
       options={options}
+      emptyText={waiting ? t("loadingNames") : failed ? "" : t("noResults")}
       ranked={{
-        summary: typed && !loading ? t("resultCount", { count: options.length }) : "",
+        summary: typed && !loading ? count : "",
         notice: failed ? t("suggestionsUnavailable") : undefined,
+        end: nextPage && <ListEnd key={nextPage.after} onReach={nextPage.load} />,
       }}
       onSearchChange={setTyped}
       onSelect={select}
     />
   );
+}
+
+function ListEnd({ onReach }: { onReach: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reach = useEffectEvent(onReach);
+
+  useEffect(() => {
+    const end = ref.current;
+
+    if (!end) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some(({ isIntersecting }) => isIntersecting)) {
+          reach();
+        }
+      },
+      { root: end.closest("[cmdk-list]"), rootMargin: LOAD_AHEAD },
+    );
+
+    observer.observe(end);
+
+    return () => observer.disconnect();
+  }, []);
+
+  return <div ref={ref} aria-hidden className="h-px" />;
 }

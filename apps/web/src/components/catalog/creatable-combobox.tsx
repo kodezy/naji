@@ -1,6 +1,6 @@
 import { NAME_MAX_LENGTH } from "@naji/schemas";
 import { Check, ChevronsUpDown } from "lucide-react";
-import { type KeyboardEvent, type Ref, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -34,7 +34,7 @@ export type CreatableComboboxProps = {
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
   triggerRef?: Ref<HTMLButtonElement>;
-  ranked?: { summary: string; notice?: string };
+  ranked?: { summary: string; notice?: string; end?: ReactNode };
   onSearchChange?: (search: string) => void;
   onSelect: (id: string) => void;
   onCreate: (name: string) => void;
@@ -44,9 +44,8 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
   const { id, label, placeholder, value, pendingName, options, allowCreate, emptyOption, disabled, ranked } = props;
   const invalid = Boolean(props.invalid || props["aria-invalid"]);
   const [open, setOpen] = useState(false);
+  const [openings, setOpenings] = useState(0);
   const [search, setSearch] = useState("");
-  const [highlighted, setHighlighted] = useState("");
-  const navigated = useRef(false);
   const typed = search.trim();
   const canCreate = allowCreate && typed !== "" && !options.some(({ name }) => sameFoldedName(name, typed));
   const createValue = `__create__${typed}`;
@@ -54,26 +53,18 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
   const selectedName = props.selectedName ?? options.find((option) => option.id === value)?.name;
   const shown = selectedName ?? (pendingName ? props.newLabel(pendingName) : "");
 
-  useEffect(() => {
-    if (firstOption && highlighted === createValue && !navigated.current) {
-      setHighlighted(firstOption);
-    }
-  }, [firstOption, highlighted, createValue]);
-
   function changeSearch(next: string) {
-    navigated.current = false;
     setSearch(next);
     props.onSearchChange?.(next.trim());
   }
 
   function changeOpen(next: boolean) {
     setOpen(next);
-    setHighlighted("");
     changeSearch("");
-  }
 
-  function trackNavigation(event: KeyboardEvent) {
-    navigated.current ||= NAVIGATION_KEYS.has(event.key);
+    if (next) {
+      setOpenings((count) => count + 1);
+    }
   }
 
   return (
@@ -96,15 +87,12 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
           <ChevronsUpDown className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
-        <Command
-          shouldFilter={!ranked}
-          value={ranked && highlighted}
-          onValueChange={setHighlighted}
-          onKeyDown={trackNavigation}
-          onPointerMove={() => {
-            navigated.current = true;
-          }}
+      <PopoverContent key={openings} align="start" className="w-(--radix-popover-trigger-width) p-0">
+        <HighlightedCommand
+          ranked={Boolean(ranked)}
+          search={search}
+          firstOption={firstOption}
+          createValue={createValue}
         >
           <CommandInput
             maxLength={NAME_MAX_LENGTH}
@@ -163,6 +151,7 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
                 </CommandItem>
               )}
             </CommandGroup>
+            {ranked?.end}
           </CommandList>
           {ranked && (
             <div role="status">
@@ -170,8 +159,47 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
               {ranked.notice && <p className="border-t px-3 py-2 text-xs text-muted-foreground">{ranked.notice}</p>}
             </div>
           )}
-        </Command>
+        </HighlightedCommand>
       </PopoverContent>
     </Popover>
+  );
+}
+
+type HighlightedCommandProps = {
+  ranked: boolean;
+  search: string;
+  firstOption: string | undefined;
+  createValue: string;
+  children: ReactNode;
+};
+
+function HighlightedCommand({ ranked, search, firstOption, createValue, children }: HighlightedCommandProps) {
+  const [highlighted, setHighlighted] = useState("");
+  const navigatedSearch = useRef<string>(undefined);
+
+  useEffect(() => {
+    if (firstOption && highlighted === createValue && navigatedSearch.current !== search) {
+      setHighlighted(firstOption);
+    }
+  }, [firstOption, highlighted, createValue, search]);
+
+  function trackNavigation(event: KeyboardEvent) {
+    if (NAVIGATION_KEYS.has(event.key)) {
+      navigatedSearch.current = search;
+    }
+  }
+
+  return (
+    <Command
+      shouldFilter={!ranked}
+      value={ranked ? highlighted : undefined}
+      onValueChange={setHighlighted}
+      onKeyDown={trackNavigation}
+      onPointerMove={() => {
+        navigatedSearch.current = search;
+      }}
+    >
+      {children}
+    </Command>
   );
 }

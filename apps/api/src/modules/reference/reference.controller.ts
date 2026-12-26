@@ -28,6 +28,6 @@ export class ReferenceController {
     @Param("id") id: string,
     @Query(new ZodValidationPipe(referenceAssetsQuerySchema)) query: ReferenceAssetsQuery,
   ) {
-    return this.reference.searchAssets(id, query.q);
+    return this.reference.searchAssets(id, query);
   }
 }

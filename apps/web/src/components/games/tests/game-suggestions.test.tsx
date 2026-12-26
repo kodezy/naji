@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AssetsList } from "@/components/games/assets-list";
 import { ServersTab } from "@/components/games/servers-tab";
@@ -15,6 +15,10 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 }));
 
 const fetcher = vi.mocked(apiFetch);
+
+function knownAsset(id: string, name: string) {
+  return { id, name, category: { id: "rc1", name: "Item", icon: "package" } };
+}
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
@@ -40,21 +44,23 @@ const catalog: Record<string, unknown> = {
       category: { id: "rc2", name: "Hunt", icon: "swords" },
     },
   ],
-  "/api/reference/games/r1/assets?q=magic": [
-    {
-      id: "i1",
-      name: "Magic Sword",
-      category: { id: "rc1", name: "Item", icon: "package" },
-    },
-  ],
+  "/api/reference/games/r1/assets?page=1": { items: [], nextPage: null },
+  "/api/reference/games/r1/assets?q=magic&page=1": {
+    items: [knownAsset("i1", "Magic Sword")],
+    nextPage: null,
+  },
 };
 
 function renderList(list: React.ReactNode) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={queryClient}>
       <TooltipProvider>{list}</TooltipProvider>
     </QueryClientProvider>,
   );
+
+  return queryClient;
 }
 
 const nameField = () => screen.findByRole("combobox", { name: "Name" });
@@ -138,9 +144,10 @@ describe("creating catalog entries in a linked game", () => {
     });
   });
 
-  it("says when the chosen name already exists in the game", async () => {
+  it("says when a typed name already exists in the game", async () => {
     renderList(<AssetsList gameId="g1" creating onCreatingChange={vi.fn()} />);
-    await pick("Magic Wand");
+    await screen.findByRole("button", { name: "Edit Magic Wand", hidden: true });
+    await pick("Create 'Magic Wand'", "Magic Wand");
 
     expect(screen.getByRole("alert")).toHaveTextContent("An asset named Magic Wand already exists in this game.");
   });
@@ -153,5 +160,191 @@ describe("creating catalog entries in a linked game", () => {
 
     expect(await create("server")).toEqual({ path: "/api/servers", body: { gameId: "g2", name: "Odin" } });
     expect(fetcher.mock.calls.some(([path]) => path.startsWith("/api/reference"))).toBe(false);
+  });
+});
+
+type Page = { items: ReturnType<typeof knownAsset>[]; nextPage: number | null };
+
+describe("known asset names in the new asset dialog", () => {
+  let reachEnd: () => void = () => {};
+  let endInView = false;
+
+  beforeEach(() => {
+    endInView = false;
+    fetcher.mockReset();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private readonly callback: IntersectionObserverCallback) {}
+
+        observe = () => {
+          reachEnd = () =>
+            act(() => this.callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never));
+
+          if (endInView) {
+            queueMicrotask(() => reachEnd());
+          }
+        };
+
+        disconnect = () => {
+          reachEnd = () => {};
+        };
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function answer(pages: Record<number, Page | Error | Promise<Page>>) {
+    fetcher.mockImplementation(async (path) => {
+      if (!path.startsWith("/api/reference/games/r1/assets")) {
+        return catalog[path] ?? [];
+      }
+
+      const page = pages[Number(new URLSearchParams(path.split("?")[1]).get("page"))];
+
+      if (page instanceof Error) {
+        throw page;
+      }
+
+      return page;
+    });
+  }
+
+  function requestedPages() {
+    return fetcher.mock.calls.flatMap(([path]) => (path.includes("/assets?") ? [path.split("?")[1]] : []));
+  }
+
+  function optionNames() {
+    return screen.queryAllByRole("option").map((option) => option.textContent);
+  }
+
+  async function openList() {
+    renderList(<AssetsList gameId="g1" creating onCreatingChange={vi.fn()} />);
+    await nameField();
+    await waitFor(() => expect(requestedPages()).toEqual(["page=1"]));
+    await userEvent.click(await nameField());
+  }
+
+  it("asks for the first page with the dialog and lists it before typing, without registered names", async () => {
+    answer({ 1: { items: [knownAsset("i2", "Fire Axe"), knownAsset("i3", "magic wand")], nextPage: null } });
+
+    await openList();
+
+    await waitFor(() => expect(optionNames()).toEqual(["Fire Axe"]));
+  });
+
+  it("says it is loading, never that nothing was found, until the first page arrives", async () => {
+    let release: (page: Page) => void = () => {};
+    answer({
+      1: new Promise<Page>((resolve) => {
+        release = resolve;
+      }),
+    });
+
+    await openList();
+
+    expect(screen.getByText("Loading names")).toBeInTheDocument();
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+
+    release({ items: [knownAsset("i2", "Fire Axe")], nextPage: null });
+    await screen.findByRole("option", { name: "Fire Axe" });
+  });
+
+  it("loads the next page when the end comes near, keeping the highlight", async () => {
+    answer({
+      1: { items: [knownAsset("i2", "Fire Axe")], nextPage: 2 },
+      2: { items: [knownAsset("i4", "Ice Bow")], nextPage: null },
+    });
+    await openList();
+    await screen.findByRole("option", { name: "Fire Axe" });
+
+    reachEnd();
+    await screen.findByRole("option", { name: "Ice Bow" });
+
+    expect(optionNames()).toEqual(["Fire Axe", "Ice Bow"]);
+    expect(screen.getByRole("option", { name: "Fire Axe" })).toHaveAttribute("aria-selected", "true");
+    expect(requestedPages()).toEqual(["page=1", "page=2"]);
+  });
+
+  it("loads the next page by itself when registered names empty one", async () => {
+    answer({
+      1: { items: [knownAsset("i3", "Magic Wand")], nextPage: 2 },
+      2: { items: [knownAsset("i4", "Ice Bow")], nextPage: null },
+    });
+    await openList();
+    await screen.findByText("Loading names");
+
+    reachEnd();
+
+    expect(await screen.findByRole("option", { name: "Ice Bow" })).toBeInTheDocument();
+  });
+
+  it("loads the next page after a refresh that was running when the end came into view", async () => {
+    let release: (page: Page) => void = () => {};
+    const first = { items: [knownAsset("i3", "Magic Wand")], nextPage: 2 };
+    const second = { items: [knownAsset("i4", "Ice Bow")], nextPage: null };
+    answer({ 1: first, 2: second });
+    const queryClient = renderList(<AssetsList gameId="g1" creating onCreatingChange={vi.fn()} />);
+    await nameField();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+    answer({
+      1: new Promise<Page>((resolve) => {
+        release = resolve;
+      }),
+      2: second,
+    });
+    act(() => void queryClient.invalidateQueries({ queryKey: ["reference-assets"] }));
+    endInView = true;
+    await userEvent.click(await nameField());
+    await screen.findByText("Loading names");
+    release(first);
+
+    expect(await screen.findByRole("option", { name: "Ice Bow" })).toBeInTheDocument();
+  });
+
+  it("reopens the list unfiltered, with the first name highlighted", async () => {
+    answer({ 1: { items: [knownAsset("i2", "Fire Axe"), knownAsset("i4", "Ice Bow")], nextPage: null } });
+    await openList();
+    await screen.findByRole("option", { name: "Ice Bow" });
+    await userEvent.keyboard("{ArrowDown}");
+
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await nameField());
+
+    expect(screen.getByPlaceholderText("Search or type a name")).toHaveValue("");
+    expect(screen.getByRole("option", { name: "Fire Axe" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("says how many results there are at least while pages remain", async () => {
+    answer({ 1: { items: [knownAsset("i2", "Fire Axe")], nextPage: 2 } });
+    await openList();
+    await userEvent.type(screen.getByPlaceholderText("Search or type a name"), "fire");
+
+    expect(await screen.findByText("More than 1 result")).toHaveClass("sr-only");
+  });
+
+  it("keeps Create and says suggestions are unavailable when the first page fails", async () => {
+    answer({ 1: new Error("offline") });
+    await openList();
+    await userEvent.type(screen.getByPlaceholderText("Search or type a name"), "rope");
+
+    expect(await screen.findByText("Suggestions unavailable")).toBeInTheDocument();
+    expect(optionNames()).toEqual(["Create 'rope'"]);
+  });
+
+  it("keeps the loaded names and does not ask again on its own when a next page fails", async () => {
+    answer({ 1: { items: [knownAsset("i2", "Fire Axe")], nextPage: 2 }, 2: new Error("offline") });
+    await openList();
+    await screen.findByRole("option", { name: "Fire Axe" });
+
+    reachEnd();
+
+    expect(await screen.findByText("Suggestions unavailable")).toBeInTheDocument();
+    expect(optionNames()).toEqual(["Fire Axe"]);
+    expect(requestedPages()).toEqual(["page=1", "page=2"]);
   });
 });

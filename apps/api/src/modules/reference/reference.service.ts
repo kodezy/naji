@@ -3,7 +3,9 @@ import {
   categoryIconSchema,
   foldSearchText,
   type GameReferenceInput,
-  type ReferenceAsset,
+  REFERENCE_PAGE_SIZE,
+  type ReferenceAssetPage,
+  type ReferenceAssetsQuery,
   type ReferenceGame,
   type ReferenceInput,
   type ReferenceServer,
@@ -58,17 +60,20 @@ export class ReferenceCatalogService {
     return services.map((service) => toEntry(service, service.category));
   }
 
-  async searchAssets(gameId: string, typed: string): Promise<ReferenceAsset[]> {
+  async searchAssets(gameId: string, { q, page }: ReferenceAssetsQuery): Promise<ReferenceAssetPage> {
     const offered = await this.isOffered(gameId);
-    const text = foldSearchText(typed);
+    const text = q === undefined ? undefined : foldSearchText(q);
 
-    if (!offered || !text) {
-      return [];
+    if (!offered || text === "") {
+      return { items: [], nextPage: null };
     }
 
-    const rows = await this.reference.searchAssets(gameId, text);
+    const rows = await this.reference.searchAssets(gameId, text, page);
+    const items = rows
+      .slice(0, REFERENCE_PAGE_SIZE)
+      .map((row) => toEntry(row, { id: row.categoryId, name: row.categoryName, icon: row.categoryIcon }));
 
-    return rows.map((row) => toEntry(row, { id: row.categoryId, name: row.categoryName, icon: row.categoryIcon }));
+    return { items, nextPage: rows.length > REFERENCE_PAGE_SIZE ? page + 1 : null };
   }
 
   async gameTemplate({ gameId }: GameReferenceInput): Promise<GameTemplate> {

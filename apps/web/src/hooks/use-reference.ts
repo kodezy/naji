@@ -1,15 +1,19 @@
 import {
-  REFERENCE_SEARCH_MIN_LENGTH,
-  type ReferenceAsset,
   type ReferenceGame,
   type ReferenceServer,
   type ReferenceService,
-  referenceAssetSchema,
+  referenceAssetPageSchema,
   referenceGameSchema,
   referenceServerSchema,
   referenceServiceSchema,
 } from "@naji/schemas";
-import { queryOptions, type UseQueryResult, useQuery } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  type UseQueryResult,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 
@@ -22,7 +26,12 @@ const SEARCH_DELAY_MS = 200;
 
 export type SuggestionKind = "assets" | "servers" | "services";
 
-export type Suggestions = { suggestions: Suggestion[]; failed: boolean; loading: boolean };
+export type Suggestions = {
+  suggestions: Suggestion[];
+  failed: boolean;
+  loading: boolean;
+  nextPage?: { after: number; load: () => void } | undefined;
+};
 
 type GameId = string | null | undefined;
 
@@ -37,7 +46,7 @@ export function useReferenceGameId(gameId: string): string | null {
 }
 
 export function useSuggestions(kind: SuggestionKind, gameId: GameId, typed: string): Suggestions {
-  const assets = useAssetSearch(kind === "assets" ? gameId : null, typed);
+  const assets = useReferenceAssets(kind === "assets" ? gameId : null, typed);
   const servers = useReferenceServers(kind === "servers" ? gameId : null);
   const services = useReferenceServices(kind === "services" ? gameId : null);
 
@@ -54,31 +63,39 @@ export function useSuggestions(kind: SuggestionKind, gameId: GameId, typed: stri
 const useReferenceServices = (gameId: GameId): UseQueryResult<ReferenceService[]> =>
   useQuery({ ...listOptions(`games/${gameId}/services`, referenceServiceSchema), enabled: Boolean(gameId) });
 
-function useAssetSearch(gameId: GameId, typed: string): Suggestions {
+function useReferenceAssets(gameId: GameId, typed: string): Suggestions {
   const settled = useSettled(typed);
-  const searchable = Boolean(gameId) && typed.length >= REFERENCE_SEARCH_MIN_LENGTH;
-  const { data, isError, isFetching } = useQuery({
-    ...assetOptions(gameId, settled),
-    enabled: searchable && settled.length >= REFERENCE_SEARCH_MIN_LENGTH,
-    placeholderData: (previous, query) => (query?.queryKey[1] === gameId ? previous : undefined),
-  });
+  const q = typed && settled;
+  const { data, isError, isPending, isFetching, isFetchingNextPage, isPlaceholderData, hasNextPage, fetchNextPage } =
+    useInfiniteQuery({
+      ...assetOptions(gameId, q),
+      enabled: Boolean(gameId),
+      placeholderData: (previous, query) => (query?.queryKey[1] === gameId ? previous : undefined),
+    });
+  const refreshing = isFetching && !isFetchingNextPage;
+  const hasMore = hasNextPage && !refreshing && !isPlaceholderData && q === typed;
 
   return {
-    suggestions: searchable ? (data ?? []) : [],
-    failed: searchable && isError,
-    loading: searchable && (settled !== typed || isFetching),
+    suggestions: data?.pages.flatMap(({ items }) => items) ?? [],
+    failed: isError,
+    loading: Boolean(gameId) && (isPending || q !== typed || refreshing),
+    nextPage:
+      data && hasMore ? { after: data.pages.length, load: () => fetchNextPage({ cancelRefetch: false }) } : undefined,
   };
 }
 
 function assetOptions(gameId: GameId, q: string) {
-  return queryOptions({
+  return infiniteQueryOptions({
     queryKey: ["reference-assets", gameId, q],
-    queryFn: async ({ signal }): Promise<ReferenceAsset[]> =>
-      referenceAssetSchema
-        .array()
-        .parse(
-          await apiFetch<unknown>(`/api/reference/games/${gameId}/assets?${new URLSearchParams({ q })}`, { signal }),
-        ),
+    queryFn: async ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ ...(q && { q }), page: String(pageParam) });
+
+      return referenceAssetPageSchema.parse(
+        await apiFetch<unknown>(`/api/reference/games/${gameId}/assets?${params}`, { signal }),
+      );
+    },
+    initialPageParam: 1,
+    getNextPageParam: ({ nextPage }) => nextPage,
     staleTime: STALE_TIME_MS,
   });
 }
