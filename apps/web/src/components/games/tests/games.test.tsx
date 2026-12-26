@@ -571,7 +571,7 @@ describe("Games", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Delete Tibia" }));
     const dialog = await screen.findByRole("alertdialog");
-    const confirm = within(dialog).getByRole("button", { name: "Delete game and records" });
+    const confirm = within(dialog).getByRole("button", { name: "Delete" });
     const name = await within(dialog).findByLabelText("Type Tibia to confirm");
 
     expect(dialog).toHaveTextContent(
@@ -615,7 +615,7 @@ describe("Games", () => {
     const dialog = await screen.findByRole("alertdialog");
 
     await userEvent.type(await within(dialog).findByLabelText("Type Tibia to confirm"), "Tibia");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete game and records" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(await screen.findByText(/Nothing was deleted. The game or its records changed/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Tibia/ })).toBeInTheDocument();
