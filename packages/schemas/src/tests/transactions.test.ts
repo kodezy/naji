@@ -38,26 +38,20 @@ describe("createTransactionSchema", () => {
     ).toBe(false);
   });
 
-  it("accepts a reference in place of a name, with an optional category", () => {
-    const reference = { referenceId: "r" };
+  it.each([
+    { newAsset: { referenceId: "r" } },
+    { newAsset: { referenceId: "r", categoryId: "c" } },
+    { assetId: "x", newServer: { referenceId: "r" } },
+  ])("refuses a known entry in place of a registered record: %o", (entry) => {
     const { serverId: _, ...anywhere } = base;
 
-    expect(createTransactionSchema.safeParse({ ...anywhere, newAsset: reference, newServer: reference }).success).toBe(
-      true,
-    );
-    expect(createTransactionSchema.safeParse({ ...base, newAsset: { ...reference, categoryId: "c" } }).success).toBe(
-      true,
-    );
-    expect(createTransactionSchema.safeParse({ ...base, newAsset: { ...reference, name: "S" } }).success).toBe(false);
+    expect(createTransactionSchema.safeParse({ ...anywhere, ...entry }).success).toBe(false);
   });
 
-  it("refuses both serverId and newServer, and a new server on an edit", () => {
-    const newServer = { referenceId: "r" };
+  it("accepts an edit of an existing asset without a server", () => {
     const { serverId: _, ...anywhere } = base;
 
-    expect(createTransactionSchema.safeParse({ ...base, assetId: "x", newServer }).success).toBe(false);
     expect(updateTransactionSchema.safeParse({ ...anywhere, assetId: "x" }).success).toBe(true);
-    expect(updateTransactionSchema.safeParse({ ...anywhere, assetId: "x", newServer }).success).toBe(false);
   });
 
   it("refuses both customerId and newCustomer", () => {

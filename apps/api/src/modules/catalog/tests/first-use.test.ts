@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import { apiErrorSchema, gameSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -48,91 +46,36 @@ describe("first use of reference entries", () => {
     return { referenceId: tibia.assetId(name), ...overrides };
   }
 
-  function buy({ agent, gameId }: Setup, body: Record<string, unknown>, key: string = randomUUID()) {
-    return agent
-      .post("/api/transactions")
-      .set("Idempotency-Key", key)
-      .send({ gameId, type: "BUY", quantity: 1, total: "10.00", occurredOn: "2026-12-01T10:00", ...body });
-  }
-
-  function serve({ agent, gameId }: Setup, body: Record<string, unknown>) {
-    return agent
-      .post("/api/transactions")
-      .set("Idempotency-Key", randomUUID())
-      .send({
-        recordKind: "SERVICE",
-        gameId,
-        status: "IN_PROGRESS",
-        pricing: "FIXED",
-        price: "20.00",
-        startedAt: "2026-12-01T10:00",
-        ...body,
-      });
+  function register({ agent, gameId }: Setup, resource: "assets" | "servers" | "services", body: object) {
+    return agent.post(`/api/${resource}`).send({ gameId, ...body });
   }
 
   function assets({ prisma }: Setup) {
     return prisma.asset.findMany({ include: { category: true } });
   }
 
-  it("creates the asset, server, and links with the trade", async () => {
-    const s = await setup();
-
-    const response = await buy(s, {
-      newAsset: assetEntry(s, "Magic Sword"),
-      newServer: { referenceId: s.tibia.serverId("Antica") },
-    });
-
-    expect(response.status).toBe(201);
-    expect(response.body).toMatchObject({ asset: { name: "Magic Sword" }, server: { name: "Antica" } });
-    expect(await assets(s)).toMatchObject([
-      { referenceId: s.tibia.assetId("Magic Sword"), category: { name: "Item" }, gameId: s.gameId },
-    ]);
-  });
-
-  it("creates a service in its reference category", async () => {
-    const s = await setup();
-
-    const response = await serve(s, {
-      newService: { referenceId: s.tibia.serviceId("Bestiary") },
-      newServer: { referenceId: s.tibia.serverId("Antica") },
-    });
-
-    expect(response.status).toBe(201);
-    expect(response.body).toMatchObject({
-      name: "Bestiary",
-      serviceType: { name: "Boss" },
-      server: { name: "Antica" },
-    });
-  });
-
   it("reuses the record by reference after a rename", async () => {
     const s = await setup();
-    const first = await buy(s, { newAsset: assetEntry(s) });
+    const first = await register(s, "assets", assetEntry(s));
 
-    await s.agent.patch(`/api/assets/${first.body.assetId}`).send({ name: "MS" });
-    const second = await buy(s, { newAsset: assetEntry(s) });
+    await s.agent.patch(`/api/assets/${first.body.id}`).send({ name: "MS" });
+    const second = await register(s, "assets", assetEntry(s));
 
-    expect(second.body.asset).toEqual({ id: first.body.assetId, name: "MS" });
+    expect(second.body).toMatchObject({ id: first.body.id, name: "MS" });
     expect(await assets(s)).toHaveLength(1);
   });
 
   it("reuses an asset and a server typed by hand in another case and links them", async () => {
     const s = await setup();
-    const [category] = await s.prisma.category.findMany({ where: { name: "Character" } });
-    const asset = await s.agent
-      .post("/api/assets")
-      .send({ gameId: s.gameId, categoryId: category?.id, name: "magic SWORD" });
-    const server = await s.agent.post("/api/servers").send({ gameId: s.gameId, name: "antica" });
+    const category = await s.prisma.category.findFirstOrThrow({ where: { name: "Character" } });
+    const asset = await register(s, "assets", { categoryId: category.id, name: "magic SWORD" });
+    const server = await register(s, "servers", { name: "antica" });
 
-    const response = await buy(s, {
-      newAsset: assetEntry(s),
-      newServer: { referenceId: s.tibia.serverId("Antica") },
-    });
+    const linkedAsset = await register(s, "assets", assetEntry(s));
+    const linkedServer = await register(s, "servers", { referenceId: s.tibia.serverId("Antica") });
 
-    expect(response.body).toMatchObject({
-      asset: { id: asset.body.id, name: "magic SWORD" },
-      server: { id: server.body.id, name: "antica" },
-    });
+    expect(linkedAsset.body).toMatchObject({ id: asset.body.id, name: "magic SWORD" });
+    expect(linkedServer.body).toMatchObject({ id: server.body.id, name: "antica" });
     expect(await assets(s)).toMatchObject([
       { referenceId: s.tibia.assetId("Magic Sword"), category: { name: "Character" } },
     ]);
@@ -143,7 +86,7 @@ describe("first use of reference entries", () => {
     const s = await setup();
 
     await s.prisma.category.updateMany({ where: { name: "Item" }, data: { name: "Gear" } });
-    await buy(s, { newAsset: assetEntry(s) });
+    await register(s, "assets", assetEntry(s));
 
     expect(await assets(s)).toMatchObject([{ category: { name: "Gear" } }]);
   });
@@ -153,15 +96,13 @@ describe("first use of reference entries", () => {
 
     await s.prisma.category.deleteMany({ where: { name: "Item" } });
     const typed = await s.agent.post("/api/categories").send({ gameId: s.gameId, name: "ITEM", icon: "sword" });
-    await buy(s, { newAsset: assetEntry(s) });
+    await register(s, "assets", assetEntry(s));
 
     expect(await assets(s)).toMatchObject([{ categoryId: typed.body.id, category: { name: "ITEM", icon: "sword" } }]);
 
-    await s.prisma.transaction.deleteMany();
-    await s.prisma.stock.deleteMany();
-    await s.prisma.asset.deleteMany({ where: { name: "Magic Sword" } });
+    await s.prisma.asset.deleteMany();
     await s.prisma.category.deleteMany({ where: { name: "ITEM" } });
-    await buy(s, { newAsset: assetEntry(s) });
+    await register(s, "assets", assetEntry(s));
 
     expect(await assets(s)).toMatchObject([
       { category: { name: "Item", icon: "package", referenceId: s.tibia.categoryId("ASSET", "Item") } },
@@ -174,14 +115,16 @@ describe("first use of reference entries", () => {
     const categoryIn = async (gameId: string) =>
       (await s.prisma.category.findFirstOrThrow({ where: { gameId, name: "Character" } })).id;
 
-    const refused = await buy(s, {
-      newAsset: assetEntry(s, "Magic Sword", { categoryId: await categoryIn(other.body.id) }),
-    });
+    const refused = await register(
+      s,
+      "assets",
+      assetEntry(s, "Magic Sword", { categoryId: await categoryIn(other.body.id) }),
+    );
 
     expect(refused.status).toBe(422);
     expect(await assets(s)).toEqual([]);
 
-    await buy(s, { newAsset: assetEntry(s, "Magic Sword", { categoryId: await categoryIn(s.gameId) }) });
+    await register(s, "assets", assetEntry(s, "Magic Sword", { categoryId: await categoryIn(s.gameId) }));
 
     expect(await assets(s)).toMatchObject([{ category: { name: "Character" } }]);
   });
@@ -190,73 +133,40 @@ describe("first use of reference entries", () => {
     const s = await setup();
     const other = await insertReferenceGame(s.prisma, { slug: "other", assets: ["Axe"], servers: ["Europe"] });
     const custom = await s.agent.post("/api/games").send({ name: "Custom" });
-    const assetId = (await buy(s, { newAsset: assetEntry(s) })).body.assetId;
-    const service = { referenceId: s.tibia.serverId("Antica") };
 
     const responses = await Promise.all([
-      buy(s, { newAsset: { referenceId: other.assetId("Axe") } }),
-      buy(s, { newAsset: { referenceId: "unknown" } }),
-      buy(s, { gameId: custom.body.id, newAsset: assetEntry(s) }),
-      buy(s, { assetId, newServer: { referenceId: other.serverId("Europe") } }),
-      serve(s, { newService: service }),
+      register(s, "assets", { referenceId: other.assetId("Axe") }),
+      register(s, "assets", { referenceId: "unknown" }),
+      register({ ...s, gameId: custom.body.id }, "assets", assetEntry(s)),
+      register(s, "servers", { referenceId: other.serverId("Europe") }),
+      register(s, "services", { referenceId: s.tibia.serverId("Antica") }),
     ]);
 
     expect(responses.map(({ status }) => status)).toEqual([422, 422, 422, 422, 422]);
     expect(responses.map(({ body }) => apiErrorSchema.parse(body)).map(({ code, details }) => [code, details])).toEqual(
-      ["assetId", "assetId", "assetId", "serverId", "serviceId"].map((field) => ["INVALID_REFERENCE", { field }]),
+      Array(5).fill(["INVALID_REFERENCE", { field: "referenceId" }]),
     );
   });
 
-  it("still saves entries retired, or in a game deactivated, after the form opened", async () => {
+  it("still saves entries retired, or in a game deactivated, after the dialog opened", async () => {
     const s = await setup();
 
     await s.prisma.referenceGame.updateMany({ data: { active: false } });
-    const response = await buy(s, {
-      newAsset: assetEntry(s, "Old Sword"),
-      newServer: { referenceId: s.tibia.serverId("Gone") },
-    });
+    const asset = await register(s, "assets", assetEntry(s, "Old Sword"));
+    const server = await register(s, "servers", { referenceId: s.tibia.serverId("Gone") });
 
-    expect(response.status).toBe(201);
-    expect(response.body).toMatchObject({ asset: { name: "Old Sword" }, server: { name: "Gone" } });
+    expect([asset.status, server.status]).toEqual([201, 201]);
+    expect([asset.body.name, server.body.name]).toEqual(["Old Sword", "Gone"]);
   });
 
-  it("creates neither a second trade nor a second asset on a retry", async () => {
-    const s = await setup();
-    const key = randomUUID();
-
-    const first = await buy(s, { newAsset: assetEntry(s) }, key);
-    const retry = await buy(s, { newAsset: assetEntry(s) }, key);
-
-    expect(retry.body).toEqual(first.body);
-    expect(await s.prisma.transaction.count()).toBe(1);
-    expect(await assets(s)).toHaveLength(1);
-  });
-
-  it("leaves no asset, server, or category behind when the trade fails", async () => {
+  it("keeps one asset and one category when new registrations race", async () => {
     const s = await setup();
 
     await s.prisma.category.deleteMany({ where: { name: "Item" } });
-    const response = await buy(s, {
-      newAsset: assetEntry(s),
-      newServer: { referenceId: s.tibia.serverId("Antica") },
-      customerId: "unknown",
-    });
-
-    expect(response.status).toBe(404);
-    expect(await assets(s)).toEqual([]);
-    expect(await s.prisma.server.count()).toBe(0);
-    expect(await s.prisma.category.count({ where: { name: "Item" } })).toBe(0);
-  });
-
-  it("keeps one asset and one category when two new trades race", async () => {
-    const s = await setup();
-
-    await s.prisma.category.deleteMany({ where: { name: "Item" } });
-    const responses = await Promise.all([1, 2, 3, 4].map(() => buy(s, { newAsset: assetEntry(s) })));
+    const responses = await Promise.all([1, 2, 3, 4].map(() => register(s, "assets", assetEntry(s))));
 
     expect(responses.map(({ status }) => status)).toEqual([201, 201, 201, 201]);
-    expect(new Set(responses.map(({ body }) => body.assetId)).size).toBe(1);
-    expect(await s.prisma.transaction.count()).toBe(4);
+    expect(new Set(responses.map(({ body }) => body.id)).size).toBe(1);
     expect(await assets(s)).toHaveLength(1);
     expect(await s.prisma.category.count({ where: { name: "Item" } })).toBe(1);
   });
@@ -264,7 +174,7 @@ describe("first use of reference entries", () => {
   it("waits for a competing insert of the same asset and reuses it", async () => {
     const s = await setup();
     const category = await s.prisma.category.findFirstOrThrow({ where: { name: "Item" } });
-    let pending: Promise<{ status: number; body: { assetId: string } }> | undefined;
+    let pending: Promise<{ status: number; body: { id: string } }> | undefined;
 
     const competing = await s.prisma.$transaction(async (tx) => {
       const asset = await tx.asset.create({
@@ -277,7 +187,7 @@ describe("first use of reference entries", () => {
         },
       });
 
-      pending = buy(s, { newAsset: assetEntry(s) }).then(({ status, body }) => ({ status, body }));
+      pending = register(s, "assets", assetEntry(s)).then(({ status, body }) => ({ status, body }));
       await untilBlocked(s.prisma);
 
       return asset;
@@ -285,18 +195,17 @@ describe("first use of reference entries", () => {
     const response = await pending;
 
     expect(response?.status).toBe(201);
-    expect(response?.body.assetId).toBe(competing.id);
+    expect(response?.body.id).toBe(competing.id);
     expect(await assets(s)).toHaveLength(1);
   });
 
   it("offers a deleted record again and creates it anew", async () => {
     const s = await setup();
-    const create = () => s.agent.post("/api/assets").send({ gameId: s.gameId, ...assetEntry(s) });
-    const first = await create();
+    const first = await register(s, "assets", assetEntry(s));
 
     expect((await s.agent.delete(`/api/assets/${first.body.id}`)).status).toBe(204);
     const found = await s.agent.get(`/api/reference/games/${s.tibia.id}/assets`).query({ q: "magic" });
-    const second = await create();
+    const second = await register(s, "assets", assetEntry(s));
 
     expect(found.body).toHaveLength(1);
     expect(second.status).toBe(201);
@@ -333,14 +242,13 @@ describe("first use of reference entries", () => {
     const s = await setup();
     const stranger = { ...s, agent: await signUp(app, "stranger@mail.com") };
 
-    expect((await buy(stranger, { newAsset: assetEntry(s) })).status).toBe(404);
-    expect((await stranger.agent.post("/api/assets").send({ gameId: s.gameId, ...assetEntry(s) })).status).toBe(404);
+    expect((await register(stranger, "assets", assetEntry(s))).status).toBe(404);
   });
 
   it("never changes the user's record when the source renames the entry", async () => {
     const s = await setup();
 
-    await buy(s, { newAsset: assetEntry(s) });
+    await register(s, "assets", assetEntry(s));
     const before = await s.prisma.asset.findMany();
     const curated: CuratedGame = {
       slug: "tibia",

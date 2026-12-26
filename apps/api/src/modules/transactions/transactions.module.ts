@@ -1,6 +1,5 @@
 import { Module } from "@nestjs/common";
 
-import { ReferenceModule } from "../reference/reference.module.js";
 import { AssetsRepository } from "./assets/assets.repository.js";
 import { AssetsService } from "./assets/assets.service.js";
 import { TransactionMediaRepository } from "./media/media.repository.js";
@@ -13,7 +12,6 @@ import { TransactionsRepository } from "./transactions.repository.js";
 import { TransactionsService } from "./transactions.service.js";
 
 @Module({
-  imports: [ReferenceModule],
   controllers: [TransactionsController],
   providers: [
     TransactionsRepository,

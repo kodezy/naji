@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { categoryIconSchema, referenceFields } from "./catalog.js";
+import { categoryIconSchema } from "./catalog.js";
 import {
   amountSchema,
   categoryDrilldownIdsSchema,
@@ -48,18 +48,12 @@ const transactionFields = {
   description: descriptionSchema.optional(),
 };
 
-const newServerSchema = z.strictObject(referenceFields);
-
-const newAssetSchema = z.union([
-  z.strictObject({ name: nameSchema, categoryId: idSchema }),
-  z.strictObject({ ...referenceFields, categoryId: idSchema.optional() }),
-]);
+const newAssetSchema = z.strictObject({ name: nameSchema, categoryId: idSchema });
 
 const createAssetFields = {
   ...transactionFields,
   assetId: idSchema.optional(),
   newAsset: newAssetSchema.optional(),
-  newServer: newServerSchema.optional(),
   customerId: idSchema.optional(),
   newCustomer: newCustomerSchema.optional(),
 };
@@ -72,7 +66,6 @@ export const createAssetTransactionSchema = z
     }
 
     refineOneCustomer(value, context);
-    refineOneServer(value, context);
   });
 
 export const updateAssetTransactionSchema = z.strictObject({
@@ -82,10 +75,7 @@ export const updateAssetTransactionSchema = z.strictObject({
   customerId: idSchema.optional(),
 });
 
-const newServiceSchema = z.union([
-  z.strictObject({ name: nameSchema, serviceTypeId: idSchema }),
-  z.strictObject({ ...referenceFields, serviceTypeId: idSchema.optional() }),
-]);
+const newServiceSchema = z.strictObject({ name: nameSchema, serviceTypeId: idSchema });
 
 const serviceFields = {
   recordKind: z.literal("SERVICE"),
@@ -106,7 +96,6 @@ export const createServiceTransactionSchema = z
     ...serviceFields,
     serviceId: idSchema.optional(),
     newService: newServiceSchema.optional(),
-    newServer: newServerSchema.optional(),
     customerId: idSchema.optional(),
     newCustomer: newCustomerSchema.optional(),
   })
@@ -121,7 +110,6 @@ export const createServiceTransactionSchema = z
 
     refineServiceLifecycle(value, context);
     refineOneCustomer(value, context);
-    refineOneServer(value, context);
   });
 
 export const updateServiceTransactionSchema = z
@@ -282,14 +270,6 @@ function refineOneCustomer(value: AssetCustomerFields, context: z.RefinementCtx)
       path: ["customerId"],
       message: "Provide at most one of customerId or newCustomer",
     });
-  }
-}
-
-type ServerFields = { serverId?: string | undefined; newServer?: unknown };
-
-function refineOneServer(value: ServerFields, context: z.RefinementCtx) {
-  if (value.serverId !== undefined && value.newServer !== undefined) {
-    context.addIssue({ code: "custom", path: ["serverId"], message: "Provide at most one of serverId or newServer" });
   }
 }
 
