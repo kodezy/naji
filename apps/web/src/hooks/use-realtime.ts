@@ -1,10 +1,12 @@
 import { focusManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { REFERENCE_QUERY_KEY } from "@/hooks/use-reference";
 import { ApiRequestError } from "@/shared/api/client";
 import { SESSION_QUERY_KEY } from "@/shared/auth/session";
 
 const REALTIME_URL = "/api/realtime";
+const UNAFFECTED_KEYS = new Set<unknown>([...SESSION_QUERY_KEY, ...REFERENCE_QUERY_KEY]);
 
 const REOPEN_DELAY_MS = 10_000;
 const REFRESH_INTERVAL_MS = 5_000;
@@ -68,7 +70,7 @@ function createRefresher(queryClient: QueryClient) {
 
     requested = false;
     refreshing = true;
-    await queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0] });
+    await queryClient.invalidateQueries({ predicate: (query) => !UNAFFECTED_KEYS.has(query.queryKey[0]) });
     refreshing = false;
 
     if (!disposed && waitTimer === undefined) {

@@ -311,7 +311,7 @@ describe("known asset names in the new asset dialog", () => {
       }),
       2: second,
     });
-    act(() => void queryClient.invalidateQueries({ queryKey: ["reference-assets"] }));
+    act(() => void queryClient.invalidateQueries({ queryKey: ["reference"] }));
     nearEnd = true;
     await userEvent.click(await nameField());
     await screen.findByText("Loading names");

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRealtime } from "@/hooks/use-realtime";
+import { REFERENCE_QUERY_KEY } from "@/hooks/use-reference";
 import { ApiRequestError } from "@/shared/api/client";
 import { SESSION_QUERY_KEY } from "@/shared/auth/session";
 
@@ -43,6 +44,7 @@ describe("useRealtime", () => {
     queryClient = new QueryClient();
     queryClient.setQueryData(["transactions"], [1]);
     queryClient.setQueryData(SESSION_QUERY_KEY, { id: "u" });
+    queryClient.setQueryData([...REFERENCE_QUERY_KEY, "games"], []);
   });
 
   afterEach(() => {
@@ -61,13 +63,14 @@ describe("useRealtime", () => {
 
   const stateOf = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
 
-  it("opens the stream and invalidates data queries but not the session on a message", () => {
+  it("opens the stream and invalidates data queries but not the session or known names on a message", () => {
     mount();
 
     FakeEventSource.instances[0]?.emit("message");
 
     expect(FakeEventSource.instances[0]?.url).toBe("/api/realtime");
     expect(stateOf(["transactions"])).toBe(true);
+    expect(stateOf([...REFERENCE_QUERY_KEY, "games"])).toBe(false);
     expect(stateOf(SESSION_QUERY_KEY)).toBe(false);
   });
 
