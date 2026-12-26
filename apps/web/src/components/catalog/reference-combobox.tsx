@@ -51,7 +51,7 @@ export function ReferenceCombobox({
       ranked={{
         summary: typed && !loading ? count : "",
         notice: failed ? t("suggestionsUnavailable") : undefined,
-        end: nextPage && <ListEnd key={nextPage.after} onReach={nextPage.load} />,
+        end: nextPage && <ListEnd key={`${nextPage.after}:${typed}`} onReach={nextPage.load} />,
       }}
       onSearchChange={setTyped}
       onSelect={select}
