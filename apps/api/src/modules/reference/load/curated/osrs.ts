@@ -1,10 +1,23 @@
-import { ASSET_CATEGORIES, BOSS_CATEGORY, type CuratedGame, SERVICE_CATEGORIES } from "./curated-game.js";
+import {
+  ASSET_CATEGORIES,
+  BOSS_CATEGORY,
+  type CuratedGame,
+  INTERMEDIARY_CATEGORY,
+  QUEST_CATEGORY,
+  SKILL_CATEGORY,
+} from "./curated-game.js";
 
 export const osrs: CuratedGame = {
   slug: "osrs",
   name: "Old School RuneScape",
   assetCategories: ASSET_CATEGORIES,
-  serviceCategories: [...SERVICE_CATEGORIES, BOSS_CATEGORY, { id: "minigame", name: "Minigame", icon: "ticket" }],
+  serviceCategories: [
+    SKILL_CATEGORY,
+    QUEST_CATEGORY,
+    BOSS_CATEGORY,
+    { id: "minigame", name: "Minigame", icon: "ticket" },
+    INTERMEDIARY_CATEGORY,
+  ],
   currencies: [{ id: "gold", name: "Gold" }],
   services: [
     { id: "skill", name: "Skill", category: "Skill" },

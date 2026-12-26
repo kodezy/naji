@@ -1,19 +1,23 @@
-import { ASSET_CATEGORIES, type CuratedGame, SERVICE_CATEGORIES } from "./curated-game.js";
+import { ASSET_CATEGORIES, type CuratedGame, INTERMEDIARY_CATEGORY } from "./curated-game.js";
 
 export const albion: CuratedGame = {
   slug: "albion",
   name: "Albion Online",
   assetCategories: ASSET_CATEGORIES,
-  serviceCategories: SERVICE_CATEGORIES,
+  serviceCategories: [
+    { id: "fame", name: "Fame", icon: "trending-up" },
+    { id: "gathering", name: "Gathering", icon: "leaf" },
+    INTERMEDIARY_CATEGORY,
+  ],
   currencies: [
     { id: "silver", name: "Silver" },
     { id: "gold", name: "Gold" },
   ],
   services: [
-    { id: "pve-fame", name: "PvE Fame", category: "Level" },
-    { id: "pvp-fame", name: "PvP Fame", category: "Level" },
-    { id: "spec", name: "Spec", category: "Skill" },
-    { id: "gathering", name: "Gathering", category: "Skill" },
+    { id: "pve-fame", name: "PvE Fame", category: "Fame" },
+    { id: "pvp-fame", name: "PvP Fame", category: "Fame" },
+    { id: "spec", name: "Spec", category: "Fame" },
+    { id: "gathering", name: "Gathering", category: "Gathering" },
   ],
   servers: {
     source: "https://albiononline.com/news/invasion-day-nov-2026",

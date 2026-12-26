@@ -23,11 +23,12 @@ export const ASSET_CATEGORIES: CuratedCategory[] = [
   { id: "currency", name: CURRENCY_CATEGORY, icon: "coins" },
 ];
 
-export const SERVICE_CATEGORIES: CuratedCategory[] = [
-  { id: "level", name: "Level", icon: "trending-up" },
-  { id: "quest", name: "Quest", icon: "scroll-text" },
-  { id: "skill", name: "Skill", icon: "wand-sparkles" },
-  { id: "intermediary", name: "Intermediary", icon: "handshake" },
-];
+export const LEVEL_CATEGORY: CuratedCategory = { id: "level", name: "Level", icon: "trending-up" };
+
+export const QUEST_CATEGORY: CuratedCategory = { id: "quest", name: "Quest", icon: "scroll-text" };
+
+export const SKILL_CATEGORY: CuratedCategory = { id: "skill", name: "Skill", icon: "wand-sparkles" };
+
+export const INTERMEDIARY_CATEGORY: CuratedCategory = { id: "intermediary", name: "Intermediary", icon: "handshake" };
 
 export const BOSS_CATEGORY: CuratedCategory = { id: "boss", name: "Boss", icon: "skull" };

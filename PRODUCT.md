@@ -65,21 +65,21 @@ Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil
 
 ## Concepts
 
-| Concept            | Definition                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `User`             | A person who signs in and owns their data.                                                                                      |
-| `Game`             | A game registered by the user.                                                                                                  |
-| `Account`          | The user's account in a game. Organizes entries and identifies the balance available per account.                               |
-| `Server`           | The server on which a trade takes place. Omitted server is a separate stock pile.                                               |
-| `Category`         | A classification of a game's assets, such as `Item`, `Character`, or `Currency`. A new game starts with those three.            |
-| `Asset`            | A traded asset in a game: an item, a character, or a currency. A currency is an asset in the `Currency` category.               |
-| `Customer`         | Optional counterpart of a transaction: a person you buy from or sell to.                                                        |
-| `Community`        | A place where trades are negotiated, such as a WhatsApp group or a Discord server. Customers can belong to several.             |
-| `Service`          | Work the player performs in a game, such as a dwarf quest. Doing it is a transaction of kind Service.                           |
-| `Service category` | A classification of a game's services. A new game starts with `Level`, `Quest`, `Skill`, and `Intermediary`, each with an icon. |
-| `Transaction`      | The record of a purchase (`Buy`) or sale (`Sell`) already made, or of a service. It may include up to five private attachments. |
-| `Inventory`        | Quantity and acquisition cost of the assets that remain in stock.                                                               |
-| `Stock`            | Quantity and acquisition cost of one asset in one game, account, and server combination, also called a stock pile.              |
+| Concept            | Definition                                                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `User`             | A person who signs in and owns their data.                                                                                                                                          |
+| `Game`             | A game registered by the user.                                                                                                                                                      |
+| `Account`          | The user's account in a game. Organizes entries and identifies the balance available per account.                                                                                   |
+| `Server`           | The server on which a trade takes place. Omitted server is a separate stock pile.                                                                                                   |
+| `Category`         | A classification of a game's assets, such as `Item`, `Character`, or `Currency`. A new game starts with those three.                                                                |
+| `Asset`            | A traded asset in a game: an item, a character, or a currency. A currency is an asset in the `Currency` category.                                                                   |
+| `Customer`         | Optional counterpart of a transaction: a person you buy from or sell to.                                                                                                            |
+| `Community`        | A place where trades are negotiated, such as a WhatsApp group or a Discord server. Customers can belong to several.                                                                 |
+| `Service`          | Work the player performs in a game, such as a dwarf quest. Doing it is a transaction of kind Service.                                                                               |
+| `Service category` | A classification of a game's services, each with an icon. A game created by typing its name starts with `Level`, `Quest`, `Skill`, and `Intermediary`; a known game brings its own. |
+| `Transaction`      | The record of a purchase (`Buy`) or sale (`Sell`) already made, or of a service. It may include up to five private attachments.                                                     |
+| `Inventory`        | Quantity and acquisition cost of the assets that remain in stock.                                                                                                                   |
+| `Stock`            | Quantity and acquisition cost of one asset in one game, account, and server combination, also called a stock pile.                                                                  |
 
 The interface calls the traded entity **Asset** in en-US and **Ativo** in pt-BR.
 
@@ -187,7 +187,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 ### Categories
 
 - Each game owns its categories. Creating a game also creates `Item`, `Character`, and `Currency`, or the known game's own categories, and further categories are added on that game. Pick an icon for each from a curated Lucide set. The icon marks the category's assets wherever they are listed.
-- Each game also owns service categories, created with `Level`, `Quest`, `Skill`, and `Intermediary`, each with its own icon. Service categories can be renamed, are unique within their game, take an icon from the same set as asset categories, and cannot be deleted while a service uses them.
+- Each game also owns service categories, each with its own icon. A game created by typing its name starts with `Level`, `Quest`, `Skill`, and `Intermediary`; a known game brings its own. Service categories can be renamed, are unique within their game, take an icon from the same set as asset categories, and cannot be deleted while a service uses them.
 - Each game owns its known services, each with a name and a service category. A service name is unique within its game regardless of letter case, can be renamed, can move to another service category of its game, and cannot be deleted while a transaction uses it. A rename or a category change shows on the service's past transactions. A new service can also be registered while recording a service, by name and category, and cannot be created from an edit.
 - A game's page has four tabs: Accounts, Servers, Assets, and Services. Assets holds the known assets and the asset categories; Services holds the known services and the service categories.
 - Naji keeps the names of known games: Tibia, Old School RuneScape, RuneScape 3, Counter-Strike 2, and Albion Online. Creating one of them takes a choice and a confirmation, and brings its categories, service categories, currencies, and services. No game starts with servers. Any other game is created by typing its name, and has no known names. Known names are in English in both languages of the interface.
