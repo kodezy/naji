@@ -59,6 +59,14 @@ describe("ConnectPage", () => {
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 
+  it("keeps the brand mark from leaving a pending request", async () => {
+    renderPage();
+
+    await screen.findByRole("radiogroup");
+
+    expect(screen.queryByRole("link", { name: "Naji" })).toBeNull();
+  });
+
   it("names the app, the host the approval returns to, and the account", async () => {
     renderPage();
 

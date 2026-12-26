@@ -25,6 +25,12 @@ describe("LoginPage", () => {
     sendVerificationEmail.mockReset();
   });
 
+  it("links the brand mark to the landing page", () => {
+    render(<LoginPage redirectTo="/" onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />);
+
+    expect(screen.getByRole("link", { name: "Naji" }).getAttribute("href")).toBe("/");
+  });
+
   it("passes the authorization url of a pending request to onSignedIn", async () => {
     signIn.mockResolvedValue({ data: { redirect: true, url: "/connect?sig=1" }, error: null } as never);
     const onSignedIn = vi.fn();

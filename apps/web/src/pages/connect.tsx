@@ -76,7 +76,7 @@ function LoadingCard() {
   const { t } = useTranslation("connect");
 
   return (
-    <AuthCard title={t("titleUnknown")} description={<Skeleton className="h-4 w-40" />} footer={null}>
+    <AuthCard homeLink={false} title={t("titleUnknown")} description={<Skeleton className="h-4 w-40" />} footer={null}>
       <div role="status" aria-label={t("loadingApp")} className="flex flex-col gap-3">
         <Skeleton className="h-14 w-full" />
         <Skeleton className="h-14 w-full" />
@@ -153,6 +153,7 @@ function ConsentCard({ request, app, email, onNavigate, onNotYou, onExpired }: C
   if (outcome) {
     return (
       <AuthCard
+        homeLink={false}
         centered
         title={outcome === "allowed" ? t("returning", { app }) : t("notGranted")}
         description={showCloseHint ? t("closeWindow") : <Loader2 aria-hidden className="size-4 animate-spin" />}
@@ -163,6 +164,7 @@ function ConsentCard({ request, app, email, onNavigate, onNotYou, onExpired }: C
 
   return (
     <AuthCard
+      homeLink={false}
       title={t("title", { app })}
       description={
         <span className="flex flex-col gap-1">
@@ -248,7 +250,7 @@ function ExpiredFrame({ app, onOpenNaji }: ExpiredFrameProps) {
   const { t } = useTranslation("connect");
 
   return (
-    <AuthCard title={t("titleUnknown")} description={null} footer={null}>
+    <AuthCard homeLink={false} title={t("titleUnknown")} description={null} footer={null}>
       <EmptyFrame
         dashed
         icon={<TriangleAlert />}
