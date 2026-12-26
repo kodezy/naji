@@ -29,7 +29,7 @@ type GameId = string | null | undefined;
 export const useReferenceGames = (): UseQueryResult<ReferenceGame[]> =>
   useQuery(listOptions("games", referenceGameSchema));
 
-export const useReferenceServers = (gameId: GameId): UseQueryResult<ReferenceServer[]> =>
+const useReferenceServers = (gameId: GameId): UseQueryResult<ReferenceServer[]> =>
   useQuery({ ...listOptions(`games/${gameId}/servers`, referenceServerSchema), enabled: Boolean(gameId) });
 
 export function useReferenceGameId(gameId: string): string | null {
@@ -91,7 +91,7 @@ function listOptions<T>(path: string, schema: z.ZodType<T>) {
   });
 }
 
-export function useSettled(value: string): string {
+function useSettled(value: string): string {
   const [settled, setSettled] = useState(value);
 
   useEffect(() => {

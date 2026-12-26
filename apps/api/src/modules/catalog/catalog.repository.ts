@@ -1,4 +1,4 @@
-import { Prisma } from "@naji/database";
+import type { Prisma } from "@naji/database";
 import type {
   CreateCategoryInput,
   CreateServiceTypeInput,
@@ -25,15 +25,6 @@ type NewGame = {
   currencies: readonly NewEntry[];
   services: readonly NewEntry[];
 };
-
-type AssetPageQuery = {
-  assetIds: string[];
-  items: Prisma.Sql;
-  page: number;
-  pageSize: number;
-};
-
-type AssetPageRow = { total: number; rows: { assetId: string | null; itemId: string | null; name: string }[] };
 
 @Injectable()
 export class CatalogRepository {
@@ -249,34 +240,6 @@ export class CatalogRepository {
       where: { userId, gameId, name: containsText(search) },
       orderBy: { name: "asc" },
     });
-  }
-
-  listAssetsWithEntry(userId: string, gameId: string) {
-    return this.prisma.asset.findMany({ where: { userId, gameId }, include: { reference: true } });
-  }
-
-  async pageAssets(
-    userId: string,
-    gameId: string,
-    { assetIds, items, page, pageSize }: AssetPageQuery,
-  ): Promise<AssetPageRow> {
-    const owned = Prisma.sql`FROM "asset" WHERE "userId" = ${userId} AND "gameId" = ${gameId}`;
-    const [result] = await this.prisma.$queryRaw<AssetPageRow[]>`
-      WITH entry AS MATERIALIZED (
-        SELECT "id" AS "assetId", "referenceId" AS "itemId", "name" ${owned} AND "id" = ANY(${assetIds})
-        UNION ALL
-        SELECT NULL, item."id", item."name" FROM (${items}) item
-        WHERE item."id" NOT IN (SELECT "referenceId" ${owned} AND "referenceId" IS NOT NULL)
-          AND lower(item."name") NOT IN (SELECT lower("name") ${owned})
-      )
-      SELECT (SELECT count(*)::int FROM entry) AS "total",
-             coalesce((SELECT jsonb_agg(row) FROM (
-               SELECT * FROM entry ORDER BY "name", "assetId", "itemId"
-               LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
-             ) row), '[]') AS "rows"
-    `;
-
-    return result ?? { total: 0, rows: [] };
   }
 
   findAsset(userId: string, id: string) {

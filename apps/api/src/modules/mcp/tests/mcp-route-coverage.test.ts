@@ -55,7 +55,6 @@ const MAPPED: Record<string, string> = {
 };
 
 const EXCLUDED = new Set([
-  "GET /api/games/:id/assets",
   "GET /api/transactions/:id/location",
   "GET /api/transactions/:id/media/:mediaId",
   "POST /api/transactions/:id/media",

@@ -56,7 +56,6 @@ describe("reference catalog reads", () => {
         id: tibia.id,
         slug: "tibia",
         name: "Tibia",
-        itemCount: 1,
       },
     ]);
   });

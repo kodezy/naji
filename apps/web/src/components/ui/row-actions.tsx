@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 type RowActionsProps = {
   name: string;
   onEdit: () => void;
-  onDelete?: () => void;
+  onDelete: () => void;
   editRef?: Ref<HTMLButtonElement>;
   leading?: ReactNode;
 };
@@ -36,27 +36,23 @@ export function RowActions({ name, onEdit, onDelete, editRef, leading }: RowActi
         </TooltipTrigger>
         <TooltipContent>{t("edit")}</TooltipContent>
       </Tooltip>
-      {onDelete ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("rowActions.delete", { name })}
-              className="text-muted-foreground hover:text-destructive focus-visible:text-destructive"
-              onClick={(event) => {
-                event.stopPropagation();
-                onDelete();
-              }}
-            >
-              <Trash2 />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t("delete")}</TooltipContent>
-        </Tooltip>
-      ) : (
-        <span aria-hidden="true" className="size-9 md:size-7" />
-      )}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("rowActions.delete", { name })}
+            className="text-muted-foreground hover:text-destructive focus-visible:text-destructive"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDelete();
+            }}
+          >
+            <Trash2 />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{t("delete")}</TooltipContent>
+      </Tooltip>
     </div>
   );
 }

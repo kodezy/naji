@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyFrame } from "@/components/ui/empty-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts, useAssets, useGames, useServers } from "@/hooks/use-catalog";
-import { useReferenceGames } from "@/hooks/use-reference";
 import { useFormat } from "@/shared/i18n/use-format";
 
 export function GamesList({ onNew }: { onNew: () => void }) {
@@ -15,7 +14,6 @@ export function GamesList({ onNew }: { onNew: () => void }) {
   const accounts = useAccounts().data ?? [];
   const servers = useServers().data ?? [];
   const assets = useAssets().data ?? [];
-  const knownGames = useReferenceGames().data ?? [];
 
   if (games.isPending) {
     return (
@@ -60,11 +58,7 @@ export function GamesList({ onNew }: { onNew: () => void }) {
       {games.data.map((game) => {
         const accountCount = accounts.filter((item) => item.gameId === game.id).length;
         const serverCount = servers.filter((server) => server.gameId === game.id).length;
-        const known = knownGames.find(({ id }) => id === game.referenceId);
-        const ownAssets = assets.filter((asset) => asset.gameId === game.id);
-        const assetCount = known
-          ? known.itemCount + ownAssets.filter(({ referenceId }) => !referenceId).length
-          : ownAssets.length;
+        const assetCount = assets.filter((asset) => asset.gameId === game.id).length;
 
         return (
           <GameRow

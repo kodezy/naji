@@ -1,26 +1,23 @@
 import type { Prisma } from "@naji/database";
-import {
-  type AssetsQuery,
-  type CreateAccountInput,
-  type CreateAssetInput,
-  type CreateCategoryInput,
-  type CreateGameInput,
-  type CreateServerInput,
-  type CreateServiceInput,
-  type CreateServiceTypeInput,
-  type DeleteGameWithRecordsInput,
-  type GameAssetPage,
-  type GameAssetsQuery,
-  type GameDeletionImpact,
-  type GameScopedQuery,
-  matchRank,
-  type UpdateAccountInput,
-  type UpdateAssetInput,
-  type UpdateCategoryInput,
-  type UpdateGameInput,
-  type UpdateServerInput,
-  type UpdateServiceInput,
-  type UpdateServiceTypeInput,
+import type {
+  AssetsQuery,
+  CreateAccountInput,
+  CreateAssetInput,
+  CreateCategoryInput,
+  CreateGameInput,
+  CreateServerInput,
+  CreateServiceInput,
+  CreateServiceTypeInput,
+  DeleteGameWithRecordsInput,
+  GameDeletionImpact,
+  GameScopedQuery,
+  UpdateAccountInput,
+  UpdateAssetInput,
+  UpdateCategoryInput,
+  UpdateGameInput,
+  UpdateServerInput,
+  UpdateServiceInput,
+  UpdateServiceTypeInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -84,37 +81,6 @@ export class CatalogService {
     await this.findGame(userId, id);
 
     return toGame(await uniqueName(() => this.catalog.updateGame(userId, id, input.name)));
-  }
-
-  async pageAssets(userId: string, gameId: string, query: GameAssetsQuery): Promise<GameAssetPage> {
-    const { q, ...page } = query;
-    const { referenceId } = await this.findGame(userId, gameId);
-    const items = referenceId && (await this.reference.offeredItems(referenceId, q));
-
-    if (!items) {
-      throw conflict("The game is not a known game");
-    }
-
-    const assets = await this.catalog.listAssetsWithEntry(userId, gameId);
-    const assetIds = assets
-      .filter(({ name, reference }) =>
-        [name, reference?.name].some((known) => known && (!q || matchRank(known, q) !== null)),
-      )
-      .map(({ id }) => id);
-    const { rows, total } = await this.catalog.pageAssets(userId, gameId, { ...page, assetIds, items });
-    const itemIds = rows.flatMap(({ itemId }) => itemId ?? []);
-    const known = await this.reference.listItemsById(referenceId, itemIds);
-    const assetsById = new Map(assets.map((asset) => [asset.id, toAsset(asset)]));
-    const itemsById = new Map(known.map((item) => [item.id, item]));
-
-    return {
-      total,
-      items: rows.map(({ assetId, itemId, name }) => ({
-        name,
-        asset: (assetId && assetsById.get(assetId)) || null,
-        item: (itemId && itemsById.get(itemId)) || null,
-      })),
-    };
   }
 
   async deleteGame(userId: string, id: string) {

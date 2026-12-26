@@ -22,7 +22,6 @@ export class ReferenceRepository {
   listGames() {
     return this.prisma.referenceGame.findMany({
       where: { active: true, loadedAt: { not: null } },
-      include: { _count: { select: { items: { where: ACTIVE } } } },
       orderBy: { name: "asc" },
     });
   }
@@ -68,20 +67,6 @@ export class ReferenceRepository {
       include: { category: true },
       orderBy: { name: "asc" },
     });
-  }
-
-  listItemsById(gameId: string, ids: string[]) {
-    return this.prisma.referenceItem.findMany({
-      where: { gameId, id: { in: ids }, ...ACTIVE },
-      include: { category: true },
-    });
-  }
-
-  activeItems(gameId: string, text: string): Prisma.Sql {
-    return Prisma.sql`
-      SELECT item."id", item."name" FROM "referenceItem" item
-      WHERE item."gameId" = ${gameId} AND item."retiredAt" IS NULL AND ${hasWords(text)}
-    `;
   }
 
   searchItems(gameId: string, text: string) {
