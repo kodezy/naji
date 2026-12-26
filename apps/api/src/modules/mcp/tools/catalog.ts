@@ -63,7 +63,7 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
       title: "Create a catalog item",
       effect: "create",
       description:
-        "Creates one catalog item of the given kind with its data. Creating a game also creates its default categories and service types, or, with a reference from search_reference, the categories, currencies, and services of that known game. In a game created from a known one, a server, asset, or service takes a referenceId instead of a name, and an existing record of the same entry or name is returned. Names are unique per scope; case is ignored except for accounts.",
+        "Creates one catalog item of the given kind with its data. Creating a game also creates its default categories and service types, or, with a reference from search_reference, the categories and service types of that known game; its servers, assets, and services are created when first used. In a game created from a known one, a server, asset, or service takes a referenceId instead of a name, and an existing record of the same entry or name is returned. Names are unique per scope; case is ignored except for accounts.",
       input: createCatalogItemInputSchema,
       output: catalogItemSchema,
       run: (user, input) => create(catalog, user.id, input),

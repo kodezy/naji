@@ -43,12 +43,7 @@ const DEFAULT_SERVICE_TYPES = [
   { name: "Intermediary", icon: "handshake" },
 ] as const;
 
-const DEFAULT_CONTENTS = {
-  categories: DEFAULT_CATEGORIES,
-  serviceTypes: DEFAULT_SERVICE_TYPES,
-  currencies: [],
-  services: [],
-};
+const DEFAULT_CONTENTS = { categories: DEFAULT_CATEGORIES, serviceTypes: DEFAULT_SERVICE_TYPES };
 
 @Injectable()
 export class CatalogService {

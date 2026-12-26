@@ -67,14 +67,13 @@ describe("creating a game from the reference", () => {
     return counts.reduce((total, count) => total + count, 0);
   }
 
-  it("creates the known categories, currencies, and services, but no server and no other item", async () => {
+  it("creates the known categories and service categories, and no server, asset, or service", async () => {
     const { agent, tibia } = await setup();
 
     const response = await create(agent, tibia, {});
     const game = gameSchema.parse(response.body);
     const categories = await list(agent, "categories", categorySchema);
     const serviceTypes = await list(agent, "service-types", serviceTypeSchema);
-    const currency = categories.find(({ name }) => name === "Currency");
 
     expect(response.status).toBe(201);
     expect(game).toMatchObject({ name: "Tibia", referenceId: tibia.id });
@@ -87,16 +86,42 @@ describe("creating a game from the reference", () => {
       ["Boss", "Level", "Quest"].map((name) => [name, tibia.categoryId("SERVICE", name)]),
     );
     expect(await list(agent, "servers", serverSchema)).toEqual([]);
+    expect(await list(agent, "assets", assetSchema)).toEqual([]);
+    expect(await list(agent, "services", serviceSchema)).toEqual([]);
+  });
+
+  it("creates a picked currency and service once, each in its known category", async () => {
+    const { agent, tibia } = await setup();
+    const { id: gameId } = gameSchema.parse((await create(agent, tibia, {})).body);
+    const picks = [
+      ["assets", tibia.itemId("Gold Coin")],
+      ["services", tibia.serviceId("Bestiary")],
+    ];
+
+    for (const [resource, referenceId] of picks) {
+      const first = await agent.post(`/api/${resource}`).send({ gameId, referenceId });
+      const again = await agent.post(`/api/${resource}`).send({ gameId, referenceId });
+
+      expect(again.body).toEqual(first.body);
+    }
+
+    const categories = await list(agent, "categories", categorySchema);
+    const serviceTypes = await list(agent, "service-types", serviceTypeSchema);
+
     expect(await list(agent, "assets", assetSchema)).toMatchObject([
-      { name: "Gold Coin", categoryId: currency?.id, referenceId: tibia.itemId("Gold Coin") },
+      { name: "Gold Coin", categoryId: categories.find(({ name }) => name === "Currency")?.id },
     ]);
     expect(await list(agent, "services", serviceSchema)).toMatchObject([
-      {
-        name: "Bestiary",
-        serviceTypeId: serviceTypes.find(({ name }) => name === "Boss")?.id,
-        referenceId: tibia.serviceId("Bestiary"),
-      },
+      { name: "Bestiary", serviceTypeId: serviceTypes.find(({ name }) => name === "Boss")?.id },
     ]);
+  });
+
+  it("deletes a new known game without the typed-name flow", async () => {
+    const { agent, tibia } = await setup();
+    const { id } = gameSchema.parse((await create(agent, tibia, {})).body);
+
+    expect((await agent.delete(`/api/games/${id}`)).status).toBe(204);
+    expect(await list(agent, "games", gameSchema)).toEqual([]);
   });
 
   it("creates nothing when the name is already used in another case", async () => {
@@ -137,7 +162,6 @@ describe("creating a game from the reference", () => {
       tibia.id,
       tibia.id,
     ]);
-    expect(await list(agent, "assets", assetSchema)).toHaveLength(2);
   });
 
   it("keeps the defaults and no links for a custom game", async () => {

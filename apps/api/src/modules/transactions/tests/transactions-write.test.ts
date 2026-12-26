@@ -74,7 +74,7 @@ describe("transactions write path", () => {
     expect(await stockOf(f)).toEqual({ quantity: 2n, cost: "240.00" });
   });
 
-  it("books a currency-category asset with or without a server", async () => {
+  it("books an asset of the Currency category with or without a server", async () => {
     const f = await fixture();
     const without = await post(f, { assetId: f.goldId, serverId: undefined, quantity: 3000, total: "100.00" });
     const withServer = await post(f, {

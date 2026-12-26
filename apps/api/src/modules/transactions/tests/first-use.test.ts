@@ -34,15 +34,12 @@ describe("first use of reference entries", () => {
     const prisma = app.get(PrismaService);
     const tibia = await insertReferenceGame(prisma, {
       servers: ["Antica", { name: "Gone", retired: true }],
-      items: ["Magic Sword", { name: "Old Sword", retired: true }, { name: "Gold Coin", category: "Currency" }],
+      items: ["Magic Sword", { name: "Old Sword", retired: true }],
       services: [{ name: "Bestiary", category: "Boss" }],
     });
     const agent = await signUp(app);
     const reference = { gameId: tibia.id };
     const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia", reference })).body);
-
-    await prisma.asset.deleteMany();
-    await prisma.service.deleteMany();
 
     return { prisma, agent, tibia, gameId: game.id };
   }
@@ -73,8 +70,8 @@ describe("first use of reference entries", () => {
       });
   }
 
-  function swords({ prisma }: Setup) {
-    return prisma.asset.findMany({ where: { name: { not: "Gold Coin" } }, include: { category: true } });
+  function assets({ prisma }: Setup) {
+    return prisma.asset.findMany({ include: { category: true } });
   }
 
   it("creates the asset, server, and links with the trade", async () => {
@@ -87,7 +84,7 @@ describe("first use of reference entries", () => {
 
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({ asset: { name: "Magic Sword" }, server: { name: "Antica" } });
-    expect(await swords(s)).toMatchObject([
+    expect(await assets(s)).toMatchObject([
       { referenceId: s.tibia.itemId("Magic Sword"), category: { name: "Item" }, gameId: s.gameId },
     ]);
   });
@@ -116,7 +113,7 @@ describe("first use of reference entries", () => {
     const second = await buy(s, { newAsset: itemEntry(s) });
 
     expect(second.body.asset).toEqual({ id: first.body.assetId, name: "MS" });
-    expect(await swords(s)).toHaveLength(1);
+    expect(await assets(s)).toHaveLength(1);
   });
 
   it("reuses an asset and a server typed by hand in another case and links them", async () => {
@@ -136,7 +133,7 @@ describe("first use of reference entries", () => {
       asset: { id: asset.body.id, name: "magic SWORD" },
       server: { id: server.body.id, name: "antica" },
     });
-    expect(await swords(s)).toMatchObject([
+    expect(await assets(s)).toMatchObject([
       { referenceId: s.tibia.itemId("Magic Sword"), category: { name: "Character" } },
     ]);
     expect(await s.prisma.server.findMany()).toMatchObject([{ referenceId: s.tibia.serverId("Antica") }]);
@@ -148,7 +145,7 @@ describe("first use of reference entries", () => {
     await s.prisma.category.updateMany({ where: { name: "Item" }, data: { name: "Gear" } });
     await buy(s, { newAsset: itemEntry(s) });
 
-    expect(await swords(s)).toMatchObject([{ category: { name: "Gear" } }]);
+    expect(await assets(s)).toMatchObject([{ category: { name: "Gear" } }]);
   });
 
   it("falls back to a category with the same name, then creates it with its icon", async () => {
@@ -158,7 +155,7 @@ describe("first use of reference entries", () => {
     const typed = await s.agent.post("/api/categories").send({ gameId: s.gameId, name: "ITEM", icon: "sword" });
     await buy(s, { newAsset: itemEntry(s) });
 
-    expect(await swords(s)).toMatchObject([{ categoryId: typed.body.id, category: { name: "ITEM", icon: "sword" } }]);
+    expect(await assets(s)).toMatchObject([{ categoryId: typed.body.id, category: { name: "ITEM", icon: "sword" } }]);
 
     await s.prisma.transaction.deleteMany();
     await s.prisma.stock.deleteMany();
@@ -166,7 +163,7 @@ describe("first use of reference entries", () => {
     await s.prisma.category.deleteMany({ where: { name: "ITEM" } });
     await buy(s, { newAsset: itemEntry(s) });
 
-    expect(await swords(s)).toMatchObject([
+    expect(await assets(s)).toMatchObject([
       { category: { name: "Item", icon: "package", referenceId: s.tibia.categoryId("ASSET", "Item") } },
     ]);
   });
@@ -182,11 +179,11 @@ describe("first use of reference entries", () => {
     });
 
     expect(refused.status).toBe(422);
-    expect(await swords(s)).toEqual([]);
+    expect(await assets(s)).toEqual([]);
 
     await buy(s, { newAsset: itemEntry(s, "Magic Sword", { categoryId: await categoryIn(s.gameId) }) });
 
-    expect(await swords(s)).toMatchObject([{ category: { name: "Character" } }]);
+    expect(await assets(s)).toMatchObject([{ category: { name: "Character" } }]);
   });
 
   it("refuses an entry of another game, an unknown entry, and any entry in a custom game", async () => {
@@ -232,7 +229,7 @@ describe("first use of reference entries", () => {
 
     expect(retry.body).toEqual(first.body);
     expect(await s.prisma.transaction.count()).toBe(1);
-    expect(await swords(s)).toHaveLength(1);
+    expect(await assets(s)).toHaveLength(1);
   });
 
   it("leaves no asset, server, or category behind when the trade fails", async () => {
@@ -246,7 +243,7 @@ describe("first use of reference entries", () => {
     });
 
     expect(response.status).toBe(404);
-    expect(await swords(s)).toEqual([]);
+    expect(await assets(s)).toEqual([]);
     expect(await s.prisma.server.count()).toBe(0);
     expect(await s.prisma.category.count({ where: { name: "Item" } })).toBe(0);
   });
@@ -260,7 +257,7 @@ describe("first use of reference entries", () => {
     expect(responses.map(({ status }) => status)).toEqual([201, 201, 201, 201]);
     expect(new Set(responses.map(({ body }) => body.assetId)).size).toBe(1);
     expect(await s.prisma.transaction.count()).toBe(4);
-    expect(await swords(s)).toHaveLength(1);
+    expect(await assets(s)).toHaveLength(1);
     expect(await s.prisma.category.count({ where: { name: "Item" } })).toBe(1);
   });
 
@@ -289,7 +286,7 @@ describe("first use of reference entries", () => {
 
     expect(response?.status).toBe(201);
     expect(response?.body.assetId).toBe(competing.id);
-    expect(await swords(s)).toHaveLength(1);
+    expect(await assets(s)).toHaveLength(1);
   });
 
   it("offers a deleted record again and creates it anew", async () => {

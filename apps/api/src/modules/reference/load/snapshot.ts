@@ -1,9 +1,8 @@
 import { NAME_MAX_LENGTH, textSchema } from "@naji/schemas";
 import { z } from "zod";
 
-import { CURRENCY_CATEGORY } from "../currency-category.js";
 import { toSearchText } from "../search-text.js";
-import type { CuratedGame } from "./curated/curated-game.js";
+import { CURRENCY_CATEGORY, type CuratedGame } from "./curated/curated-game.js";
 import type { ImportedCatalog } from "./source.js";
 
 export const CURATED_PREFIX = "curated:";
