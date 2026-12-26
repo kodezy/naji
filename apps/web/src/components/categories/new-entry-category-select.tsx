@@ -13,7 +13,7 @@ type NewEntryCategorySelectProps = {
   label: string;
   placeholder: string;
   categories: Category[];
-  picked: ReferenceCategoryRef | undefined;
+  picked?: ReferenceCategoryRef;
   value: string;
   withIcons?: boolean;
   className?: string;

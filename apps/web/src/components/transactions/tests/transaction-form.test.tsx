@@ -82,6 +82,10 @@ const created: AssetTransactionDto = {
 
 const onDone = vi.fn();
 
+function optionNames() {
+  return screen.getAllByRole("option").map((option) => option.textContent);
+}
+
 function postCalls() {
   return fetcher.mock.calls.filter(([, init]) => init?.method === "POST");
 }
@@ -866,6 +870,82 @@ describe("TransactionForm", () => {
 
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Magic Sword");
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
+  });
+
+  it("lists only registered records in a known game and creates an asset by name", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "POST") {
+        return created;
+      }
+
+      return path === "/api/games" ? [{ id: "g1", name: "Tibia", referenceId: "r1" }] : (catalog[path] ?? []);
+    });
+    renderForm();
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+    await userEvent.click(screen.getByRole("combobox", { name: "Server" }));
+
+    expect(optionNames()).toEqual(["No server", "Antica"]);
+
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("combobox", { name: "Asset" }));
+
+    expect(optionNames()).toEqual(["Magic Sword0", "Gold0"]);
+
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
+    await userEvent.click(screen.getByRole("option", { name: "Create 'Fire Axe'" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Category" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Item" }));
+    await userEvent.type(screen.getByLabelText("Total"), "100,00");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+
+    expect(JSON.parse(String(postCalls()[0]?.[1]?.body)).newAsset).toEqual({ name: "Fire Axe", categoryId: "c1" });
+    expect(fetcher.mock.calls.some(([path]) => path.startsWith("/api/reference"))).toBe(false);
+  });
+
+  it("says a game has no assets until a name is typed", async () => {
+    fetcher.mockImplementation(async (path) => (path === "/api/assets" ? [] : (catalog[path] ?? [])));
+    renderForm();
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+    await userEvent.click(screen.getByRole("combobox", { name: "Asset" }));
+
+    expect(screen.getByText("No assets yet. Type a name to create one.")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "Rope");
+
+    expect(screen.queryByText(/No assets yet/)).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Create 'Rope'" })).toBeInTheDocument();
+  });
+
+  it("keeps the created asset when an upload has to be retried", async () => {
+    const saved = { ...created, assetId: "x9", asset: { id: "x9", name: "Fire Axe" } };
+
+    fetcher.mockImplementation(async (path, init) => {
+      if (path === "/api/transactions/t1/media") {
+        throw new Error("storage unavailable");
+      }
+
+      return init?.method === "POST" || init?.method === "PATCH" ? saved : (catalog[path] ?? []);
+    });
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+    await userEvent.upload(screen.getByLabelText("Choose files"), textFile("notes.txt"));
+    await userEvent.click(screen.getByRole("combobox", { name: "Asset" }));
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
+    await userEvent.click(screen.getByRole("option", { name: "Create 'Fire Axe'" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Category" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Item" }));
+    await userEvent.type(screen.getByLabelText("Total"), "100,00");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+    await screen.findByText("Upload failed. It will retry on save.");
+
+    await userEvent.type(screen.getByLabelText("Note"), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+    await waitFor(() => expect(fetcher.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
+
+    const patch = fetcher.mock.calls.find(([, init]) => init?.method === "PATCH");
+
+    expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ assetId: "x9", serverId: "w1", description: "x" });
   });
 
   it("shows validation errors and sends nothing", async () => {

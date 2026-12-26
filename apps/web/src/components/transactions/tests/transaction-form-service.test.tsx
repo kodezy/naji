@@ -257,6 +257,38 @@ describe("TransactionForm in Service mode", () => {
     expect(body()).not.toHaveProperty("serviceId");
   });
 
+  it("lists only registered services in a known game and creates one by name", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "POST") {
+        return saved;
+      }
+
+      return path === "/api/games" ? [{ id: "g1", name: "Tibia", referenceId: "r1" }] : (catalog[path] ?? []);
+    });
+    await openForm({ initialKind: "SERVICE" });
+    await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
+
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Dwarf hunt", "Dwarf quest"]);
+
+    await userEvent.type(screen.getByPlaceholderText("Search service"), "Bestiary");
+    await userEvent.click(screen.getByRole("option", { name: "Create 'Bestiary'" }));
+    await chooseCategory("Hunt");
+    await userEvent.type(screen.getByLabelText("Price"), "80,00");
+    await submit();
+    await waitFor(() => expect(writes()).toHaveLength(1));
+
+    expect(body().newService).toEqual({ name: "Bestiary", serviceTypeId: "s1" });
+    expect(fetcher.mock.calls.some(([path]) => path.startsWith("/api/reference"))).toBe(false);
+  });
+
+  it("says a game has no services until a name is typed", async () => {
+    fetcher.mockImplementation(async (path) => (path === "/api/services" ? [] : (catalog[path] ?? [])));
+    await openForm({ initialKind: "SERVICE" });
+    await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
+
+    expect(screen.getByText("No services yet. Type a name to create one.")).toBeInTheDocument();
+  });
+
   it("offers the registered service in place of creating a known equivalent", async () => {
     await openForm({ initialKind: "SERVICE" });
 
