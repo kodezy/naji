@@ -41,7 +41,7 @@ model ReferenceGame {
   loadedAt   DateTime?
   servers    ReferenceServer[]
   categories ReferenceCategory[]
-  items      ReferenceItem[]
+  assets     ReferenceAsset[]
   services   ReferenceService[]
   games      Game[]
 
@@ -70,7 +70,7 @@ model ReferenceCategory {
   icon             String
   retiredAt        DateTime?
   game             ReferenceGame      @relation(fields: [gameId], references: [id], onDelete: Cascade)
-  items            ReferenceItem[]
+  assets           ReferenceAsset[]
   services         ReferenceService[]
   userCategories   Category[]
   userServiceTypes ServiceType[]
@@ -79,7 +79,7 @@ model ReferenceCategory {
   @@map("referenceCategory")
 }
 
-model ReferenceItem {
+model ReferenceAsset {
   id         String            @id @default(uuid())
   gameId     String
   categoryId String
@@ -93,7 +93,7 @@ model ReferenceItem {
 
   @@unique([gameId, sourceId])
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
-  @@map("referenceItem")
+  @@map("referenceAsset")
 }
 
 model ReferenceService {
@@ -275,18 +275,18 @@ model Category {
 }
 
 model Asset {
-  id           String         @id @default(uuid())
+  id           String          @id @default(uuid())
   userId       String
   gameId       String
   categoryId   String
   name         String
   referenceId  String?
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  game         Game           @relation(fields: [gameId], references: [id], onDelete: Restrict)
-  category     Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  reference    ReferenceItem? @relation(fields: [referenceId], references: [id], onDelete: Restrict)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game         Game            @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  category     Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  reference    ReferenceAsset? @relation(fields: [referenceId], references: [id], onDelete: Restrict)
   stocks       Stock[]
   transactions Transaction[]
 

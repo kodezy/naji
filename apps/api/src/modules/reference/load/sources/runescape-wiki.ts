@@ -13,6 +13,6 @@ function priceMapping(url: string): SourceAdapter {
   return async (client) => {
     const items = await client.getJson(url, mappingSchema);
 
-    return { items: items.map(({ id, name }) => ({ sourceId: String(id), name, category: "Item" })), servers: [] };
+    return { assets: items.map(({ id, name }) => ({ sourceId: String(id), name, category: "Item" })), servers: [] };
   };
 }

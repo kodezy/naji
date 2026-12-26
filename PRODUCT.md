@@ -43,17 +43,17 @@ Trades happen in the games and in chats with customers, outside Naji. A person r
 
 ## Scope
 
-| Feature              | Description                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Sign Up / Log In** | Create a login, or use Google or Discord, access your own data, recover a forgotten password, and end the session.  |
-| **Transactions**     | Register, view, search, filter, edit, and delete purchases, sales, and services.                                    |
-| **Services**         | Track the work you do for others, from in progress to completed, and see it count in sales and profit.              |
-| **Performance**      | Follow financial indicators and activity by period.                                                                 |
-| **Inventory**        | See the current stock of each asset, and where it sits, with its average cost.                                      |
-| **Game catalog**     | Each game has its own accounts and servers, plus known assets and known services, each with a category and an icon. |
-| **Customers**        | Register the people you trade with and see a summary per customer.                                                  |
-| **Communities**      | Register where you trade, link customers to those places, and see figures per community.                            |
-| **Assistant access** | Connect an AI app such as Claude or ChatGPT with one URL, choose what it may do, and disconnect it at any time.     |
+| Feature              | Description                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Sign Up / Log In** | Create a login, or use Google or Discord, access your own data, recover a forgotten password, and end the session. |
+| **Transactions**     | Register, view, search, filter, edit, and delete purchases, sales, and services.                                   |
+| **Services**         | Track the work you do for others, from in progress to completed, and see it count in sales and profit.             |
+| **Performance**      | Follow financial indicators and activity by period.                                                                |
+| **Inventory**        | See the current stock of each asset, and where it sits, with its average cost.                                     |
+| **Game catalog**     | Each game has its own accounts and servers, plus assets and services, each with a category and an icon.            |
+| **Customers**        | Register the people you trade with and see a summary per customer.                                                 |
+| **Communities**      | Register where you trade, link customers to those places, and see figures per community.                           |
+| **Assistant access** | Connect an AI app such as Claude or ChatGPT with one URL, choose what it may do, and disconnect it at any time.    |
 
 The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades and tracks services; it does not buy or sell inside the games.
 
@@ -188,10 +188,10 @@ The `Inventory` page includes each asset with at least one matching stock with u
 
 - Each game owns its categories. Creating a game also creates `Item`, `Character`, and `Currency`, or the known game's own categories, and further categories are added on that game. Pick an icon for each from a curated Lucide set. The icon marks the category's assets wherever they are listed.
 - Each game also owns service categories, each with its own icon. A game created by typing its name starts with `Level`, `Quest`, `Skill`, and `Intermediary`; a known game brings its own. Service categories can be renamed, are unique within their game, take an icon from the same set as asset categories, and cannot be deleted while a service uses them.
-- Each game owns its known services, each with a name and a service category. A service name is unique within its game regardless of letter case, can be renamed, can move to another service category of its game, and cannot be deleted while a transaction uses it. A rename or a category change shows on the service's past transactions. A new service can also be registered while recording a service, by name and category, and cannot be created from an edit.
-- A game's page has four tabs: Accounts, Servers, Assets, and Services. Assets holds the known assets and the asset categories; Services holds the known services and the service categories.
+- Each game owns its services, each with a name and a service category. A service name is unique within its game regardless of letter case, can be renamed, can move to another service category of its game, and cannot be deleted while a transaction uses it. A rename or a category change shows on the service's past transactions. A new service can also be registered while recording a service, by name and category, and cannot be created from an edit.
+- A game's page has four tabs: Accounts, Servers, Assets, and Services. Assets holds the assets and the asset categories; Services holds the services and the service categories.
 - Naji keeps the names of known games: Tibia, Old School RuneScape, RuneScape 3, Counter-Strike 2, and Albion Online. Creating one of them takes a choice and a confirmation, and brings only its categories and service categories. Its servers, assets (currencies included), and services are registered when first picked. Any other game is created by typing its name, and has no known names. Known names are in English in both languages of the interface.
-- A game created from a known one suggests real item, server, and service names while the user types. Suggestions and the user's own records share one list, and nothing marks where each came from. Known names appear only in the pickers: the game's tabs, lists, counts, and filters show only what the user has. The user's record is created when a known item is first picked and saved, and it is theirs from then on: updating the known names never changes it.
+- A game created from a known one suggests real asset, server, and service names while the user types. Suggestions and the user's own records share one list, and nothing marks where each came from. Known names appear only in the pickers: the game's tabs, lists, counts, and filters show only what the user has. The user's record is created when a known asset is first picked and saved, and it is theirs from then on: updating the known names never changes it.
 - Accounts, servers, categories, assets, and services are managed on the game. A user cannot have two games whose names differ only by letter case. Account names are unique within their game. Server, category, and asset names are unique within their game regardless of letter case.
 
 ### Customers
@@ -301,7 +301,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Create a login with first name, last name, email, and password.                                                                       | The user sees "check your email" and gets no session. After opening the link they are signed in, with their own data. The sidebar shows their initials from that name.                                          |
 | Open a new entry after registering a purchase.                                                                                        | The form starts in the sole game in scope, or suggests the game of the last purchase when several games are in scope. Account, server, and asset start empty. Switching game clears account, server, and asset. |
-| Sell a known item that was never registered, on a known server, in a known game.                                                      | The entry, the asset, its category if missing, and the server are saved together, under the known spelling. A second sale of the item reuses the same asset.                                                    |
+| Sell a known asset that was never registered, on a known server, in a known game.                                                     | The entry, the asset, its category if missing, and the server are saved together, under the known spelling. A second sale of it reuses the same asset.                                                          |
 | Buy 2 units for R$ 200,00, buy 1 more for R$ 160,00, and sell 1 for R$ 180,00.                                                        | 2 units remain, average cost R$ 120,00, total cost R$ 240,00. Realized profit is R$ 60,00. For the period, Performance shows R$ 360,00 in purchases, R$ 180,00 in sales, and a balance of -R$ 180,00.           |
 | Buy 3.000 units of an asset in the `Currency` category for R$ 100,00, with or without a `Server`.                                     | The chosen stock pile rises by 3.000 units and the entry keeps the total of R$ 100,00.                                                                                                                          |
 | Register an asset without `Server`.                                                                                                   | The entry is accepted. Stock uses the no-server pile for that asset (and account, if any).                                                                                                                      |

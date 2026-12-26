@@ -22,11 +22,15 @@ const onDone = vi.fn();
 
 const WEAPON = { id: "rc1", name: "Item", icon: "package" };
 const HUNT = { id: "rc2", name: "Hunt", icon: "swords" };
-const ITEMS_PATH = "/api/reference/games/r1/items?q=";
+const ASSETS_PATH = "/api/reference/games/r1/assets?q=";
 
-const item = (id: string, name: string) => ({ id, name, category: WEAPON });
+const knownAsset = (id: string, name: string) => ({ id, name, category: WEAPON });
 
-const REFERENCE_ITEMS = [item("i1", "Magic Sword"), item("i2", "Magic Longsword"), item("i3", "Fire Axe")];
+const REFERENCE_ASSETS = [
+  knownAsset("i1", "Magic Sword"),
+  knownAsset("i2", "Magic Longsword"),
+  knownAsset("i3", "Fire Axe"),
+];
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
@@ -86,10 +90,10 @@ function respond(override: Handler = () => undefined) {
       return answer;
     }
 
-    if (path.startsWith(ITEMS_PATH)) {
+    if (path.startsWith(ASSETS_PATH)) {
       const word = new URLSearchParams(path.split("?")[1]).get("q")?.toLowerCase().split(" ")[0] ?? "";
 
-      return REFERENCE_ITEMS.filter(({ name }) => name.toLowerCase().includes(word));
+      return REFERENCE_ASSETS.filter(({ name }) => name.toLowerCase().includes(word));
     }
 
     return catalog[path] ?? [];
@@ -136,7 +140,7 @@ function sent() {
 }
 
 function itemSearches() {
-  return fetcher.mock.calls.flatMap(([path]) => (path.startsWith(ITEMS_PATH) ? [path.slice(ITEMS_PATH.length)] : []));
+  return fetcher.mock.calls.flatMap(([path]) => (path.startsWith(ASSETS_PATH) ? [path.slice(ASSETS_PATH.length)] : []));
 }
 
 describe("TransactionForm in a linked game", () => {
@@ -172,7 +176,7 @@ describe("TransactionForm in a linked game", () => {
     expect(itemSearches()).toEqual(["magic"]);
   });
 
-  it("creates the asset from the chosen item, under the linked category", async () => {
+  it("creates the asset from the chosen known name, under the linked category", async () => {
     await openForm();
     await pick("Asset", "magic", "Magic Sword");
 
@@ -195,7 +199,7 @@ describe("TransactionForm in a linked game", () => {
     expect(sent().newAsset).toEqual({ referenceId: "i1", categoryId: "c2" });
   });
 
-  it("shows the item's own category when the game does not have it", async () => {
+  it("shows the known asset's own category when the game does not have it", async () => {
     respond((path) => (path === "/api/categories" ? [] : undefined));
     await openForm();
     await pick("Asset", "magic", "Magic Sword");
@@ -264,10 +268,10 @@ describe("TransactionForm in a linked game", () => {
     });
 
     respond(async (path) => {
-      if (path.startsWith(ITEMS_PATH)) {
+      if (path.startsWith(ASSETS_PATH)) {
         await held;
 
-        return [item("i9", "Wand")];
+        return [knownAsset("i9", "Wand")];
       }
     });
     await openForm();
@@ -286,7 +290,7 @@ describe("TransactionForm in a linked game", () => {
 
   it("keeps own assets and Create when the search fails", async () => {
     respond((path) => {
-      if (path.startsWith(ITEMS_PATH)) {
+      if (path.startsWith(ASSETS_PATH)) {
         throw new Error("offline");
       }
     });

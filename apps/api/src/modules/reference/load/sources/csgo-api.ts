@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { ImportedItem, SourceAdapter, SourceClient } from "../source.js";
+import type { ImportedAsset, SourceAdapter, SourceClient } from "../source.js";
 
 const API_URL = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en";
 
@@ -33,20 +33,20 @@ type File = (typeof FILES)[number];
 type Entry = z.infer<typeof entriesSchema>[number];
 
 export const fetchCs2: SourceAdapter = async (client) => {
-  const itemsByName = new Map<string, ImportedItem>();
+  const assetsByName = new Map<string, ImportedAsset>();
 
   for (const file of FILES) {
-    for (const item of await fetchFile(client, file)) {
-      if (!itemsByName.has(item.sourceId)) {
-        itemsByName.set(item.sourceId, item);
+    for (const asset of await fetchFile(client, file)) {
+      if (!assetsByName.has(asset.sourceId)) {
+        assetsByName.set(asset.sourceId, asset);
       }
     }
   }
 
-  return { items: [...itemsByName.values()], servers: [] };
+  return { assets: [...assetsByName.values()], servers: [] };
 };
 
-async function fetchFile(client: SourceClient, file: File): Promise<ImportedItem[]> {
+async function fetchFile(client: SourceClient, file: File): Promise<ImportedAsset[]> {
   const entries = await client.getJson(`${API_URL}/${file}.json`, entriesSchema);
 
   return entries.flatMap((entry) => {

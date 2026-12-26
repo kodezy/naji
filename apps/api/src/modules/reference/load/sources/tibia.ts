@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { ImportedItem, ImportedServer, SourceAdapter, SourceClient } from "../source.js";
+import type { ImportedAsset, ImportedServer, SourceAdapter, SourceClient } from "../source.js";
 
 const WIKI_API_URL = "https://tibia.fandom.com/api.php";
 const WORLDS_URL = "https://api.tibiadata.com/v5/worlds";
@@ -26,12 +26,12 @@ const worldsSchema = z.object({
 });
 
 export const fetchTibia: SourceAdapter = async (client) => ({
-  items: await fetchMarketableItems(client),
+  assets: await fetchMarketableItems(client),
   servers: await fetchWorlds(client),
 });
 
-async function fetchMarketableItems(client: SourceClient): Promise<ImportedItem[]> {
-  const items: ImportedItem[] = [];
+async function fetchMarketableItems(client: SourceClient): Promise<ImportedAsset[]> {
+  const items: ImportedAsset[] = [];
   let cursor: string | undefined;
 
   do {

@@ -22,13 +22,13 @@ export const referenceServiceSchema = z.object({
   category: referenceCategoryRefSchema,
 });
 
-export const referenceItemSchema = z.object({
+export const referenceAssetSchema = z.object({
   id: z.string(),
   name: z.string(),
   category: referenceCategoryRefSchema,
 });
 
-export const referenceItemsQuerySchema = z.object({
+export const referenceAssetsQuerySchema = z.object({
   q: textSchema.trim().min(REFERENCE_SEARCH_MIN_LENGTH).max(NAME_MAX_LENGTH),
 });
 
@@ -36,12 +36,12 @@ export const searchReferenceInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("games") }),
   z.object({ kind: z.literal("servers"), gameId: idSchema }),
   z.object({ kind: z.literal("services"), gameId: idSchema }),
-  z.object({ kind: z.literal("items"), gameId: idSchema, q: referenceItemsQuerySchema.shape.q }),
+  z.object({ kind: z.literal("assets"), gameId: idSchema, q: referenceAssetsQuerySchema.shape.q }),
 ]);
 
 export const referenceEntrySchema = z.union([
   referenceGameSchema,
-  referenceItemSchema,
+  referenceAssetSchema,
   referenceServiceSchema,
   referenceServerSchema,
 ]);
@@ -50,8 +50,8 @@ export type ReferenceGame = z.infer<typeof referenceGameSchema>;
 export type ReferenceServer = z.infer<typeof referenceServerSchema>;
 export type ReferenceCategoryRef = z.infer<typeof referenceCategoryRefSchema>;
 export type ReferenceService = z.infer<typeof referenceServiceSchema>;
-export type ReferenceItem = z.infer<typeof referenceItemSchema>;
-export type ReferenceItemsQuery = z.infer<typeof referenceItemsQuerySchema>;
+export type ReferenceAsset = z.infer<typeof referenceAssetSchema>;
+export type ReferenceAssetsQuery = z.infer<typeof referenceAssetsQuerySchema>;
 export type SearchReferenceInput = z.infer<typeof searchReferenceInputSchema>;
 export type MatchRank = 0 | 1 | 2 | 3;
 

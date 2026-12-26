@@ -17,7 +17,7 @@ export const fetchAlbion: SourceAdapter = async (client) => {
   const items = await client.getJson(ITEMS_URL, itemsSchema);
 
   return {
-    items: items.flatMap(({ UniqueName, LocalizedNames }) => {
+    assets: items.flatMap(({ UniqueName, LocalizedNames }) => {
       const name = LocalizedNames?.["EN-US"];
       const suffix = tierSuffix(UniqueName);
 

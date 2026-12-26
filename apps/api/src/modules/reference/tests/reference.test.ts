@@ -1,4 +1,4 @@
-import { referenceItemSchema } from "@naji/schemas";
+import { referenceAssetSchema } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -8,7 +8,7 @@ import { signUp } from "../../../../test/support/ledger-fixture.js";
 import { insertReferenceGame } from "../../../../test/support/reference.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
-const items = z.array(referenceItemSchema);
+const assets = z.array(referenceAssetSchema);
 
 describe("reference catalog reads", () => {
   const ready = testApp();
@@ -34,15 +34,15 @@ describe("reference catalog reads", () => {
   async function namesFound(gameId: string, q: string) {
     const { app } = await ready;
     const agent = await signUp(app, `${encodeURIComponent(q).replace(/%/g, "")}@mail.com`);
-    const response = await agent.get(`/api/reference/games/${gameId}/items`).query({ q });
+    const response = await agent.get(`/api/reference/games/${gameId}/assets`).query({ q });
 
-    return items.parse(response.body).map(({ name }) => name);
+    return assets.parse(response.body).map(({ name }) => name);
   }
 
   it("lists only loaded and active games with their active counts", async () => {
     const { prisma, agent } = await setup();
     const tibia = await insertReferenceGame(prisma, {
-      items: ["Magic Sword", { name: "Old Sword", retired: true }],
+      assets: ["Magic Sword", { name: "Old Sword", retired: true }],
       servers: ["Antica", { name: "Gone", retired: true }],
     });
 
@@ -93,7 +93,7 @@ describe("reference catalog reads", () => {
   ])("matches %s", async (_case, q, expected) => {
     const { app } = await ready;
     const cs = await insertReferenceGame(app.get(PrismaService), {
-      items: ["AK-47 | Redline (Field-Tested)", "Jötunn Helm"],
+      assets: ["AK-47 | Redline (Field-Tested)", "Jötunn Helm"],
     });
 
     expect(await namesFound(cs.id, q)).toEqual(expected);
@@ -102,16 +102,16 @@ describe("reference catalog reads", () => {
   it("orders exact, prefix, word start, then the rest", async () => {
     const { app } = await ready;
     const game = await insertReferenceGame(app.get(PrismaService), {
-      items: ["Broadsword", "Magic Sword", "Sword of Fire", "Sword", { name: "Sworn Blade", retired: true }],
+      assets: ["Broadsword", "Magic Sword", "Sword of Fire", "Sword", { name: "Sworn Blade", retired: true }],
     });
 
     expect(await namesFound(game.id, "sword")).toEqual(["Sword", "Sword of Fire", "Magic Sword", "Broadsword"]);
   });
 
-  it("returns 20 items at most", async () => {
+  it("returns 20 assets at most", async () => {
     const { app } = await ready;
     const game = await insertReferenceGame(app.get(PrismaService), {
-      items: Array.from({ length: 25 }, (_, index) => `Rune ${index}`),
+      assets: Array.from({ length: 25 }, (_, index) => `Rune ${index}`),
     });
 
     expect(await namesFound(game.id, "rune")).toHaveLength(20);
@@ -121,9 +121,9 @@ describe("reference catalog reads", () => {
     "answers nothing for a game that is not offered: %o",
     async (state) => {
       const { prisma, agent } = await setup();
-      const game = await insertReferenceGame(prisma, { ...state, items: ["Sword"], servers: ["Antica"] });
+      const game = await insertReferenceGame(prisma, { ...state, assets: ["Sword"], servers: ["Antica"] });
 
-      const found = await agent.get(`/api/reference/games/${game.id}/items`).query({ q: "sword" });
+      const found = await agent.get(`/api/reference/games/${game.id}/assets`).query({ q: "sword" });
       const servers = await agent.get(`/api/reference/games/${game.id}/servers`);
 
       expect(found.body).toEqual([]);
@@ -131,7 +131,7 @@ describe("reference catalog reads", () => {
     },
   );
 
-  it.each(["servers", "services", "items?q=sword"])("answers 404 for an unknown game: %s", async (path) => {
+  it.each(["servers", "services", "assets?q=sword"])("answers 404 for an unknown game: %s", async (path) => {
     const { agent } = await setup();
 
     const response = await agent.get(`/api/reference/games/unknown/${path}`);
@@ -143,7 +143,7 @@ describe("reference catalog reads", () => {
     const { prisma, agent } = await setup();
     const game = await insertReferenceGame(prisma);
 
-    const response = await agent.get(`/api/reference/games/${game.id}/items`).query({ q: " a " });
+    const response = await agent.get(`/api/reference/games/${game.id}/assets`).query({ q: " a " });
 
     expect(response.status).toBe(400);
   });
