@@ -1,6 +1,6 @@
 import { Prisma } from "@naji/database";
 
-import { conflict } from "../http/app-error.js";
+import { conflict } from "../../shared/http/app-error.js";
 
 export type FirstUseScope = { userId: string; gameId: string; referenceGameId: string | null };
 type FirstUseEntry = { referenceId: string; name: string };

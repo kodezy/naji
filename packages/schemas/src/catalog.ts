@@ -63,7 +63,7 @@ export const deleteGameWithRecordsSchema = gameDeletionImpactSchema.extend({ nam
 export const createAccountSchema = z.strictObject({ gameId: idSchema, name: nameSchema });
 export const updateAccountSchema = z.strictObject({ name: nameSchema });
 
-export const referenceFields = { referenceId: idSchema };
+const referenceFields = { referenceId: idSchema };
 
 export const createServerSchema = z.union([
   z.strictObject({ gameId: idSchema, name: nameSchema }),

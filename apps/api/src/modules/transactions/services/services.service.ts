@@ -3,10 +3,8 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { fromIsoDateTime } from "../../../shared/date/iso-date.js";
 import { fieldError } from "../../../shared/http/app-error.js";
-import { ensureService, type FirstUseScope } from "../../../shared/prisma/first-use.js";
 import { uniqueName } from "../../../shared/prisma/unique-violation.js";
-import { ReferenceCatalogService } from "../../reference/reference.service.js";
-import { inGame, ReferenceResolver } from "../references.js";
+import { type GameScope, inGame, ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
 import { recognizedTotal } from "./service-pricing.js";
@@ -19,7 +17,6 @@ export class ServicesService {
   constructor(
     @Inject(ServicesRepository) private readonly services: ServicesRepository,
     @Inject(ReferenceResolver) private readonly references: ReferenceResolver,
-    @Inject(ReferenceCatalogService) private readonly reference: ReferenceCatalogService,
   ) {}
 
   async create(tx: Tx, userId: string, input: CreateServiceTransactionInput): Promise<TransactionDto> {
@@ -41,7 +38,7 @@ export class ServicesService {
     const { gameId } = scope;
     const serviceId = await this.service(tx, scope, input);
     const accountId = await this.references.account(tx, userId, gameId, input.accountId);
-    const serverId = await this.references.server(tx, scope, input);
+    const serverId = await this.references.server(tx, userId, gameId, input.serverId);
     const customerId = await this.references.customer(tx, userId, input);
     const total = recognizedTotal(input);
     const startedAt = fromIsoDateTime(input.startedAt);
@@ -63,17 +60,9 @@ export class ServicesService {
     };
   }
 
-  private async service(tx: Tx, scope: FirstUseScope, input: ServiceInput): Promise<string> {
+  private async service(tx: Tx, scope: GameScope, input: ServiceInput): Promise<string> {
     const { userId, gameId } = scope;
     const newService = "newService" in input ? input.newService : undefined;
-
-    if (newService && "referenceId" in newService) {
-      const { serviceTypeId } = newService;
-      const entry = await this.reference.resolveService(tx, scope.referenceGameId, newService, "serviceId");
-      const chosenCategoryId = serviceTypeId && (await this.serviceType(tx, scope, serviceTypeId));
-
-      return ensureService(tx, scope, { ...entry, chosenCategoryId });
-    }
 
     if (newService) {
       const serviceTypeId = await this.serviceType(tx, scope, newService.serviceTypeId);
@@ -98,7 +87,7 @@ export class ServicesService {
     );
   }
 
-  private async serviceType(tx: Tx, { userId, gameId }: FirstUseScope, id: string): Promise<string> {
+  private async serviceType(tx: Tx, { userId, gameId }: GameScope, id: string): Promise<string> {
     return inGame(
       await this.services.findServiceType(tx, userId, id),
       gameId,

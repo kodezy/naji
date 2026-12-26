@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 const MODULES = fileURLToPath(new URL("../..", import.meta.url));
 
 describe("reference boundaries", () => {
-  it.each(["performance", "inventory", "transactions/assets/ledger"])("%s never imports it", async (directory) => {
+  it.each(["performance", "inventory", "transactions"])("%s never imports it", async (directory) => {
     const files = await sourceFiles(join(MODULES, directory));
     const sources = await Promise.all(files.map((file) => readFile(file, "utf8")));
 

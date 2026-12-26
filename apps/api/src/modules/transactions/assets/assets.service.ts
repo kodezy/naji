@@ -3,10 +3,8 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { fromIsoDateTime } from "../../../shared/date/iso-date.js";
 import { conflict, invalidReference } from "../../../shared/http/app-error.js";
-import { ensureAsset, type FirstUseScope } from "../../../shared/prisma/first-use.js";
 import { uniqueName } from "../../../shared/prisma/unique-violation.js";
-import { ReferenceCatalogService } from "../../reference/reference.service.js";
-import { ReferenceResolver } from "../references.js";
+import { type GameScope, ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
 import { type AssetRow, AssetsRepository, type StockIdentity } from "./assets.repository.js";
@@ -20,7 +18,6 @@ type AssetInput = Pick<
 > & {
   assetId?: string;
   newAsset?: CreateAssetTransactionInput["newAsset"];
-  newServer?: CreateAssetTransactionInput["newServer"];
   customerId?: string;
   newCustomer?: CreateAssetTransactionInput["newCustomer"];
 };
@@ -32,7 +29,6 @@ export class AssetsService {
   constructor(
     @Inject(AssetsRepository) private readonly assets: AssetsRepository,
     @Inject(ReferenceResolver) private readonly references: ReferenceResolver,
-    @Inject(ReferenceCatalogService) private readonly reference: ReferenceCatalogService,
   ) {}
 
   async create(tx: Tx, userId: string, input: CreateAssetTransactionInput): Promise<TransactionDto> {
@@ -110,23 +106,15 @@ export class AssetsService {
     const { gameId } = scope;
     const accountId = await this.references.account(tx, userId, gameId, input.accountId);
     const assetId = await this.resolveAsset(tx, scope, input);
-    const serverId = await this.references.server(tx, scope, input);
+    const serverId = await this.references.server(tx, userId, gameId, input.serverId);
     const customerId = await this.references.customer(tx, userId, input);
 
     return { gameId, accountId, assetId, serverId, customerId };
   }
 
-  private async resolveAsset(tx: Tx, scope: FirstUseScope, input: AssetInput) {
+  private async resolveAsset(tx: Tx, scope: GameScope, input: AssetInput) {
     const { userId, gameId } = scope;
     const { newAsset } = input;
-
-    if (newAsset && "referenceId" in newAsset) {
-      const { categoryId } = newAsset;
-      const entry = await this.reference.resolveAsset(tx, scope.referenceGameId, newAsset, "assetId");
-      const chosenCategoryId = categoryId && (await this.requireCategory(tx, scope, categoryId));
-
-      return ensureAsset(tx, scope, { ...entry, chosenCategoryId });
-    }
 
     if (newAsset) {
       const categoryId = await this.requireCategory(tx, scope, newAsset.categoryId);
@@ -148,7 +136,7 @@ export class AssetsService {
     return asset.id;
   }
 
-  private async requireCategory(tx: Tx, { userId, gameId }: FirstUseScope, id: string): Promise<string> {
+  private async requireCategory(tx: Tx, { userId, gameId }: GameScope, id: string): Promise<string> {
     const category = await this.assets.findCategory(tx, userId, gameId, id);
 
     if (!category) {

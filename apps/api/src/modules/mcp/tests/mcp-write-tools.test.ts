@@ -246,20 +246,23 @@ describe("MCP write tools", () => {
     expect((await fixture.agent.get(`/api/transactions/${mine.data.id}`)).body.total).toBe("100.00");
   });
 
-  it("creates a game from the reference, and records a first use", async () => {
+  it("creates a game from the reference, registers known entries, and records a trade with them", async () => {
     const { app } = await ready;
     const tibia = await insertReferenceGame(app.get(PrismaService), { assets: ["Magic Sword"], servers: ["Antica"] });
     const reference = { gameId: tibia.id };
-    const entry = (referenceId: string) => ({ referenceId });
     const found = await call(client, "search_reference", { kind: "assets", gameId: tibia.id, q: "sword" });
     const game = await call(client, "create_catalog_item", { kind: "game", data: { name: "New Tibia", reference } });
-    const { assetId: _, accountId: __, serverId: ___, ...trade } = transactionBody(fixture);
+    const register = (kind: string, referenceId: string) =>
+      call(client, "create_catalog_item", { kind, data: { gameId: game.data.id, referenceId } });
+    const asset = await register("asset", found.data.items[0].id);
+    const server = await register("server", tibia.serverId("Antica"));
+    const { accountId: _, ...trade } = transactionBody(fixture);
     const recorded = await call(client, "create_transaction", {
       data: {
         ...trade,
         gameId: game.data.id,
-        newAsset: entry(found.data.items[0].id),
-        newServer: entry(tibia.serverId("Antica")),
+        assetId: asset.data.id,
+        serverId: server.data.id,
       },
     });
     expect(recorded.data).toMatchObject({ asset: { name: "Magic Sword" }, server: { name: "Antica" } });

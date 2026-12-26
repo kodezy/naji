@@ -638,6 +638,33 @@ describe("transactions write path", () => {
     expect(assetTransactionSchema.parse(retry.body)).toMatchObject({ assetId: f.swordId, customer });
   });
 
+  it.each([
+    { assetId: undefined, newAsset: { referenceId: "entry" } },
+    { newServer: { referenceId: "entry" }, serverId: undefined },
+    {
+      recordKind: "SERVICE",
+      newService: { referenceId: "entry" },
+      status: "IN_PROGRESS",
+      pricing: "FIXED",
+      price: "20.00",
+      startedAt: "2026-12-01T10:00",
+    },
+  ])("answers 400 to a known entry in place of a registered record, creating nothing: %o", async (entry) => {
+    const f = await fixture();
+    const { app } = await ready;
+    const prisma = app.get(PrismaService);
+    const count = () =>
+      Promise.all([prisma.asset.count(), prisma.server.count(), prisma.service.count(), prisma.transaction.count()]);
+    const before = await count();
+    const { gameId } = f;
+    const trade = "recordKind" in entry ? { gameId, ...entry } : body(f, entry);
+
+    const response = await f.agent.post("/api/transactions").set("Idempotency-Key", randomUUID()).send(trade);
+
+    expect(response.status).toBe(400);
+    expect(await count()).toEqual(before);
+  });
+
   it("creates neither inline record when the transaction fails", async () => {
     const f = await fixture();
     const response = await post(f, {

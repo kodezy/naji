@@ -22,13 +22,13 @@ import type {
 import { Inject, Injectable } from "@nestjs/common";
 
 import { conflict, inUse, invalidReference, notFound } from "../../shared/http/app-error.js";
-import { ensureAsset, ensureServer, ensureService, type FirstUseScope } from "../../shared/prisma/first-use.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { ReferenceCatalogService } from "../reference/reference.service.js";
 import { TransactionMediaService } from "../transactions/media/media.service.js";
 import { TransactionsService } from "../transactions/transactions.service.js";
 import { toAccount, toAsset, toCategory, toGame, toServer, toService, toServiceType } from "./catalog.mapper.js";
 import { CatalogRepository } from "./catalog.repository.js";
+import { ensureAsset, ensureServer, ensureService, type FirstUseScope } from "./first-use.js";
 
 const DEFAULT_CATEGORIES = [
   { name: "Item", icon: "package" },

@@ -52,7 +52,7 @@ export function transactionTools(transactions: TransactionsService): RegisteredT
       title: "Create a transaction",
       effect: "create",
       description:
-        "Records a purchase, a sale, or a service. In a game created from a known one, newAsset, newService, and newServer take a referenceId from search_reference, and create the record on first use. Pass an idempotencyKey (a UUID you generate) whenever the call may be retried: the same key and body returns the stored result, and the same key with another body fails with IDEMPOTENCY_KEY_REUSED.",
+        "Records a purchase, a sale, or a service. newAsset and newService create the record from a name and a category. To use an entry of search_reference, register it first with create_catalog_item and its referenceId, then pass the id it returns; servers are always passed by id. Pass an idempotencyKey (a UUID you generate) whenever the call may be retried: the same key and body returns the stored result, and the same key with another body fails with IDEMPOTENCY_KEY_REUSED.",
       input: createTransactionInputSchema,
       output: transactionSchema,
       run: (user, { idempotencyKey, data }) => transactions.create(user.id, idempotencyKey ?? randomUUID(), data),
