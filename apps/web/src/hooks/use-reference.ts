@@ -21,6 +21,8 @@ import { useGames } from "@/hooks/use-catalog";
 import { apiFetch } from "@/shared/api/client";
 import type { Suggestion } from "@/shared/reference/suggestions";
 
+export const REFERENCE_QUERY_KEY = ["reference"] as const;
+
 const STALE_TIME_MS = 5 * 60_000;
 const SEARCH_DELAY_MS = 200;
 
@@ -70,7 +72,7 @@ function useReferenceAssets(gameId: GameId, typed: string): Suggestions {
     useInfiniteQuery({
       ...assetOptions(gameId, q),
       enabled: Boolean(gameId),
-      placeholderData: (previous, query) => (query?.queryKey[1] === gameId ? previous : undefined),
+      placeholderData: (previous, query) => (query?.queryKey[2] === gameId ? previous : undefined),
     });
   const refreshing = isFetching && !isFetchingNextPage;
   const hasMore = hasNextPage && !refreshing && !isPlaceholderData && q === typed;
@@ -86,7 +88,7 @@ function useReferenceAssets(gameId: GameId, typed: string): Suggestions {
 
 function assetOptions(gameId: GameId, q: string) {
   return infiniteQueryOptions({
-    queryKey: ["reference-assets", gameId, q],
+    queryKey: [...REFERENCE_QUERY_KEY, "assets", gameId, q],
     queryFn: async ({ pageParam, signal }) => {
       const params = new URLSearchParams({ ...(q && { q }), page: String(pageParam) });
 
@@ -102,7 +104,7 @@ function assetOptions(gameId: GameId, q: string) {
 
 function listOptions<T>(path: string, schema: z.ZodType<T>) {
   return queryOptions({
-    queryKey: ["reference", path],
+    queryKey: [...REFERENCE_QUERY_KEY, path],
     queryFn: async () => schema.array().parse(await apiFetch<unknown>(`/api/reference/${path}`)),
     staleTime: STALE_TIME_MS,
   });

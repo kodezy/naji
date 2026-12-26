@@ -55,7 +55,6 @@ export type ReferenceGame = z.infer<typeof referenceGameSchema>;
 export type ReferenceServer = z.infer<typeof referenceServerSchema>;
 export type ReferenceCategoryRef = z.infer<typeof referenceCategoryRefSchema>;
 export type ReferenceService = z.infer<typeof referenceServiceSchema>;
-export type ReferenceAsset = z.infer<typeof referenceAssetSchema>;
 export type ReferenceAssetPage = z.infer<typeof referenceAssetPageSchema>;
 export type ReferenceAssetsQuery = z.infer<typeof referenceAssetsQuerySchema>;
 export type SearchReferenceInput = z.infer<typeof searchReferenceInputSchema>;
