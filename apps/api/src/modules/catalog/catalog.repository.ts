@@ -15,15 +15,11 @@ import { PrismaService } from "../../shared/prisma/prisma.service.js";
 type Named = { gameId: string; name: string };
 type NewCategory = { name: string; icon: string; referenceId?: string };
 
-type NewEntry = { name: string; referenceId: string; categoryReferenceId: string };
-
 type NewGame = {
   name: string;
   referenceId?: string;
   categories: readonly NewCategory[];
   serviceTypes: readonly NewCategory[];
-  currencies: readonly NewEntry[];
-  services: readonly NewEntry[];
 };
 
 @Injectable()
@@ -42,34 +38,13 @@ export class CatalogRepository {
     return (await this.prisma.game.findFirst({ where: { id, userId }, select: { id: true } })) !== null;
   }
 
-  createGame(userId: string, { name, referenceId, ...contents }: NewGame) {
-    const { categories, serviceTypes, currencies, services } = contents;
-
+  createGame(userId: string, { name, referenceId, categories, serviceTypes }: NewGame) {
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.game.create({ data: { userId, name, referenceId } });
       const scope = { userId, gameId: created.id };
-      const createdCategories = await tx.category.createManyAndReturn({
-        data: categories.map((category) => ({ ...scope, ...category })),
-      });
 
-      const createdTypes = await tx.serviceType.createManyAndReturn({
-        data: serviceTypes.map((type) => ({ ...scope, ...type })),
-      });
-
-      await tx.asset.createMany({
-        data: withCategory(currencies, createdCategories).map(([entry, categoryId]) => ({
-          ...scope,
-          ...entry,
-          categoryId,
-        })),
-      });
-      await tx.service.createMany({
-        data: withCategory(services, createdTypes).map(([entry, serviceTypeId]) => ({
-          ...scope,
-          ...entry,
-          serviceTypeId,
-        })),
-      });
+      await tx.category.createMany({ data: categories.map((category) => ({ ...scope, ...category })) });
+      await tx.serviceType.createMany({ data: serviceTypes.map((type) => ({ ...scope, ...type })) });
 
       return created;
     });
@@ -261,14 +236,4 @@ export class CatalogRepository {
   async hasTransactions(userId: string, where: { accountId?: string; serverId?: string; assetId?: string }) {
     return (await this.prisma.transaction.count({ where: { userId, ...where } })) > 0;
   }
-}
-
-function withCategory(entries: readonly NewEntry[], categories: { id: string; referenceId: string | null }[]) {
-  const ids = new Map(categories.map(({ id, referenceId }) => [referenceId, id]));
-
-  return entries.flatMap(({ categoryReferenceId, ...entry }) => {
-    const id = ids.get(categoryReferenceId);
-
-    return id ? [[entry, id] as const] : [];
-  });
 }

@@ -21,13 +21,9 @@ export type KnownEntry = { referenceId: string; name: string };
 export type KnownCategory = KnownEntry & { icon: string };
 export type CategorizedEntry = KnownEntry & { category: KnownCategory };
 
-export type TemplateEntry = KnownEntry & { categoryReferenceId: string };
-
 export type GameTemplate = {
   categories: KnownCategory[];
   serviceTypes: KnownCategory[];
-  currencies: TemplateEntry[];
-  services: TemplateEntry[];
 };
 
 @Injectable()
@@ -85,8 +81,6 @@ export class ReferenceCatalogService {
     return {
       categories: template.categories.filter(({ kind }) => kind === "ASSET").map(toKnownCategory),
       serviceTypes: template.categories.filter(({ kind }) => kind === "SERVICE").map(toKnownCategory),
-      currencies: template.items.map((item) => toTemplateEntry(item)),
-      services: template.services.map((service) => toTemplateEntry(service)),
     };
   }
 
@@ -148,10 +142,6 @@ function inKnownGame<T extends object>(entry: T | null | "", field: string): T {
 
 function toCategorized(entry: EntryRow, category: CategoryRow): CategorizedEntry {
   return { referenceId: entry.id, name: entry.name, category: toKnownCategory(category) };
-}
-
-function toTemplateEntry(entry: EntryRow & { categoryId: string }): TemplateEntry {
-  return { referenceId: entry.id, name: entry.name, categoryReferenceId: entry.categoryId };
 }
 
 function toKnownCategory({ id, name, icon }: CategoryRow): KnownCategory {
