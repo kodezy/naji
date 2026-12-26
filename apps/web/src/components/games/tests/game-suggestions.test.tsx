@@ -166,28 +166,42 @@ describe("creating catalog entries in a linked game", () => {
 type Page = { items: ReturnType<typeof knownAsset>[]; nextPage: number | null };
 
 describe("known asset names in the new asset dialog", () => {
-  let reachEnd: () => void = () => {};
-  let endInView = false;
+  let nearEnd = false;
+  const observed = new Set<() => void>();
+
+  function reachEnd() {
+    nearEnd = true;
+
+    act(() => {
+      for (const report of observed) {
+        report();
+      }
+    });
+  }
 
   beforeEach(() => {
-    endInView = false;
     fetcher.mockReset();
+    nearEnd = false;
+    observed.clear();
     vi.stubGlobal(
       "IntersectionObserver",
       class {
-        constructor(private readonly callback: IntersectionObserverCallback) {}
+        private readonly report: () => void;
+
+        constructor(callback: IntersectionObserverCallback) {
+          this.report = () => callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
+        }
 
         observe = () => {
-          reachEnd = () =>
-            act(() => this.callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never));
+          observed.add(this.report);
 
-          if (endInView) {
-            queueMicrotask(() => reachEnd());
+          if (nearEnd) {
+            queueMicrotask(this.report);
           }
         };
 
         disconnect = () => {
-          reachEnd = () => {};
+          observed.delete(this.report);
         };
       },
     );
@@ -298,7 +312,7 @@ describe("known asset names in the new asset dialog", () => {
       2: second,
     });
     act(() => void queryClient.invalidateQueries({ queryKey: ["reference-assets"] }));
-    endInView = true;
+    nearEnd = true;
     await userEvent.click(await nameField());
     await screen.findByText("Loading names");
     release(first);
