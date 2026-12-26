@@ -84,7 +84,7 @@ export function DeleteGameDialog({ game, onClose }: DeleteGameDialogProps) {
       open
       title={t("deleteGameTitle", { name })}
       description={description()}
-      confirmLabel={hasRecords ? t("deleteGameWithRecords") : common("delete")}
+      confirmLabel={common("delete")}
       confirmDisabled={!ready || !confirmed}
       pending={remove.isPending}
       onConfirm={confirm}
