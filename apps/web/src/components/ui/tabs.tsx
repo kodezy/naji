@@ -70,7 +70,15 @@ function TabsList({ className, children, ref, ...props }: React.ComponentProps<t
   );
 }
 
-function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+function TabsTrigger({ className, onMouseDown, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+  function focusWithoutRing(event: React.MouseEvent<HTMLButtonElement>) {
+    onMouseDown?.(event);
+
+    if (event.button === 0 && !event.ctrlKey) {
+      event.currentTarget.focus({ focusVisible: false });
+    }
+  }
+
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
@@ -79,6 +87,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
+      onMouseDown={focusWithoutRing}
       {...props}
     />
   );
