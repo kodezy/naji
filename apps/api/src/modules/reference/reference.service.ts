@@ -41,7 +41,6 @@ export class ReferenceCatalogService {
       id: game.id,
       slug: game.slug,
       name: game.name,
-      itemCount: game._count.items,
     }));
   }
 
@@ -74,16 +73,6 @@ export class ReferenceCatalogService {
     const rows = await this.reference.searchItems(gameId, text);
 
     return rows.map((row) => toEntry(row, { id: row.categoryId, name: row.categoryName, icon: row.categoryIcon }));
-  }
-
-  async offeredItems(gameId: string, typed: string): Promise<Prisma.Sql | null> {
-    return (await this.isOffered(gameId)) ? this.reference.activeItems(gameId, foldSearchText(typed)) : null;
-  }
-
-  async listItemsById(gameId: string, ids: string[]): Promise<ReferenceItem[]> {
-    const items = await this.reference.listItemsById(gameId, ids);
-
-    return items.map((item) => toEntry(item, item.category));
   }
 
   async gameTemplate({ gameId }: GameReferenceInput): Promise<GameTemplate> {

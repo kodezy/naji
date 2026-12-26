@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { assetSchema, categoryIconSchema } from "./catalog.js";
-import { idSchema, NAME_MAX_LENGTH, paginationQuerySchema, textSchema } from "./common.js";
+import { categoryIconSchema } from "./catalog.js";
+import { idSchema, NAME_MAX_LENGTH, textSchema } from "./common.js";
 
 export const REFERENCE_SEARCH_MIN_LENGTH = 2;
 export const REFERENCE_SEARCH_LIMIT = 20;
@@ -10,7 +10,6 @@ export const referenceGameSchema = z.object({
   id: z.string(),
   slug: z.string(),
   name: z.string(),
-  itemCount: z.int().nonnegative(),
 });
 
 export const referenceServerSchema = z.object({ id: z.string(), name: z.string() });
@@ -33,18 +32,6 @@ export const referenceItemsQuerySchema = z.object({
   q: textSchema.trim().min(REFERENCE_SEARCH_MIN_LENGTH).max(NAME_MAX_LENGTH),
 });
 
-export const gameAssetsQuerySchema = paginationQuerySchema.extend({
-  q: textSchema.trim().max(NAME_MAX_LENGTH).default(""),
-});
-
-export const gameAssetSchema = z.object({
-  name: z.string(),
-  asset: assetSchema.nullable(),
-  item: referenceItemSchema.nullable(),
-});
-
-export const gameAssetPageSchema = z.object({ items: z.array(gameAssetSchema), total: z.int().nonnegative() });
-
 export const searchReferenceInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("games") }),
   z.object({ kind: z.literal("servers"), gameId: idSchema }),
@@ -65,9 +52,6 @@ export type ReferenceCategoryRef = z.infer<typeof referenceCategoryRefSchema>;
 export type ReferenceService = z.infer<typeof referenceServiceSchema>;
 export type ReferenceItem = z.infer<typeof referenceItemSchema>;
 export type ReferenceItemsQuery = z.infer<typeof referenceItemsQuerySchema>;
-export type GameAssetsQuery = z.infer<typeof gameAssetsQuerySchema>;
-export type GameAsset = z.infer<typeof gameAssetSchema>;
-export type GameAssetPage = z.infer<typeof gameAssetPageSchema>;
 export type SearchReferenceInput = z.infer<typeof searchReferenceInputSchema>;
 export type MatchRank = 0 | 1 | 2 | 3;
 

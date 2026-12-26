@@ -28,7 +28,6 @@ const TIBIA = {
   id: "r1",
   slug: "tibia",
   name: "Tibia",
-  itemCount: 4933,
 };
 const CS2 = { ...TIBIA, id: "r2", slug: "cs2", name: "Counter-Strike 2" };
 
