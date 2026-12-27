@@ -16,6 +16,15 @@ describe("apiErrorMessage", () => {
     );
   });
 
+  it.each(["UNKNOWN_ERROR", "UNAUTHORIZED", "INTERNAL_SERVER_ERROR", "RECORD_KIND_MISMATCH"])(
+    "never shows the English server message for %s",
+    (code) => {
+      setLocale("pt-BR");
+
+      expect(apiErrorMessage(code, "from the server")).not.toBe("from the server");
+    },
+  );
+
   it("shows the server message for an unknown code", () => {
     expect(apiErrorMessage("WEIRD_CODE", "from the server")).toBe("from the server");
   });

@@ -100,7 +100,7 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
             value={search}
             onValueChange={changeSearch}
           />
-          <CommandList>
+          <CommandList label={label}>
             <CommandEmpty>{(!typed && props.noOptionsText) || props.emptyText}</CommandEmpty>
             <CommandGroup>
               {emptyOption && (

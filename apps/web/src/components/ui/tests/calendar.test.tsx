@@ -25,5 +25,7 @@ describe("Calendar", () => {
 
     expect(weekdayLabels()[0]).toBe("segunda-feira");
     expect(screen.getByText("dezembro 2026")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ir para o próximo mês" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ir para o mês anterior" })).toBeInTheDocument();
   });
 });

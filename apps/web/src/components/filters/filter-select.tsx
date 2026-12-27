@@ -88,7 +88,7 @@ export function FilterSelect({
         </span>
         <Command label={searchPlaceholder}>
           <CommandInput placeholder={searchPlaceholder} />
-          <CommandList>
+          <CommandList label={label}>
             <CommandEmpty>{emptyText ?? t("noResults")}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {

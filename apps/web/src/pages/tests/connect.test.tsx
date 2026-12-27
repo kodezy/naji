@@ -185,6 +185,23 @@ describe("ConnectPage", () => {
     expect(screen.getByRole("button", { name: "Allow access" })).toBeEnabled();
   });
 
+  it.each([
+    [
+      "a known server error",
+      { data: null, error: { status: 500, code: "INTERNAL_SERVER_ERROR", message: "Server down" } },
+      "Acesso não concedido: Algo deu errado. Tente de novo.",
+    ],
+    ["an answer without an address", { data: {}, error: null }, "Acesso não concedido: Tente de novo."],
+  ])("explains %s in the selected language", async (_, response, message) => {
+    setLocale("pt-BR");
+    consent.mockResolvedValue(response as never);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Permitir acesso" }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
   it("shows the expired frame when the server refuses a tampered or expired request", async () => {
     consent.mockResolvedValue({ data: null, error: { status: 400, message: "invalid_signature" } } as never);
 

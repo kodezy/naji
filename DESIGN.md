@@ -186,6 +186,7 @@ Component notes:
   - **Empty:** a dashed frame (`rounded-lg border border-dashed`, `EmptyFrame`; 360px tall inside tables, `py-12` in lists) with an icon, a one-line title, one sentence of explanation, and one action ("New transaction", or "Create your first game" when there are no games).
   - **No results:** the same frame with "Clear filters".
   - **Error:** the same frame with what failed and "Try again" (`outline`). Only when nothing was loaded: a failed refresh keeps the data on screen. Mutations report errors with an error toast; field errors stay next to the field.
+  - **Unknown address and failed page load:** the same frame, full height, with a link to `/` or "Try again". They are the router defaults, so every route has them.
 
 ## Charts
 

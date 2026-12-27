@@ -21,6 +21,7 @@
   "expiredHintUnknown": "Volte para o app e inicie a conexão de novo.",
   "openNaji": "Abrir o Naji",
   "submitFailed": "Acesso não concedido: {{reason}}",
+  "tryAgain": "Tente de novo.",
   "loadingApp": "Carregando o app",
   "appFallback": "este app"
 }
