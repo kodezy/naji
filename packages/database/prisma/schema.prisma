@@ -28,6 +28,12 @@ enum ServicePricing {
   HOURLY
 }
 
+enum ExportStatus {
+  PENDING
+  READY
+  FAILED
+}
+
 enum ReferenceKind {
   ASSET
   SERVICE
@@ -136,6 +142,7 @@ model User {
   serviceTypes        ServiceType[]
   services            Service[]
   serviceDetails      ServiceDetail[]
+  export              Export?
   oauthClients        OauthClient[]
   oauthRefreshTokens  OauthRefreshToken[]
   oauthAccessTokens   OauthAccessToken[]
@@ -495,6 +502,21 @@ model IdempotencyKey {
 
   @@id([userId, key])
   @@map("idempotencyKey")
+}
+
+model Export {
+  id                 String       @id
+  userId             String       @unique
+  status             ExportStatus @default(PENDING)
+  locale             String
+  requestedAt        DateTime
+  expiresAt          DateTime?
+  byteSize           BigInt?
+  missingAttachments Int          @default(0)
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, expiresAt])
+  @@map("export")
 }
 
 model Jwks {

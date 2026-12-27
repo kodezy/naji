@@ -12,6 +12,7 @@ const AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
 const AUTH_SENSITIVE_MAX = 5;
 const DEFAULT_OAUTH_ACCESS_TOKEN_TTL_SEC = 15 * 60;
 const MAIL_RETRY_DELAY_MS = 5_000;
+const EXPORT_RETRY_DELAY_MS = 30_000;
 const REALTIME_HEARTBEAT_MS = 25_000;
 const REALTIME_LIFETIME_MS = 15 * 60_000;
 
@@ -53,6 +54,7 @@ export type AppConfig = {
   trustedOrigins: string[];
   oauth: { accessTokenTtlSec: number };
   realtime: { heartbeatMs: number; lifetimeMs: number };
+  export: { retryDelayMs: number };
   rateLimit: RateLimitConfig;
   mail: MailConfig;
   social: {
@@ -146,6 +148,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     trustedOrigins: trustedOrigins.split(",").map((origin) => origin.trim()),
     oauth: { accessTokenTtlSec },
     realtime: { heartbeatMs: REALTIME_HEARTBEAT_MS, lifetimeMs: REALTIME_LIFETIME_MS },
+    export: { retryDelayMs: EXPORT_RETRY_DELAY_MS },
     rateLimit: {
       nestEnabled: true,
       authEnabled: true,

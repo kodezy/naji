@@ -7,6 +7,7 @@ import { SessionGuard } from "../modules/auth/session.guard.js";
 import { CatalogModule } from "../modules/catalog/catalog.module.js";
 import { CommunitiesModule } from "../modules/communities/communities.module.js";
 import { CustomersModule } from "../modules/customers/customers.module.js";
+import { ExportModule } from "../modules/export/export.module.js";
 import { InventoryModule } from "../modules/inventory/inventory.module.js";
 import { McpModule } from "../modules/mcp/mcp.module.js";
 import { PerformanceModule } from "../modules/performance/performance.module.js";
@@ -44,6 +45,7 @@ import { StorageModule } from "../shared/storage/storage.module.js";
     TransactionsModule,
     McpModule,
     RealtimeModule,
+    ExportModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: HttpErrorFilter },

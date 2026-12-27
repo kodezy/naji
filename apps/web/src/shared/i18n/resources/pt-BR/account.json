@@ -54,5 +54,19 @@
   "noPassword": "Você entra com Google ou Discord e ainda não tem senha. Receba um link por e-mail para criar uma. Ao criá-la, todas as sessões são encerradas e os apps conectados perdem o acesso.",
   "sendPasswordLink": "Enviar link",
   "passwordLinkSent": "Enviamos um link para {{email}}.",
-  "passwordLinkNotSent": "Não foi possível enviar o link"
+  "passwordLinkNotSent": "Não foi possível enviar o link",
+  "data": "Dados",
+  "dataIntro": "Baixe uma cópia de tudo o que você registrou no Naji: uma planilha com seus dados e os anexos das transações.",
+  "exportData": "Exportar dados",
+  "dataPreparing": "Preparando seus dados. Você pode fechar esta janela; avisamos quando estiver pronto.",
+  "dataReady": "Seus dados estão prontos",
+  "dataReadyToDownload": "Pronto para baixar",
+  "dataAvailableUntil": "Disponível até {{date}}",
+  "dataMissingAttachments_one": "{{count}} anexo não foi encontrado. A lista está no arquivo.",
+  "dataMissingAttachments_other": "{{count}} anexos não foram encontrados. A lista está no arquivo.",
+  "downloadData": "Baixar",
+  "generateDataAgain": "Gerar de novo",
+  "dataFailed": "Não foi possível preparar seus dados.",
+  "dataNotRequested": "Dados não exportados: {{reason}}",
+  "dataLoadFailed": "Não foi possível carregar a exportação"
 }
