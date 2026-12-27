@@ -46,6 +46,15 @@ describe("CreatableCombobox empty option", () => {
   });
 });
 
+describe("CreatableCombobox list", () => {
+  it("is named after the field", async () => {
+    renderCombobox("");
+    await userEvent.click(screen.getByRole("combobox", { name: "Customer" }));
+
+    expect(screen.getByRole("listbox", { name: "Customer" })).toBeInTheDocument();
+  });
+});
+
 describe("CreatableCombobox search", () => {
   it("stops at the longest name the API accepts", async () => {
     renderCombobox("");

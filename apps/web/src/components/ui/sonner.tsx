@@ -1,16 +1,19 @@
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon } from "lucide-react";
 import type * as React from "react";
+import { useTranslation } from "react-i18next";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 import { useResolvedTheme } from "@/shared/theme/store";
 
 function Toaster({ ...props }: ToasterProps) {
+  const { t } = useTranslation("common");
   const theme = useResolvedTheme();
 
   return (
     <div className="contents" onPointerDown={(event) => event.stopPropagation()}>
       <Sonner
         theme={theme}
+        containerAriaLabel={t("notifications")}
         className="toaster group"
         richColors
         icons={{

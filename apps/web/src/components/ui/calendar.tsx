@@ -8,11 +8,15 @@ import {
   type WeekNumber as DefaultWeekNumber,
   getDefaultClassNames,
 } from "react-day-picker";
+import { enUS } from "react-day-picker/locale/en-US";
+import { ptBR } from "react-day-picker/locale/pt-BR";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/shared/cn";
 import { LOCALE_CONFIG } from "@/shared/i18n/locale";
 import { useLocale } from "@/shared/i18n/store";
+
+const DAY_PICKER_LOCALES = { "en-US": enUS, "pt-BR": ptBR } as const;
 
 function Calendar({
   className,
@@ -28,14 +32,13 @@ function Calendar({
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
   const locale = useLocale();
-  const config = LOCALE_CONFIG[locale];
   const defaultClassNames = getDefaultClassNames();
 
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
-      locale={config.dateFnsLocale}
-      weekStartsOn={weekStartsOn ?? config.weekStartsOn}
+      locale={DAY_PICKER_LOCALES[locale]}
+      weekStartsOn={weekStartsOn ?? LOCALE_CONFIG[locale].weekStartsOn}
       className={cn(
         "group/calendar bg-popover p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,

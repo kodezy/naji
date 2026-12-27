@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { renderWithLocale } from "../../../../test/render";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Toaster } from "@/components/ui/sonner";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
@@ -22,6 +23,12 @@ describe("Toaster", () => {
     expect(list.style.getPropertyValue("--error-border")).toBe("var(--destructive)");
     expect(list.style.getPropertyValue("--error-text")).toBe("var(--destructive)");
     expect(toast?.querySelector("[data-close-button]")).toBeNull();
+  });
+
+  it("names the notification area in the selected language", () => {
+    renderWithLocale(<Toaster />, "pt-BR");
+
+    expect(screen.getByRole("region", { name: /^Notificações/ })).toBeInTheDocument();
   });
 
   it("keeps successes neutral", async () => {

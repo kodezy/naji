@@ -1,7 +1,3 @@
-import type { Locale as DateFnsLocale } from "date-fns";
-import { enUS } from "date-fns/locale/en-US";
-import { ptBR } from "date-fns/locale/pt-BR";
-
 export type Locale = "pt-BR" | "en-US";
 
 export const LOCALES: readonly Locale[] = ["pt-BR", "en-US"];
@@ -15,7 +11,6 @@ export const LOCALE_CONFIG: Record<
     currencySymbolCode: "BRL" | "USD";
     weekStartsOn: 0 | 1;
     phoneCountry: "BR" | "US";
-    dateFnsLocale: DateFnsLocale;
   }
 > = {
   "pt-BR": {
@@ -23,14 +18,12 @@ export const LOCALE_CONFIG: Record<
     currencySymbolCode: "BRL",
     weekStartsOn: 1,
     phoneCountry: "BR",
-    dateFnsLocale: ptBR,
   },
   "en-US": {
     label: "English (US)",
     currencySymbolCode: "USD",
     weekStartsOn: 0,
     phoneCountry: "US",
-    dateFnsLocale: enUS,
   },
 };
 

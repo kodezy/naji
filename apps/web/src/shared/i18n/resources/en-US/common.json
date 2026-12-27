@@ -6,6 +6,17 @@
   "search": "Search",
   "time": "Time",
   "chooseDateTime": "Choose date and time",
+  "notifications": "Notifications",
+  "notFound": {
+    "title": "Page not found",
+    "description": "The address may be wrong, or the page no longer exists.",
+    "action": "Go to the home page"
+  },
+  "loadError": {
+    "title": "This page could not be loaded",
+    "description": "Check your connection and try again.",
+    "action": "Try again"
+  },
   "themes": {
     "system": "System",
     "light": "Light",

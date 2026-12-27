@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyFrame } from "@/components/ui/empty-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/shared/auth/client";
+import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { authorizationRedirect, grantedScopes, type OAuthRequest, readOAuthRequest } from "@/shared/auth/oauth-request";
 import { cn } from "@/shared/cn";
 import { notifyError } from "@/shared/feedback/notify";
@@ -141,7 +142,7 @@ function ConsentCard({ request, app, email, onNavigate, onNotYou, onExpired }: C
         return;
       }
 
-      notifyError(t("submitFailed", { reason: error?.message ?? t("expiredTitle") }));
+      notifyError(t("submitFailed", { reason: error ? authClientErrorMessage(error, t("tryAgain")) : t("tryAgain") }));
 
       return;
     }
