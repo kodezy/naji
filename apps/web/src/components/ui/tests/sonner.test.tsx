@@ -1,6 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Toaster } from "@/components/ui/sonner";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
@@ -36,5 +38,36 @@ describe("Toaster", () => {
     expect(toast).toHaveAttribute("data-type", "success");
     expect(list.style.getPropertyValue("--success-bg")).toBe("var(--popover)");
     expect(list.style.getPropertyValue("--success-text")).toBe("var(--popover-foreground)");
+  });
+
+  it("keeps a toast action usable over an open dialog, without closing it", async () => {
+    const onAction = vi.fn();
+    const onOpenChange = vi.fn();
+
+    render(
+      <>
+        <Dialog open onOpenChange={onOpenChange}>
+          <DialogContent>
+            <DialogTitle>New transaction</DialogTitle>
+            <DialogDescription>Fill in the form</DialogDescription>
+          </DialogContent>
+        </Dialog>
+        <Toaster />
+      </>,
+    );
+    act(() => {
+      notifySuccess("Ready", {
+        action: (
+          <button type="button" onClick={onAction}>
+            Download
+          </button>
+        ),
+      });
+    });
+
+    await userEvent.click(await screen.findByText("Download"));
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });
