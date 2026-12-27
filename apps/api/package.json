@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1186.0",
+    "@aws-sdk/lib-storage": "3.1186.0",
     "@better-auth/mcp": "1.7.31",
     "@better-auth/oauth-provider": "1.7.31",
     "@modelcontextprotocol/sdk": "^1.32.3",
@@ -31,12 +32,14 @@
     "better-auth": "1.7.31",
     "bullmq": "6.9.0",
     "express": "5.3.0",
+    "hucre": "1.4.0",
     "ioredis": "6.2.0",
     "multer": "2.5.0",
     "nodemailer": "10.6.8",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "sharp": "0.35.6",
+    "yazl": "3.3.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -49,9 +52,12 @@
     "@types/node": "26.6.11",
     "@types/nodemailer": "8.0.2",
     "@types/supertest": "7.2.1",
+    "@types/yauzl": "3.4.0",
+    "@types/yazl": "3.3.1",
     "supertest": "7.3.2",
     "typescript": "6.0.3",
     "unplugin-swc": "2.0.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yauzl": "3.4.0"
   }
 }

@@ -54,6 +54,7 @@ Trades happen in the games and in chats with customers, outside Naji. A person r
 | **Customers**        | Register the people you trade with and see a summary per customer.                                                 |
 | **Communities**      | Register where you trade, link customers to those places, and see figures per community.                           |
 | **Assistant access** | Connect an AI app such as Claude or ChatGPT with one URL, choose what it may do, and disconnect it at any time.    |
+| **Data export**      | Download one file with everything you recorded and its attachments.                                                |
 
 The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades and tracks services; it does not buy or sell inside the games.
 
@@ -221,6 +222,16 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - Connected apps are listed with their level and date. Disconnecting asks for confirmation and removes the app's access; it can ask to connect again. Otherwise an app stays connected when the person signs out or their session expires.
 - Open screens refresh by themselves after any change, whether it came from another tab or an assistant.
 
+### Data export
+
+- From Account, Data, the person asks for a copy of their data and keeps using Naji while it is prepared. A notice on any screen says when it is ready or that it failed; no email is sent.
+- The copy is one ZIP with an XLSX workbook and every transaction attachment. The workbook has a sheet each for transactions, services, stock in hand, customers, communities, games, accounts, servers, assets, registered services, and both kinds of category. There are no filters.
+- Records are numbered from 1 by date, purchases, sales, and services together. That number names the folder of a record's attachments.
+- An attachment that can no longer be found is left out and listed in the file, and the person is told how many are missing.
+- Each person has one export at a time. Asking again while one is being prepared returns that one; asking after it finished replaces it. The file can be downloaded for 7 days.
+- Sheet names, headers, and fixed values follow the interface language at the time of the request. What the person typed is never translated.
+- The copy is for reading and safekeeping: Naji cannot import it back. It leaves out the profile, photo, password, sessions, and connected apps. Assistants cannot request or download it.
+
 ### Filters
 
 `Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, `Community`, and `Service category` (`Transactions` also by `Type`); `Services` filters by `Game`, `Account`, `Server`, `Customer`, and `Service category`; `Inventory` filters by `Game`, `Account`, `Server`, `Category`, and `Asset`, without a period.
@@ -313,6 +324,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 | Resubmit a sale after losing the response, even with balance for another sale.                                                        | The original result is returned, a single sale is registered, the quantity is deducted once, and the realized result counts once.                                                                               |
 | Consolidate on `Inventory` the same asset from two accounts, one with 2 units at R$ 100,00 each and another with 1 unit at R$ 160,00. | Consolidated stock is 3 units, total cost R$ 360,00, average unit cost R$ 120,00. A sale from the second account uses the unit cost of R$ 160,00.                                                               |
 | Access another user's transaction or use an ended session.                                                                            | Access is refused.                                                                                                                                                                                              |
+| Export the data of an account with records and attachments.                                                                           | The file holds every record of that person with the same values as the screens, the attachments as they were sent, and nothing from another user.                                                               |
 | Select a period that excludes an earlier purchase still in stock.                                                                     | Indicators and chart respect the period; `Inventory` shows the current balance.                                                                                                                                 |
 
 ## Resolved open points

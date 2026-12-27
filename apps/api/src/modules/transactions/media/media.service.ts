@@ -5,10 +5,11 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import { APP_CONFIG, type AppConfig } from "../../../shared/config/config.js";
 import { AppError, fieldError, invalidMedia, notFound } from "../../../shared/http/app-error.js";
+import { contentDisposition } from "../../../shared/http/content-disposition.js";
 import { isMissingObject, StorageService } from "../../../shared/storage/storage.service.js";
 import { toMediaDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
-import { type Attachment, contentDisposition, type Upload, validateAttachment } from "./attachment.js";
+import { type Attachment, type Upload, validateAttachment } from "./attachment.js";
 import { TransactionMediaRepository } from "./media.repository.js";
 
 const OPERATION_ID = /^[A-Za-z0-9-]{8,64}$/;
