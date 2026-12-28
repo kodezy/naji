@@ -4,8 +4,7 @@ import { ModulesContainer } from "@nestjs/core";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { testApp } from "../../../../test/support/http.js";
-import { MCP_TOOLS } from "../mcp.tools.js";
-import type { RegisteredTool } from "../tools/tool.js";
+import { MCP_TOOLS, type RegisteredTool } from "../tools/tool.js";
 
 const CATALOG = ["games", "accounts", "servers", "categories", "service-categories", "assets", "services"];
 
