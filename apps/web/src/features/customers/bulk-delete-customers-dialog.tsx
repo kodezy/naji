@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useBulkDeleteCustomers, useCustomerDeletionImpact } from "@/hooks/use-customers";
+import { useBulkDeleteCustomers, useCustomerDeletionImpact } from "@/features/customers/use-customers";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type BulkDeleteCustomersDialogProps = {

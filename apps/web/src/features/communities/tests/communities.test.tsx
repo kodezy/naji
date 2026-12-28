@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { CommunitiesPage } from "@/pages/communities";
+import { CommunitiesPage } from "@/features/communities/communities-page";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { filterSearchSchema } from "@/shared/filters/search";
 import { setLocale } from "@/shared/i18n/store";

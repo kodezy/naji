@@ -2,15 +2,15 @@ import type { CommunitySummary } from "@naji/schemas";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CommunitiesTable } from "@/components/communities/communities-table";
-import { CommunityForm } from "@/components/communities/community-form";
-import { COMMUNITY_SORT_ORDERS, DEFAULT_COMMUNITY_SORT } from "@/components/communities/community-sort";
-import { DeleteCommunityDialog } from "@/components/communities/delete-community-dialog";
 import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { SearchBox } from "@/components/filters/search-box";
 import { PageHeader } from "@/components/layout/page-header";
 import { CreateButton } from "@/components/ui/create-button";
-import { useCommunitySummaries } from "@/hooks/use-communities";
+import { CommunitiesTable } from "@/features/communities/communities-table";
+import { CommunityForm } from "@/features/communities/community-form";
+import { COMMUNITY_SORT_ORDERS, DEFAULT_COMMUNITY_SORT } from "@/features/communities/community-sort";
+import { DeleteCommunityDialog } from "@/features/communities/delete-community-dialog";
+import { useCommunitySummaries } from "@/features/communities/use-communities";
 import { useFilters } from "@/hooks/use-filters";
 import { useTableSort } from "@/hooks/use-table-sort";
 

@@ -1,8 +1,8 @@
 import { COMMUNITY_ICON_KEYS, type CommunityIcon as CommunityIconKey } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
-import { COMMUNITY_ICONS } from "@/components/communities/community-icon";
 import { IconGridPicker } from "@/components/ui/icon-grid-picker";
+import { COMMUNITY_ICONS } from "@/features/communities/community-icon";
 
 type CommunityIconPickerProps = {
   value: CommunityIconKey;

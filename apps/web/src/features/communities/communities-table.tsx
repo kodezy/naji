@@ -13,8 +13,6 @@ import { ExternalLink, Network, SearchX, TriangleAlert } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CommunityIcon } from "@/components/communities/community-icon";
-import type { CommunitySortKey } from "@/components/communities/community-sort";
 import { Button } from "@/components/ui/button";
 import { EmptyFrame } from "@/components/ui/empty-frame";
 import { RowActions } from "@/components/ui/row-actions";
@@ -27,6 +25,8 @@ import { TableRefreshBar } from "@/components/ui/table-refresh-bar";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
+import { CommunityIcon } from "@/features/communities/community-icon";
+import type { CommunitySortKey } from "@/features/communities/community-sort";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";

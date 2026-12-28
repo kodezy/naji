@@ -12,8 +12,6 @@ import { ExternalLink, SearchX, TriangleAlert, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CommunityIcon } from "@/components/communities/community-icon";
-import type { CustomerSortKey } from "@/components/customers/customer-sort";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyFrame } from "@/components/ui/empty-frame";
@@ -27,6 +25,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
+import { CommunityIcon } from "@/features/communities/community-icon";
+import type { CustomerSortKey } from "@/features/customers/customer-sort";
 import type { RowSelection } from "@/hooks/use-row-selection";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";

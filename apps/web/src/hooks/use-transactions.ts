@@ -5,25 +5,13 @@ import {
   transactionLocationSchema,
   transactionPageSchema,
 } from "@naji/schemas";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { searchParams } from "@/shared/api/search-params";
 import { FILTER_KEYS, type FilterSearch } from "@/shared/filters/search";
 
 const QUERY_KEYS = [...FILTER_KEYS, "recordKind", "serviceTypeId", "status", "from", "to", "q"] as const;
-const LEDGER_KEYS = [
-  "transactions",
-  "performance",
-  "customers",
-  "communities",
-  "servers",
-  "categories",
-  "assets",
-  "serviceTypes",
-  "services",
-  "inventory",
-] as const;
 
 type Scope = { recordKind?: RecordKind };
 
@@ -69,12 +57,6 @@ export function useSuggestion(enabled: boolean) {
     queryFn: async () => suggestionSchema.parse(await apiFetch<unknown>("/api/transactions/suggestion")),
     enabled,
   });
-}
-
-export function useInvalidateLedger() {
-  const queryClient = useQueryClient();
-
-  return () => Promise.all(LEDGER_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }
 
 function transactionParams(search: FilterSearch, scope: Scope): URLSearchParams {
