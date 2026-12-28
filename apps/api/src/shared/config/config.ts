@@ -1,6 +1,7 @@
 export const APP_CONFIG = Symbol("APP_CONFIG");
 
 const MIN_SECRET_LENGTH = 32;
+const EXAMPLE_SECRET = "replace-me-with-a-random-string-of-32-or-more-chars";
 const DEFAULT_API_PORT = 3000;
 const DEFAULT_RATE_LIMIT_WINDOW_SEC = 60;
 const DEFAULT_RATE_LIMIT_MAX = 300;
@@ -74,6 +75,7 @@ export type AppConfig = {
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const problems: string[] = [];
 
+  const nodeEnv = env.NODE_ENV || "development";
   const databaseUrl = requireValue(env, "DATABASE_URL", problems);
   const redisUrl = requireValue(env, "REDIS_URL", problems);
   const authSecret = requireValue(env, "BETTER_AUTH_SECRET", problems);
@@ -133,12 +135,16 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     problems.push(`BETTER_AUTH_SECRET (must be at least ${MIN_SECRET_LENGTH} characters)`);
   }
 
+  if (nodeEnv === "production" && authSecret === EXAMPLE_SECRET) {
+    problems.push("BETTER_AUTH_SECRET (must not be the value from .env.example)");
+  }
+
   if (problems.length > 0) {
     throw new Error(`Invalid environment: ${problems.join(", ")}`);
   }
 
   return {
-    nodeEnv: env.NODE_ENV || "development",
+    nodeEnv,
     host: env.API_HOST || "localhost",
     port,
     databaseUrl,

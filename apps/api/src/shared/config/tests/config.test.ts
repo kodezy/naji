@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
+
 import { describe, expect, it } from "vitest";
 
 import { loadConfig } from "../config.js";
@@ -38,6 +41,15 @@ describe("loadConfig", () => {
 
   it("rejects a secret shorter than 32 characters", () => {
     expect(() => loadConfig({ ...validEnv, BETTER_AUTH_SECRET: "short-secret" })).toThrow(/BETTER_AUTH_SECRET/);
+  });
+
+  it("rejects the secret from .env.example in production only", () => {
+    const example = parseEnv(readFileSync(new URL("../../../../../../.env.example", import.meta.url), "utf8"));
+    const env = { ...validEnv, BETTER_AUTH_SECRET: example.BETTER_AUTH_SECRET };
+
+    expect(() => loadConfig({ ...env, NODE_ENV: "production" })).toThrow(/BETTER_AUTH_SECRET.*\.env\.example/);
+    expect(loadConfig({ ...env, NODE_ENV: "development" }).nodeEnv).toBe("development");
+    expect(loadConfig({ ...validEnv, NODE_ENV: "production" }).nodeEnv).toBe("production");
   });
 
   it("splits trusted origins on commas", () => {
