@@ -58,15 +58,8 @@
   "data": "Dados",
   "dataIntro": "Baixe uma cópia de tudo o que você registrou no Naji: uma planilha com seus dados e os anexos das transações.",
   "exportData": "Exportar dados",
-  "dataPreparing": "Preparando seus dados. Você pode fechar esta janela; avisamos quando estiver pronto.",
-  "dataReady": "Seus dados estão prontos",
-  "dataReadyToDownload": "Pronto para baixar",
-  "dataAvailableUntil": "Disponível até {{date}}",
-  "dataMissingAttachments_one": "{{count}} anexo não foi encontrado. A lista está no arquivo.",
-  "dataMissingAttachments_other": "{{count}} anexos não foram encontrados. A lista está no arquivo.",
-  "downloadData": "Baixar",
-  "generateDataAgain": "Gerar de novo",
-  "dataFailed": "Não foi possível preparar seus dados.",
-  "dataNotRequested": "Dados não exportados: {{reason}}",
-  "dataLoadFailed": "Não foi possível carregar a exportação"
+  "dataPreparing": "Preparando…",
+  "dataPreparingHint": "O download começa sozinho. Você pode fechar esta janela.",
+  "dataBusy": "Dados não exportados: já há um download em andamento. Tente de novo quando ele terminar.",
+  "dataFailed": "Dados não exportados: não foi possível preparar o arquivo."
 }

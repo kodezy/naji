@@ -1,178 +1,139 @@
-import type { ExportDto } from "@naji/schemas";
+import { exportCookieName } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ExportNotice } from "@/components/account/export-notice";
 import { ExportPanel } from "@/components/account/export-panel";
 import { Toaster } from "@/components/ui/sonner";
-import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { setLocale } from "@/shared/i18n/store";
 
-vi.mock("@/shared/api/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/shared/api/client")>()),
-  apiFetch: vi.fn(),
-}));
-
-const fetcher = vi.mocked(apiFetch);
-
-const pending: ExportDto = {
-  id: "e1",
-  status: "PENDING",
-  requestedAt: "2026-12-26T12:00:00.000Z",
-  expiresAt: null,
-  byteSize: null,
-  missingAttachments: 0,
-};
-const ready: ExportDto = {
-  ...pending,
-  status: "READY",
-  expiresAt: "2027-01-02T12:00:00.000Z",
-  byteSize: 3 * 1024 * 1024,
-};
-const failed: ExportDto = { ...pending, status: "FAILED" };
-
-let server: ExportDto | null = null;
-let client: QueryClient;
-
 function renderExport() {
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-  render(
+  const client = new QueryClient();
+  const tree = (open: boolean) => (
     <QueryClientProvider client={client}>
-      <ExportNotice />
-      <ExportPanel />
+      {open && <ExportPanel />}
       <Toaster />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(tree(true));
+
+  return {
+    reopen: () => {
+      view.rerender(tree(false));
+      view.rerender(tree(true));
+    },
+  };
 }
 
-async function serverBecomes(next: ExportDto | null) {
-  server = next;
-  await act(() => client.invalidateQueries());
+async function pass(milliseconds: number) {
+  await act(() => vi.advanceTimersByTimeAsync(milliseconds));
+  await act(() => vi.advanceTimersByTimeAsync(1));
+}
+
+async function click(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+  await pass(0);
+}
+
+function frames(): HTMLIFrameElement[] {
+  return [...document.querySelectorAll("iframe")];
+}
+
+function answer(outcome: string) {
+  const ticket = new URL(frames()[0]?.src ?? "").searchParams.get("ticket") ?? "";
+
+  vi.spyOn(document, "cookie", "get").mockReturnValue(`${exportCookieName(ticket)}=${outcome}`);
 }
 
 describe("data export", () => {
   beforeEach(() => {
-    server = null;
-    fetcher.mockReset();
-    fetcher.mockImplementation(async (_path, init) => {
-      if (init?.method === "POST") {
-        server = pending;
-      }
-
-      return server as never;
-    });
+    vi.useFakeTimers({ shouldAdvanceTime: false });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await pass(5 * 60_000);
     toast.dismiss();
+    await pass(1000);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     setLocale("en-US");
   });
 
-  it("requests an export in the interface language and shows it in preparation", async () => {
+  it("starts one download in the interface language and waits for it to begin", async () => {
     setLocale("pt-BR");
     renderExport();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Exportar dados" }));
+    await click("Exportar dados");
+    await click("Preparando…");
 
-    expect(await screen.findByText(/Preparando seus dados/)).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(fetcher).toHaveBeenCalledWith("/api/export", {
-      method: "POST",
-      body: JSON.stringify({ locale: "pt-BR" }),
-    });
-    await waitFor(() => expect(screen.getByText(/Preparando/).closest("[role=status]")).toHaveFocus());
+    const [frame, ...others] = frames();
+    const url = new URL(frame?.src ?? "");
+
+    expect(others).toEqual([]);
+    expect(url.pathname).toBe("/api/export");
+    expect(url.searchParams.get("locale")).toBe("pt-BR");
+    expect(screen.getByRole("button", { name: "Preparando…" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("O download começa sozinho");
+
+    answer("started");
+    await pass(500);
+
+    expect(screen.getByRole("button", { name: "Exportar dados" })).toHaveAttribute("aria-disabled", "false");
+    expect(frames()).toEqual([]);
   });
 
-  it("offers the file with its size and last day when it is ready", async () => {
-    server = ready;
+  it("starts one download on a double click", async () => {
     renderExport();
 
-    const link = await screen.findByRole("link", { name: "Download" });
+    const button = screen.getByRole("button", { name: "Export data" });
 
-    expect(link).toHaveAttribute("href", "/api/export/file");
-    expect(link).toHaveAttribute("download");
-    expect(screen.getByText("3 MB")).toBeInTheDocument();
-    expect(screen.getByText("Available until 01/02/2027")).toBeInTheDocument();
-    expect(screen.queryByText(/not found/)).not.toBeInTheDocument();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await pass(0);
 
-    await userEvent.click(screen.getByRole("button", { name: "Generate again" }));
-
-    expect(await screen.findByText(/Preparing your data/)).toBeInTheDocument();
+    expect(frames()).toHaveLength(1);
   });
 
   it.each([
-    [1, "1 attachment was not found. The list is in the file."],
-    [3, "3 attachments were not found. The list is in the file."],
-  ])("says that %i attachments are missing", async (missingAttachments, message) => {
-    server = { ...ready, missingAttachments };
+    ["busy", "Data not exported: a download is already in progress. Try again when it finishes."],
+    ["failed", "Data not exported: the file could not be prepared."],
+  ])("says why when the server answers %s", async (outcome, message) => {
     renderExport();
+    await click("Export data");
 
-    expect(await screen.findByText(message)).toBeInTheDocument();
+    answer(outcome);
+    await pass(500);
+
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export data" })).toHaveAttribute("aria-disabled", "false");
   });
 
-  it("offers to try again after a failure", async () => {
-    server = failed;
+  it("fails at once when the server answers with an error page", async () => {
     renderExport();
+    await click("Export data");
 
-    expect(await screen.findByText("Could not prepare your data.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.load(frames()[0] as HTMLIFrameElement);
+    await pass(0);
 
-    expect(await screen.findByText(/Preparing your data/)).toBeInTheDocument();
+    expect(screen.getByText("Data not exported: the file could not be prepared.")).toBeInTheDocument();
   });
 
-  it("keeps the action and says why when the request is refused", async () => {
+  it("gives up when the server never answers", async () => {
     renderExport();
+    await click("Export data");
+    await pass(3 * 60_000);
 
-    const action = await screen.findByRole("button", { name: "Export data" });
-
-    fetcher.mockRejectedValueOnce(new ApiRequestError(500, { code: "INTERNAL_ERROR", message: "Unexpected error" }));
-    await userEvent.click(action);
-
-    expect(await screen.findByText(/^Data not exported:/)).toBeInTheDocument();
-    expect(action).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Export data" })).toBeInTheDocument();
+    expect(frames()).toEqual([]);
   });
 
-  it("shows a load failure with a way to retry", async () => {
-    fetcher.mockRejectedValueOnce(new Error("offline"));
-    renderExport();
+  it("stays busy when the dialog is closed and opened again", async () => {
+    const { reopen } = renderExport();
 
-    expect(await screen.findByText("Could not load the export")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await click("Export data");
+    act(reopen);
 
-    expect(await screen.findByRole("button", { name: "Export data" })).toBeInTheDocument();
-  });
-
-  it("announces a finished export once, with the download", async () => {
-    server = pending;
-    renderExport();
-    await screen.findByText(/Preparing your data/);
-
-    await serverBecomes(ready);
-    await serverBecomes({ ...ready });
-
-    expect(await screen.findAllByText("Your data is ready")).toHaveLength(1);
-    expect(screen.getAllByRole("link", { name: "Download" })).toHaveLength(2);
-  });
-
-  it("announces a failed export", async () => {
-    server = pending;
-    renderExport();
-    await screen.findByText(/Preparing your data/);
-    await serverBecomes(failed);
-
-    await waitFor(() => expect(screen.getAllByText("Could not prepare your data.")).toHaveLength(2));
-  });
-
-  it("announces nothing when the page opens on a finished export", async () => {
-    server = ready;
-    renderExport();
-    await screen.findByText("Ready to download");
-    await serverBecomes({ ...ready });
-
-    expect(screen.queryByText("Your data is ready")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Preparing…" })).toBeInTheDocument();
   });
 });

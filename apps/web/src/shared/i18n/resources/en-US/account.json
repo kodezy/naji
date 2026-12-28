@@ -58,15 +58,8 @@
   "data": "Data",
   "dataIntro": "Download a copy of everything you recorded in Naji: a spreadsheet with your data and the attachments of your transactions.",
   "exportData": "Export data",
-  "dataPreparing": "Preparing your data. You can close this window; we will let you know when it is ready.",
-  "dataReady": "Your data is ready",
-  "dataReadyToDownload": "Ready to download",
-  "dataAvailableUntil": "Available until {{date}}",
-  "dataMissingAttachments_one": "{{count}} attachment was not found. The list is in the file.",
-  "dataMissingAttachments_other": "{{count}} attachments were not found. The list is in the file.",
-  "downloadData": "Download",
-  "generateDataAgain": "Generate again",
-  "dataFailed": "Could not prepare your data.",
-  "dataNotRequested": "Data not exported: {{reason}}",
-  "dataLoadFailed": "Could not load the export"
+  "dataPreparing": "Preparing…",
+  "dataPreparingHint": "The download starts on its own. You can close this window.",
+  "dataBusy": "Data not exported: a download is already in progress. Try again when it finishes.",
+  "dataFailed": "Data not exported: the file could not be prepared."
 }

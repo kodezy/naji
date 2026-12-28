@@ -18,11 +18,11 @@ import { unzip } from "../../../../test/support/zip.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 import { StorageService } from "../../../shared/storage/storage.service.js";
 import { LABELS } from "../archive/labels.js";
-import { ExportBuilder } from "../export.builder.js";
+import { ExportService } from "../export.service.js";
 
 const BUCKET = process.env.S3_BUCKET_TEST ?? "";
 
-type Exported = { files: Map<string, Buffer>; missing: string[]; sheets: Record<string, unknown[][]> };
+type Exported = { files: Map<string, Buffer>; sheets: Record<string, unknown[][]> };
 
 describe("data export archive", () => {
   const ready = testApp();
@@ -50,11 +50,11 @@ describe("data export archive", () => {
   async function exportOf(email = "player@mail.com", locale: EmailLocale = "pt-BR"): Promise<Exported> {
     const { app } = await ready;
     const { id } = await app.get(PrismaService).user.findUniqueOrThrow({ where: { email } });
-    const { stream, missing } = await app.get(ExportBuilder).build(id, locale);
+    const stream = await app.get(ExportService).build(id, locale);
     const files = await unzip(await buffer(stream));
     const workbook = await readXlsx(files.get("naji.xlsx") ?? Buffer.alloc(0));
 
-    return { files, missing, sheets: Object.fromEntries(workbook.sheets.map(({ name, rows }) => [name, rows])) };
+    return { files, sheets: Object.fromEntries(workbook.sheets.map(({ name, rows }) => [name, rows])) };
   }
 
   async function upload(transactionId: string, content: Buffer, filename: string): Promise<void> {
@@ -228,10 +228,9 @@ describe("data export archive", () => {
 
       await signUp(app, "empty@mail.com");
 
-      const { files, missing, sheets } = await exportOf("empty@mail.com", locale);
+      const { files, sheets } = await exportOf("empty@mail.com", locale);
 
       expect([...files.keys()]).toEqual(["naji.xlsx"]);
-      expect(missing).toEqual([]);
       expect(Object.keys(sheets)).toEqual(Object.values(LABELS[locale].sheets));
 
       for (const rows of Object.values(sheets)) {
@@ -253,7 +252,7 @@ describe("data export archive", () => {
     await upload(id, Buffer.from("segunda nota"), "nota.txt");
     await upload(id, photo, "ação.png");
 
-    const { files, missing, sheets } = await exportOf();
+    const { files, sheets } = await exportOf();
 
     expect([...files.keys()]).toEqual([
       "naji.xlsx",
@@ -265,7 +264,6 @@ describe("data export archive", () => {
     expect(files.get("anexos/2/2-nota.txt")?.toString()).toBe("segunda nota");
     expect(files.get("anexos/2/3-ação.png")?.equals(photo)).toBe(true);
     expect(sheets.Transações?.[2]?.at(-1)).toBe("1-nota.txt, 2-nota.txt, 3-ação.png");
-    expect(missing).toEqual([]);
   });
 
   it("lists an attachment missing from storage and keeps the others", async () => {
@@ -279,9 +277,8 @@ describe("data export archive", () => {
 
     await app.get(StorageService).delete(BUCKET, lost.storageKey);
 
-    const { files, missing } = await exportOf("player@mail.com", "en-US");
+    const { files } = await exportOf("player@mail.com", "en-US");
 
-    expect(missing).toEqual(["attachments/1/1-perdida.txt"]);
     expect(files.get("missing-attachments.txt")?.toString()).toBe("attachments/1/1-perdida.txt\n");
     expect(files.get("attachments/1/2-guardada.txt")?.toString()).toBe("guardada");
   });

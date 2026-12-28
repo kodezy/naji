@@ -69,8 +69,6 @@ const EXCLUDED = new Set([
   "DELETE /api/connections",
   "DELETE /api/connections/:clientId",
   "GET /api/export",
-  "POST /api/export",
-  "GET /api/export/file",
   "GET /api/realtime",
   "POST /api/mcp",
   "ALL /api/mcp",
