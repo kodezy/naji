@@ -14,7 +14,6 @@ import { Boxes, SearchX, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { Button } from "@/components/ui/button";
 import { EmptyFrame } from "@/components/ui/empty-frame";
 import { RowExpander } from "@/components/ui/row-expander";
@@ -27,6 +26,7 @@ import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { fromCostUnits, toCostUnits } from "@/features/inventory/cost-units";
 import { stockPlace } from "@/features/inventory/stock-place";
+import { NewTransactionButton } from "@/features/transactions/new-transaction-button";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 import { useLocale } from "@/shared/i18n/store";
