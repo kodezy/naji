@@ -93,7 +93,7 @@ function AddApp() {
 
   return (
     <div className="flex flex-col gap-2">
-      <McpAddress url={`${window.location.origin}/api/mcp`} />
+      <McpAddress />
       <p className="text-sm text-muted-foreground">{t("addHint")}</p>
     </div>
   );

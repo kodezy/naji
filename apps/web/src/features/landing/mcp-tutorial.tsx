@@ -4,13 +4,12 @@ import { useTranslation } from "react-i18next";
 import { Reveal } from "@/components/effects/reveal";
 import { McpAddress } from "@/features/account/mcp-address";
 
-const MCP_URL = "https://naji.live/api/mcp";
 const STEP_DELAY = 0.08;
 
 export function McpTutorial() {
   const { t } = useTranslation("landing");
   const steps = [
-    { name: "copy", visual: <McpAddress url={MCP_URL} /> },
+    { name: "copy", visual: <McpAddress /> },
     { name: "access", visual: <AccessLevels /> },
     { name: "ask", visual: <Conversation /> },
   ] as const;
