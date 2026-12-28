@@ -1,7 +1,8 @@
 import type { CommunitiesQuery, CreateCommunityInput, UpdateCommunityInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { invalidReference, notFound } from "../../shared/http/app-error.js";
+import { invalidReference } from "../../shared/http/app-error.js";
+import { orNotFound } from "../../shared/http/or-not-found.js";
 import { dateRange } from "../../shared/prisma/date-range.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { CommunitiesRepository } from "./communities.repository.js";
@@ -50,12 +51,6 @@ export class CommunitiesService {
   }
 
   private async find(userId: string, id: string) {
-    const community = await this.communities.findOwned(userId, id);
-
-    if (!community) {
-      throw notFound();
-    }
-
-    return community;
+    return orNotFound(await this.communities.findOwned(userId, id));
   }
 }

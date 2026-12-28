@@ -2,6 +2,7 @@ import type { CreateTransactionInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { invalidReference, notFound } from "../../shared/http/app-error.js";
+import { orNotFound } from "../../shared/http/or-not-found.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { TransactionsRepository, type Tx } from "./transactions.repository.js";
 
@@ -17,11 +18,7 @@ export class ReferenceResolver {
   constructor(@Inject(TransactionsRepository) private readonly transactions: TransactionsRepository) {}
 
   async game(tx: Tx, userId: string, gameId: string): Promise<GameScope> {
-    const game = await this.transactions.findGame(tx, userId, gameId);
-
-    if (!game) {
-      throw notFound();
-    }
+    const game = orNotFound(await this.transactions.findGame(tx, userId, gameId));
 
     return { userId, gameId: game.id };
   }
@@ -73,13 +70,11 @@ export function inGame(
   field: string,
   message: string,
 ): string {
-  if (!found) {
-    throw notFound();
-  }
+  const row = orNotFound(found);
 
-  if (found.gameId !== gameId) {
+  if (row.gameId !== gameId) {
     throw invalidReference(message, { field });
   }
 
-  return found.id;
+  return row.id;
 }

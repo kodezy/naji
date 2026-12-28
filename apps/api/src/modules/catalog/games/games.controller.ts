@@ -9,27 +9,27 @@ import {
 } from "@naji/schemas";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post } from "@nestjs/common";
 
-import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
-import { CurrentUser } from "../auth/current-user.decorator.js";
-import { CatalogService } from "./catalog.service.js";
+import { ZodValidationPipe } from "../../../shared/http/zod-validation.pipe.js";
+import { CurrentUser } from "../../auth/current-user.decorator.js";
+import { GamesService } from "./games.service.js";
 
 @Controller("games")
 export class GamesController {
-  constructor(@Inject(CatalogService) private readonly catalog: CatalogService) {}
+  constructor(@Inject(GamesService) private readonly games: GamesService) {}
 
   @Get()
   list(@CurrentUser() user: SessionUser) {
-    return this.catalog.listGames(user.id);
+    return this.games.list(user.id);
   }
 
   @Get(":id")
   get(@CurrentUser() user: SessionUser, @Param("id") id: string) {
-    return this.catalog.getGame(user.id, id);
+    return this.games.get(user.id, id);
   }
 
   @Post()
   create(@CurrentUser() user: SessionUser, @Body(new ZodValidationPipe(createGameSchema)) body: CreateGameInput) {
-    return this.catalog.createGame(user.id, body);
+    return this.games.create(user.id, body);
   }
 
   @Patch(":id")
@@ -38,12 +38,12 @@ export class GamesController {
     @Param("id") id: string,
     @Body(new ZodValidationPipe(updateGameSchema)) body: UpdateGameInput,
   ) {
-    return this.catalog.updateGame(user.id, id, body);
+    return this.games.update(user.id, id, body);
   }
 
   @Get(":id/deletion-impact")
   deletionImpact(@CurrentUser() user: SessionUser, @Param("id") id: string) {
-    return this.catalog.gameDeletionImpact(user.id, id);
+    return this.games.deletionImpact(user.id, id);
   }
 
   @Post(":id/delete-with-records")
@@ -53,12 +53,12 @@ export class GamesController {
     @Param("id") id: string,
     @Body(new ZodValidationPipe(deleteGameWithRecordsSchema)) body: DeleteGameWithRecordsInput,
   ) {
-    return this.catalog.deleteGameWithRecords(user.id, id, body);
+    return this.games.deleteWithRecords(user.id, id, body);
   }
 
   @Delete(":id")
   @HttpCode(204)
   remove(@CurrentUser() user: SessionUser, @Param("id") id: string) {
-    return this.catalog.deleteGame(user.id, id);
+    return this.games.delete(user.id, id);
   }
 }

@@ -9,27 +9,27 @@ import {
 } from "@naji/schemas";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query } from "@nestjs/common";
 
-import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
-import { CurrentUser } from "../auth/current-user.decorator.js";
-import { CatalogService } from "./catalog.service.js";
+import { ZodValidationPipe } from "../../../shared/http/zod-validation.pipe.js";
+import { CurrentUser } from "../../auth/current-user.decorator.js";
+import { ServicesService } from "./services.service.js";
 
 @Controller("services")
 export class ServicesController {
-  constructor(@Inject(CatalogService) private readonly catalog: CatalogService) {}
+  constructor(@Inject(ServicesService) private readonly services: ServicesService) {}
 
   @Get()
   list(@CurrentUser() user: SessionUser, @Query(new ZodValidationPipe(gameScopedQuerySchema)) query: GameScopedQuery) {
-    return this.catalog.listServices(user.id, query);
+    return this.services.list(user.id, query);
   }
 
   @Get(":id")
   get(@CurrentUser() user: SessionUser, @Param("id") id: string) {
-    return this.catalog.getService(user.id, id);
+    return this.services.get(user.id, id);
   }
 
   @Post()
   create(@CurrentUser() user: SessionUser, @Body(new ZodValidationPipe(createServiceSchema)) body: CreateServiceInput) {
-    return this.catalog.createService(user.id, body);
+    return this.services.create(user.id, body);
   }
 
   @Patch(":id")
@@ -38,12 +38,12 @@ export class ServicesController {
     @Param("id") id: string,
     @Body(new ZodValidationPipe(updateServiceSchema)) body: UpdateServiceInput,
   ) {
-    return this.catalog.updateService(user.id, id, body);
+    return this.services.update(user.id, id, body);
   }
 
   @Delete(":id")
   @HttpCode(204)
   remove(@CurrentUser() user: SessionUser, @Param("id") id: string) {
-    return this.catalog.deleteService(user.id, id);
+    return this.services.delete(user.id, id);
   }
 }

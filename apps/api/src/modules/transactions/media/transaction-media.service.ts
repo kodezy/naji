@@ -6,6 +6,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { APP_CONFIG, type AppConfig } from "../../../shared/config/config.js";
 import { AppError, fieldError, invalidMedia, notFound } from "../../../shared/http/app-error.js";
 import { contentDisposition } from "../../../shared/http/content-disposition.js";
+import { orNotFound } from "../../../shared/http/or-not-found.js";
 import { isMissingObject, StorageService } from "../../../shared/storage/storage.service.js";
 import { toMediaDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
@@ -70,11 +71,7 @@ export class TransactionMediaService {
   }
 
   async getMedia(userId: string, transactionId: string, mediaId: string, download: boolean): Promise<MediaFile> {
-    const row = await this.media.find(userId, transactionId, mediaId);
-
-    if (!row) {
-      throw notFound();
-    }
+    const row = orNotFound(await this.media.find(userId, transactionId, mediaId));
 
     const { mediaType } = row;
     const isImage = mediaType.startsWith("image/");
@@ -93,11 +90,7 @@ export class TransactionMediaService {
   }
 
   async removeMedia(userId: string, transactionId: string, mediaId: string): Promise<void> {
-    const row = await this.media.find(userId, transactionId, mediaId);
-
-    if (!row) {
-      throw notFound();
-    }
+    const row = orNotFound(await this.media.find(userId, transactionId, mediaId));
 
     await this.storage.delete(this.bucket, row.storageKey);
     await this.media.remove(userId, row.id);
