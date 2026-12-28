@@ -1,9 +1,9 @@
 import { Euler, Matrix4, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { PIECES } from "@/components/landing/loot/arrangement";
-import { MODELS } from "@/components/landing/loot/models";
-import type { Model, Vector } from "@/components/landing/loot/models/model";
+import { PIECES } from "@/features/landing/loot/arrangement";
+import { MODELS } from "@/features/landing/loot/models";
+import type { Model, Vector } from "@/features/landing/loot/models/model";
 
 const names = Object.keys(MODELS) as (keyof typeof MODELS)[];
 const ORIGIN: Vector = [0, 0, 0];

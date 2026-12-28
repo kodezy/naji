@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { SectionLink } from "@/components/landing/section-link";
-import { LANDING_SECTIONS } from "@/components/landing/sections";
-import { useCurrentSection } from "@/components/landing/use-current-section";
 import { LocaleMenu } from "@/components/layout/locale-menu";
 import { ThemeMenu } from "@/components/layout/theme-menu";
 import { Button } from "@/components/ui/button";
+import { SectionLink } from "@/features/landing/section-link";
+import { LANDING_SECTIONS } from "@/features/landing/sections";
+import { useCurrentSection } from "@/features/landing/use-current-section";
 import { useScrolled } from "@/hooks/use-scrolled";
 
 export function LandingHeader() {

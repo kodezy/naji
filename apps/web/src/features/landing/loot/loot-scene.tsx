@@ -2,10 +2,10 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { type MouseEvent, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 
-import { DEPTHS, type Depth, PIECES } from "@/components/landing/loot/arrangement";
-import { LootItem, type Push } from "@/components/landing/loot/loot-item";
-import { type Box, scatter } from "@/components/landing/loot/scatter";
-import { StudioLight } from "@/components/landing/loot/studio-light";
+import { DEPTHS, type Depth, PIECES } from "@/features/landing/loot/arrangement";
+import { LootItem, type Push } from "@/features/landing/loot/loot-item";
+import { type Box, scatter } from "@/features/landing/loot/scatter";
+import { StudioLight } from "@/features/landing/loot/studio-light";
 
 const LAYERS = Object.keys(DEPTHS) as Depth[];
 const SHARP_DPR: [min: number, max: number] = [1, 1.5];

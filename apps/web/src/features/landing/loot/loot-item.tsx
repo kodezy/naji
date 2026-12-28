@@ -2,11 +2,11 @@ import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { DoubleSide, type Group, MathUtils, MeshBasicMaterial, MeshStandardMaterial, Vector2 } from "three";
 
-import { DEPTHS } from "@/components/landing/loot/arrangement";
-import { FINISHES, type Finish } from "@/components/landing/loot/finishes";
-import { MODELS } from "@/components/landing/loot/models";
-import type { Model } from "@/components/landing/loot/models/model";
-import { FLOAT_REACH, type Place } from "@/components/landing/loot/scatter";
+import { DEPTHS } from "@/features/landing/loot/arrangement";
+import { FINISHES, type Finish } from "@/features/landing/loot/finishes";
+import { MODELS } from "@/features/landing/loot/models";
+import type { Model } from "@/features/landing/loot/models/model";
+import { FLOAT_REACH, type Place } from "@/features/landing/loot/scatter";
 
 const FULL_TURN = Math.PI * 2;
 const GOLDEN_RATIO = 0.618;

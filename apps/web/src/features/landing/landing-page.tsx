@@ -3,18 +3,18 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Reveal } from "@/components/effects/reveal";
-import { Faq } from "@/components/landing/faq";
-import { FeatureTabs } from "@/components/landing/feature-tabs";
-import { HeroText } from "@/components/landing/hero-text";
-import { HeroTour } from "@/components/landing/hero-tour";
-import { LandingFooter } from "@/components/landing/landing-footer";
-import { LandingHeader } from "@/components/landing/landing-header";
-import { LedgerExample } from "@/components/landing/ledger-example";
-import { McpTutorial } from "@/components/landing/mcp-tutorial";
-import { SectionHeading } from "@/components/landing/section-heading";
 import { Button } from "@/components/ui/button";
+import { Faq } from "@/features/landing/faq";
+import { FeatureTabs } from "@/features/landing/feature-tabs";
+import { HeroText } from "@/features/landing/hero-text";
+import { HeroTour } from "@/features/landing/hero-tour";
+import { LandingFooter } from "@/features/landing/landing-footer";
+import { LandingHeader } from "@/features/landing/landing-header";
+import { LedgerExample } from "@/features/landing/ledger-example";
+import { McpTutorial } from "@/features/landing/mcp-tutorial";
+import { SectionHeading } from "@/features/landing/section-heading";
 
-const loadLootScene = () => import("@/components/landing/loot/loot-scene");
+const loadLootScene = () => import("@/features/landing/loot/loot-scene");
 const LootScene = lazy(loadLootScene);
 
 export function LandingPage() {

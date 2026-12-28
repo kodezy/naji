@@ -1,8 +1,8 @@
 import { type BufferGeometry, SphereGeometry } from "three";
 
-import { box, lathe, type Point, shade, tube } from "@/components/landing/loot/geometry";
-import { emblem } from "@/components/landing/loot/models/emblem";
-import type { Model, Part, Vector } from "@/components/landing/loot/models/model";
+import { box, lathe, type Point, shade, tube } from "@/features/landing/loot/geometry";
+import { emblem } from "@/features/landing/loot/models/emblem";
+import type { Model, Part, Vector } from "@/features/landing/loot/models/model";
 
 const STACKED_RADIUS = 0.36;
 const STACKED_THICKNESS = 0.12;

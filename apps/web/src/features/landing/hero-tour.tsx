@@ -2,7 +2,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { TourVideo } from "@/components/landing/tour-video";
+import { TourVideo } from "@/features/landing/tour-video";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useLocale } from "@/shared/i18n/store";
 import { ARRIVAL_EASE } from "@/shared/motion/ease";
