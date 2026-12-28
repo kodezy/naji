@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useBulkDeleteTransactions } from "@/features/transactions/api/use-bulk-delete";
+import { useBulkDeleteTransactions } from "@/features/transactions/api/use-bulk-delete-transactions";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type BulkDeleteTransactionsDialogProps = { ids: string[]; open: boolean; onClose: () => void; onDeleted: () => void };
