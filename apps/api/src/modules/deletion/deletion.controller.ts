@@ -8,7 +8,7 @@ import {
 import { Body, Controller, HttpCode, Inject, Param, Post } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
-import { CurrentUser } from "../auth/current-user.decorator.js";
+import { CurrentUser } from "../auth/session/current-user.decorator.js";
 import { DeletionService } from "./deletion.service.js";
 
 @Controller()

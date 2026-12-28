@@ -4,9 +4,9 @@ import { Reflector } from "@nestjs/core";
 import { fromNodeHeaders } from "better-auth/node";
 import type { Request } from "express";
 
-import { usesAccessTokenAuth } from "../../shared/http/access-token-auth.js";
-import { unauthenticated } from "../../shared/http/app-error.js";
-import { AUTH, type Auth } from "./auth.js";
+import { usesAccessTokenAuth } from "../../../shared/http/access-token-auth.js";
+import { unauthenticated } from "../../../shared/http/app-error.js";
+import { AUTH, type Auth } from "../auth.js";
 
 export type AuthenticatedRequest = Request & { user: SessionUser };
 

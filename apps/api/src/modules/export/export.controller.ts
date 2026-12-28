@@ -14,7 +14,7 @@ import { APP_CONFIG, type AppConfig } from "../../shared/config/config.js";
 import { toIsoDate } from "../../shared/date/iso-date.js";
 import { contentDisposition } from "../../shared/http/content-disposition.js";
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
-import { CurrentUser } from "../auth/current-user.decorator.js";
+import { CurrentUser } from "../auth/session/current-user.decorator.js";
 import { ExportService } from "./export.service.js";
 
 const OUTCOME_COOKIE_MS = 5 * 60_000;

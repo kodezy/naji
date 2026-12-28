@@ -16,7 +16,7 @@ import { ACCESS_TOKEN_AUTH_KEY } from "../../../shared/http/access-token-auth.js
 import { type AppError, forbiddenScope, unauthenticated } from "../../../shared/http/app-error.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 import { AUTH, type Auth } from "../auth.js";
-import { MCP_PATH } from "./oauth.js";
+import { MCP_PATH } from "./mcp-plugin.js";
 
 const ACCESS_TOKEN_TYPE = "at+jwt";
 const TOKEN_NOT_ALLOWED = "The access token does not allow this request";

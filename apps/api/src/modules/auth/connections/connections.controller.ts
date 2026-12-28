@@ -1,7 +1,7 @@
 import type { SessionUser } from "@naji/schemas";
 import { Controller, Delete, Get, HttpCode, Inject, Param } from "@nestjs/common";
 
-import { CurrentUser } from "../current-user.decorator.js";
+import { CurrentUser } from "../session/current-user.decorator.js";
 import { ConnectionsService } from "./connections.service.js";
 
 @Controller("connections")

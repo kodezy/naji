@@ -8,7 +8,7 @@ import { AUTH, createAuth } from "./auth.js";
 import { ConnectionsController } from "./connections/connections.controller.js";
 import { ConnectionsRepository } from "./connections/connections.repository.js";
 import { ConnectionsService } from "./connections/connections.service.js";
-import { MeController } from "./me.controller.js";
+import { MeController } from "./session/me.controller.js";
 
 @Module({
   controllers: [MeController, ConnectionsController],
