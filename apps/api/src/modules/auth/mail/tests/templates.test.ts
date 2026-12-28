@@ -1,8 +1,8 @@
 import { LOCALE_HEADER, LOCALES, type Locale } from "@naji/schemas";
 import { describe, expect, it } from "vitest";
 
-import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "../auth-emails.js";
 import { emailLocale } from "../email-locale.js";
+import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "../templates.js";
 
 const URL = "https://naji.dev/api/auth/verify-email?token=a.b.c&callbackURL=%2Flogin";
 const FORGOT_URL = "https://naji.dev/forgot-password";

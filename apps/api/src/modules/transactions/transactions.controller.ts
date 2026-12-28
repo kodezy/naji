@@ -33,7 +33,7 @@ import { memoryStorage } from "multer";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
 import { IdempotencyKey } from "../../shared/idempotency/idempotency-key.decorator.js";
-import { CurrentUser } from "../auth/current-user.decorator.js";
+import { CurrentUser } from "../auth/session/current-user.decorator.js";
 import { TransactionMediaService } from "./media/transaction-media.service.js";
 import { TransactionsService } from "./transactions.service.js";
 

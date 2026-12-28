@@ -10,7 +10,7 @@ import {
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../../shared/http/zod-validation.pipe.js";
-import { CurrentUser } from "../../auth/current-user.decorator.js";
+import { CurrentUser } from "../../auth/session/current-user.decorator.js";
 import { ServicesService } from "./services.service.js";
 
 @Controller("services")

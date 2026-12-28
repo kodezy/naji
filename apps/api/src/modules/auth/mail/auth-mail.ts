@@ -3,8 +3,8 @@ import { Logger } from "@nestjs/common";
 import type { MailMessage } from "../../../shared/mail/mail.js";
 import type { MailQueue } from "../../../shared/mail/mail-queue.js";
 import { WEB_PATHS } from "../web-paths.js";
-import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./auth-emails.js";
 import { emailLocale, verificationEmailLocale } from "./email-locale.js";
+import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "./templates.js";
 
 const PASSWORD_SIGN_IN_PATH = "/sign-in/email";
 

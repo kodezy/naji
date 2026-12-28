@@ -3,7 +3,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, Reflector } from "@ne
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 
 import { AuthModule } from "../modules/auth/auth.module.js";
-import { SessionGuard } from "../modules/auth/session.guard.js";
+import { SessionGuard } from "../modules/auth/session/session.guard.js";
 import { CatalogModule } from "../modules/catalog/catalog.module.js";
 import { CommunitiesModule } from "../modules/communities/communities.module.js";
 import { CustomersModule } from "../modules/customers/customers.module.js";

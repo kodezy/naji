@@ -13,7 +13,7 @@ import type { RateLimitStore } from "../../shared/rate-limit/rate-limit.store.js
 import type { ConnectionsService } from "./connections/connections.service.js";
 import { createAuthMail } from "./mail/auth-mail.js";
 import { keepLocaleForCallback } from "./mail/email-locale.js";
-import { mcpPlugin, withRefreshScope } from "./oauth/oauth.js";
+import { mcpPlugin, withRefreshScope } from "./oauth/mcp-plugin.js";
 import { WEB_PATHS } from "./web-paths.js";
 
 export const AUTH = Symbol("AUTH");

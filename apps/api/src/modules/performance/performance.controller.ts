@@ -16,7 +16,7 @@ import {
 import { Controller, Get, Inject, Query } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../shared/http/zod-validation.pipe.js";
-import { CurrentUser } from "../auth/current-user.decorator.js";
+import { CurrentUser } from "../auth/session/current-user.decorator.js";
 import { PerformanceService } from "./performance.service.js";
 
 @Controller("performance")

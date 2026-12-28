@@ -6,7 +6,7 @@ import { tap } from "rxjs/operators";
 
 import { usesAccessTokenAuth } from "../../shared/http/access-token-auth.js";
 import { isSafeMethod } from "../../shared/http/safe-methods.js";
-import type { AuthenticatedRequest } from "../auth/session.guard.js";
+import type { AuthenticatedRequest } from "../auth/session/session.guard.js";
 import { RealtimeService } from "./realtime.service.js";
 
 @Injectable()
