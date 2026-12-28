@@ -3,13 +3,13 @@ import type { ComponentProps } from "react";
 import { Controller, type FieldErrors, type UseFormReturn, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { CreatableCombobox } from "@/components/catalog/creatable-combobox";
-import { NewEntryCategorySelect } from "@/components/categories/new-entry-category-select";
 import { SaleStock, type SaleStockStatus } from "@/components/transactions/sale-stock";
 import type { TransactionFormValues } from "@/components/transactions/transaction-values";
+import { CreatableCombobox } from "@/components/ui/creatable-combobox";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NewEntryCategorySelect } from "@/features/catalog/categories/new-entry-category-select";
 import { useFormat } from "@/shared/i18n/use-format";
 
 type AssetFieldsProps = {

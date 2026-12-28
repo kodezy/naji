@@ -3,7 +3,6 @@ import { Check, ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CategoryIcon } from "@/components/categories/category-icon";
 import { recordName } from "@/components/transactions/record-name";
 import { ServiceStatusLabel } from "@/components/transactions/service-status";
 import { TransactionDetails } from "@/components/transactions/transaction-details";
@@ -20,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TableEmptyRow } from "@/components/ui/table-empty-row";
 import { TableRefreshBar } from "@/components/ui/table-refresh-bar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { CategoryIcon } from "@/components/values/category-icon";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";

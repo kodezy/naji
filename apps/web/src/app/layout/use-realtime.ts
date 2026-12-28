@@ -1,7 +1,7 @@
 import { focusManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { REFERENCE_QUERY_KEY } from "@/hooks/use-reference";
+import { REFERENCE_QUERY_KEY } from "@/features/catalog/use-reference";
 import { ApiRequestError } from "@/shared/api/client";
 import { SESSION_QUERY_KEY } from "@/shared/auth/session";
 

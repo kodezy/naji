@@ -12,7 +12,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { CreatableCombobox } from "@/components/catalog/creatable-combobox";
 import { AssetFields } from "@/components/transactions/asset-fields";
 import {
   attachmentsAreDirty,
@@ -36,6 +35,7 @@ import {
   toUpdateInput,
   withSavedRecords,
 } from "@/components/transactions/transaction-values";
+import { CreatableCombobox } from "@/components/ui/creatable-combobox";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
