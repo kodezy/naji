@@ -23,7 +23,6 @@ import { ReferenceCatalogService } from "../reference/reference.service.js";
 import { TransactionsModule } from "../transactions/transactions.module.js";
 import { TransactionsService } from "../transactions/transactions.service.js";
 import { McpController } from "./mcp.controller.js";
-import { MCP_TOOLS } from "./mcp.tools.js";
 import { catalogTools } from "./tools/catalog.js";
 import { communityTools } from "./tools/communities.js";
 import { customerTools } from "./tools/customers.js";
@@ -31,6 +30,7 @@ import { inventoryTools } from "./tools/inventory.js";
 import { getMe } from "./tools/me.js";
 import { performanceTools } from "./tools/performance.js";
 import { referenceTools } from "./tools/reference.js";
+import { MCP_TOOLS } from "./tools/tool.js";
 import { transactionTools } from "./tools/transactions.js";
 
 @Module({

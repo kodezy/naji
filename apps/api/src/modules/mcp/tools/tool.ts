@@ -3,6 +3,8 @@ import type { z } from "zod";
 
 import type { AccessTokenUser } from "../../auth/oauth/access-token.guard.js";
 
+export const MCP_TOOLS = Symbol("MCP_TOOLS");
+
 export type McpEffect = "read" | "create" | "update" | "delete";
 
 export type McpTool<I extends z.ZodType, O extends z.ZodType> = {

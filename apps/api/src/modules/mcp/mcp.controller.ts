@@ -6,8 +6,7 @@ import { AppError } from "../../shared/http/app-error.js";
 import { AccessTokenAuth, type AccessTokenRequest } from "../auth/oauth/access-token.guard.js";
 import { RealtimeService } from "../realtime/realtime.service.js";
 import { createMcpServer } from "./mcp.server.js";
-import { MCP_TOOLS } from "./mcp.tools.js";
-import type { RegisteredTool } from "./tools/tool.js";
+import { MCP_TOOLS, type RegisteredTool } from "./tools/tool.js";
 
 @Controller("mcp")
 @AccessTokenAuth()
