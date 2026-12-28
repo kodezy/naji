@@ -3,7 +3,8 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
 
-import { ChartCard } from "@/components/charts/chart-card";
+import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartCard } from "@/features/performance/chart-card";
 import {
   axisMoney,
   CHART_DRAW,
@@ -13,9 +14,8 @@ import {
   formatTick,
   MOBILE_MARGIN,
   tooltipSigned,
-} from "@/components/performance/chart-format";
-import { toPoints } from "@/components/performance/series-data";
-import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+} from "@/features/performance/chart-format";
+import { toPoints } from "@/features/performance/series-data";
 import { useLocale } from "@/shared/i18n/store";
 
 type ProfitChartProps = { series: Series | undefined; empty: boolean };

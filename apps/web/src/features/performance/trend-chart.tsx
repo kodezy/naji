@@ -3,7 +3,8 @@ import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 
-import { ChartCard } from "@/components/charts/chart-card";
+import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartCard } from "@/features/performance/chart-card";
 import {
   axisMoney,
   axisPercent,
@@ -14,10 +15,9 @@ import {
   MOBILE_MARGIN,
   tooltipPercent,
   tooltipSigned,
-} from "@/components/performance/chart-format";
-import { SegmentedToggle } from "@/components/performance/segmented-toggle";
-import { type SeriesPoint, toPoints } from "@/components/performance/series-data";
-import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+} from "@/features/performance/chart-format";
+import { SegmentedToggle } from "@/features/performance/segmented-toggle";
+import { type SeriesPoint, toPoints } from "@/features/performance/series-data";
 import { useLocale } from "@/shared/i18n/store";
 
 const TRENDS = ["cumulativeProfit", "margin", "roi"] as const;

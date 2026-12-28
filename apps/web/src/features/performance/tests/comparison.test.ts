@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { indicatorChange } from "@/components/performance/comparison";
+import { indicatorChange } from "@/features/performance/comparison";
 
 const totals = (totalPurchases: string, totalSales: string, realizedProfit: string, balance: string) => ({
   totalPurchases,

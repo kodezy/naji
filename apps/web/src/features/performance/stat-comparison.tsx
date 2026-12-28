@@ -2,8 +2,8 @@ import type { Totals } from "@naji/schemas";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { indicatorChange } from "@/components/performance/comparison";
 import { Skeleton } from "@/components/ui/skeleton";
+import { indicatorChange } from "@/features/performance/comparison";
 import type { Summary } from "@/hooks/use-performance";
 import { cn } from "@/shared/cn";
 import { useFormat } from "@/shared/i18n/use-format";

@@ -1,8 +1,8 @@
 import { type AssetRankingMetric, assetRankingMetricSchema, type TopAsset, type TopCategory } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
-import { RankingCard } from "@/components/performance/ranking-card";
-import { SegmentedToggle } from "@/components/performance/segmented-toggle";
+import { RankingCard } from "@/features/performance/ranking-card";
+import { SegmentedToggle } from "@/features/performance/segmented-toggle";
 import { contextualOption } from "@/shared/filters/option-label";
 import type { FilterSearch } from "@/shared/filters/search";
 
