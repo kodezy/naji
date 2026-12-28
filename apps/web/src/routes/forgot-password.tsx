@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { ForgotPasswordPage } from "@/pages/forgot-password";
+import { ForgotPasswordPage } from "@/features/auth/forgot-password-page";
 import { sessionQueryOptions } from "@/shared/auth/session";
 
 export const Route = createFileRoute("/forgot-password")({

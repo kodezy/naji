@@ -2,11 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { AuthLocaleMenu } from "@/components/auth/auth-locale-menu";
-import { AuthThemeMenu } from "@/components/auth/auth-theme-menu";
 import { SectionLink } from "@/components/landing/section-link";
 import { LANDING_SECTIONS } from "@/components/landing/sections";
 import { useCurrentSection } from "@/components/landing/use-current-section";
+import { AuthLocaleMenu } from "@/components/layout/auth-locale-menu";
+import { AuthThemeMenu } from "@/components/layout/auth-theme-menu";
 import { Button } from "@/components/ui/button";
 import { useScrolled } from "@/hooks/use-scrolled";
 

@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { CheckEmailPage } from "@/pages/check-email";
+import { CheckEmailPage } from "@/features/auth/check-email-page";
 import { sessionQueryOptions } from "@/shared/auth/session";
 
 export const Route = createFileRoute("/check-email")({
