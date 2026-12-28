@@ -4,6 +4,8 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
+export type NewService = { gameId: string; serviceCategoryId: string; name: string };
+
 @Injectable()
 export class ServicesRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -16,11 +18,8 @@ export class ServicesRepository {
     return this.prisma.service.findFirst({ where: { id, userId } });
   }
 
-  create(
-    userId: string,
-    { gameId, serviceCategoryId, name }: { gameId: string; serviceCategoryId: string; name: string },
-  ) {
-    return this.prisma.service.create({ data: { userId, gameId, serviceCategoryId, name } });
+  create(tx: Prisma.TransactionClient, userId: string, { gameId, serviceCategoryId, name }: NewService) {
+    return tx.service.create({ data: { userId, gameId, serviceCategoryId, name }, select: { id: true } });
   }
 
   update(userId: string, id: string, { name, serviceCategoryId }: UpdateServiceInput) {

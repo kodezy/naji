@@ -1,3 +1,4 @@
+import type { Prisma } from "@naji/database";
 import type { CreateCategoryInput, UpdateCategoryInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -15,8 +16,8 @@ export class CategoriesRepository {
     return this.prisma.category.findFirst({ where: { id, userId } });
   }
 
-  async inGame(userId: string, id: string, gameId: string) {
-    return (await this.prisma.category.findFirst({ where: { id, userId, gameId }, select: { id: true } })) !== null;
+  async inGame(userId: string, id: string, gameId: string, db: Prisma.TransactionClient = this.prisma) {
+    return (await db.category.findFirst({ where: { id, userId, gameId }, select: { id: true } })) !== null;
   }
 
   create(userId: string, { gameId, name, icon }: CreateCategoryInput) {

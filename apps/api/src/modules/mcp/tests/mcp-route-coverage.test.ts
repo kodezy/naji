@@ -97,9 +97,10 @@ function routesOf(modules: ModulesContainer): string[] {
           continue;
         }
 
-        const path = (Reflect.getMetadata(PATH_METADATA, handler as object) as string).replace(/^\/+|\/+$/g, "");
+        const path = Reflect.getMetadata(PATH_METADATA, handler as object) as string;
+        const segments = ["api", ...base.split("/"), ...path.split("/")].filter((segment) => segment !== "");
 
-        routes.push(`${RequestMethod[method]} /api/${base}${path === "" ? "" : `/${path}`}`);
+        routes.push(`${RequestMethod[method]} /${segments.join("/")}`);
       }
     }
   }

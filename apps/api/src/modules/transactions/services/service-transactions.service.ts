@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { fromIsoDateTime } from "../../../shared/date/iso-date.js";
 import { fieldError } from "../../../shared/http/app-error.js";
 import { uniqueName } from "../../../shared/prisma/unique-violation.js";
+import { ServicesService } from "../../catalog/services/services.service.js";
 import { type GameScope, inGame, ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
@@ -16,6 +17,7 @@ type ServiceInput = CreateServiceTransactionInput | UpdateServiceTransactionInpu
 export class ServiceTransactionsService {
   constructor(
     @Inject(ServiceTransactionsRepository) private readonly services: ServiceTransactionsRepository,
+    @Inject(ServicesService) private readonly catalog: ServicesService,
     @Inject(ReferenceResolver) private readonly references: ReferenceResolver,
   ) {}
 
@@ -65,14 +67,9 @@ export class ServiceTransactionsService {
     const newService = "newService" in input ? input.newService : undefined;
 
     if (newService) {
-      const serviceCategoryId = await this.serviceCategory(tx, scope, newService.serviceCategoryId);
-      const created = await uniqueName(
-        () => this.services.createService(tx, userId, gameId, serviceCategoryId, newService.name),
-        undefined,
-        { field: "serviceId" },
-      );
-
-      return created.id;
+      return uniqueName(() => this.catalog.register(tx, userId, { gameId, ...newService }), undefined, {
+        field: "serviceId",
+      });
     }
 
     if (!input.serviceId) {
@@ -84,15 +81,6 @@ export class ServiceTransactionsService {
       gameId,
       "serviceId",
       "The service does not belong to the game",
-    );
-  }
-
-  private async serviceCategory(tx: Tx, { userId, gameId }: GameScope, id: string): Promise<string> {
-    return inGame(
-      await this.services.findServiceCategory(tx, userId, id),
-      gameId,
-      "serviceCategoryId",
-      "The service category does not belong to the game",
     );
   }
 }

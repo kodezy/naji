@@ -1,3 +1,4 @@
+import type { Prisma } from "@naji/database";
 import type { CreateServiceInput, GameScopedQuery, UpdateServiceInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -9,7 +10,7 @@ import { toService } from "../catalog.mapper.js";
 import { ensureService } from "../first-use.js";
 import { GamesService } from "../games/games.service.js";
 import { ServiceCategoriesService } from "./categories/service-categories.service.js";
-import { ServicesRepository } from "./services.repository.js";
+import { type NewService, ServicesRepository } from "./services.repository.js";
 
 @Injectable()
 export class ServicesService {
@@ -49,9 +50,18 @@ export class ServicesService {
     }
 
     await this.games.requireGame(userId, input.gameId);
-    await this.categories.requireInGame(userId, input.serviceCategoryId, input.gameId);
 
-    return toService(await uniqueName(() => this.services.create(userId, input)));
+    const id = await uniqueName(() => this.services.transact((tx) => this.register(tx, userId, input)));
+
+    return this.get(userId, id);
+  }
+
+  async register(tx: Prisma.TransactionClient, userId: string, input: NewService): Promise<string> {
+    await this.categories.requireInGame(userId, input.serviceCategoryId, input.gameId, tx);
+
+    const service = await this.services.create(tx, userId, input);
+
+    return service.id;
   }
 
   async update(userId: string, id: string, input: UpdateServiceInput) {

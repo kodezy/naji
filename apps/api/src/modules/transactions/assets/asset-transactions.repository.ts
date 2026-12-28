@@ -24,14 +24,6 @@ export type AssetRow = StockIdentity & {
 
 @Injectable()
 export class AssetTransactionsRepository {
-  findCategory(tx: Tx, userId: string, gameId: string, id: string) {
-    return tx.category.findFirst({ where: { id, userId, gameId } });
-  }
-
-  createAsset(tx: Tx, userId: string, gameId: string, categoryId: string, name: string) {
-    return tx.asset.create({ data: { userId, gameId, categoryId, name } });
-  }
-
   findAsset(tx: Tx, userId: string, gameId: string, id: string) {
     return tx.asset.findFirst({ where: { id, userId, gameId } });
   }

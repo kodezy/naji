@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { invalidReference, notFound } from "../../shared/http/app-error.js";
 import { orNotFound } from "../../shared/http/or-not-found.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
+import { CustomersService } from "../customers/customers.service.js";
 import { TransactionsRepository, type Tx } from "./transactions.repository.js";
 
 type CustomerInput = {
@@ -15,7 +16,10 @@ export type GameScope = { userId: string; gameId: string };
 
 @Injectable()
 export class ReferenceResolver {
-  constructor(@Inject(TransactionsRepository) private readonly transactions: TransactionsRepository) {}
+  constructor(
+    @Inject(TransactionsRepository) private readonly transactions: TransactionsRepository,
+    @Inject(CustomersService) private readonly customers: CustomersService,
+  ) {}
 
   async game(tx: Tx, userId: string, gameId: string): Promise<GameScope> {
     const game = orNotFound(await this.transactions.findGame(tx, userId, gameId));
@@ -47,9 +51,7 @@ export class ReferenceResolver {
     const { newCustomer, customerId } = input;
 
     if (newCustomer) {
-      const customer = await uniqueName(() => this.transactions.createCustomer(tx, userId, newCustomer));
-
-      return customer.id;
+      return uniqueName(() => this.customers.register(tx, userId, newCustomer));
     }
 
     if (!customerId) {
