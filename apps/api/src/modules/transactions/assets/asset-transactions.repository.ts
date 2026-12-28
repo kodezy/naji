@@ -23,7 +23,7 @@ export type AssetRow = StockIdentity & {
 };
 
 @Injectable()
-export class AssetsRepository {
+export class AssetTransactionsRepository {
   findCategory(tx: Tx, userId: string, gameId: string, id: string) {
     return tx.category.findFirst({ where: { id, userId, gameId } });
   }

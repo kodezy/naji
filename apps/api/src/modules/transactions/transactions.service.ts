@@ -14,10 +14,10 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { conflict, kindMismatch, notFound } from "../../shared/http/app-error.js";
 import { idempotent } from "../../shared/idempotency/idempotency.js";
-import { AssetsService } from "./assets/assets.service.js";
+import { AssetTransactionsService } from "./assets/asset-transactions.service.js";
 import { assetTrade, assetTrades } from "./assets/ledger/asset-trade.js";
-import { TransactionMediaService } from "./media/media.service.js";
-import { ServicesService } from "./services/services.service.js";
+import { TransactionMediaService } from "./media/transaction-media.service.js";
+import { ServiceTransactionsService } from "./services/service-transactions.service.js";
 import { toTransactionDto } from "./transaction.mapper.js";
 import { type TransactionRemoval, TransactionsRepository, type Tx } from "./transactions.repository.js";
 
@@ -26,8 +26,8 @@ export class TransactionsService {
   constructor(
     @Inject(TransactionsRepository) private readonly transactions: TransactionsRepository,
     @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
-    @Inject(ServicesService) private readonly services: ServicesService,
-    @Inject(AssetsService) private readonly assets: AssetsService,
+    @Inject(ServiceTransactionsService) private readonly services: ServiceTransactionsService,
+    @Inject(AssetTransactionsService) private readonly assets: AssetTransactionsService,
   ) {}
 
   async list(userId: string, query: TransactionListQuery): Promise<TransactionPage> {

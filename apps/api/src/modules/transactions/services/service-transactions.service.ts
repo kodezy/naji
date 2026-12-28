@@ -8,14 +8,14 @@ import { type GameScope, inGame, ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
 import { recognizedTotal } from "./service-pricing.js";
-import { type ServiceRow, ServicesRepository } from "./services.repository.js";
+import { type ServiceRow, ServiceTransactionsRepository } from "./service-transactions.repository.js";
 
 type ServiceInput = CreateServiceTransactionInput | UpdateServiceTransactionInput;
 
 @Injectable()
-export class ServicesService {
+export class ServiceTransactionsService {
   constructor(
-    @Inject(ServicesRepository) private readonly services: ServicesRepository,
+    @Inject(ServiceTransactionsRepository) private readonly services: ServiceTransactionsRepository,
     @Inject(ReferenceResolver) private readonly references: ReferenceResolver,
   ) {}
 
