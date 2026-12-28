@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { LoginPage } from "@/pages/login";
+import { LoginPage } from "@/features/auth/login-page";
 import { safeRedirect } from "@/shared/auth/redirect";
 import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
 

@@ -7,6 +7,8 @@ const SOURCE = resolve(import.meta.dirname, "../..");
 const IMPORTED_PATH = /\b(?:from|import)\s*\(?\s*"(@\/|\.{1,2}\/)([^"]+)"/g;
 
 const ALLOWED_FEATURES: Record<string, string[]> = {
+  account: [],
+  auth: [],
   communities: [],
   customers: ["communities"],
 };
@@ -15,6 +17,7 @@ const GENERIC_FOLDERS = [
   "components/charts",
   "components/effects",
   "components/filters",
+  "components/layout",
   "components/ui",
   "components/values",
   "hooks",

@@ -1,10 +1,10 @@
 import { createRouter } from "@tanstack/react-router";
 
+import { LoadErrorPage } from "@/app/load-error-page";
+import { NotFoundPage } from "@/app/not-found-page";
 import { createQueryClient } from "@/app/query-client";
 import { routeTree } from "@/app/routeTree.gen";
 import { endSession } from "@/app/session-expired";
-import { LoadErrorPage } from "@/pages/load-error";
-import { NotFoundPage } from "@/pages/not-found";
 import { gameScopeSearchCodec } from "@/shared/filters/search";
 
 export const queryClient = createQueryClient(() => void endSession(router, queryClient));

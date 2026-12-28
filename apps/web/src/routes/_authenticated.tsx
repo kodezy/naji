@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { AppShell } from "@/components/layout/app-shell";
+import { AppShell } from "@/app/layout/app-shell";
 import { sessionQueryOptions } from "@/shared/auth/session";
 
 export const Route = createFileRoute("/_authenticated")({
