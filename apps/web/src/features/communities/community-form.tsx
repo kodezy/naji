@@ -12,11 +12,11 @@ import { Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { CommunityIconPicker } from "@/components/communities/community-icon-picker";
-import { CustomerPicker } from "@/components/customers/customer-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
+import { CommunityIconPicker } from "@/features/communities/community-icon-picker";
+import { CustomerPicker } from "@/features/communities/customer-picker";
 import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";

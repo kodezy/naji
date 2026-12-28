@@ -12,8 +12,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { CommunitiesPage } from "@/pages/communities";
-import { CustomersPage } from "@/pages/customers";
+import { CommunitiesPage } from "@/features/communities/communities-page";
+import { CustomersPage } from "@/features/customers/customers-page";
 import { GamesPage } from "@/pages/games";
 import { InventoryPage } from "@/pages/inventory";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";

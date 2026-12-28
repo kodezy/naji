@@ -1,0 +1,66 @@
+import { readdir, readFile } from "node:fs/promises";
+import { join, relative, resolve } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+const SOURCE = resolve(import.meta.dirname, "../..");
+const IMPORTED_PATH = /\b(?:from|import)\s*\(?\s*"(@\/|\.{1,2}\/)([^"]+)"/g;
+
+const ALLOWED_FEATURES: Record<string, string[]> = {
+  communities: [],
+  customers: ["communities"],
+};
+
+const GENERIC_FOLDERS = [
+  "components/charts",
+  "components/effects",
+  "components/filters",
+  "components/ui",
+  "components/values",
+  "hooks",
+  "shared",
+];
+
+describe("import boundaries", () => {
+  it("covers every feature", async () => {
+    expect((await readdir(join(SOURCE, "features"))).sort()).toEqual(Object.keys(ALLOWED_FEATURES).sort());
+  });
+
+  it.each(Object.entries(ALLOWED_FEATURES))("%s imports only the features it may", async (feature, allowed) => {
+    const permitted = [feature, ...allowed].map((name) => `features/${name}/`);
+    const imports = await importsOf(`features/${feature}`);
+
+    expect(imports.length).toBeGreaterThan(0);
+    expect(imports.filter(({ path }) => isAbove(path) && !permitted.some((prefix) => path.startsWith(prefix)))).toEqual(
+      [],
+    );
+  });
+
+  it.each(GENERIC_FOLDERS)("%s imports no feature", async (folder) => {
+    const imports = await importsOf(folder);
+
+    expect(imports.length).toBeGreaterThan(0);
+    expect(imports.filter(({ path }) => isAbove(path))).toEqual([]);
+  });
+});
+
+function isAbove(path: string): boolean {
+  return /^(features|app|routes)\//.test(path);
+}
+
+async function importsOf(folder: string): Promise<{ file: string; path: string }[]> {
+  const entries = await readdir(join(SOURCE, folder), { recursive: true, withFileTypes: true });
+  const files = entries.filter(({ name, parentPath }) => /\.tsx?$/.test(name) && !parentPath.includes("/tests"));
+  const imports = await Promise.all(
+    files.map(async ({ name, parentPath }) => {
+      const source = await readFile(join(parentPath, name), "utf8");
+
+      return [...source.matchAll(IMPORTED_PATH)].map(([, base, path = ""]) => ({
+        file: relative(SOURCE, join(parentPath, name)),
+        path: base === "@/" ? path : relative(SOURCE, resolve(parentPath, `${base}${path}`)),
+      }));
+    }),
+  );
+
+  return imports.flat();
+}
