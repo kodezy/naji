@@ -1,5 +1,7 @@
+import type { Locale } from "@naji/schemas";
+
 import { MINUS, type Tone } from "@/shared/format/signed";
-import { LOCALE_CONFIG, type Locale } from "@/shared/i18n/locale";
+import { LOCALE_CONFIG } from "@/shared/i18n/locale";
 
 const GROUPED_BR = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/;
 const PLAIN_BR = /^\d+(,\d{1,2})?$/;

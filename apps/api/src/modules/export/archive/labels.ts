@@ -1,4 +1,4 @@
-import type { EmailLocale } from "@naji/schemas";
+import type { Locale } from "@naji/schemas";
 
 const ptBR = {
   attachmentsFolder: "anexos",
@@ -120,4 +120,4 @@ const enUS: Labels = {
   pricings: { FIXED: "Fixed", HOURLY: "Hourly" },
 };
 
-export const LABELS: Record<EmailLocale, Labels> = { "pt-BR": ptBR, "en-US": enUS };
+export const LABELS: Record<Locale, Labels> = { "pt-BR": ptBR, "en-US": enUS };

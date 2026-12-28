@@ -1,6 +1,4 @@
-export type Locale = "pt-BR" | "en-US";
-
-export const LOCALES: readonly Locale[] = ["pt-BR", "en-US"];
+import { LOCALES, type Locale } from "@naji/schemas";
 
 export const LOCALE_STORAGE_KEY = "naji.locale";
 

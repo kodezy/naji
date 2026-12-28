@@ -1,7 +1,8 @@
+import { LOCALES } from "@naji/schemas";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import { isLocale, LOCALES, readSavedLocale, resolveLocale } from "@/shared/i18n/locale";
+import { isLocale, readSavedLocale, resolveLocale } from "@/shared/i18n/locale";
 import enAccount from "@/shared/i18n/resources/en-US/account.json";
 import enAuth from "@/shared/i18n/resources/en-US/auth.json";
 import enCatalog from "@/shared/i18n/resources/en-US/catalog.json";

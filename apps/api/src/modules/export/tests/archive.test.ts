@@ -1,6 +1,6 @@
 import { buffer } from "node:stream/consumers";
 
-import { assetTransactionSchema, type EmailLocale, serviceTransactionSchema } from "@naji/schemas";
+import { assetTransactionSchema, type Locale, serviceTransactionSchema } from "@naji/schemas";
 import { readXlsx } from "hucre/xlsx";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,7 +47,7 @@ describe("data export archive", () => {
     await (await ready).app.close();
   });
 
-  async function exportOf(email = "player@mail.com", locale: EmailLocale = "pt-BR"): Promise<Exported> {
+  async function exportOf(email = "player@mail.com", locale: Locale = "pt-BR"): Promise<Exported> {
     const { app } = await ready;
     const { id } = await app.get(PrismaService).user.findUniqueOrThrow({ where: { email } });
     const stream = await app.get(ExportService).build(id, locale);

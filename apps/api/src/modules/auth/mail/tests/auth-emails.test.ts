@@ -1,4 +1,4 @@
-import { EMAIL_LOCALES, type EmailLocale, LOCALE_HEADER } from "@naji/schemas";
+import { LOCALE_HEADER, LOCALES, type Locale } from "@naji/schemas";
 import { describe, expect, it } from "vitest";
 
 import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "../auth-emails.js";
@@ -7,17 +7,17 @@ import { emailLocale } from "../email-locale.js";
 const URL = "https://naji.dev/api/auth/verify-email?token=a.b.c&callbackURL=%2Flogin";
 const FORGOT_URL = "https://naji.dev/forgot-password";
 
-const EXPIRY: Record<EmailLocale, { verification: RegExp; reset: RegExp }> = {
+const EXPIRY: Record<Locale, { verification: RegExp; reset: RegExp }> = {
   "pt-BR": { verification: /24 horas/, reset: /1 hora/ },
   "en-US": { verification: /24 hours/, reset: /1 hour/ },
 };
 
-const IGNORE: Record<EmailLocale, RegExp> = {
+const IGNORE: Record<Locale, RegExp> = {
   "pt-BR": /Se não foi você, ignore este e-mail/,
   "en-US": /If this wasn't you, ignore this email/,
 };
 
-describe.each(EMAIL_LOCALES)("emails in %s", (locale) => {
+describe.each(LOCALES)("emails in %s", (locale) => {
   it("confirms the address with the link, the expiry, and the ignore line", () => {
     const email = verificationEmail(locale, URL);
 
@@ -71,7 +71,7 @@ describe("emailLocale", () => {
     return new Request("https://naji.dev", locale === undefined ? {} : { headers: { [LOCALE_HEADER]: locale } });
   }
 
-  it.each(EMAIL_LOCALES)("reads %s from the header", (locale) => {
+  it.each(LOCALES)("reads %s from the header", (locale) => {
     expect(emailLocale(request(locale))).toBe(locale);
   });
 

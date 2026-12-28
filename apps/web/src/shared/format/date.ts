@@ -1,3 +1,4 @@
+import type { Locale } from "@naji/schemas";
 import {
   differenceInCalendarDays,
   endOfMonth,
@@ -9,8 +10,6 @@ import {
   subDays,
   subMonths,
 } from "date-fns";
-
-import type { Locale } from "@/shared/i18n/locale";
 
 const ISO_FORMAT = "yyyy-MM-dd";
 

@@ -1,5 +1,7 @@
+import { LOCALES } from "@naji/schemas";
+
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
-import { isLocale, LOCALE_CONFIG, LOCALES } from "@/shared/i18n/locale";
+import { isLocale, LOCALE_CONFIG } from "@/shared/i18n/locale";
 import { setLocale, useLocale } from "@/shared/i18n/store";
 
 export function LocaleOptions() {

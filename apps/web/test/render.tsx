@@ -1,7 +1,7 @@
+import type { Locale } from "@naji/schemas";
 import { type RenderOptions, type RenderResult, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 
-import type { Locale } from "@/shared/i18n/locale";
 import { setLocale } from "@/shared/i18n/store";
 
 export function renderWithLocale(

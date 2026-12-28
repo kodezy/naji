@@ -1,4 +1,4 @@
-import type { Locale } from "@/shared/i18n/locale";
+import type { Locale } from "@naji/schemas";
 
 const cache = new Map<Locale, Intl.NumberFormat>();
 

@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { EMAIL_LOCALES } from "./auth.js";
+import { LOCALES } from "./common.js";
 
 export const EXPORT_OUTCOMES = ["started", "busy", "failed"] as const;
 
-export const exportQuerySchema = z.strictObject({ locale: z.enum(EMAIL_LOCALES), ticket: z.uuid() });
+export const exportQuerySchema = z.strictObject({ locale: z.enum(LOCALES), ticket: z.uuid() });
 
 export type ExportOutcome = (typeof EXPORT_OUTCOMES)[number];
 export type ExportQuery = z.infer<typeof exportQuerySchema>;
