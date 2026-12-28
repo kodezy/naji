@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { Reveal } from "@/components/effects/reveal";
-import { AuthLocaleMenu } from "@/components/layout/auth-locale-menu";
-import { AuthThemeMenu } from "@/components/layout/auth-theme-menu";
+import { LocaleMenu } from "@/components/layout/locale-menu";
+import { ThemeMenu } from "@/components/layout/theme-menu";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 type AuthCardProps = {
@@ -27,8 +27,8 @@ export function AuthCard({ title, description, mark, centered, homeLink = true, 
   return (
     <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
       <div className="absolute top-4 right-4 z-10 flex gap-1">
-        <AuthThemeMenu />
-        <AuthLocaleMenu />
+        <ThemeMenu />
+        <LocaleMenu />
       </div>
       <div
         aria-hidden
