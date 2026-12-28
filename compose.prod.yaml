@@ -99,6 +99,8 @@ services:
     build:
       context: .
       target: web
+      args:
+        DOMAIN: ${DOMAIN:?set DOMAIN}
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN}
     ports:
