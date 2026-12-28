@@ -21,7 +21,7 @@ export type ServiceRow = {
 };
 
 @Injectable()
-export class ServicesRepository {
+export class ServiceTransactionsRepository {
   findService(tx: Tx, userId: string, id: string) {
     return tx.service.findFirst({ where: { id, userId }, select: { id: true, gameId: true } });
   }

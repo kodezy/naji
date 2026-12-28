@@ -13,7 +13,7 @@ import {
   transactionBody,
 } from "../../../../test/support/ledger-fixture.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
-import { AssetsRepository } from "../assets/assets.repository.js";
+import { AssetTransactionsRepository } from "../assets/asset-transactions.repository.js";
 
 type Fixture = LedgerFixture;
 
@@ -399,7 +399,7 @@ describe("transactions write path", () => {
   it("answers a conflict when a referenced record is deleted during the write", async () => {
     const { app } = await ready;
     const f = await fixture();
-    const assets = app.get(AssetsRepository);
+    const assets = app.get(AssetTransactionsRepository);
     const ensureStock = assets.ensureStock.bind(assets);
 
     vi.spyOn(assets, "ensureStock").mockImplementationOnce(async (...args) => {

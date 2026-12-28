@@ -10,7 +10,7 @@ import { isMissingObject, StorageService } from "../../../shared/storage/storage
 import { toMediaDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
 import { type Attachment, type Upload, validateAttachment } from "./attachment.js";
-import { TransactionMediaRepository } from "./media.repository.js";
+import { TransactionMediaRepository } from "./transaction-media.repository.js";
 
 const OPERATION_ID = /^[A-Za-z0-9-]{8,64}$/;
 

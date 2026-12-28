@@ -16,7 +16,7 @@ import {
 } from "../../../../test/support/ledger-fixture.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 import { StorageService } from "../../../shared/storage/storage.service.js";
-import { TransactionMediaRepository } from "../media/media.repository.js";
+import { TransactionMediaRepository } from "../media/transaction-media.repository.js";
 
 const testBucket = process.env.S3_BUCKET_TEST;
 const FIVE_MIB = 5 * 1024 * 1024;

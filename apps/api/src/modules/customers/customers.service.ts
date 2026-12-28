@@ -11,7 +11,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { conflict, invalidReference, notFound } from "../../shared/http/app-error.js";
 import { type DateRange, dateRange } from "../../shared/prisma/date-range.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
-import { TransactionMediaService } from "../transactions/media/media.service.js";
+import { TransactionMediaService } from "../transactions/media/transaction-media.service.js";
 import { TransactionsService } from "../transactions/transactions.service.js";
 import { type CustomerRow, toCustomer, toCustomerSummary } from "./customer.mapper.js";
 import { CustomersRepository } from "./customers.repository.js";

@@ -7,7 +7,7 @@ import { uniqueName } from "../../../shared/prisma/unique-violation.js";
 import { type GameScope, ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
-import { type AssetRow, AssetsRepository, type StockIdentity } from "./assets.repository.js";
+import { type AssetRow, AssetTransactionsRepository, type StockIdentity } from "./asset-transactions.repository.js";
 import { isBefore, lockStocks, type Position, rebuildFrom } from "./ledger/writer.js";
 
 type References = StockIdentity & { customerId: string | null };
@@ -25,9 +25,9 @@ type AssetInput = Pick<
 type StoredTrade = { id: string; stockId: string } & Position;
 
 @Injectable()
-export class AssetsService {
+export class AssetTransactionsService {
   constructor(
-    @Inject(AssetsRepository) private readonly assets: AssetsRepository,
+    @Inject(AssetTransactionsRepository) private readonly assets: AssetTransactionsRepository,
     @Inject(ReferenceResolver) private readonly references: ReferenceResolver,
   ) {}
 
