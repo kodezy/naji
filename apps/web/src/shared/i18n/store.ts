@@ -1,8 +1,9 @@
+import type { Locale } from "@naji/schemas";
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
 import i18n from "@/shared/i18n/i18n";
-import { isLocale, type Locale, saveLocale } from "@/shared/i18n/locale";
+import { isLocale, saveLocale } from "@/shared/i18n/locale";
 import { withViewTransition } from "@/shared/motion/view-transition";
 
 type Listener = () => void;

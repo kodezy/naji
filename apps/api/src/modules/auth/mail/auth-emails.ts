@@ -1,4 +1,4 @@
-import type { EmailLocale } from "@naji/schemas";
+import type { Locale } from "@naji/schemas";
 
 import type { MailMessage } from "../../../shared/mail/mail.js";
 
@@ -29,7 +29,7 @@ const FOOTER_TEXT = "#71717a";
 const DIVIDER = "#e4e4e7";
 const WIDTH = 440;
 
-const TEXTS: Record<EmailLocale, Texts> = {
+const TEXTS: Record<Locale, Texts> = {
   "pt-BR": {
     fallback: "O botão não funciona? Copie este link:",
     forgot: "Esqueceu a senha?",
@@ -82,22 +82,22 @@ const TEXTS: Record<EmailLocale, Texts> = {
   },
 };
 
-export function verificationEmail(locale: EmailLocale, url: string): Email {
+export function verificationEmail(locale: Locale, url: string): Email {
   return render(locale, TEXTS[locale].verification, url);
 }
 
-export function resetPasswordEmail(locale: EmailLocale, url: string): Email {
+export function resetPasswordEmail(locale: Locale, url: string): Email {
   return render(locale, TEXTS[locale].reset, url);
 }
 
-export function existingAccountEmail(locale: EmailLocale, signInUrl: string, forgotPasswordUrl: string): Email {
+export function existingAccountEmail(locale: Locale, signInUrl: string, forgotPasswordUrl: string): Email {
   return render(locale, TEXTS[locale].existingAccount, signInUrl, {
     label: TEXTS[locale].forgot,
     url: forgotPasswordUrl,
   });
 }
 
-function render(locale: EmailLocale, copy: Copy, url: string, link?: { label: string; url: string }): Email {
+function render(locale: Locale, copy: Copy, url: string, link?: { label: string; url: string }): Email {
   const { subject, title, message, action, expiry } = copy;
   const { fallback, ignore } = TEXTS[locale];
 

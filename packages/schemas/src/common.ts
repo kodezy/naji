@@ -6,6 +6,7 @@ export const MAX_PAGE_SIZE = 100;
 export const MAX_FILTER_IDS = 50;
 export const MAX_BULK_IDS = 100;
 export const MAX_AMOUNT = 999_999_999_999.99;
+export const LOCALES = ["pt-BR", "en-US"] as const;
 
 const NULL_CHARACTER = "\0";
 
@@ -91,6 +92,7 @@ export const apiErrorSchema = z.object({
   details: z.unknown().optional(),
 });
 
+export type Locale = (typeof LOCALES)[number];
 export type SortOrder = z.infer<typeof sortOrderSchema>;
 export type BulkDeleteInput = z.infer<typeof bulkDeleteSchema>;
 export type BulkIdsQuery = z.infer<typeof bulkIdsQuerySchema>;

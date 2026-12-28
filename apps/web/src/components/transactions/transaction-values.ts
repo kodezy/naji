@@ -3,6 +3,7 @@ import {
   type CreateAssetTransactionInput,
   type CreateServiceTransactionInput,
   DESCRIPTION_MAX_LENGTH,
+  type Locale,
   MAX_AMOUNT,
   MAX_BILLABLE_MINUTES,
   type RecordKind,
@@ -22,7 +23,6 @@ import { z } from "zod";
 import { hourlyTotal } from "@/components/transactions/service-total";
 import { formatHours, parseHours } from "@/shared/format/hours";
 import { formatMoney, parseMoneyInput } from "@/shared/format/money";
-import type { Locale } from "@/shared/i18n/locale";
 
 const GROUPED_QUANTITY_BR = /^\d{1,3}(\.\d{3})+$/;
 const GROUPED_QUANTITY_US = /^\d{1,3}(,\d{3})+$/;

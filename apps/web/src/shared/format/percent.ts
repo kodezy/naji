@@ -1,5 +1,6 @@
+import type { Locale } from "@naji/schemas";
+
 import { MINUS, type Tone } from "@/shared/format/signed";
-import type { Locale } from "@/shared/i18n/locale";
 
 const cache = new Map<string, Intl.NumberFormat>();
 

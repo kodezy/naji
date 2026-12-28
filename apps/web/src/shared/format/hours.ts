@@ -1,4 +1,4 @@
-import type { Locale } from "@/shared/i18n/locale";
+import type { Locale } from "@naji/schemas";
 
 const HOURS_INPUT = /^(\d{1,7})(?:[.,](\d{1,2}))?$/;
 const MINUTES_PER_HOUR = 60;

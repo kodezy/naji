@@ -1,10 +1,9 @@
-import type { Granularity } from "@naji/schemas";
+import type { Granularity, Locale } from "@naji/schemas";
 
 import { formatDate, formatDateTime } from "@/shared/format/date";
 import { formatAxisMoney, formatMoney, formatSigned } from "@/shared/format/money";
 import { formatPercent } from "@/shared/format/percent";
 import i18n from "@/shared/i18n/i18n";
-import type { Locale } from "@/shared/i18n/locale";
 import { ARRIVAL_EASE } from "@/shared/motion/ease";
 
 export const CHART_HEIGHT_CLASS = "h-64 w-full aspect-auto";

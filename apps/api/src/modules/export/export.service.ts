@@ -1,6 +1,6 @@
 import type { Readable } from "node:stream";
 
-import type { EmailLocale } from "@naji/schemas";
+import type { Locale } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { APP_CONFIG, type AppConfig } from "../../shared/config/config.js";
@@ -31,7 +31,7 @@ export class ExportService {
     return () => this.running.delete(userId);
   }
 
-  async build(userId: string, locale: EmailLocale): Promise<Readable> {
+  async build(userId: string, locale: Locale): Promise<Readable> {
     const labels = LABELS[locale];
     const contents = await this.exports.readSnapshot(userId, async (snapshot) => ({
       attachments: await snapshot.attachments(),

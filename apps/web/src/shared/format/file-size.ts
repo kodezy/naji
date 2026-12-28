@@ -1,4 +1,4 @@
-import type { Locale } from "@/shared/i18n/locale";
+import type { Locale } from "@naji/schemas";
 
 const KILOBYTE = 1024;
 export const MEGABYTE = KILOBYTE * KILOBYTE;
