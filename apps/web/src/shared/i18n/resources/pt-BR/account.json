@@ -43,7 +43,7 @@
   "disconnect": "Desconectar",
   "disconnectApp": "Desconectar {{name}}",
   "disconnectTitle": "Desconectar {{name}}?",
-  "disconnectDescription": "{{name}} perde o acesso aos seus dados do Naji. A sessão atual dele termina em até 15 minutos. Você pode conectá-lo de novo depois.",
+  "disconnectDescription": "{{name}} perde o acesso aos seus dados do Naji. A sessão atual dele ainda pode funcionar por um curto período. Você pode conectá-lo de novo depois.",
   "disconnected": "{{name}} desconectado",
   "disconnectFailed": "{{name}} não foi desconectado: {{reason}}",
   "noApps": "Nenhum app conectado",
