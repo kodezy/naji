@@ -32,7 +32,7 @@ import {
   type PerformanceSearch,
 } from "@/shared/filters/search";
 
-const KEYS = [...BASE_FILTER_KEYS, "serviceTypeId"] as const;
+const KEYS = [...BASE_FILTER_KEYS, "serviceCategoryId"] as const;
 
 export function PerformancePage() {
   const { t } = useTranslation("performance");

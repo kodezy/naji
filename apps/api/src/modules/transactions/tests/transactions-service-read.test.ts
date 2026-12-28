@@ -130,10 +130,10 @@ describe("mixed transaction history", () => {
 
     expect((await list(f, `customerId=${customer.id}`)).total).toBe(1);
     expect((await list(f, `gameId=${f.gameId}`)).total).toBe(7);
-    expect((await list(f, `serviceTypeId=${f.questId}`)).items.map(({ occurredOn }) => occurredOn)).toEqual([
+    expect((await list(f, `serviceCategoryId=${f.questId}`)).items.map(({ occurredOn }) => occurredOn)).toEqual([
       "2026-11-15T10:00",
     ]);
-    expect((await list(f, `serviceTypeId=${f.levelId},${f.questId}`)).total).toBe(4);
+    expect((await list(f, `serviceCategoryId=${f.levelId},${f.questId}`)).total).toBe(4);
   });
 
   it.each([
@@ -152,11 +152,11 @@ describe("mixed transaction history", () => {
   it("resolves the current service category name in search after a rename", async () => {
     const { f } = await populate();
 
-    await f.agent.patch(`/api/service-types/${f.questId}`).send({ name: "Zeta quest" });
+    await f.agent.patch(`/api/service-categories/${f.questId}`).send({ name: "Zeta quest" });
 
     const found = await list(f, "q=zeta");
 
-    expect(found.items[0]).toMatchObject({ serviceType: { name: "Zeta quest" } });
+    expect(found.items[0]).toMatchObject({ serviceCategory: { name: "Zeta quest" } });
     expect(found.items).toHaveLength(1);
     expect((await list(f, "q=quest")).items.map(({ recordKind }) => recordKind)).toEqual(["SERVICE"]);
   });
@@ -165,7 +165,7 @@ describe("mixed transaction history", () => {
     const { f } = await populate();
 
     const goblin = (
-      await f.agent.post("/api/services").send({ gameId: f.gameId, serviceTypeId: f.questId, name: "Goblin raid" })
+      await f.agent.post("/api/services").send({ gameId: f.gameId, serviceCategoryId: f.questId, name: "Goblin raid" })
     ).body;
 
     await postService(f, { serviceId: goblin.id, startedAt: "2026-12-02T08:00" });
@@ -173,7 +173,7 @@ describe("mixed transaction history", () => {
     const found = await list(f, "q=goblin");
 
     expect(found.items).toHaveLength(1);
-    expect(found.items[0]).toMatchObject({ name: "Goblin raid", serviceType: { name: "Quest" } });
+    expect(found.items[0]).toMatchObject({ name: "Goblin raid", serviceCategory: { name: "Quest" } });
   });
 
   it("sorts by the name each row shows, with services and assets together", async () => {

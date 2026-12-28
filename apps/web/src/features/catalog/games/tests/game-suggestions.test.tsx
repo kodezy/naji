@@ -32,7 +32,7 @@ const catalog: Record<string, unknown> = {
     { id: "c3", gameId: "g2", name: "Item", icon: "package", referenceId: null },
   ],
   "/api/assets": [{ id: "x1", gameId: "g1", categoryId: "c2", name: "Magic Wand", referenceId: null }],
-  "/api/service-types": [{ id: "t1", gameId: "g1", name: "Quest", icon: "scroll-text", referenceId: null }],
+  "/api/service-categories": [{ id: "t1", gameId: "g1", name: "Quest", icon: "scroll-text", referenceId: null }],
   "/api/reference/games/r1/servers": [
     { id: "s1", name: "Antica" },
     { id: "s2", name: "Secura" },

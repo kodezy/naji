@@ -75,7 +75,7 @@ export const updateAssetTransactionSchema = z.strictObject({
   customerId: idSchema.optional(),
 });
 
-const newServiceSchema = z.strictObject({ name: nameSchema, serviceTypeId: idSchema });
+const newServiceSchema = z.strictObject({ name: nameSchema, serviceCategoryId: idSchema });
 
 const serviceFields = {
   recordKind: z.literal("SERVICE"),
@@ -168,8 +168,8 @@ export const serviceTransactionSchema = z.object({
   serverId: z.string().nullable(),
   customerId: z.string().nullable(),
   serviceId: z.string(),
-  serviceTypeId: z.string(),
-  serviceType: relationSchema.extend({ icon: categoryIconSchema }),
+  serviceCategoryId: z.string(),
+  serviceCategory: relationSchema.extend({ icon: categoryIconSchema }),
   name: z.string(),
   status: serviceStatusSchema,
   pricing: servicePricingSchema,
@@ -207,7 +207,7 @@ const transactionSortSchema = z.enum([
 
 const transactionListFilters = filtersSchema.extend({
   categoryId: categoryDrilldownIdsSchema,
-  serviceTypeId: filterIdsSchema,
+  serviceCategoryId: filterIdsSchema,
   recordKind: recordKindSchema.optional(),
   status: serviceStatusSchema.optional(),
   from: isoDateSchema.optional(),

@@ -6,7 +6,7 @@ import {
   type Game,
   type Server,
   type Service,
-  type ServiceType,
+  type ServiceCategory,
 } from "@naji/schemas";
 
 type LinkRow = { referenceId: string | null };
@@ -15,7 +15,7 @@ type ScopedRow = { id: string; gameId: string; name: string };
 type ServerRow = ScopedRow & LinkRow;
 type CategoryRow = ScopedRow & LinkRow & { icon: string };
 type AssetRow = ScopedRow & LinkRow & { categoryId: string };
-type ServiceRow = ScopedRow & LinkRow & { serviceTypeId: string };
+type ServiceRow = ScopedRow & LinkRow & { serviceCategoryId: string };
 
 export function toGame({ id, name, referenceId }: GameRow): Game {
   return { id, name, referenceId };
@@ -37,10 +37,10 @@ export function toAsset({ id, gameId, categoryId, name, referenceId }: AssetRow)
   return { id, gameId, categoryId, name, referenceId };
 }
 
-export function toServiceType({ id, gameId, name, icon, referenceId }: CategoryRow): ServiceType {
+export function toServiceCategory({ id, gameId, name, icon, referenceId }: CategoryRow): ServiceCategory {
   return { id, gameId, name, icon: categoryIconSchema.parse(icon), referenceId };
 }
 
-export function toService({ id, gameId, serviceTypeId, name, referenceId }: ServiceRow): Service {
-  return { id, gameId, serviceTypeId, name, referenceId };
+export function toService({ id, gameId, serviceCategoryId, name, referenceId }: ServiceRow): Service {
+  return { id, gameId, serviceCategoryId, name, referenceId };
 }

@@ -50,7 +50,7 @@ describe("service transactions", () => {
     expect(parseService(response.body)).toMatchObject({
       recordKind: "SERVICE",
       name: "Night run",
-      serviceType: { id: f.levelId, name: "Level" },
+      serviceCategory: { id: f.levelId, name: "Level" },
       status: "IN_PROGRESS",
       pricing: "FIXED",
       price: "120.00",
@@ -75,13 +75,13 @@ describe("service transactions", () => {
     const created = await f.agent
       .post("/api/transactions")
       .set("Idempotency-Key", randomUUID())
-      .send({ ...unregistered, newService: { name: "  Elf quest ", serviceTypeId: f.questId } });
+      .send({ ...unregistered, newService: { name: "  Elf quest ", serviceCategoryId: f.questId } });
     const service = parseService(created.body);
     const reused = parseService((await postService(f, { serviceId: service.serviceId })).body);
     const services = (await f.agent.get(`/api/services?gameId=${f.gameId}`)).body;
 
     expect(created.status).toBe(201);
-    expect(service).toMatchObject({ name: "Elf quest", serviceType: { name: "Quest" } });
+    expect(service).toMatchObject({ name: "Elf quest", serviceCategory: { name: "Quest" } });
     expect(reused).toMatchObject({ serviceId: service.serviceId, name: "Elf quest" });
     expect(services.filter(({ name }: { name: string }) => name === "Elf quest")).toHaveLength(1);
   });
@@ -92,7 +92,7 @@ describe("service transactions", () => {
     const response = await f.agent
       .post("/api/transactions")
       .set("Idempotency-Key", randomUUID())
-      .send({ ...unregistered, newService: { name: "night RUN", serviceTypeId: f.levelId } });
+      .send({ ...unregistered, newService: { name: "night RUN", serviceCategoryId: f.levelId } });
 
     expect(response.status).toBe(409);
     expect(response.body).toMatchObject({ code: "DUPLICATE_NAME", details: { field: "serviceId" } });
@@ -102,11 +102,11 @@ describe("service transactions", () => {
     const { f } = await setup();
     const created = parseService((await postService(f)).body);
 
-    await f.agent.patch(`/api/services/${f.nightRunId}`).send({ name: "Dawn run", serviceTypeId: f.questId });
+    await f.agent.patch(`/api/services/${f.nightRunId}`).send({ name: "Dawn run", serviceCategoryId: f.questId });
 
     const found = parseService((await f.agent.get(`/api/transactions/${created.id}`)).body);
 
-    expect(found).toMatchObject({ name: "Dawn run", serviceTypeId: f.questId, serviceType: { name: "Quest" } });
+    expect(found).toMatchObject({ name: "Dawn run", serviceCategoryId: f.questId, serviceCategory: { name: "Quest" } });
   });
 
   it("moves a record to another service on edit", async () => {
@@ -129,7 +129,7 @@ describe("service transactions", () => {
       (
         await post({
           ...serviceBody(f),
-          newService: { name: "Elf quest", serviceTypeId: f.questId },
+          newService: { name: "Elf quest", serviceCategoryId: f.questId },
         })
       ).status,
     ).toBe(400);
@@ -312,7 +312,7 @@ describe("service transactions", () => {
   it("rejects asset-only fields on a service and service fields on an asset", async () => {
     const { f } = await setup();
     const service = await postService(f, { quantity: 1 });
-    const asset = await postTransaction(f, { serviceTypeId: f.levelId });
+    const asset = await postTransaction(f, { serviceCategoryId: f.levelId });
 
     expect(service.status).toBe(400);
     expect(asset.status).toBe(400);
@@ -353,9 +353,11 @@ describe("service transactions", () => {
         { accountId: other.accountId },
         { serverId: other.serverId },
       ];
-      const otherGameType = await prisma.serviceType.create({ data: { userId, gameId: second.id, name: "Raid" } });
+      const otherGameCategory = await prisma.serviceCategory.create({
+        data: { userId, gameId: second.id, name: "Raid" },
+      });
       const otherGameService = await prisma.service.create({
-        data: { userId, gameId: second.id, serviceTypeId: otherGameType.id, name: "Boss" },
+        data: { userId, gameId: second.id, serviceCategoryId: otherGameCategory.id, name: "Boss" },
       });
 
       for (const reference of [foreignService, foreignAccount, foreignServer, { customerId: randomUUID() }]) {
@@ -364,16 +366,16 @@ describe("service transactions", () => {
 
       const wrongService = await postService(f, { serviceId: otherGameService.id });
       const { serviceId: _known, ...unregistered } = serviceBody(f);
-      const wrongType = await f.agent
+      const wrongCategory = await f.agent
         .post("/api/transactions")
         .set("Idempotency-Key", randomUUID())
-        .send({ ...unregistered, newService: { name: "Elf quest", serviceTypeId: otherGameType.id } });
+        .send({ ...unregistered, newService: { name: "Elf quest", serviceCategoryId: otherGameCategory.id } });
       const wrongGame = await postService(other, { gameId: f.gameId, serviceId: other.nightRunId });
 
       expect(wrongService.status).toBe(422);
       expect(wrongService.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "serviceId" } });
-      expect(wrongType.status).toBe(422);
-      expect(wrongType.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "serviceTypeId" } });
+      expect(wrongCategory.status).toBe(422);
+      expect(wrongCategory.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "serviceCategoryId" } });
       expect(wrongGame.status).toBe(404);
     });
 
@@ -544,7 +546,7 @@ describe("service transactions", () => {
       const results = await Promise.all([
         f.agent.delete(`/api/accounts/${f.otherAccountId}`),
         f.agent.delete(`/api/servers/${f.serverId}`),
-        f.agent.delete(`/api/service-types/${f.levelId}`),
+        f.agent.delete(`/api/service-categories/${f.levelId}`),
       ]);
 
       expect(results.map(({ status }) => status)).toEqual([409, 409, 409]);

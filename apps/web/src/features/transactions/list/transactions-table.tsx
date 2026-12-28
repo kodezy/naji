@@ -393,8 +393,8 @@ function ServiceCells({ item, gameName }: { item: ServiceTransactionDto; gameNam
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium">{item.name}</span>
           <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-            <CategoryIcon icon={item.serviceType.icon} className="size-3.5" />
-            {item.serviceType.name}
+            <CategoryIcon icon={item.serviceCategory.icon} className="size-3.5" />
+            {item.serviceCategory.name}
           </span>
           <AttachmentMark count={item.media.length} />
         </div>

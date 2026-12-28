@@ -65,9 +65,9 @@ export class ServicesService {
     const newService = "newService" in input ? input.newService : undefined;
 
     if (newService) {
-      const serviceTypeId = await this.serviceType(tx, scope, newService.serviceTypeId);
+      const serviceCategoryId = await this.serviceCategory(tx, scope, newService.serviceCategoryId);
       const created = await uniqueName(
-        () => this.services.createService(tx, userId, gameId, serviceTypeId, newService.name),
+        () => this.services.createService(tx, userId, gameId, serviceCategoryId, newService.name),
         undefined,
         { field: "serviceId" },
       );
@@ -87,11 +87,11 @@ export class ServicesService {
     );
   }
 
-  private async serviceType(tx: Tx, { userId, gameId }: GameScope, id: string): Promise<string> {
+  private async serviceCategory(tx: Tx, { userId, gameId }: GameScope, id: string): Promise<string> {
     return inGame(
-      await this.services.findServiceType(tx, userId, id),
+      await this.services.findServiceCategory(tx, userId, id),
       gameId,
-      "serviceTypeId",
+      "serviceCategoryId",
       "The service category does not belong to the game",
     );
   }

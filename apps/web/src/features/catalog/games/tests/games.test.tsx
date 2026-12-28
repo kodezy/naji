@@ -65,15 +65,15 @@ const data: Record<string, unknown> = {
     { id: "c2", gameId: "g1", name: "Character", icon: "user-round", referenceId: null },
     { id: "c3", gameId: "g1", name: "Currency", icon: "coins", referenceId: null },
   ],
-  "/api/service-types": [
+  "/api/service-categories": [
     { id: "s1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
     { id: "s2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
     { id: "s3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
   ],
   "/api/services": [
-    { id: "sv1", gameId: "g1", serviceTypeId: "s1", name: "Dwarf hunt", referenceId: null },
-    { id: "sv2", gameId: "g1", serviceTypeId: "s2", name: "Elf quest", referenceId: null },
-    { id: "sv3", gameId: "g2", serviceTypeId: "s3", name: "Escort run", referenceId: null },
+    { id: "sv1", gameId: "g1", serviceCategoryId: "s1", name: "Dwarf hunt", referenceId: null },
+    { id: "sv2", gameId: "g1", serviceCategoryId: "s2", name: "Elf quest", referenceId: null },
+    { id: "sv3", gameId: "g2", serviceCategoryId: "s3", name: "Escort run", referenceId: null },
   ],
   "/api/games/g1/deletion-impact": { accounts: 2, servers: 1, assets: 2, services: 2, transactions: 14 },
   "/api/games/g2/deletion-impact": { accounts: 0, servers: 0, assets: 1, services: 0, transactions: 0 },
@@ -464,7 +464,7 @@ describe("Games", () => {
     expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({
       gameId: "g1",
       name: "Night run",
-      serviceTypeId: "s1",
+      serviceCategoryId: "s1",
     });
   });
 
@@ -477,7 +477,7 @@ describe("Games", () => {
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
     expect(mutations()[0]?.[0]).toBe("/api/services/sv1");
-    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ serviceTypeId: "s2" });
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ serviceCategoryId: "s2" });
   });
 
   it("suggests the registered service in place of a duplicate name", async () => {
@@ -503,7 +503,7 @@ describe("Games", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create category" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
-    expect(mutations()[0]?.[0]).toBe("/api/service-types");
+    expect(mutations()[0]?.[0]).toBe("/api/service-categories");
     expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ gameId: "g1", name: "Dungeon", icon: "tag" });
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -512,7 +512,7 @@ describe("Games", () => {
     await userEvent.type(screen.getByLabelText("Rename service category"), "Raid{Enter}");
 
     await waitFor(() => expect(mutations()).toHaveLength(2));
-    expect(mutations()[1]?.[0]).toBe("/api/service-types/s1");
+    expect(mutations()[1]?.[0]).toBe("/api/service-categories/s1");
     expect(mutations()[1]?.[1]?.method).toBe("PATCH");
     expect(JSON.parse(String(mutations()[1]?.[1]?.body))).toEqual({ name: "Raid" });
   });
@@ -527,7 +527,7 @@ describe("Games", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sword" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
-    expect(mutations()[0]?.[0]).toBe("/api/service-types/s1");
+    expect(mutations()[0]?.[0]).toBe("/api/service-categories/s1");
     expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ icon: "sword" });
   });
 

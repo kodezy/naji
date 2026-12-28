@@ -267,12 +267,12 @@ export function toTopServices(groups: ServiceGroup[], limit: number): TopService
 }
 
 export function toTopServiceCategories(groups: ServiceGroup[], limit: number): TopServiceCategory[] {
-  const totals = new Map<string, { amount: Decimal; serviceTypeIds: Set<string> }>();
+  const totals = new Map<string, { amount: Decimal; serviceCategoryIds: Set<string> }>();
 
-  for (const { category, serviceTypeId, total } of groups) {
-    const current = totals.get(category) ?? { amount: ZERO, serviceTypeIds: new Set<string>() };
+  for (const { category, serviceCategoryId, total } of groups) {
+    const current = totals.get(category) ?? { amount: ZERO, serviceCategoryIds: new Set<string>() };
 
-    current.serviceTypeIds.add(serviceTypeId);
+    current.serviceCategoryIds.add(serviceCategoryId);
     current.amount = current.amount.plus(total?.toString() ?? 0);
     totals.set(category, current);
   }
@@ -280,10 +280,10 @@ export function toTopServiceCategories(groups: ServiceGroup[], limit: number): T
   return [...totals]
     .sort(([nameA, a], [nameB, b]) => b.amount.comparedTo(a.amount) || nameA.localeCompare(nameB))
     .slice(0, limit)
-    .map(([name, { amount, serviceTypeIds }]) => ({
+    .map(([name, { amount, serviceCategoryIds }]) => ({
       name,
       value: money(amount),
-      serviceTypeIds: [...serviceTypeIds].sort(),
+      serviceCategoryIds: [...serviceCategoryIds].sort(),
     }));
 }
 

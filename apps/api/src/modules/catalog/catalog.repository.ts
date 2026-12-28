@@ -1,11 +1,11 @@
 import type { Prisma } from "@naji/database";
 import type {
   CreateCategoryInput,
-  CreateServiceTypeInput,
+  CreateServiceCategoryInput,
   UpdateAssetInput,
   UpdateCategoryInput,
+  UpdateServiceCategoryInput,
   UpdateServiceInput,
-  UpdateServiceTypeInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -19,7 +19,7 @@ type NewGame = {
   name: string;
   referenceId?: string;
   categories: readonly NewCategory[];
-  serviceTypes: readonly NewCategory[];
+  serviceCategories: readonly NewCategory[];
 };
 
 @Injectable()
@@ -38,13 +38,13 @@ export class CatalogRepository {
     return (await this.prisma.game.findFirst({ where: { id, userId }, select: { id: true } })) !== null;
   }
 
-  createGame(userId: string, { name, referenceId, categories, serviceTypes }: NewGame) {
+  createGame(userId: string, { name, referenceId, categories, serviceCategories }: NewGame) {
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.game.create({ data: { userId, name, referenceId } });
       const scope = { userId, gameId: created.id };
 
       await tx.category.createMany({ data: categories.map((category) => ({ ...scope, ...category })) });
-      await tx.serviceType.createMany({ data: serviceTypes.map((type) => ({ ...scope, ...type })) });
+      await tx.serviceCategory.createMany({ data: serviceCategories.map((category) => ({ ...scope, ...category })) });
 
       return created;
     });
@@ -158,32 +158,34 @@ export class CatalogRepository {
     return this.prisma.asset.count({ where: { userId, categoryId } });
   }
 
-  listServiceTypes(userId: string, gameId: string | undefined) {
-    return this.prisma.serviceType.findMany({ where: { userId, gameId }, orderBy: { name: "asc" } });
+  listServiceCategories(userId: string, gameId: string | undefined) {
+    return this.prisma.serviceCategory.findMany({ where: { userId, gameId }, orderBy: { name: "asc" } });
   }
 
-  findServiceType(userId: string, id: string) {
-    return this.prisma.serviceType.findFirst({ where: { id, userId } });
+  findServiceCategory(userId: string, id: string) {
+    return this.prisma.serviceCategory.findFirst({ where: { id, userId } });
   }
 
-  async serviceTypeInGame(userId: string, id: string, gameId: string) {
-    return (await this.prisma.serviceType.findFirst({ where: { id, userId, gameId }, select: { id: true } })) !== null;
+  async serviceCategoryInGame(userId: string, id: string, gameId: string) {
+    return (
+      (await this.prisma.serviceCategory.findFirst({ where: { id, userId, gameId }, select: { id: true } })) !== null
+    );
   }
 
-  createServiceType(userId: string, { gameId, name, icon }: CreateServiceTypeInput) {
-    return this.prisma.serviceType.create({ data: { userId, gameId, name, icon } });
+  createServiceCategory(userId: string, { gameId, name, icon }: CreateServiceCategoryInput) {
+    return this.prisma.serviceCategory.create({ data: { userId, gameId, name, icon } });
   }
 
-  updateServiceType(userId: string, id: string, { name, icon }: UpdateServiceTypeInput) {
-    return this.prisma.serviceType.update({ where: { id, userId }, data: { name, icon } });
+  updateServiceCategory(userId: string, id: string, { name, icon }: UpdateServiceCategoryInput) {
+    return this.prisma.serviceCategory.update({ where: { id, userId }, data: { name, icon } });
   }
 
-  async deleteServiceType(userId: string, id: string) {
-    await this.prisma.serviceType.delete({ where: { id, userId } });
+  async deleteServiceCategory(userId: string, id: string) {
+    await this.prisma.serviceCategory.delete({ where: { id, userId } });
   }
 
-  countServiceTypeServices(userId: string, serviceTypeId: string) {
-    return this.prisma.service.count({ where: { userId, serviceTypeId } });
+  countServiceCategoryServices(userId: string, serviceCategoryId: string) {
+    return this.prisma.service.count({ where: { userId, serviceCategoryId } });
   }
 
   listServices(userId: string, gameId: string | undefined) {
@@ -194,12 +196,12 @@ export class CatalogRepository {
     return this.prisma.service.findFirst({ where: { id, userId } });
   }
 
-  createService(userId: string, { gameId, serviceTypeId, name }: Named & { serviceTypeId: string }) {
-    return this.prisma.service.create({ data: { userId, gameId, serviceTypeId, name } });
+  createService(userId: string, { gameId, serviceCategoryId, name }: Named & { serviceCategoryId: string }) {
+    return this.prisma.service.create({ data: { userId, gameId, serviceCategoryId, name } });
   }
 
-  updateService(userId: string, id: string, { name, serviceTypeId }: UpdateServiceInput) {
-    return this.prisma.service.update({ where: { id, userId }, data: { name, serviceTypeId } });
+  updateService(userId: string, id: string, { name, serviceCategoryId }: UpdateServiceInput) {
+    return this.prisma.service.update({ where: { id, userId }, data: { name, serviceCategoryId } });
   }
 
   async deleteService(userId: string, id: string) {

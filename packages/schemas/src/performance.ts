@@ -18,7 +18,7 @@ export const granularitySchema = z.enum(["hour", "day", "week", "month"]);
 export const rankingMetricSchema = z.enum(["profit", "sales"]);
 export const assetRankingMetricSchema = z.enum([...rankingMetricSchema.options, "roi"]);
 
-export const performanceFiltersSchema = filtersSchema.extend({ serviceTypeId: filterIdsSchema });
+export const performanceFiltersSchema = filtersSchema.extend({ serviceCategoryId: filterIdsSchema });
 
 const periodSchema = performanceFiltersSchema.extend({ from: isoDateSchema, to: isoDateSchema });
 export const rankingQuerySchema = periodSchema
@@ -101,7 +101,7 @@ export const topCategorySchema = z.object({
 
 export const topServiceSchema = z.object({
   serviceId: z.string(),
-  serviceTypeId: z.string(),
+  serviceCategoryId: z.string(),
   gameId: z.string(),
   game: z.string(),
   name: z.string(),
@@ -113,7 +113,7 @@ export const topServiceSchema = z.object({
 export const topServiceCategorySchema = z.object({
   name: z.string(),
   value: amountSchema,
-  serviceTypeIds: z.array(z.string()).min(1),
+  serviceCategoryIds: z.array(z.string()).min(1),
 });
 
 export const servicesOverviewQuerySchema = performanceFiltersSchema.extend({

@@ -13,7 +13,7 @@ const COPY = {
   customerId: { label: "customer", all: "allCustomers", search: "searchCustomer", clear: "clearCustomer" },
   communityId: { label: "community", all: "allCommunities", search: "searchCommunity", clear: "clearCommunity" },
   recordKind: { label: "recordKind", all: "allKinds", search: "searchKind", clear: "clearKind" },
-  serviceTypeId: {
+  serviceCategoryId: {
     label: "serviceCategory",
     all: "allServiceCategories",
     search: "searchServiceCategory",

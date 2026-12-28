@@ -27,20 +27,20 @@ export function TopServices({
   const { t } = useTranslation("performance");
   const rows =
     subject === "services"
-      ? services?.map(({ serviceId, serviceTypeId, name, category, game, value, transactions }) => ({
+      ? services?.map(({ serviceId, serviceCategoryId, name, category, game, value, transactions }) => ({
           id: serviceId,
           label: name,
           subtitle: [category, showGameContext ? game : undefined, t("completedCount", { count: transactions })]
             .filter(Boolean)
             .join(" · "),
           value,
-          search: { ...scope, recordKind: "SERVICE" as const, serviceTypeId, q: name },
+          search: { ...scope, recordKind: "SERVICE" as const, serviceCategoryId, q: name },
         }))
-      : categories?.map(({ name, value, serviceTypeIds }) => ({
+      : categories?.map(({ name, value, serviceCategoryIds }) => ({
           id: name,
           label: name,
           value,
-          search: { ...scope, recordKind: "SERVICE" as const, serviceTypeId: serviceTypeIds.join(",") },
+          search: { ...scope, recordKind: "SERVICE" as const, serviceCategoryId: serviceCategoryIds.join(",") },
         }));
 
   return (

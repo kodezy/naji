@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { assetSchema, categorySchema, gameSchema, serviceSchema, serviceTypeSchema } from "@naji/schemas";
+import { assetSchema, categorySchema, gameSchema, serviceCategorySchema, serviceSchema } from "@naji/schemas";
 import type { INestApplication } from "@nestjs/common";
 import { z } from "zod";
 
@@ -48,14 +48,16 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
   const categories = z.array(categorySchema).parse((await agent.get(`/api/categories?gameId=${game.id}`)).body);
   const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
   const currencyCategoryId = categories.find(({ name }) => name === "Currency")?.id ?? categoryId;
-  const serviceTypes = z.array(serviceTypeSchema).parse((await agent.get(`/api/service-types?gameId=${game.id}`)).body);
-  const levelId = serviceTypes.find(({ name }) => name === "Level")?.id ?? "";
-  const questId = serviceTypes.find(({ name }) => name === "Quest")?.id ?? "";
+  const serviceCategories = z
+    .array(serviceCategorySchema)
+    .parse((await agent.get(`/api/service-categories?gameId=${game.id}`)).body);
+  const levelId = serviceCategories.find(({ name }) => name === "Level")?.id ?? "";
+  const questId = serviceCategories.find(({ name }) => name === "Quest")?.id ?? "";
   const nightRun = serviceSchema.parse(
-    (await agent.post("/api/services").send({ gameId: game.id, serviceTypeId: levelId, name: "Night run" })).body,
+    (await agent.post("/api/services").send({ gameId: game.id, serviceCategoryId: levelId, name: "Night run" })).body,
   );
   const dwarfQuest = serviceSchema.parse(
-    (await agent.post("/api/services").send({ gameId: game.id, serviceTypeId: questId, name: "Dwarf quest" })).body,
+    (await agent.post("/api/services").send({ gameId: game.id, serviceCategoryId: questId, name: "Dwarf quest" })).body,
   );
   const account = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" })).body;
   const other = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Alt" })).body;

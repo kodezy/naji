@@ -272,7 +272,7 @@ describe("performance with services", () => {
     expect(services).toEqual([
       {
         serviceId: f.nightRunId,
-        serviceTypeId: f.levelId,
+        serviceCategoryId: f.levelId,
         gameId: f.gameId,
         game: "Tibia",
         name: "Night run",
@@ -282,7 +282,7 @@ describe("performance with services", () => {
       },
       {
         serviceId: f.dwarfQuestId,
-        serviceTypeId: f.questId,
+        serviceCategoryId: f.questId,
         gameId: f.gameId,
         game: "Tibia",
         name: "Dwarf quest",
@@ -292,8 +292,8 @@ describe("performance with services", () => {
       },
     ]);
     expect(categories).toEqual([
-      { name: "Level", value: "120.00", serviceTypeIds: [f.levelId] },
-      { name: "Quest", value: "100.00", serviceTypeIds: [f.questId] },
+      { name: "Level", value: "120.00", serviceCategoryIds: [f.levelId] },
+      { name: "Quest", value: "100.00", serviceCategoryIds: [f.questId] },
     ]);
   });
 
@@ -305,7 +305,7 @@ describe("performance with services", () => {
     await postService(f, completed());
     await postService(f, completed({ serviceId: f.dwarfQuestId, price: "80.00" }));
 
-    const scoped = `${DECEMBER}&serviceTypeId=${f.questId}`;
+    const scoped = `${DECEMBER}&serviceCategoryId=${f.questId}`;
     const services = await get(f, `/api/performance/top-services?${scoped}`, z.array(topServiceSchema));
     const assets = await f.agent.get(`/api/performance/top-assets?${scoped}`);
 
@@ -336,7 +336,7 @@ describe("performance with services", () => {
 
       expect(await inProgress()).toBe(3);
       expect(await inProgress(DECEMBER)).toBe(3);
-      expect(await inProgress(`serviceTypeId=${f.levelId}`)).toBe(2);
+      expect(await inProgress(`serviceCategoryId=${f.levelId}`)).toBe(2);
       expect(await inProgress(`customerId=${customer}`)).toBe(1);
       expect(await inProgress(`accountId=${f.otherAccountId}`)).toBe(1);
       expect(await inProgress(`assetId=${f.swordId}`)).toBe(0);
@@ -363,7 +363,7 @@ describe("performance with services", () => {
       await postService(f, { status: "CANCELED", startedAt: "2026-12-03T10:00", customerId: customer });
       await postService(f, completed({ customerId: customer }));
 
-      expect(await overview(f, `${DECEMBER}&serviceTypeId=${f.questId}`)).toEqual({
+      expect(await overview(f, `${DECEMBER}&serviceCategoryId=${f.questId}`)).toEqual({
         inProgress: 0,
         completed: 0,
         canceled: 0,

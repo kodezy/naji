@@ -5,8 +5,8 @@ import {
   categorySchema,
   gameSchema,
   serverSchema,
+  serviceCategorySchema,
   serviceSchema,
-  serviceTypeSchema,
 } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -391,12 +391,12 @@ describe("catalog", () => {
   });
 
   describe("service categories", () => {
-    async function serviceTypesOf(agent: TestAgent, gameId: string) {
-      const response = await agent.get(`/api/service-types?gameId=${gameId}`);
+    async function serviceCategoriesOf(agent: TestAgent, gameId: string) {
+      const response = await agent.get(`/api/service-categories?gameId=${gameId}`);
 
       expect(response.status).toBe(200);
 
-      return z.array(serviceTypeSchema).parse(response.body);
+      return z.array(serviceCategorySchema).parse(response.body);
     }
 
     it("gives every new game Level, Quest, Skill and Intermediary with icons, and none to another game's list", async () => {
@@ -405,7 +405,7 @@ describe("catalog", () => {
       const second = await createGame(agent, "Rubinot");
 
       for (const game of [first, second]) {
-        expect((await serviceTypesOf(agent, game.id)).map(({ name, gameId }) => `${gameId}:${name}`)).toEqual([
+        expect((await serviceCategoriesOf(agent, game.id)).map(({ name, gameId }) => `${gameId}:${name}`)).toEqual([
           `${game.id}:Intermediary`,
           `${game.id}:Level`,
           `${game.id}:Quest`,
@@ -413,30 +413,30 @@ describe("catalog", () => {
         ]);
       }
 
-      expect((await serviceTypesOf(agent, first.id)).map(({ icon }) => icon)).toEqual([
+      expect((await serviceCategoriesOf(agent, first.id)).map(({ icon }) => icon)).toEqual([
         "handshake",
         "trending-up",
         "scroll-text",
         "wand-sparkles",
       ]);
-      expect(z.array(serviceTypeSchema).parse((await agent.get("/api/service-types")).body)).toHaveLength(8);
+      expect(z.array(serviceCategorySchema).parse((await agent.get("/api/service-categories")).body)).toHaveLength(8);
     });
 
     it("stores the icon on create, defaults it to tag, and changes it alone", async () => {
       const agent = await signedUp();
       const game = await createGame(agent);
-      const plain = serviceTypeSchema.parse(
-        (await agent.post("/api/service-types").send({ gameId: game.id, name: "Raid" })).body,
+      const plain = serviceCategorySchema.parse(
+        (await agent.post("/api/service-categories").send({ gameId: game.id, name: "Raid" })).body,
       );
-      const iconic = serviceTypeSchema.parse(
-        (await agent.post("/api/service-types").send({ gameId: game.id, name: "Boss", icon: "skull" })).body,
+      const iconic = serviceCategorySchema.parse(
+        (await agent.post("/api/service-categories").send({ gameId: game.id, name: "Boss", icon: "skull" })).body,
       );
-      const changed = await agent.patch(`/api/service-types/${plain.id}`).send({ icon: "flame" });
-      const invalid = await agent.patch(`/api/service-types/${plain.id}`).send({ icon: "nope" });
-      const empty = await agent.patch(`/api/service-types/${plain.id}`).send({});
+      const changed = await agent.patch(`/api/service-categories/${plain.id}`).send({ icon: "flame" });
+      const invalid = await agent.patch(`/api/service-categories/${plain.id}`).send({ icon: "nope" });
+      const empty = await agent.patch(`/api/service-categories/${plain.id}`).send({});
 
       expect([plain.icon, iconic.icon]).toEqual(["tag", "skull"]);
-      expect(serviceTypeSchema.parse(changed.body)).toMatchObject({ name: "Raid", icon: "flame" });
+      expect(serviceCategorySchema.parse(changed.body)).toMatchObject({ name: "Raid", icon: "flame" });
       expect(invalid.status).toBe(400);
       expect(empty.status).toBe(400);
     });
@@ -445,63 +445,63 @@ describe("catalog", () => {
       const agent = await signedUp();
       const game = await createGame(agent);
       const other = await createGame(agent, "Rubinot");
-      const created = serviceTypeSchema.parse(
-        (await agent.post("/api/service-types").send({ gameId: game.id, name: " Raid " })).body,
+      const created = serviceCategorySchema.parse(
+        (await agent.post("/api/service-categories").send({ gameId: game.id, name: " Raid " })).body,
       );
-      const renamed = await agent.patch(`/api/service-types/${created.id}`).send({ name: "Boss run" });
-      const level = (await serviceTypesOf(agent, game.id)).find(({ name }) => name === "Level");
-      const duplicate = await agent.post("/api/service-types").send({ gameId: game.id, name: "lEVEL" });
-      const clash = await agent.patch(`/api/service-types/${created.id}`).send({ name: "quest" });
-      const elsewhere = await agent.post("/api/service-types").send({ gameId: other.id, name: "Boss run" });
-      const inDefault = await agent.patch(`/api/service-types/${level?.id}`).send({ name: "Dungeon" });
+      const renamed = await agent.patch(`/api/service-categories/${created.id}`).send({ name: "Boss run" });
+      const level = (await serviceCategoriesOf(agent, game.id)).find(({ name }) => name === "Level");
+      const duplicate = await agent.post("/api/service-categories").send({ gameId: game.id, name: "lEVEL" });
+      const clash = await agent.patch(`/api/service-categories/${created.id}`).send({ name: "quest" });
+      const elsewhere = await agent.post("/api/service-categories").send({ gameId: other.id, name: "Boss run" });
+      const inDefault = await agent.patch(`/api/service-categories/${level?.id}`).send({ name: "Dungeon" });
 
       expect(created.name).toBe("Raid");
-      expect(serviceTypeSchema.parse(renamed.body).name).toBe("Boss run");
+      expect(serviceCategorySchema.parse(renamed.body).name).toBe("Boss run");
       expect(duplicate.status).toBe(409);
       expect(apiErrorSchema.parse(duplicate.body).code).toBe("DUPLICATE_NAME");
       expect(clash.status).toBe(409);
       expect(elsewhere.status).toBe(201);
-      expect(serviceTypeSchema.parse(inDefault.body).name).toBe("Dungeon");
+      expect(serviceCategorySchema.parse(inDefault.body).name).toBe("Dungeon");
     });
 
     it("deletes an unused category and refuses one a service references", async () => {
       const agent = await signedUp();
       const game = await createGame(agent);
-      const [, level, other] = await serviceTypesOf(agent, game.id);
+      const [, level, other] = await serviceCategoriesOf(agent, game.id);
       const service = await agent
         .post("/api/services")
-        .send({ gameId: game.id, serviceTypeId: level?.id, name: "Night run" });
-      const blocked = await agent.delete(`/api/service-types/${level?.id}`);
-      const released = await agent.delete(`/api/service-types/${other?.id}`);
+        .send({ gameId: game.id, serviceCategoryId: level?.id, name: "Night run" });
+      const blocked = await agent.delete(`/api/service-categories/${level?.id}`);
+      const released = await agent.delete(`/api/service-categories/${other?.id}`);
 
       expect(service.status).toBe(201);
       expect(blocked.status).toBe(409);
       expect(apiErrorSchema.parse(blocked.body).code).toBe("IN_USE");
       expect(released.status).toBe(204);
-      expect(await serviceTypesOf(agent, game.id)).toHaveLength(3);
+      expect(await serviceCategoriesOf(agent, game.id)).toHaveLength(3);
     });
 
     it("validates the game and keeps categories private to their owner", async () => {
       const agent = await signedUp();
       const intruder = await signedUp("intruder@mail.com");
       const game = await createGame(agent);
-      const [level] = await serviceTypesOf(agent, game.id);
+      const [level] = await serviceCategoriesOf(agent, game.id);
 
-      expect((await agent.post("/api/service-types").send({ gameId: "missing", name: "Raid" })).status).toBe(404);
-      expect((await intruder.post("/api/service-types").send({ gameId: game.id, name: "Raid" })).status).toBe(404);
-      expect((await intruder.get(`/api/service-types/${level?.id}`)).status).toBe(404);
-      expect((await intruder.patch(`/api/service-types/${level?.id}`).send({ name: "X" })).status).toBe(404);
-      expect((await intruder.delete(`/api/service-types/${level?.id}`)).status).toBe(404);
-      expect(await serviceTypesOf(intruder, game.id)).toEqual([]);
+      expect((await agent.post("/api/service-categories").send({ gameId: "missing", name: "Raid" })).status).toBe(404);
+      expect((await intruder.post("/api/service-categories").send({ gameId: game.id, name: "Raid" })).status).toBe(404);
+      expect((await intruder.get(`/api/service-categories/${level?.id}`)).status).toBe(404);
+      expect((await intruder.patch(`/api/service-categories/${level?.id}`).send({ name: "X" })).status).toBe(404);
+      expect((await intruder.delete(`/api/service-categories/${level?.id}`)).status).toBe(404);
+      expect(await serviceCategoriesOf(intruder, game.id)).toEqual([]);
     });
 
     it("lets a game with only default service categories be deleted but not one with a service", async () => {
       const agent = await signedUp();
       const empty = await createGame(agent);
       const used = await createGame(agent, "Rubinot");
-      const [level] = await serviceTypesOf(agent, used.id);
+      const [level] = await serviceCategoriesOf(agent, used.id);
 
-      await agent.post("/api/services").send({ gameId: used.id, serviceTypeId: level?.id, name: "Night run" });
+      await agent.post("/api/services").send({ gameId: used.id, serviceCategoryId: level?.id, name: "Night run" });
 
       expect((await agent.delete(`/api/games/${used.id}`)).status).toBe(409);
       expect((await agent.delete(`/api/games/${empty.id}`)).status).toBe(204);
@@ -513,8 +513,8 @@ describe("catalog", () => {
       const agent = await signedUp();
       const game = await createGame(agent);
       const [level, quest] = z
-        .array(serviceTypeSchema)
-        .parse((await agent.get(`/api/service-types?gameId=${game.id}`)).body);
+        .array(serviceCategorySchema)
+        .parse((await agent.get(`/api/service-categories?gameId=${game.id}`)).body);
 
       return { agent, game, level, quest };
     }
@@ -524,12 +524,12 @@ describe("catalog", () => {
       const other = await createGame(agent, "Rubinot");
       const created = await agent
         .post("/api/services")
-        .send({ gameId: game.id, serviceTypeId: level?.id, name: " Night run " });
+        .send({ gameId: game.id, serviceCategoryId: level?.id, name: " Night run " });
       const listed = z.array(serviceSchema).parse((await agent.get(`/api/services?gameId=${game.id}`)).body);
       const elsewhere = z.array(serviceSchema).parse((await agent.get(`/api/services?gameId=${other.id}`)).body);
 
       expect(created.status).toBe(201);
-      expect(serviceSchema.parse(created.body)).toMatchObject({ name: "Night run", serviceTypeId: level?.id });
+      expect(serviceSchema.parse(created.body)).toMatchObject({ name: "Night run", serviceCategoryId: level?.id });
       expect(listed).toHaveLength(1);
       expect(elsewhere).toEqual([]);
     });
@@ -538,17 +538,17 @@ describe("catalog", () => {
       const { agent, game, level } = await setup();
       const other = await createGame(agent, "Rubinot");
       const [otherLevel] = z
-        .array(serviceTypeSchema)
-        .parse((await agent.get(`/api/service-types?gameId=${other.id}`)).body);
+        .array(serviceCategorySchema)
+        .parse((await agent.get(`/api/service-categories?gameId=${other.id}`)).body);
 
-      await agent.post("/api/services").send({ gameId: game.id, serviceTypeId: level?.id, name: "Night run" });
+      await agent.post("/api/services").send({ gameId: game.id, serviceCategoryId: level?.id, name: "Night run" });
 
       const duplicate = await agent
         .post("/api/services")
-        .send({ gameId: game.id, serviceTypeId: level?.id, name: "night RUN" });
+        .send({ gameId: game.id, serviceCategoryId: level?.id, name: "night RUN" });
       const elsewhere = await agent
         .post("/api/services")
-        .send({ gameId: other.id, serviceTypeId: otherLevel?.id, name: "Night run" });
+        .send({ gameId: other.id, serviceCategoryId: otherLevel?.id, name: "Night run" });
 
       expect(duplicate.status).toBe(409);
       expect(apiErrorSchema.parse(duplicate.body).code).toBe("DUPLICATE_NAME");
@@ -559,11 +559,11 @@ describe("catalog", () => {
       const { agent, game } = await setup();
       const other = await createGame(agent, "Rubinot");
       const [otherLevel] = z
-        .array(serviceTypeSchema)
-        .parse((await agent.get(`/api/service-types?gameId=${other.id}`)).body);
+        .array(serviceCategorySchema)
+        .parse((await agent.get(`/api/service-categories?gameId=${other.id}`)).body);
       const response = await agent
         .post("/api/services")
-        .send({ gameId: game.id, serviceTypeId: otherLevel?.id, name: "Night run" });
+        .send({ gameId: game.id, serviceCategoryId: otherLevel?.id, name: "Night run" });
 
       expect(response.status).toBe(422);
       expect(apiErrorSchema.parse(response.body).code).toBe("INVALID_REFERENCE");
@@ -572,13 +572,14 @@ describe("catalog", () => {
     it("renames a service and moves it to another category of its game", async () => {
       const { agent, game, level, quest } = await setup();
       const created = serviceSchema.parse(
-        (await agent.post("/api/services").send({ gameId: game.id, serviceTypeId: level?.id, name: "Night run" })).body,
+        (await agent.post("/api/services").send({ gameId: game.id, serviceCategoryId: level?.id, name: "Night run" }))
+          .body,
       );
       const renamed = await agent.patch(`/api/services/${created.id}`).send({ name: "Dawn run" });
-      const moved = await agent.patch(`/api/services/${created.id}`).send({ serviceTypeId: quest?.id });
+      const moved = await agent.patch(`/api/services/${created.id}`).send({ serviceCategoryId: quest?.id });
 
       expect(serviceSchema.parse(renamed.body).name).toBe("Dawn run");
-      expect(serviceSchema.parse(moved.body)).toMatchObject({ name: "Dawn run", serviceTypeId: quest?.id });
+      expect(serviceSchema.parse(moved.body)).toMatchObject({ name: "Dawn run", serviceCategoryId: quest?.id });
     });
 
     it("deletes an unused service and refuses one a transaction uses", async () => {
@@ -586,7 +587,7 @@ describe("catalog", () => {
       const [used, unused] = await Promise.all(
         ["Night run", "Dawn run"].map(async (name) =>
           serviceSchema.parse(
-            (await agent.post("/api/services").send({ gameId: game.id, serviceTypeId: level?.id, name })).body,
+            (await agent.post("/api/services").send({ gameId: game.id, serviceCategoryId: level?.id, name })).body,
           ),
         ),
       );
@@ -615,11 +616,13 @@ describe("catalog", () => {
       const { agent, game, level } = await setup();
       const intruder = await signedUp("intruder@mail.com");
       const created = serviceSchema.parse(
-        (await agent.post("/api/services").send({ gameId: game.id, serviceTypeId: level?.id, name: "Night run" })).body,
+        (await agent.post("/api/services").send({ gameId: game.id, serviceCategoryId: level?.id, name: "Night run" }))
+          .body,
       );
 
       expect(
-        (await intruder.post("/api/services").send({ gameId: game.id, serviceTypeId: level?.id, name: "X" })).status,
+        (await intruder.post("/api/services").send({ gameId: game.id, serviceCategoryId: level?.id, name: "X" }))
+          .status,
       ).toBe(404);
       expect((await intruder.get(`/api/services/${created.id}`)).status).toBe(404);
       expect((await intruder.patch(`/api/services/${created.id}`).send({ name: "X" })).status).toBe(404);

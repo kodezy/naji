@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CatalogSection } from "@/features/catalog/catalog-section";
 import { ServiceCategoriesList } from "@/features/catalog/categories/service-categories-list";
 import { ServicesList } from "@/features/catalog/games/services-list";
-import { useServices, useServiceTypes } from "@/hooks/use-collections";
+import { useServiceCategories, useServices } from "@/hooks/use-collections";
 
 type Section = "services" | "categories";
 
@@ -12,7 +12,7 @@ export function ServicesTab({ gameId }: { gameId: string }) {
   const { t } = useTranslation("catalog");
   const [creating, setCreating] = useState<Section>();
   const hasServices = (useServices().data ?? []).some((service) => service.gameId === gameId);
-  const hasCategories = (useServiceTypes().data ?? []).some((type) => type.gameId === gameId);
+  const hasCategories = (useServiceCategories().data ?? []).some((category) => category.gameId === gameId);
 
   return (
     <div className="flex flex-col gap-6">

@@ -24,7 +24,7 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
     account: (userId, gameId) => catalog.listAccounts(userId, { gameId }),
     server: (userId, gameId) => catalog.listServers(userId, { gameId }),
     category: (userId, gameId) => catalog.listCategories(userId, { gameId }),
-    service_type: (userId, gameId) => catalog.listServiceTypes(userId, { gameId }),
+    service_category: (userId, gameId) => catalog.listServiceCategories(userId, { gameId }),
     asset: (userId, gameId, q) => catalog.listAssets(userId, { gameId, q }),
     service: (userId, gameId) => catalog.listServices(userId, { gameId }),
   };
@@ -33,7 +33,7 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
     account: (userId, id) => catalog.getAccount(userId, id),
     server: (userId, id) => catalog.getServer(userId, id),
     category: (userId, id) => catalog.getCategory(userId, id),
-    service_type: (userId, id) => catalog.getServiceType(userId, id),
+    service_category: (userId, id) => catalog.getServiceCategory(userId, id),
     asset: (userId, id) => catalog.getAsset(userId, id),
     service: (userId, id) => catalog.getService(userId, id),
   };
@@ -44,7 +44,7 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
       title: "List catalog items",
       effect: "read",
       description:
-        "Lists the catalog items of one kind (game, account, server, category, service_type, asset, or service) with their ids. Filter by gameId; only assets also take a name search q.",
+        "Lists the catalog items of one kind (game, account, server, category, service_category, asset, or service) with their ids. Filter by gameId; only assets also take a name search q.",
       input: listCatalogInputSchema,
       output: itemsOf(catalogItemSchema),
       run: async (user, { kind, gameId, q }) => ({ items: await lists[kind](user.id, gameId, q) }),
@@ -63,7 +63,7 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
       title: "Create a catalog item",
       effect: "create",
       description:
-        "Creates one catalog item of the given kind with its data. Creating a game also creates its default categories and service types, or, with a reference from search_reference, the categories and service types of that known game; its servers, assets, and services are not created until you create them. In a game created from a known one, a server, asset, or service takes a referenceId instead of a name, and an existing record of the same entry or name is returned. Names are unique per scope; case is ignored except for accounts.",
+        "Creates one catalog item of the given kind with its data. Creating a game also creates its default categories and service categories, or, with a reference from search_reference, the categories and service categories of that known game; its servers, assets, and services are not created until you create them. In a game created from a known one, a server, asset, or service takes a referenceId instead of a name, and an existing record of the same entry or name is returned. Names are unique per scope; case is ignored except for accounts.",
       input: createCatalogItemInputSchema,
       output: catalogItemSchema,
       run: (user, input) => create(catalog, user.id, input),
@@ -104,8 +104,8 @@ function create(catalog: CatalogService, userId: string, input: CreateCatalogIte
       return catalog.createServer(userId, input.data);
     case "category":
       return catalog.createCategory(userId, input.data);
-    case "service_type":
-      return catalog.createServiceType(userId, input.data);
+    case "service_category":
+      return catalog.createServiceCategory(userId, input.data);
     case "asset":
       return catalog.createAsset(userId, input.data);
     case "service":
@@ -123,8 +123,8 @@ function update(catalog: CatalogService, userId: string, input: UpdateCatalogIte
       return catalog.updateServer(userId, input.id, input.data);
     case "category":
       return catalog.updateCategory(userId, input.id, input.data);
-    case "service_type":
-      return catalog.updateServiceType(userId, input.id, input.data);
+    case "service_category":
+      return catalog.updateServiceCategory(userId, input.id, input.data);
     case "asset":
       return catalog.updateAsset(userId, input.id, input.data);
     case "service":
@@ -142,8 +142,8 @@ function remove(catalog: CatalogService, userId: string, kind: CatalogKind, id: 
       return catalog.deleteServer(userId, id);
     case "category":
       return catalog.deleteCategory(userId, id);
-    case "service_type":
-      return catalog.deleteServiceType(userId, id);
+    case "service_category":
+      return catalog.deleteServiceCategory(userId, id);
     case "asset":
       return catalog.deleteAsset(userId, id);
     case "service":

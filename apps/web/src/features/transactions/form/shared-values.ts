@@ -26,7 +26,7 @@ export type TransactionFormValues = {
   description: string;
   serviceId: string;
   newServiceName: string;
-  newServiceTypeId: string;
+  newServiceCategoryId: string;
   startedAt: string;
   status: ServiceStatus;
   pricing: ServicePricing;
@@ -61,7 +61,7 @@ export function formShape() {
     occurredOn: z.string(),
     serviceId: z.string(),
     newServiceName: z.string(),
-    newServiceTypeId: z.string(),
+    newServiceCategoryId: z.string(),
     startedAt: z.string(),
     status: serviceStatusSchema,
     pricing: servicePricingSchema,

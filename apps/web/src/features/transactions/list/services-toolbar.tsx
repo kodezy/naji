@@ -18,7 +18,7 @@ const VIEWS = [
   { value: "ALL", labelKey: "viewAll" },
 ] as const;
 
-const KEYS = ["accountId", "serverId", "customerId", "serviceTypeId"] as const;
+const KEYS = ["accountId", "serverId", "customerId", "serviceCategoryId"] as const;
 
 export function ServicesToolbar() {
   const { t } = useTranslation("transactions");

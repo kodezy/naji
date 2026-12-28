@@ -100,32 +100,34 @@ describe("transaction record integrity", () => {
     expect(await prisma.transaction.count()).toBe(0);
   });
 
-  it("keeps service type names unique per game regardless of case", async () => {
+  it("keeps service category names unique per game regardless of case", async () => {
     const { app } = await ready;
     const { prisma, f, userId } = await setup();
     const other = await createLedgerFixture(app, "other@mail.com");
 
-    await expect(prisma.serviceType.create({ data: { userId, gameId: f.gameId, name: "lEVEL" } })).rejects.toThrow(
+    await expect(prisma.serviceCategory.create({ data: { userId, gameId: f.gameId, name: "lEVEL" } })).rejects.toThrow(
       /Unique constraint/,
     );
-    expect(await prisma.serviceType.count({ where: { name: "Level", gameId: { in: [f.gameId, other.gameId] } } })).toBe(
-      2,
-    );
+    expect(
+      await prisma.serviceCategory.count({ where: { name: "Level", gameId: { in: [f.gameId, other.gameId] } } }),
+    ).toBe(2);
   });
 
   it("keeps service names unique per game regardless of case", async () => {
     const { prisma, f, userId } = await setup();
 
     await expect(
-      prisma.service.create({ data: { userId, gameId: f.gameId, serviceTypeId: f.levelId, name: "NIGHT RUN" } }),
+      prisma.service.create({ data: { userId, gameId: f.gameId, serviceCategoryId: f.levelId, name: "NIGHT RUN" } }),
     ).rejects.toThrow(/Unique constraint/);
   });
 
   it("refuses to delete a service category used by a service", async () => {
     const { prisma, f } = await setup();
 
-    await expect(prisma.serviceType.delete({ where: { id: f.levelId } })).rejects.toThrow(/service_serviceTypeId_fkey/);
-    expect(await prisma.serviceType.count({ where: { id: f.levelId } })).toBe(1);
+    await expect(prisma.serviceCategory.delete({ where: { id: f.levelId } })).rejects.toThrow(
+      /service_serviceCategoryId_fkey/,
+    );
+    expect(await prisma.serviceCategory.count({ where: { id: f.levelId } })).toBe(1);
   });
 
   it("refuses to delete a service used by a transaction", async () => {

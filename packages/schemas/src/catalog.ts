@@ -80,12 +80,12 @@ export const updateCategorySchema = z
   .strictObject({ name: nameSchema.optional(), icon: categoryIconSchema.optional() })
   .refine(hasField, SEND_A_FIELD);
 
-export const createServiceTypeSchema = z.strictObject({
+export const createServiceCategorySchema = z.strictObject({
   gameId: idSchema,
   name: nameSchema,
   icon: categoryIconSchema.optional(),
 });
-export const updateServiceTypeSchema = updateCategorySchema;
+export const updateServiceCategorySchema = updateCategorySchema;
 
 export const createAssetSchema = z.union([
   z.strictObject({ gameId: idSchema, categoryId: idSchema, name: nameSchema }),
@@ -96,11 +96,11 @@ export const updateAssetSchema = z
   .refine(hasField, SEND_A_FIELD);
 
 export const createServiceSchema = z.union([
-  z.strictObject({ gameId: idSchema, serviceTypeId: idSchema, name: nameSchema }),
-  z.strictObject({ gameId: idSchema, ...referenceFields, serviceTypeId: idSchema.optional() }),
+  z.strictObject({ gameId: idSchema, serviceCategoryId: idSchema, name: nameSchema }),
+  z.strictObject({ gameId: idSchema, ...referenceFields, serviceCategoryId: idSchema.optional() }),
 ]);
 export const updateServiceSchema = z
-  .strictObject({ serviceTypeId: idSchema.optional(), name: nameSchema.optional() })
+  .strictObject({ serviceCategoryId: idSchema.optional(), name: nameSchema.optional() })
   .refine(hasField, SEND_A_FIELD);
 
 export const gameScopedQuerySchema = z.object({ gameId: idSchema.optional() });
@@ -123,7 +123,7 @@ export const categorySchema = z.object({
   icon: categoryIconSchema,
   referenceId: referenceIdSchema,
 });
-export const serviceTypeSchema = z.object({
+export const serviceCategorySchema = z.object({
   id: z.string(),
   gameId: z.string(),
   name: z.string(),
@@ -140,7 +140,7 @@ export const assetSchema = z.object({
 export const serviceSchema = z.object({
   id: z.string(),
   gameId: z.string(),
-  serviceTypeId: z.string(),
+  serviceCategoryId: z.string(),
   name: z.string(),
   referenceId: referenceIdSchema,
 });
@@ -158,8 +158,8 @@ export type CreateServerInput = z.infer<typeof createServerSchema>;
 export type UpdateServerInput = z.infer<typeof updateServerSchema>;
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
-export type CreateServiceTypeInput = z.infer<typeof createServiceTypeSchema>;
-export type UpdateServiceTypeInput = z.infer<typeof updateServiceTypeSchema>;
+export type CreateServiceCategoryInput = z.infer<typeof createServiceCategorySchema>;
+export type UpdateServiceCategoryInput = z.infer<typeof updateServiceCategorySchema>;
 export type CreateAssetInput = z.infer<typeof createAssetSchema>;
 export type UpdateAssetInput = z.infer<typeof updateAssetSchema>;
 export type CreateServiceInput = z.infer<typeof createServiceSchema>;
@@ -170,6 +170,6 @@ export type Game = z.infer<typeof gameSchema>;
 export type Account = z.infer<typeof accountSchema>;
 export type Server = z.infer<typeof serverSchema>;
 export type Category = z.infer<typeof categorySchema>;
-export type ServiceType = z.infer<typeof serviceTypeSchema>;
+export type ServiceCategory = z.infer<typeof serviceCategorySchema>;
 export type Asset = z.infer<typeof assetSchema>;
 export type Service = z.infer<typeof serviceSchema>;

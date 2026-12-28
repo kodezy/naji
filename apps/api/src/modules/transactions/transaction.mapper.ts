@@ -22,7 +22,7 @@ export const TRANSACTION_INCLUDE = {
     orderBy: { position: "asc" as const },
   },
   serviceDetail: {
-    include: { service: { include: { serviceType: { select: { id: true, name: true, icon: true } } } } },
+    include: { service: { include: { serviceCategory: { select: { id: true, name: true, icon: true } } } } },
   },
 } satisfies Prisma.TransactionInclude;
 
@@ -58,8 +58,11 @@ function toServiceDto(row: TransactionWithRelations): ServiceTransactionDto {
     serverId: row.serverId,
     customerId: row.customerId,
     serviceId: detail.serviceId,
-    serviceTypeId: detail.service.serviceTypeId,
-    serviceType: { ...detail.service.serviceType, icon: categoryIconSchema.parse(detail.service.serviceType.icon) },
+    serviceCategoryId: detail.service.serviceCategoryId,
+    serviceCategory: {
+      ...detail.service.serviceCategory,
+      icon: categoryIconSchema.parse(detail.service.serviceCategory.icon),
+    },
     name: detail.service.name,
     status: detail.status,
     pricing: detail.pricing,

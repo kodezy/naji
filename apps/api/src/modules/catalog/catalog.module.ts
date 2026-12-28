@@ -9,7 +9,7 @@ import { CatalogService } from "./catalog.service.js";
 import { CategoriesController } from "./categories.controller.js";
 import { GamesController } from "./games.controller.js";
 import { ServersController } from "./servers.controller.js";
-import { ServiceTypesController } from "./service-types.controller.js";
+import { ServiceCategoriesController } from "./service-categories.controller.js";
 import { ServicesController } from "./services.controller.js";
 
 @Module({
@@ -19,7 +19,7 @@ import { ServicesController } from "./services.controller.js";
     AccountsController,
     ServersController,
     CategoriesController,
-    ServiceTypesController,
+    ServiceCategoriesController,
     ServicesController,
     AssetsController,
   ],
