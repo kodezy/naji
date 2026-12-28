@@ -8,12 +8,9 @@ import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { useUpdateTransaction } from "@/features/transactions/api/use-update-transaction";
-import {
-  buildFormSchema,
-  editDefaults,
-  type TransactionFormValues,
-  toServiceUpdateInput,
-} from "@/features/transactions/form/transaction-values";
+import { buildServiceSchema, toServiceUpdateInput } from "@/features/transactions/form/service-values";
+import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
+import { editDefaults } from "@/features/transactions/form/transaction-values";
 import { hourlyTotal } from "@/features/transactions/service-total";
 import { ApiRequestError } from "@/shared/api/client";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
@@ -50,7 +47,7 @@ function CompleteServiceForm({ transaction, onDone }: CompleteServiceFormProps) 
   const { locale, money } = useFormat();
   const update = useUpdateTransaction();
   const hourly = transaction.pricing === "HOURLY";
-  const schema = useMemo(() => buildFormSchema(locale, "SERVICE"), [locale]);
+  const schema = useMemo(() => buildServiceSchema(locale), [locale]);
   const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
