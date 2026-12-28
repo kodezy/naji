@@ -12,31 +12,35 @@ import {
   updateCatalogItemInputSchema,
 } from "@naji/schemas";
 
-import type { CatalogService } from "../../catalog/catalog.service.js";
+import type { AccountsService } from "../../catalog/accounts/accounts.service.js";
+import type { AssetsService } from "../../catalog/assets/assets.service.js";
+import type { CategoriesService } from "../../catalog/assets/categories/categories.service.js";
+import type { GamesService } from "../../catalog/games/games.service.js";
+import type { ServersService } from "../../catalog/servers/servers.service.js";
+import type { ServiceCategoriesService } from "../../catalog/services/categories/service-categories.service.js";
+import type { ServicesService } from "../../catalog/services/services.service.js";
 import { defineTool, type RegisteredTool } from "./tool.js";
 
-export function catalogTools(catalog: CatalogService): RegisteredTool[] {
-  const lists: Record<
-    CatalogKind,
-    (userId: string, gameId: string | undefined, q: string | undefined) => Promise<CatalogItem[]>
-  > = {
-    game: (userId) => catalog.listGames(userId),
-    account: (userId, gameId) => catalog.listAccounts(userId, { gameId }),
-    server: (userId, gameId) => catalog.listServers(userId, { gameId }),
-    category: (userId, gameId) => catalog.listCategories(userId, { gameId }),
-    service_category: (userId, gameId) => catalog.listServiceCategories(userId, { gameId }),
-    asset: (userId, gameId, q) => catalog.listAssets(userId, { gameId, q }),
-    service: (userId, gameId) => catalog.listServices(userId, { gameId }),
-  };
-  const gets: Record<CatalogKind, (userId: string, id: string) => Promise<CatalogItem>> = {
-    game: (userId, id) => catalog.getGame(userId, id),
-    account: (userId, id) => catalog.getAccount(userId, id),
-    server: (userId, id) => catalog.getServer(userId, id),
-    category: (userId, id) => catalog.getCategory(userId, id),
-    service_category: (userId, id) => catalog.getServiceCategory(userId, id),
-    asset: (userId, id) => catalog.getAsset(userId, id),
-    service: (userId, id) => catalog.getService(userId, id),
-  };
+type CatalogServices = {
+  games: GamesService;
+  accounts: AccountsService;
+  servers: ServersService;
+  categories: CategoriesService;
+  serviceCategories: ServiceCategoriesService;
+  assets: AssetsService;
+  services: ServicesService;
+};
+
+export function catalogTools(catalog: CatalogServices): RegisteredTool[] {
+  const byKind = {
+    game: catalog.games,
+    account: catalog.accounts,
+    server: catalog.servers,
+    category: catalog.categories,
+    service_category: catalog.serviceCategories,
+    asset: catalog.assets,
+    service: catalog.services,
+  } satisfies Record<CatalogKind, unknown>;
 
   return [
     defineTool({
@@ -47,7 +51,7 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
         "Lists the catalog items of one kind (game, account, server, category, service_category, asset, or service) with their ids. Filter by gameId; only assets also take a name search q.",
       input: listCatalogInputSchema,
       output: itemsOf(catalogItemSchema),
-      run: async (user, { kind, gameId, q }) => ({ items: await lists[kind](user.id, gameId, q) }),
+      run: async (user, { kind, gameId, q }) => ({ items: await byKind[kind].list(user.id, { gameId, q }) }),
     }),
     defineTool({
       name: "get_catalog_item",
@@ -56,7 +60,7 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
       description: "Returns one catalog item by its kind and id.",
       input: getCatalogItemInputSchema,
       output: catalogItemSchema,
-      run: async (user, { kind, id }) => gets[kind](user.id, id),
+      run: async (user, { kind, id }) => byKind[kind].get(user.id, id),
     }),
     defineTool({
       name: "create_catalog_item",
@@ -86,7 +90,7 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
       input: getCatalogItemInputSchema,
       output: removedSchema,
       run: async (user, { kind, id }) => {
-        await remove(catalog, user.id, kind, id);
+        await byKind[kind].delete(user.id, id);
 
         return { removed: [id] };
       },
@@ -94,59 +98,40 @@ export function catalogTools(catalog: CatalogService): RegisteredTool[] {
   ];
 }
 
-function create(catalog: CatalogService, userId: string, input: CreateCatalogItemInput): Promise<CatalogItem> {
+function create(catalog: CatalogServices, userId: string, input: CreateCatalogItemInput): Promise<CatalogItem> {
   switch (input.kind) {
     case "game":
-      return catalog.createGame(userId, input.data);
+      return catalog.games.create(userId, input.data);
     case "account":
-      return catalog.createAccount(userId, input.data);
+      return catalog.accounts.create(userId, input.data);
     case "server":
-      return catalog.createServer(userId, input.data);
+      return catalog.servers.create(userId, input.data);
     case "category":
-      return catalog.createCategory(userId, input.data);
+      return catalog.categories.create(userId, input.data);
     case "service_category":
-      return catalog.createServiceCategory(userId, input.data);
+      return catalog.serviceCategories.create(userId, input.data);
     case "asset":
-      return catalog.createAsset(userId, input.data);
+      return catalog.assets.create(userId, input.data);
     case "service":
-      return catalog.createService(userId, input.data);
+      return catalog.services.create(userId, input.data);
   }
 }
 
-function update(catalog: CatalogService, userId: string, input: UpdateCatalogItemInput): Promise<CatalogItem> {
+function update(catalog: CatalogServices, userId: string, input: UpdateCatalogItemInput): Promise<CatalogItem> {
   switch (input.kind) {
     case "game":
-      return catalog.updateGame(userId, input.id, input.data);
+      return catalog.games.update(userId, input.id, input.data);
     case "account":
-      return catalog.updateAccount(userId, input.id, input.data);
+      return catalog.accounts.update(userId, input.id, input.data);
     case "server":
-      return catalog.updateServer(userId, input.id, input.data);
+      return catalog.servers.update(userId, input.id, input.data);
     case "category":
-      return catalog.updateCategory(userId, input.id, input.data);
+      return catalog.categories.update(userId, input.id, input.data);
     case "service_category":
-      return catalog.updateServiceCategory(userId, input.id, input.data);
+      return catalog.serviceCategories.update(userId, input.id, input.data);
     case "asset":
-      return catalog.updateAsset(userId, input.id, input.data);
+      return catalog.assets.update(userId, input.id, input.data);
     case "service":
-      return catalog.updateService(userId, input.id, input.data);
-  }
-}
-
-function remove(catalog: CatalogService, userId: string, kind: CatalogKind, id: string): Promise<void> {
-  switch (kind) {
-    case "game":
-      return catalog.deleteGame(userId, id);
-    case "account":
-      return catalog.deleteAccount(userId, id);
-    case "server":
-      return catalog.deleteServer(userId, id);
-    case "category":
-      return catalog.deleteCategory(userId, id);
-    case "service_category":
-      return catalog.deleteServiceCategory(userId, id);
-    case "asset":
-      return catalog.deleteAsset(userId, id);
-    case "service":
-      return catalog.deleteService(userId, id);
+      return catalog.services.update(userId, input.id, input.data);
   }
 }

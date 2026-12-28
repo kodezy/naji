@@ -13,6 +13,7 @@ import {
 import { Inject, Injectable } from "@nestjs/common";
 
 import { conflict, kindMismatch, notFound } from "../../shared/http/app-error.js";
+import { orNotFound } from "../../shared/http/or-not-found.js";
 import { idempotent } from "../../shared/idempotency/idempotency.js";
 import { AssetTransactionsService } from "./assets/asset-transactions.service.js";
 import { assetTrade, assetTrades } from "./assets/ledger/asset-trade.js";
@@ -48,13 +49,7 @@ export class TransactionsService {
   }
 
   async get(userId: string, id: string): Promise<TransactionDto> {
-    const row = await this.transactions.find(userId, id);
-
-    if (!row) {
-      throw notFound();
-    }
-
-    return toTransactionDto(row);
+    return toTransactionDto(orNotFound(await this.transactions.find(userId, id)));
   }
 
   async suggestion(userId: string): Promise<Suggestion> {
@@ -150,12 +145,6 @@ export class TransactionsService {
   }
 
   private async findOwned(tx: Tx, userId: string, id: string) {
-    const row = await this.transactions.findOwned(tx, userId, id);
-
-    if (!row) {
-      throw notFound();
-    }
-
-    return row;
+    return orNotFound(await this.transactions.findOwned(tx, userId, id));
   }
 }

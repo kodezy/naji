@@ -9,6 +9,7 @@ import type {
 import { Inject, Injectable } from "@nestjs/common";
 
 import { conflict, invalidReference, notFound } from "../../shared/http/app-error.js";
+import { orNotFound } from "../../shared/http/or-not-found.js";
 import { type DateRange, dateRange } from "../../shared/prisma/date-range.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { TransactionMediaService } from "../transactions/media/transaction-media.service.js";
@@ -93,11 +94,7 @@ export class CustomersService {
 
   async removeWithTransactions(userId: string, id: string, { name, ...impact }: DeleteCustomerWithTransactionsInput) {
     const keys = await this.customers.transact(async (tx) => {
-      const [customer] = await this.customers.lock(tx, userId, [id]);
-
-      if (!customer) {
-        throw notFound();
-      }
+      const customer = orNotFound((await this.customers.lock(tx, userId, [id]))[0]);
 
       if (customer.name !== name) {
         throw conflict("The customer name changed. Open the dialog again to confirm the current name");
@@ -129,12 +126,6 @@ export class CustomersService {
   }
 
   private async find(userId: string, id: string) {
-    const customer = await this.customers.findOwned(userId, id);
-
-    if (!customer) {
-      throw notFound();
-    }
-
-    return customer;
+    return orNotFound(await this.customers.findOwned(userId, id));
   }
 }

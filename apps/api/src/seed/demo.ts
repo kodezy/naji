@@ -3,7 +3,13 @@ import { randomUUID } from "node:crypto";
 import type { INestApplicationContext } from "@nestjs/common";
 
 import { AUTH, type Auth } from "../modules/auth/auth.js";
-import { CatalogService } from "../modules/catalog/catalog.service.js";
+import { AccountsService } from "../modules/catalog/accounts/accounts.service.js";
+import { AssetsService } from "../modules/catalog/assets/assets.service.js";
+import { CategoriesService } from "../modules/catalog/assets/categories/categories.service.js";
+import { GamesService } from "../modules/catalog/games/games.service.js";
+import { ServersService } from "../modules/catalog/servers/servers.service.js";
+import { ServiceCategoriesService } from "../modules/catalog/services/categories/service-categories.service.js";
+import { ServicesService } from "../modules/catalog/services/services.service.js";
 import { CommunitiesService } from "../modules/communities/communities.service.js";
 import { CustomersService } from "../modules/customers/customers.service.js";
 import { TransactionsService } from "../modules/transactions/transactions.service.js";
@@ -60,7 +66,10 @@ export async function seedDemo(
   { days = DAYS }: SeedOptions = {},
 ): Promise<SeedResult> {
   const prisma = app.get(PrismaService, { strict: false });
-  const catalog = app.get(CatalogService, { strict: false });
+  const games = app.get(GamesService, { strict: false });
+  const accounts = app.get(AccountsService, { strict: false });
+  const assets = app.get(AssetsService, { strict: false });
+  const services = app.get(ServicesService, { strict: false });
   const customers = app.get(CustomersService, { strict: false });
   const communities = app.get(CommunitiesService, { strict: false });
   const transactions = app.get(TransactionsService, { strict: false });
@@ -70,16 +79,16 @@ export async function seedDemo(
 
   await prisma.user.update({ where: { id: userId }, data: { emailVerified: true } });
 
-  if ((await catalog.listGames(userId)).length > 0) {
+  if ((await games.list(userId)).length > 0) {
     return { skipped: true, transactions: 0 };
   }
 
-  const game = await catalog.createGame(userId, { name: "Ragnarok Online" });
-  const categories = await catalog.listCategories(userId, { gameId: game.id });
+  const game = await games.create(userId, { name: "Ragnarok Online" });
+  const categories = await app.get(CategoriesService, { strict: false }).list(userId, { gameId: game.id });
   const categoryId = (name: string) => categories.find((category) => category.name === name)?.id ?? "";
-  const server = await catalog.createServer(userId, { gameId: game.id, name: "Valhalla" });
-  const main = await catalog.createAccount(userId, { gameId: game.id, name: "Main account" });
-  const trade = await catalog.createAccount(userId, { gameId: game.id, name: "Trade account" });
+  const server = await app.get(ServersService, { strict: false }).create(userId, { gameId: game.id, name: "Valhalla" });
+  const main = await accounts.create(userId, { gameId: game.id, name: "Main account" });
+  const trade = await accounts.create(userId, { gameId: game.id, name: "Trade account" });
 
   const sellables: Priced[] = [];
 
@@ -88,7 +97,7 @@ export async function seedDemo(
     ["Character", CHARACTERS],
   ] as const) {
     for (const { name, price } of definitions) {
-      const asset = await catalog.createAsset(userId, { gameId: game.id, categoryId: categoryId(category), name });
+      const asset = await assets.create(userId, { gameId: game.id, categoryId: categoryId(category), name });
 
       sellables.push({ id: asset.id, price, isCharacter: category === "Character" });
     }
@@ -146,7 +155,9 @@ export async function seedDemo(
     }
   }
 
-  const serviceCategories = await catalog.listServiceCategories(userId, { gameId: game.id });
+  const serviceCategories = await app
+    .get(ServiceCategoriesService, { strict: false })
+    .list(userId, { gameId: game.id });
   const serviceCategoryId = (name: string) => serviceCategories.find((category) => category.name === name)?.id ?? "";
   const serviceIds = new Map<string, string>();
 
@@ -154,7 +165,7 @@ export async function seedDemo(
     let serviceId = serviceIds.get(name);
 
     if (!serviceId) {
-      const service = await catalog.createService(userId, {
+      const service = await services.create(userId, {
         gameId: game.id,
         serviceCategoryId: serviceCategoryId(category),
         name,

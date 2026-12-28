@@ -1,8 +1,14 @@
 import { Module } from "@nestjs/common";
 
 import { AuthModule } from "../auth/auth.module.js";
+import { AccountsService } from "../catalog/accounts/accounts.service.js";
+import { AssetsService } from "../catalog/assets/assets.service.js";
+import { CategoriesService } from "../catalog/assets/categories/categories.service.js";
 import { CatalogModule } from "../catalog/catalog.module.js";
-import { CatalogService } from "../catalog/catalog.service.js";
+import { GamesService } from "../catalog/games/games.service.js";
+import { ServersService } from "../catalog/servers/servers.service.js";
+import { ServiceCategoriesService } from "../catalog/services/categories/service-categories.service.js";
+import { ServicesService } from "../catalog/services/services.service.js";
 import { CommunitiesModule } from "../communities/communities.module.js";
 import { CommunitiesService } from "../communities/communities.service.js";
 import { CustomersModule } from "../customers/customers.module.js";
@@ -44,7 +50,13 @@ import { transactionTools } from "./tools/transactions.js";
     {
       provide: MCP_TOOLS,
       inject: [
-        CatalogService,
+        GamesService,
+        AccountsService,
+        ServersService,
+        CategoriesService,
+        ServiceCategoriesService,
+        AssetsService,
+        ServicesService,
         CustomersService,
         CommunitiesService,
         PerformanceService,
@@ -53,7 +65,13 @@ import { transactionTools } from "./tools/transactions.js";
         ReferenceCatalogService,
       ],
       useFactory: (
-        catalog: CatalogService,
+        games: GamesService,
+        accounts: AccountsService,
+        servers: ServersService,
+        categories: CategoriesService,
+        serviceCategories: ServiceCategoriesService,
+        assets: AssetsService,
+        services: ServicesService,
         customers: CustomersService,
         communities: CommunitiesService,
         performance: PerformanceService,
@@ -62,7 +80,7 @@ import { transactionTools } from "./tools/transactions.js";
         reference: ReferenceCatalogService,
       ) => [
         getMe,
-        ...catalogTools(catalog),
+        ...catalogTools({ games, accounts, servers, categories, serviceCategories, assets, services }),
         ...transactionTools(transactions),
         ...inventoryTools(inventory),
         ...performanceTools(performance),

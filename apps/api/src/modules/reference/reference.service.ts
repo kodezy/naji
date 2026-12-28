@@ -13,7 +13,8 @@ import {
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
-import { invalidReference, notFound } from "../../shared/http/app-error.js";
+import { invalidReference } from "../../shared/http/app-error.js";
+import { orNotFound } from "../../shared/http/or-not-found.js";
 import { ReferenceRepository } from "./reference.repository.js";
 
 type EntryRow = { id: string; name: string };
@@ -123,11 +124,7 @@ export class ReferenceCatalogService {
   }
 
   private async isOffered(gameId: string): Promise<boolean> {
-    const game = await this.reference.findGame(gameId);
-
-    if (!game) {
-      throw notFound();
-    }
+    const game = orNotFound(await this.reference.findGame(gameId));
 
     return game.active && game.loadedAt !== null;
   }
