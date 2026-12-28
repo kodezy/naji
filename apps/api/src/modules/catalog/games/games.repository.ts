@@ -60,10 +60,6 @@ export class GamesRepository {
     return { accounts, servers, assets, services, transactions };
   }
 
-  transact<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction(operation);
-  }
-
   async lock(tx: Prisma.TransactionClient, userId: string, id: string) {
     const [game] = await tx.$queryRaw<{ id: string; name: string }[]>`
       SELECT "id", "name" FROM "game" WHERE "userId" = ${userId} AND "id" = ${id} FOR UPDATE

@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { fromIsoDateTime } from "../../../shared/date/iso-date.js";
 import { conflict, invalidReference } from "../../../shared/http/app-error.js";
 import { uniqueName } from "../../../shared/prisma/unique-violation.js";
+import { AssetsService } from "../../catalog/assets/assets.service.js";
 import { type GameScope, ReferenceResolver } from "../references.js";
 import { toTransactionDto } from "../transaction.mapper.js";
 import type { Tx } from "../transactions.repository.js";
@@ -28,6 +29,7 @@ type StoredTrade = { id: string; stockId: string } & Position;
 export class AssetTransactionsService {
   constructor(
     @Inject(AssetTransactionsRepository) private readonly assets: AssetTransactionsRepository,
+    @Inject(AssetsService) private readonly catalog: AssetsService,
     @Inject(ReferenceResolver) private readonly references: ReferenceResolver,
   ) {}
 
@@ -117,14 +119,9 @@ export class AssetTransactionsService {
     const { newAsset } = input;
 
     if (newAsset) {
-      const categoryId = await this.requireCategory(tx, scope, newAsset.categoryId);
-      const asset = await uniqueName(
-        () => this.assets.createAsset(tx, userId, gameId, categoryId, newAsset.name),
-        undefined,
-        { field: "assetId" },
-      );
-
-      return asset.id;
+      return uniqueName(() => this.catalog.register(tx, userId, { gameId, ...newAsset }), undefined, {
+        field: "assetId",
+      });
     }
 
     const asset = input.assetId ? await this.assets.findAsset(tx, userId, gameId, input.assetId) : null;
@@ -134,16 +131,6 @@ export class AssetTransactionsService {
     }
 
     return asset.id;
-  }
-
-  private async requireCategory(tx: Tx, { userId, gameId }: GameScope, id: string): Promise<string> {
-    const category = await this.assets.findCategory(tx, userId, gameId, id);
-
-    if (!category) {
-      throw invalidReference("The category does not belong to this game");
-    }
-
-    return category.id;
   }
 
   private async requireUnchanged(tx: Tx, userId: string, trades: StoredTrade[], action: "edited" | "deleted") {

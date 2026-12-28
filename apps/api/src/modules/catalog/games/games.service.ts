@@ -6,8 +6,6 @@ import { conflict, inUse, notFound } from "../../../shared/http/app-error.js";
 import { orNotFound } from "../../../shared/http/or-not-found.js";
 import { uniqueName } from "../../../shared/prisma/unique-violation.js";
 import { ReferenceCatalogService } from "../../reference/reference.service.js";
-import { TransactionMediaService } from "../../transactions/media/transaction-media.service.js";
-import { TransactionsService } from "../../transactions/transactions.service.js";
 import { toGame } from "../catalog.mapper.js";
 import type { FirstUseScope } from "../first-use.js";
 import { GamesRepository } from "./games.repository.js";
@@ -32,8 +30,6 @@ export class GamesService {
   constructor(
     @Inject(GamesRepository) private readonly games: GamesRepository,
     @Inject(ReferenceCatalogService) private readonly reference: ReferenceCatalogService,
-    @Inject(TransactionsService) private readonly transactions: TransactionsService,
-    @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
   ) {}
 
   async list(userId: string) {
@@ -76,30 +72,27 @@ export class GamesService {
     return this.games.contents(userId, id);
   }
 
-  async deleteWithRecords(userId: string, id: string, { name, ...impact }: DeleteGameWithRecordsInput) {
-    const keys = await this.games.transact(async (tx) => {
-      await this.transactions.lockStocksOfGame(tx, userId, id);
+  async lockForDeletion(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+    { name, ...impact }: DeleteGameWithRecordsInput,
+  ) {
+    const game = orNotFound(await this.games.lock(tx, userId, id));
 
-      const game = orNotFound(await this.games.lock(tx, userId, id));
+    if (game.name !== name) {
+      throw conflict("The game name changed. Open the dialog again to confirm the current name");
+    }
 
-      if (game.name !== name) {
-        throw conflict("The game name changed. Open the dialog again to confirm the current name");
-      }
+    const current = await this.games.contents(userId, id, tx);
 
-      const current = await this.games.contents(userId, id, tx);
+    if (Object.entries(current).some(([kind, count]) => impact[kind as keyof GameDeletionImpact] !== count)) {
+      throw conflict("The game records changed. Review the deletion again");
+    }
+  }
 
-      if (Object.entries(current).some(([kind, count]) => impact[kind as keyof GameDeletionImpact] !== count)) {
-        throw conflict("The game records changed. Review the deletion again");
-      }
-
-      const keys = await this.transactions.removeForGame(tx, userId, id, current.transactions);
-
-      await this.games.deleteWithContents(tx, userId, id);
-
-      return keys;
-    });
-
-    await this.media.discard(keys);
+  deleteWithContents(tx: Prisma.TransactionClient, userId: string, id: string) {
+    return this.games.deleteWithContents(tx, userId, id);
   }
 
   async requireGame(userId: string, id: string) {

@@ -1,9 +1,9 @@
+import type { Prisma } from "@naji/database";
 import type {
   CreateCustomerInput,
   CustomerDeletionImpact,
   CustomersOverview,
   CustomersQuery,
-  DeleteCustomerWithTransactionsInput,
   UpdateCustomerInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
@@ -12,8 +12,6 @@ import { conflict, invalidReference, notFound } from "../../shared/http/app-erro
 import { orNotFound } from "../../shared/http/or-not-found.js";
 import { type DateRange, dateRange } from "../../shared/prisma/date-range.js";
 import { uniqueName } from "../../shared/prisma/unique-violation.js";
-import { TransactionMediaService } from "../transactions/media/transaction-media.service.js";
-import { TransactionsService } from "../transactions/transactions.service.js";
 import { type CustomerRow, toCustomer, toCustomerSummary } from "./customer.mapper.js";
 import { CustomersRepository } from "./customers.repository.js";
 
@@ -22,11 +20,7 @@ const MISSING_COMMUNITY = "A community does not exist";
 
 @Injectable()
 export class CustomersService {
-  constructor(
-    @Inject(CustomersRepository) private readonly customers: CustomersRepository,
-    @Inject(TransactionsService) private readonly transactions: TransactionsService,
-    @Inject(TransactionMediaService) private readonly media: TransactionMediaService,
-  ) {}
+  constructor(@Inject(CustomersRepository) private readonly customers: CustomersRepository) {}
 
   async list(userId: string, { q, from, to }: CustomersQuery) {
     return this.summarize(userId, await this.customers.list(userId, q), dateRange(from, to));
@@ -51,13 +45,22 @@ export class CustomersService {
   }
 
   async create(userId: string, input: CreateCustomerInput) {
-    const customer = await uniqueName(() => this.customers.create(userId, input), DUPLICATE_CUSTOMER);
+    const id = await uniqueName(
+      () => this.customers.transact((tx) => this.register(tx, userId, input)),
+      DUPLICATE_CUSTOMER,
+    );
+
+    return toCustomer(await this.find(userId, id));
+  }
+
+  async register(tx: Prisma.TransactionClient, userId: string, input: CreateCustomerInput): Promise<string> {
+    const customer = await this.customers.create(tx, userId, input);
 
     if (!customer) {
       throw invalidReference(MISSING_COMMUNITY);
     }
 
-    return toCustomer(customer);
+    return customer.id;
   }
 
   async update(userId: string, id: string, input: UpdateCustomerInput) {
@@ -92,22 +95,16 @@ export class CustomersService {
     });
   }
 
-  async removeWithTransactions(userId: string, id: string, { name, ...impact }: DeleteCustomerWithTransactionsInput) {
-    const keys = await this.customers.transact(async (tx) => {
-      const customer = orNotFound((await this.customers.lock(tx, userId, [id]))[0]);
+  async lockForRemoval(tx: Prisma.TransactionClient, userId: string, id: string, name: string) {
+    const customer = orNotFound((await this.customers.lock(tx, userId, [id]))[0]);
 
-      if (customer.name !== name) {
-        throw conflict("The customer name changed. Open the dialog again to confirm the current name");
-      }
+    if (customer.name !== name) {
+      throw conflict("The customer name changed. Open the dialog again to confirm the current name");
+    }
+  }
 
-      const keys = await this.transactions.removeForCustomer(tx, userId, id, impact);
-
-      await this.customers.remove(tx, userId, [id]);
-
-      return keys;
-    });
-
-    await this.media.discard(keys);
+  async remove(tx: Prisma.TransactionClient, userId: string, id: string) {
+    await this.customers.remove(tx, userId, [id]);
   }
 
   private async summarize(userId: string, customers: CustomerRow[], period?: DateRange) {

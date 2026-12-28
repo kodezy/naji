@@ -26,14 +26,6 @@ export class ServiceTransactionsRepository {
     return tx.service.findFirst({ where: { id, userId }, select: { id: true, gameId: true } });
   }
 
-  findServiceCategory(tx: Tx, userId: string, id: string) {
-    return tx.serviceCategory.findFirst({ where: { id, userId }, select: { id: true, gameId: true } });
-  }
-
-  createService(tx: Tx, userId: string, gameId: string, serviceCategoryId: string, name: string) {
-    return tx.service.create({ data: { userId, gameId, serviceCategoryId, name }, select: { id: true } });
-  }
-
   create(tx: Tx, userId: string, row: ServiceRow) {
     return tx.transaction.create({
       data: {

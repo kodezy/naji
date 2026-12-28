@@ -1,5 +1,5 @@
 import { Prisma } from "@naji/database";
-import type { CreateTransactionInput, TransactionListQuery, TransactionLocationQuery } from "@naji/schemas";
+import type { TransactionListQuery, TransactionLocationQuery } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { toSafeInteger } from "../../shared/money/quantity.js";
@@ -86,10 +86,6 @@ export class TransactionsRepository {
     `;
 
     return customers.length > 0;
-  }
-
-  createCustomer(tx: Tx, userId: string, data: NonNullable<CreateTransactionInput["newCustomer"]>) {
-    return tx.customer.create({ data: { userId, ...data } });
   }
 
   findOwned(tx: Tx, userId: string, id: string) {

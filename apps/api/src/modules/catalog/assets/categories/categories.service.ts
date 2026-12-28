@@ -1,3 +1,4 @@
+import type { Prisma } from "@naji/database";
 import type { CreateCategoryInput, GameScopedQuery, UpdateCategoryInput } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -47,8 +48,8 @@ export class CategoriesService {
     await this.categories.delete(userId, id);
   }
 
-  async requireInGame(userId: string, id: string, gameId: string) {
-    if (!(await this.categories.inGame(userId, id, gameId))) {
+  async requireInGame(userId: string, id: string, gameId: string, db?: Prisma.TransactionClient) {
+    if (!(await this.categories.inGame(userId, id, gameId, db))) {
       throw invalidReference("The category does not belong to this game");
     }
   }

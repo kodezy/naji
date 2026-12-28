@@ -28,16 +28,14 @@ export class CustomersRepository {
     return this.prisma.customer.findFirst({ where: { id, userId }, include: WITH_COMMUNITIES });
   }
 
-  create(userId: string, { communityIds, ...data }: CreateCustomerInput) {
-    return this.prisma.$transaction(async (tx) => {
-      if (communityIds && !(await this.ownsCommunities(tx, userId, communityIds))) {
-        return null;
-      }
+  async create(tx: Prisma.TransactionClient, userId: string, { communityIds, ...data }: CreateCustomerInput) {
+    if (communityIds && !(await this.ownsCommunities(tx, userId, communityIds))) {
+      return null;
+    }
 
-      return tx.customer.create({
-        data: { userId, ...data, communities: { create: memberships(userId, communityIds) } },
-        include: WITH_COMMUNITIES,
-      });
+    return tx.customer.create({
+      data: { userId, ...data, communities: { create: memberships(userId, communityIds) } },
+      select: { id: true },
     });
   }
 

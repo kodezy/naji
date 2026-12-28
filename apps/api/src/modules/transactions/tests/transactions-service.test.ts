@@ -86,6 +86,25 @@ describe("service transactions", () => {
     expect(services.filter(({ name }: { name: string }) => name === "Elf quest")).toHaveLength(1);
   });
 
+  it("refuses a new service whose category does not exist and stores nothing", async () => {
+    const { prisma, f } = await setup();
+    const { serviceId: _known, ...unregistered } = serviceBody(f);
+    const response = await f.agent
+      .post("/api/transactions")
+      .set("Idempotency-Key", randomUUID())
+      .send({
+        ...unregistered,
+        newService: { name: "Elf quest", serviceCategoryId: randomUUID() },
+        newCustomer: { name: "Ana" },
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "serviceCategoryId" } });
+    expect(await prisma.service.count({ where: { name: "Elf quest" } })).toBe(0);
+    expect(await prisma.customer.count()).toBe(0);
+    expect(await prisma.transaction.count()).toBe(0);
+  });
+
   it("refuses a duplicate new service name in any case at the service field", async () => {
     const { f } = await setup();
     const { serviceId: _known, ...unregistered } = serviceBody(f);

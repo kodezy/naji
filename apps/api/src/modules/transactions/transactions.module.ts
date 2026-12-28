@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 
+import { CatalogModule } from "../catalog/catalog.module.js";
+import { CustomersModule } from "../customers/customers.module.js";
 import { AssetTransactionsRepository } from "./assets/asset-transactions.repository.js";
 import { AssetTransactionsService } from "./assets/asset-transactions.service.js";
 import { TransactionMediaRepository } from "./media/transaction-media.repository.js";
@@ -12,6 +14,7 @@ import { TransactionsRepository } from "./transactions.repository.js";
 import { TransactionsService } from "./transactions.service.js";
 
 @Module({
+  imports: [CatalogModule, CustomersModule],
   controllers: [TransactionsController],
   providers: [
     TransactionsRepository,

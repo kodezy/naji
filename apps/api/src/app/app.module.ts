@@ -7,6 +7,7 @@ import { SessionGuard } from "../modules/auth/session.guard.js";
 import { CatalogModule } from "../modules/catalog/catalog.module.js";
 import { CommunitiesModule } from "../modules/communities/communities.module.js";
 import { CustomersModule } from "../modules/customers/customers.module.js";
+import { DeletionModule } from "../modules/deletion/deletion.module.js";
 import { ExportModule } from "../modules/export/export.module.js";
 import { InventoryModule } from "../modules/inventory/inventory.module.js";
 import { McpModule } from "../modules/mcp/mcp.module.js";
@@ -43,6 +44,7 @@ import { StorageModule } from "../shared/storage/storage.module.js";
     PerformanceModule,
     InventoryModule,
     TransactionsModule,
+    DeletionModule,
     McpModule,
     RealtimeModule,
     ExportModule,

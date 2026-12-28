@@ -5,6 +5,8 @@ import { Inject, Injectable } from "@nestjs/common";
 import { containsText } from "../../../shared/prisma/contains.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
+export type NewAsset = { gameId: string; categoryId: string; name: string };
+
 @Injectable()
 export class AssetsRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -20,8 +22,8 @@ export class AssetsRepository {
     return this.prisma.asset.findFirst({ where: { id, userId } });
   }
 
-  create(userId: string, { gameId, categoryId, name }: { gameId: string; categoryId: string; name: string }) {
-    return this.prisma.asset.create({ data: { userId, gameId, categoryId, name } });
+  create(tx: Prisma.TransactionClient, userId: string, { gameId, categoryId, name }: NewAsset) {
+    return tx.asset.create({ data: { userId, gameId, categoryId, name }, select: { id: true } });
   }
 
   update(userId: string, id: string, { name, categoryId }: UpdateAssetInput) {
