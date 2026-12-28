@@ -13,7 +13,7 @@ import {
   useDeleteCollectionItem,
   useUpdateCollectionItem,
 } from "@/hooks/use-collection-mutations";
-import { useServices, useServiceTypes } from "@/hooks/use-collections";
+import { useServiceCategories, useServices } from "@/hooks/use-collections";
 
 type ServicesListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
@@ -21,7 +21,7 @@ export function ServicesList({ gameId, creating, onCreatingChange }: ServicesLis
   const { t } = useTranslation("catalog");
   const query = useServices();
   const services = (query.data ?? []).filter((service) => service.gameId === gameId);
-  const categories = (useServiceTypes().data ?? []).filter((type) => type.gameId === gameId);
+  const categories = (useServiceCategories().data ?? []).filter((category) => category.gameId === gameId);
   const create = useCreateCollectionItem("services");
   const update = useUpdateCollectionItem("services");
   const remove = useDeleteCollectionItem("services");
@@ -41,8 +41,8 @@ export function ServicesList({ gameId, creating, onCreatingChange }: ServicesLis
   function createNamed(name: string) {
     return create.mutateAsync(
       picked
-        ? { gameId, ...toReferenceInput(picked), serviceTypeId: chosen || undefined }
-        : { gameId, name, serviceTypeId: typedCategoryId },
+        ? { gameId, ...toReferenceInput(picked), serviceCategoryId: chosen || undefined }
+        : { gameId, name, serviceCategoryId: typedCategoryId },
     );
   }
 
@@ -70,7 +70,7 @@ export function ServicesList({ gameId, creating, onCreatingChange }: ServicesLis
       }
       suggestions={{ kind: "services", referenceGameId, picked, onPick: pick }}
       renderPrefix={(service) => {
-        const category = categories.find(({ id }) => id === service.serviceTypeId);
+        const category = categories.find(({ id }) => id === service.serviceCategoryId);
 
         return category && <CategoryIcon icon={category.icon} />;
       }}
@@ -78,9 +78,9 @@ export function ServicesList({ gameId, creating, onCreatingChange }: ServicesLis
         <CategoryPicker
           itemId={service.id}
           itemName={service.name}
-          categoryId={service.serviceTypeId}
+          categoryId={service.serviceCategoryId}
           categories={categories}
-          onChange={(id) => update.mutate({ id: service.id, body: { serviceTypeId: id } })}
+          onChange={(id) => update.mutate({ id: service.id, body: { serviceCategoryId: id } })}
         />
       )}
       onCreate={createNamed}

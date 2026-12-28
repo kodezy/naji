@@ -33,11 +33,11 @@ const catalog: Record<string, unknown> = {
   "/api/assets": [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null }],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null, communities: [] }],
   "/api/services": [
-    { id: "sv1", gameId: "g1", serviceTypeId: "s1", name: "Dwarf hunt", referenceId: null },
-    { id: "sv2", gameId: "g1", serviceTypeId: "s2", name: "Dwarf quest", referenceId: null },
-    { id: "sv3", gameId: "g2", serviceTypeId: "s3", name: "Escort run", referenceId: null },
+    { id: "sv1", gameId: "g1", serviceCategoryId: "s1", name: "Dwarf hunt", referenceId: null },
+    { id: "sv2", gameId: "g1", serviceCategoryId: "s2", name: "Dwarf quest", referenceId: null },
+    { id: "sv3", gameId: "g2", serviceCategoryId: "s3", name: "Escort run", referenceId: null },
   ],
-  "/api/service-types": [
+  "/api/service-categories": [
     { id: "s1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
     { id: "s2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
     { id: "s3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
@@ -52,8 +52,8 @@ const saved: ServiceTransactionDto = {
   serverId: null,
   customerId: null,
   serviceId: "sv1",
-  serviceTypeId: "s1",
-  serviceType: { id: "s1", name: "Hunt", icon: "tag" },
+  serviceCategoryId: "s1",
+  serviceCategory: { id: "s1", name: "Hunt", icon: "tag" },
   name: "Dwarf hunt",
   status: "IN_PROGRESS",
   pricing: "FIXED",
@@ -253,7 +253,7 @@ describe("TransactionForm in Service mode", () => {
     await submit();
     await waitFor(() => expect(onDone).toHaveBeenCalled());
 
-    expect(body()).toMatchObject({ newService: { name: "Elf quest", serviceTypeId: "s2" } });
+    expect(body()).toMatchObject({ newService: { name: "Elf quest", serviceCategoryId: "s2" } });
     expect(body()).not.toHaveProperty("serviceId");
   });
 
@@ -277,7 +277,7 @@ describe("TransactionForm in Service mode", () => {
     await submit();
     await waitFor(() => expect(writes()).toHaveLength(1));
 
-    expect(body().newService).toEqual({ name: "Bestiary", serviceTypeId: "s1" });
+    expect(body().newService).toEqual({ name: "Bestiary", serviceCategoryId: "s1" });
     expect(fetcher.mock.calls.some(([path]) => path.startsWith("/api/reference"))).toBe(false);
   });
 
@@ -306,7 +306,7 @@ describe("TransactionForm in Service mode", () => {
 
     fetcher.mockImplementation(async (path, init) => {
       if (path === "/api/services" && hasWinner) {
-        return [{ id: "new", gameId: "g1", serviceTypeId: "s1", name: "ELF QUEST", referenceId: null }];
+        return [{ id: "new", gameId: "g1", serviceCategoryId: "s1", name: "ELF QUEST", referenceId: null }];
       }
 
       if (init?.method === "POST") {
@@ -493,7 +493,7 @@ describe("TransactionForm in Service mode", () => {
   });
 
   it("tells the player when a new service has no category to join", async () => {
-    fetcher.mockImplementation(async (path) => (path === "/api/service-types" ? [] : (catalog[path] ?? [])));
+    fetcher.mockImplementation(async (path) => (path === "/api/service-categories" ? [] : (catalog[path] ?? [])));
     await openForm({ initialKind: "SERVICE" });
     await createService("Elf quest");
 

@@ -55,8 +55,8 @@ function ServiceFacts({ transaction }: { transaction: ServiceTransactionDto }) {
       <Detail label={t("serviceName")}>{transaction.name}</Detail>
       <Detail label={t("serviceCategory")}>
         <span className="inline-flex items-center gap-1.5">
-          <CategoryIcon icon={transaction.serviceType.icon} className="size-3.5" />
-          {transaction.serviceType.name}
+          <CategoryIcon icon={transaction.serviceCategory.icon} className="size-3.5" />
+          {transaction.serviceCategory.name}
         </span>
       </Detail>
       <Detail label={t("status")}>

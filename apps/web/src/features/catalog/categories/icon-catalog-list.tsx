@@ -16,7 +16,7 @@ import { notifyError } from "@/shared/feedback/notify";
 
 type IconCatalogListProps = {
   noun: CatalogNoun;
-  resource: "categories" | "serviceTypes";
+  resource: "categories" | "serviceCategories";
   gameId: string;
   items: { id: string; name: string; icon: CategoryIconKey }[];
   loading: boolean;

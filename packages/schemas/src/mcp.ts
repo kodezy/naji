@@ -11,19 +11,19 @@ import {
   createCategorySchema,
   createGameSchema,
   createServerSchema,
+  createServiceCategorySchema,
   createServiceSchema,
-  createServiceTypeSchema,
   gameSchema,
   serverSchema,
+  serviceCategorySchema,
   serviceSchema,
-  serviceTypeSchema,
   updateAccountSchema,
   updateAssetSchema,
   updateCategorySchema,
   updateGameSchema,
   updateServerSchema,
+  updateServiceCategorySchema,
   updateServiceSchema,
-  updateServiceTypeSchema,
 } from "./catalog.js";
 import { idSchema } from "./common.js";
 import { updateCommunitySchema } from "./communities.js";
@@ -58,7 +58,15 @@ export const getMeOutputSchema = z.object({
   now: z.string(),
 });
 
-export const catalogKindSchema = z.enum(["game", "account", "server", "category", "service_type", "asset", "service"]);
+export const catalogKindSchema = z.enum([
+  "game",
+  "account",
+  "server",
+  "category",
+  "service_category",
+  "asset",
+  "service",
+]);
 
 export const recordIdInputSchema = z.object({ id: idSchema });
 
@@ -73,7 +81,7 @@ export const catalogItemSchema = z.union([
   accountSchema,
   serverSchema,
   categorySchema,
-  serviceTypeSchema,
+  serviceCategorySchema,
   assetSchema,
   serviceSchema,
 ]);
@@ -113,7 +121,7 @@ export const createCatalogItemInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("account"), data: createAccountSchema }),
   z.object({ kind: z.literal("server"), data: createServerSchema }),
   z.object({ kind: z.literal("category"), data: createCategorySchema }),
-  z.object({ kind: z.literal("service_type"), data: createServiceTypeSchema }),
+  z.object({ kind: z.literal("service_category"), data: createServiceCategorySchema }),
   z.object({ kind: z.literal("asset"), data: createAssetSchema }),
   z.object({ kind: z.literal("service"), data: createServiceSchema }),
 ]);
@@ -123,7 +131,7 @@ export const updateCatalogItemInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("account"), id: idSchema, data: updateAccountSchema }),
   z.object({ kind: z.literal("server"), id: idSchema, data: updateServerSchema }),
   z.object({ kind: z.literal("category"), id: idSchema, data: updateCategorySchema }),
-  z.object({ kind: z.literal("service_type"), id: idSchema, data: updateServiceTypeSchema }),
+  z.object({ kind: z.literal("service_category"), id: idSchema, data: updateServiceCategorySchema }),
   z.object({ kind: z.literal("asset"), id: idSchema, data: updateAssetSchema }),
   z.object({ kind: z.literal("service"), id: idSchema, data: updateServiceSchema }),
 ]);

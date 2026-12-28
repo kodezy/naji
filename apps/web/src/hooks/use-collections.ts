@@ -13,10 +13,10 @@ import {
   gameSchema,
   type Server,
   type Service,
-  type ServiceType,
+  type ServiceCategory,
   serverSchema,
+  serviceCategorySchema,
   serviceSchema,
-  serviceTypeSchema,
 } from "@naji/schemas";
 import { queryOptions, type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -33,7 +33,7 @@ export const COLLECTION_SCHEMAS = {
   services: serviceSchema,
   customers: customerSchema,
   communities: communitySchema,
-  serviceTypes: serviceTypeSchema,
+  serviceCategories: serviceCategorySchema,
 };
 
 export const COLLECTION_PATHS: Record<CollectionResource, string> = {
@@ -45,7 +45,7 @@ export const COLLECTION_PATHS: Record<CollectionResource, string> = {
   services: "services",
   customers: "customers",
   communities: "communities",
-  serviceTypes: "service-types",
+  serviceCategories: "service-categories",
 };
 
 const STALE_TIME_MS = 60_000;
@@ -60,7 +60,7 @@ export const useServers = (): UseQueryResult<Server[]> => useCollection("servers
 export const useCategories = (): UseQueryResult<Category[]> => useCollection("categories");
 export const useAssets = (): UseQueryResult<Asset[]> => useCollection("assets");
 export const useServices = (): UseQueryResult<Service[]> => useCollection("services");
-export const useServiceTypes = (): UseQueryResult<ServiceType[]> => useCollection("serviceTypes");
+export const useServiceCategories = (): UseQueryResult<ServiceCategory[]> => useCollection("serviceCategories");
 export const useCustomers = (): UseQueryResult<Customer[]> => useCollection("customers");
 export const useCommunities = (): UseQueryResult<Community[]> => useCollection("communities");
 

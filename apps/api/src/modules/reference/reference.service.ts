@@ -25,7 +25,7 @@ export type CategorizedEntry = KnownEntry & { category: KnownCategory };
 
 export type GameTemplate = {
   categories: KnownCategory[];
-  serviceTypes: KnownCategory[];
+  serviceCategories: KnownCategory[];
 };
 
 @Injectable()
@@ -85,7 +85,7 @@ export class ReferenceCatalogService {
 
     return {
       categories: template.categories.filter(({ kind }) => kind === "ASSET").map(toKnownCategory),
-      serviceTypes: template.categories.filter(({ kind }) => kind === "SERVICE").map(toKnownCategory),
+      serviceCategories: template.categories.filter(({ kind }) => kind === "SERVICE").map(toKnownCategory),
     };
   }
 

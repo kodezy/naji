@@ -536,8 +536,8 @@ describe("TransactionsPage with services", () => {
     serverId: null,
     customerId: null,
     serviceId: "sv1",
-    serviceTypeId: "st1",
-    serviceType: { id: "st1", name: "Hunt", icon: "tag" },
+    serviceCategoryId: "sc1",
+    serviceCategory: { id: "sc1", name: "Hunt", icon: "tag" },
     name: "Demon hunt",
     status: "COMPLETED",
     pricing: "FIXED",
@@ -585,8 +585,8 @@ describe("TransactionsPage with services", () => {
         return emptyPage;
       }
 
-      return path === "/api/service-types"
-        ? [{ id: "st1", gameId: "g1", name: "Quest", icon: "tag", referenceId: null }]
+      return path === "/api/service-categories"
+        ? [{ id: "sc1", gameId: "g1", name: "Quest", icon: "tag", referenceId: null }]
         : [];
     });
 
@@ -599,9 +599,9 @@ describe("TransactionsPage with services", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Service category" }));
     await userEvent.click(await screen.findByRole("option", { name: "Quest" }));
 
-    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1", serviceTypeId: "st1" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ gameId: "g1", serviceCategoryId: "sc1" }));
     await waitFor(() =>
-      expect(new URLSearchParams(transactionCalls().at(-1)?.split("?")[1]).get("serviceTypeId")).toBe("st1"),
+      expect(new URLSearchParams(transactionCalls().at(-1)?.split("?")[1]).get("serviceCategoryId")).toBe("sc1"),
     );
   });
 

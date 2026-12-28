@@ -21,13 +21,13 @@ export const PERFORMANCE_FILTER_KEYS = performanceFiltersSchema.keyof().options;
 
 export const BASE_FILTER_KEYS = FILTER_KEYS.filter((key) => key !== "gameId");
 
-const RECORD_FILTER_KEYS = ["recordKind", "serviceTypeId"] as const;
+const RECORD_FILTER_KEYS = ["recordKind", "serviceCategoryId"] as const;
 
 export const SECONDARY_FILTER_KEYS = [...BASE_FILTER_KEYS, ...RECORD_FILTER_KEYS] as const;
 
 export type SecondaryFilterKey = (typeof SECONDARY_FILTER_KEYS)[number];
 
-export const GAME_BOUND_FILTER_KEYS = ["accountId", "serverId", "categoryId", "assetId", "serviceTypeId"] as const;
+export const GAME_BOUND_FILTER_KEYS = ["accountId", "serverId", "categoryId", "assetId", "serviceCategoryId"] as const;
 
 const GAME_SCOPED_PATHS = ["/performance", "/transactions", "/services", "/inventory"] as const;
 
@@ -45,7 +45,7 @@ export const filterSearchSchema = z.object({
   customerId: text,
   communityId: text,
   recordKind: recordKindSchema.optional().catch(undefined),
-  serviceTypeId: text,
+  serviceCategoryId: text,
   status: z
     .enum([...serviceStatusSchema.options, "ALL"])
     .optional()

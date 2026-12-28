@@ -62,18 +62,18 @@ model ReferenceServer {
 }
 
 model ReferenceCategory {
-  id               String             @id @default(uuid())
-  gameId           String
-  kind             ReferenceKind
-  sourceId         String
-  name             String
-  icon             String
-  retiredAt        DateTime?
-  game             ReferenceGame      @relation(fields: [gameId], references: [id], onDelete: Cascade)
-  assets           ReferenceAsset[]
-  services         ReferenceService[]
-  userCategories   Category[]
-  userServiceTypes ServiceType[]
+  id                    String             @id @default(uuid())
+  gameId                String
+  kind                  ReferenceKind
+  sourceId              String
+  name                  String
+  icon                  String
+  retiredAt             DateTime?
+  game                  ReferenceGame      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  assets                ReferenceAsset[]
+  services              ReferenceService[]
+  userCategories        Category[]
+  userServiceCategories ServiceCategory[]
 
   @@unique([gameId, kind, sourceId])
   @@map("referenceCategory")
@@ -133,7 +133,7 @@ model User {
   transactions        Transaction[]
   transactionMedia    TransactionMedia[]
   idempotencyKeys     IdempotencyKey[]
-  serviceTypes        ServiceType[]
+  serviceCategories   ServiceCategory[]
   services            Service[]
   serviceDetails      ServiceDetail[]
   oauthClients        OauthClient[]
@@ -196,22 +196,22 @@ model Verification {
 }
 
 model Game {
-  id           String         @id @default(uuid())
-  userId       String
-  name         String
-  referenceId  String?
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reference    ReferenceGame? @relation(fields: [referenceId], references: [id], onDelete: Restrict)
-  accounts     Account[]
-  servers      Server[]
-  categories   Category[]
-  assets       Asset[]
-  stocks       Stock[]
-  transactions Transaction[]
-  serviceTypes ServiceType[]
-  services     Service[]
+  id                String            @id @default(uuid())
+  userId            String
+  name              String
+  referenceId       String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reference         ReferenceGame?    @relation(fields: [referenceId], references: [id], onDelete: Restrict)
+  accounts          Account[]
+  servers           Server[]
+  categories        Category[]
+  assets            Asset[]
+  stocks            Stock[]
+  transactions      Transaction[]
+  serviceCategories ServiceCategory[]
+  services          Service[]
 
   @@unique([userId, name])
   @@map("game")
@@ -401,7 +401,7 @@ model Transaction {
   @@map("transaction")
 }
 
-model ServiceType {
+model ServiceCategory {
   id          String             @id @default(uuid())
   userId      String
   gameId      String
@@ -418,28 +418,28 @@ model ServiceType {
   @@unique([gameId, name])
   @@unique([gameId, referenceId])
   @@index([userId])
-  @@map("serviceType")
+  @@map("serviceCategory")
 }
 
 model Service {
-  id            String            @id @default(uuid())
-  userId        String
-  gameId        String
-  serviceTypeId String
-  name          String
-  referenceId   String?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  game          Game              @relation(fields: [gameId], references: [id], onDelete: Restrict)
-  serviceType   ServiceType       @relation(fields: [serviceTypeId], references: [id], onDelete: Restrict)
-  reference     ReferenceService? @relation(fields: [referenceId], references: [id], onDelete: Restrict)
-  details       ServiceDetail[]
+  id                String            @id @default(uuid())
+  userId            String
+  gameId            String
+  serviceCategoryId String
+  name              String
+  referenceId       String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game              Game              @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  serviceCategory   ServiceCategory   @relation(fields: [serviceCategoryId], references: [id], onDelete: Restrict)
+  reference         ReferenceService? @relation(fields: [referenceId], references: [id], onDelete: Restrict)
+  details           ServiceDetail[]
 
   @@unique([gameId, name])
   @@unique([gameId, referenceId])
   @@index([userId])
-  @@index([serviceTypeId])
+  @@index([serviceCategoryId])
   @@map("service")
 }
 

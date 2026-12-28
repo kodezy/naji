@@ -8,7 +8,7 @@ const LEDGER_KEYS = [
   "servers",
   "categories",
   "assets",
-  "serviceTypes",
+  "serviceCategories",
   "services",
   "inventory",
 ] as const;

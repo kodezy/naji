@@ -7,7 +7,7 @@ import { testApp } from "../../../../test/support/http.js";
 import { MCP_TOOLS } from "../mcp.tools.js";
 import type { RegisteredTool } from "../tools/tool.js";
 
-const CATALOG = ["games", "accounts", "servers", "categories", "service-types", "assets", "services"];
+const CATALOG = ["games", "accounts", "servers", "categories", "service-categories", "assets", "services"];
 
 const MAPPED: Record<string, string> = {
   "GET /api/me": "get_me",

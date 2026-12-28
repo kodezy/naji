@@ -16,7 +16,7 @@ const LABEL_KEYS = {
   customerId: "customer",
   communityId: "community",
   recordKind: "recordKind",
-  serviceTypeId: "serviceCategory",
+  serviceCategoryId: "serviceCategory",
 } as const;
 
 type ChipFilters = Pick<ReturnType<typeof useCatalogFilters>, "search" | "options" | "setFilters">;

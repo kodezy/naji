@@ -166,9 +166,9 @@ export class PerformanceRepository {
                 id: true,
                 name: true,
                 gameId: true,
-                serviceTypeId: true,
+                serviceCategoryId: true,
                 game: { select: { name: true } },
-                serviceType: { select: { name: true } },
+                serviceCategory: { select: { name: true } },
               },
             },
           },
@@ -181,11 +181,11 @@ export class PerformanceRepository {
         ? [
             {
               serviceId: serviceDetail.service.id,
-              serviceTypeId: serviceDetail.service.serviceTypeId,
+              serviceCategoryId: serviceDetail.service.serviceCategoryId,
               gameId: serviceDetail.service.gameId,
               game: serviceDetail.service.game.name,
               name: serviceDetail.service.name,
-              category: serviceDetail.service.serviceType.name,
+              category: serviceDetail.service.serviceCategory.name,
               total,
             },
           ]
@@ -200,7 +200,7 @@ export class PerformanceRepository {
         recordKind: "SERVICE",
         ...this.scopeWhere(query),
         ...this.searchWhere(query),
-        serviceDetail: { is: { status: "IN_PROGRESS", ...this.serviceTypeWhere(query) } },
+        serviceDetail: { is: { status: "IN_PROGRESS", ...this.serviceCategoryWhere(query) } },
       },
     });
   }
@@ -213,7 +213,7 @@ export class PerformanceRepository {
         ...this.scopeWhere(query),
         ...this.searchWhere(query),
         occurredOn: dateRange(query.from, query.to),
-        serviceDetail: { is: { status: { in: ["COMPLETED", "CANCELED"] }, ...this.serviceTypeWhere(query) } },
+        serviceDetail: { is: { status: { in: ["COMPLETED", "CANCELED"] }, ...this.serviceCategoryWhere(query) } },
       },
       select: { serviceDetail: { select: { status: true } } },
     });
@@ -226,13 +226,13 @@ export class PerformanceRepository {
     query: PerformanceQuery,
     scope: Prisma.TransactionWhereInput,
   ): Prisma.TransactionWhereInput {
-    const serviceType = this.serviceTypeWhere(query);
+    const serviceCategory = this.serviceCategoryWhere(query);
 
     return {
       userId,
       AND: [scope],
       ...this.scopeWhere(query),
-      serviceDetail: serviceType ? { is: serviceType } : undefined,
+      serviceDetail: serviceCategory ? { is: serviceCategory } : undefined,
       occurredOn: dateRange(query.from, query.to),
     };
   }
@@ -259,12 +259,12 @@ export class PerformanceRepository {
         { asset: { name: matches } },
         { customer: { name: matches } },
         { description: matches },
-        { serviceDetail: { is: { service: { OR: [{ name: matches }, { serviceType: { name: matches } }] } } } },
+        { serviceDetail: { is: { service: { OR: [{ name: matches }, { serviceCategory: { name: matches } }] } } } },
       ],
     };
   }
 
-  private serviceTypeWhere({ serviceTypeId }: PerformanceFilters): Prisma.ServiceDetailWhereInput | undefined {
-    return serviceTypeId ? { service: { serviceTypeId: anyOf(serviceTypeId) } } : undefined;
+  private serviceCategoryWhere({ serviceCategoryId }: PerformanceFilters): Prisma.ServiceDetailWhereInput | undefined {
+    return serviceCategoryId ? { service: { serviceCategoryId: anyOf(serviceCategoryId) } } : undefined;
   }
 }

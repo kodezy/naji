@@ -220,12 +220,12 @@ describe("service transaction schemas", () => {
 
   it("requires exactly one of a known service or a new one with a trimmed name", () => {
     const { serviceId: _known, ...unregistered } = service;
-    const created = (name: string) => ({ ...unregistered, newService: { name, serviceTypeId: "t" } });
+    const created = (name: string) => ({ ...unregistered, newService: { name, serviceCategoryId: "t" } });
 
     expect(createTransactionSchema.safeParse(unregistered).success).toBe(false);
     expect(createTransactionSchema.safeParse({ ...service, ...created("Dwarf quest") }).success).toBe(false);
     expect(createTransactionSchema.parse(created("  Dwarf quest "))).toMatchObject({
-      newService: { name: "Dwarf quest", serviceTypeId: "t" },
+      newService: { name: "Dwarf quest", serviceCategoryId: "t" },
     });
     expect(createTransactionSchema.safeParse(created("   ")).success).toBe(false);
     expect(createTransactionSchema.safeParse(created("x".repeat(101))).success).toBe(false);
@@ -238,7 +238,7 @@ describe("service transaction schemas", () => {
     expect(updateTransactionSchema.safeParse(service).success).toBe(true);
     expect(updateTransactionSchema.safeParse(unregistered).success).toBe(false);
     expect(
-      updateTransactionSchema.safeParse({ ...service, newService: { name: "Dwarf quest", serviceTypeId: "t" } })
+      updateTransactionSchema.safeParse({ ...service, newService: { name: "Dwarf quest", serviceCategoryId: "t" } })
         .success,
     ).toBe(false);
   });

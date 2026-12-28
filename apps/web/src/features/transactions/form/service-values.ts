@@ -40,8 +40,8 @@ export function buildServiceSchema(locale: Locale) {
         issue("serviceId", "chooseService");
       }
 
-      if (values.newServiceName && !values.newServiceTypeId) {
-        issue("newServiceTypeId", "chooseCategory");
+      if (values.newServiceName && !values.newServiceCategoryId) {
+        issue("newServiceCategoryId", "chooseCategory");
       }
 
       if (price === null || Number(price) <= 0) {
@@ -68,7 +68,7 @@ export function serviceDefaults(startedAt: string) {
   return {
     serviceId: "",
     newServiceName: "",
-    newServiceTypeId: "",
+    newServiceCategoryId: "",
     startedAt,
     status: "IN_PROGRESS" as const,
     pricing: "FIXED" as const,
@@ -113,8 +113,8 @@ function serviceFields(values: TransactionFormValues, locale: Locale) {
   };
 }
 
-function serviceChoice({ serviceId, newServiceName, newServiceTypeId }: TransactionFormValues) {
-  return serviceId ? { serviceId } : { newService: { name: newServiceName, serviceTypeId: newServiceTypeId } };
+function serviceChoice({ serviceId, newServiceName, newServiceCategoryId }: TransactionFormValues) {
+  return serviceId ? { serviceId } : { newService: { name: newServiceName, serviceCategoryId: newServiceCategoryId } };
 }
 
 function hoursProblem(

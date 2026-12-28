@@ -1,4 +1,4 @@
-import type { Service, ServicePricing, ServiceStatus, ServiceType } from "@naji/schemas";
+import type { Service, ServiceCategory, ServicePricing, ServiceStatus } from "@naji/schemas";
 import { Controller, type FieldErrors, type UseFormReturn, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -26,13 +26,13 @@ type ServiceFieldsProps = {
   form: UseFormReturn<TransactionFormValues>;
   errors: FieldErrors<TransactionFormValues>;
   services: Service[];
-  serviceTypes: ServiceType[];
+  serviceCategories: ServiceCategory[];
   hasGame: boolean;
   allowCreate: boolean;
 };
 
 export function ServiceFields(props: ServiceFieldsProps) {
-  const { form, errors, services, serviceTypes, hasGame, allowCreate } = props;
+  const { form, errors, services, serviceCategories, hasGame, allowCreate } = props;
   const { t } = useTranslation("transactions");
   const { locale, money } = useFormat();
   const { control, setValue, register } = form;
@@ -64,7 +64,7 @@ export function ServiceFields(props: ServiceFieldsProps) {
 
   function changeService(id: string) {
     setValue("newServiceName", "");
-    setValue("newServiceTypeId", "");
+    setValue("newServiceCategoryId", "");
     setValue("serviceId", id, { shouldDirty: true, shouldValidate: true });
   }
 
@@ -105,16 +105,16 @@ export function ServiceFields(props: ServiceFieldsProps) {
         />
       </Field>
       {newServiceName && (
-        <Field label={t("serviceCategory")} htmlFor="tx-service-type" error={errors.newServiceTypeId?.message}>
+        <Field label={t("serviceCategory")} htmlFor="tx-service-category" error={errors.newServiceCategoryId?.message}>
           <Controller
             control={control}
-            name="newServiceTypeId"
+            name="newServiceCategoryId"
             render={({ field }) => (
               <NewEntryCategorySelect
-                id="tx-service-type"
+                id="tx-service-category"
                 label={t("serviceCategory")}
                 placeholder={t("chooseCategory")}
-                categories={serviceTypes}
+                categories={serviceCategories}
                 value={field.value}
                 withIcons
                 triggerRef={field.ref}
@@ -124,7 +124,7 @@ export function ServiceFields(props: ServiceFieldsProps) {
           />
         </Field>
       )}
-      {hasGame && newServiceName && serviceTypes.length === 0 && (
+      {hasGame && newServiceName && serviceCategories.length === 0 && (
         <p className="text-xs text-muted-foreground">{t("noServiceCategories")}</p>
       )}
       <Field label={t("status")} htmlFor="tx-status">

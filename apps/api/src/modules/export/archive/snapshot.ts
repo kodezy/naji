@@ -27,7 +27,7 @@ const RECORD_SELECT = {
       billableMinutes: true,
       startedAt: true,
       completedAt: true,
-      service: { select: { name: true, serviceType: nameOnly } },
+      service: { select: { name: true, serviceCategory: nameOnly } },
     },
   },
   media: { select: { position: true, filename: true }, orderBy: { position: "asc" } },
@@ -140,7 +140,7 @@ export async function openSnapshot(tx: Prisma.TransactionClient, userId: string)
     serviceNames: () =>
       tx.service.findMany({
         where: { userId },
-        select: { name: true, game: nameOnly, serviceType: nameOnly },
+        select: { name: true, game: nameOnly, serviceCategory: nameOnly },
         orderBy: [...byGameAndName],
       }),
 
@@ -148,7 +148,7 @@ export async function openSnapshot(tx: Prisma.TransactionClient, userId: string)
       tx.category.findMany({ where: { userId }, select: { name: true, game: nameOnly }, orderBy: [...byGameAndName] }),
 
     serviceCategories: () =>
-      tx.serviceType.findMany({
+      tx.serviceCategory.findMany({
         where: { userId },
         select: { name: true, game: nameOnly },
         orderBy: [...byGameAndName],

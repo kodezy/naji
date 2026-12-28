@@ -48,9 +48,9 @@ describe("MCP delete tools", () => {
     ["account", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Bank" })],
     ["server", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Pacific" })],
     ["category", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Potion" })],
-    ["service_type", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Boost" })],
+    ["service_category", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Boost" })],
     ["asset", (f: LedgerFixture) => ({ gameId: f.gameId, categoryId: f.categoryId, name: "Shield" })],
-    ["service", (f: LedgerFixture) => ({ gameId: f.gameId, serviceTypeId: f.levelId, name: "Warm up" })],
+    ["service", (f: LedgerFixture) => ({ gameId: f.gameId, serviceCategoryId: f.levelId, name: "Warm up" })],
   ] as const;
 
   it.each(KINDS)("deletes an unused %s", async (kind, build) => {
@@ -71,7 +71,7 @@ describe("MCP delete tools", () => {
       ["delete_catalog_item", { kind: "asset", id: fixture.swordId }],
       ["delete_catalog_item", { kind: "account", id: fixture.accountId }],
       ["delete_catalog_item", { kind: "server", id: fixture.serverId }],
-      ["delete_catalog_item", { kind: "service_type", id: fixture.levelId }],
+      ["delete_catalog_item", { kind: "service_category", id: fixture.levelId }],
       ["delete_catalog_item", { kind: "service", id: fixture.nightRunId }],
     ];
 

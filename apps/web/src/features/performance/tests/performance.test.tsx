@@ -80,7 +80,7 @@ const withServices: Record<string, unknown> = {
   "/api/performance/top-services": [
     {
       serviceId: "sv1",
-      serviceTypeId: "st1",
+      serviceCategoryId: "sc1",
       gameId: "g1",
       game: "Tibia",
       name: "Night run",
@@ -89,7 +89,7 @@ const withServices: Record<string, unknown> = {
       transactions: 2,
     },
   ],
-  "/api/performance/top-service-categories": [{ name: "Level", value: "120.00", serviceTypeIds: ["st1", "st2"] }],
+  "/api/performance/top-service-categories": [{ name: "Level", value: "120.00", serviceCategoryIds: ["sc1", "sc2"] }],
 };
 
 async function chooseGranularity(name: string) {
@@ -602,7 +602,7 @@ describe("PerformancePage", () => {
     const base = fetcher.getMockImplementation();
 
     fetcher.mockImplementation(async (path) => withServices[path.split("?")[0] ?? ""] ?? base?.(path));
-    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&gameId=g1&customerId=cu1&serviceTypeId=st1");
+    renderPerformance("/performance?from=2026-11-01&to=2026-11-30&gameId=g1&customerId=cu1&serviceCategoryId=sc1");
 
     const ranking = (await screen.findByText("Top services")).closest("[data-slot=card]") as HTMLElement;
     const service = await within(ranking).findByRole("link", { name: /Night run/ });
@@ -614,7 +614,7 @@ describe("PerformancePage", () => {
       gameId: "g1",
       customerId: "cu1",
       recordKind: "SERVICE",
-      serviceTypeId: "st1",
+      serviceCategoryId: "sc1",
       q: "Night run",
       from: "2026-11-01",
       to: "2026-11-30",
@@ -625,9 +625,9 @@ describe("PerformancePage", () => {
     const category = await within(ranking).findByRole("link", { name: /Level\s*\+\$120\.00/ });
 
     expect(within(ranking).getByText("Top services")).toBeInTheDocument();
-    expect(search(category).searchParams.get("serviceTypeId")).toBe("st1,st2");
+    expect(search(category).searchParams.get("serviceCategoryId")).toBe("sc1,sc2");
     expect(search(category).searchParams.get("recordKind")).toBe("SERVICE");
-    expect(callsTo("/api/performance/summary")[0]?.get("serviceTypeId")).toBe("st1");
+    expect(callsTo("/api/performance/summary")[0]?.get("serviceCategoryId")).toBe("sc1");
   });
 
   it("shows the empty state when the period has no transactions", async () => {

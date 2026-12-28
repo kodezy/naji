@@ -5,8 +5,8 @@ import {
   customerDeletionImpactSchema,
   customerSchema,
   gameSchema,
+  serviceCategorySchema,
   serviceSchema,
-  serviceTypeSchema,
   transactionSchema,
 } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -136,14 +136,14 @@ describe("customers", () => {
       (await postTransaction(f, { type: "SELL", customerId: bia.id, total: "100.00" })).body,
     );
     const secondGame = gameSchema.parse((await f.agent.post("/api/games").send({ name: "Ragnarok" })).body);
-    const [serviceType] = serviceTypeSchema
+    const [serviceCategory] = serviceCategorySchema
       .array()
-      .parse((await f.agent.get(`/api/service-types?gameId=${secondGame.id}`)).body);
+      .parse((await f.agent.get(`/api/service-categories?gameId=${secondGame.id}`)).body);
     const service = serviceSchema.parse(
       (
         await f.agent.post("/api/services").send({
           gameId: secondGame.id,
-          serviceTypeId: serviceType?.id,
+          serviceCategoryId: serviceCategory?.id,
           name: "Level up",
         })
       ).body,

@@ -51,7 +51,7 @@ describe("MCP write tools", () => {
     ["account", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Bank" }), { name: "Bank 2" }],
     ["server", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Pacific" }), { name: "Atlantic" }],
     ["category", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Potion" }), { name: "Potions" }],
-    ["service_type", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Boost" }), { name: "Boosting" }],
+    ["service_category", (f: LedgerFixture) => ({ gameId: f.gameId, name: "Boost" }), { name: "Boosting" }],
     [
       "asset",
       (f: LedgerFixture) => ({ gameId: f.gameId, categoryId: f.categoryId, name: "Shield" }),
@@ -59,7 +59,7 @@ describe("MCP write tools", () => {
     ],
     [
       "service",
-      (f: LedgerFixture) => ({ gameId: f.gameId, serviceTypeId: f.levelId, name: "Warm up" }),
+      (f: LedgerFixture) => ({ gameId: f.gameId, serviceCategoryId: f.levelId, name: "Warm up" }),
       { name: "Warm up 2" },
     ],
   ] as const;

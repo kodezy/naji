@@ -31,8 +31,8 @@ const hunt: ServiceTransactionDto = {
   serverId: null,
   customerId: "cu1",
   serviceId: "sv1",
-  serviceTypeId: "st1",
-  serviceType: { id: "st1", name: "Hunt", icon: "tag" },
+  serviceCategoryId: "sc1",
+  serviceCategory: { id: "sc1", name: "Hunt", icon: "tag" },
   name: "Demon hunt",
   status: "IN_PROGRESS",
   pricing: "HOURLY",
@@ -56,8 +56,8 @@ const done: ServiceTransactionDto = {
   ...hunt,
   id: "s2",
   serviceId: "sv2",
-  serviceTypeId: "st2",
-  serviceType: { id: "st2", name: "Quest", icon: "tag" },
+  serviceCategoryId: "sc2",
+  serviceCategory: { id: "sc2", name: "Quest", icon: "tag" },
   name: "Escort run",
   status: "COMPLETED",
   pricing: "FIXED",
@@ -81,10 +81,10 @@ const catalog: Record<string, unknown> = {
     { id: "g1", name: "Tibia", referenceId: null },
     { id: "g2", name: "Ragnarok", referenceId: null },
   ],
-  "/api/service-types": [
-    { id: "st1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
-    { id: "st2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
-    { id: "st3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
+  "/api/service-categories": [
+    { id: "sc1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
+    { id: "sc2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
+    { id: "sc3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
   ],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null }],
 };
@@ -210,7 +210,7 @@ describe("ServicesPage", () => {
   });
 
   it("restores the view, search, filters and pagination from the URL", async () => {
-    renderPage("/?status=CANCELED&q=night&gameId=g1&customerId=cu1&serviceTypeId=st1&page=2&pageSize=10");
+    renderPage("/?status=CANCELED&q=night&gameId=g1&customerId=cu1&serviceCategoryId=sc1&page=2&pageSize=10");
 
     await screen.findByRole("tab", { name: "Canceled" });
     await waitFor(() => expect(listCalls()).not.toHaveLength(0));
@@ -223,7 +223,7 @@ describe("ServicesPage", () => {
       q: "night",
       gameId: "g1",
       customerId: "cu1",
-      serviceTypeId: "st1",
+      serviceCategoryId: "sc1",
       page: "2",
       pageSize: "10",
     });
@@ -418,8 +418,8 @@ describe("ServicesPage", () => {
     await userEvent.click(category);
     await userEvent.click(await screen.findByRole("option", { name: /Quest/ }));
 
-    await waitFor(() => expect(router.state.location.search).toEqual({ serviceTypeId: "st2" }));
-    await waitFor(() => expect(listCalls().at(-1)?.get("serviceTypeId")).toBe("st2"));
+    await waitFor(() => expect(router.state.location.search).toEqual({ serviceCategoryId: "sc2" }));
+    await waitFor(() => expect(listCalls().at(-1)?.get("serviceCategoryId")).toBe("sc2"));
   });
 
   it.each([

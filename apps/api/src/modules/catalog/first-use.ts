@@ -8,7 +8,7 @@ type FirstUseCategory = FirstUseEntry & { icon: string };
 type CategorizedFirstUse = FirstUseEntry & { category: FirstUseCategory; chosenCategoryId?: string | undefined };
 
 type Tx = Prisma.TransactionClient;
-type Table = "server" | "category" | "serviceType" | "asset" | "service";
+type Table = "server" | "category" | "serviceCategory" | "asset" | "service";
 type NewRecord = FirstUseEntry & { userId: string; gameId: string };
 type Insert = (record: NewRecord) => Promise<unknown>;
 
@@ -26,15 +26,16 @@ export function ensureAsset(tx: Tx, scope: FirstUseScope, entry: CategorizedFirs
 
 export function ensureService(tx: Tx, scope: FirstUseScope, entry: CategorizedFirstUse): Promise<string> {
   return findOrCreate(tx, "service", scope, entry, async (record) => {
-    const serviceTypeId = entry.chosenCategoryId ?? (await ensureCategory(tx, "serviceType", scope, entry.category));
+    const serviceCategoryId =
+      entry.chosenCategoryId ?? (await ensureCategory(tx, "serviceCategory", scope, entry.category));
 
-    await tx.service.createMany({ data: { ...record, serviceTypeId }, skipDuplicates: true });
+    await tx.service.createMany({ data: { ...record, serviceCategoryId }, skipDuplicates: true });
   });
 }
 
 function ensureCategory(
   tx: Tx,
-  table: "category" | "serviceType",
+  table: "category" | "serviceCategory",
   scope: FirstUseScope,
   { icon, ...entry }: FirstUseCategory,
 ): Promise<string> {
@@ -43,7 +44,7 @@ function ensureCategory(
 
     return table === "category"
       ? tx.category.createMany({ data, skipDuplicates: true })
-      : tx.serviceType.createMany({ data, skipDuplicates: true });
+      : tx.serviceCategory.createMany({ data, skipDuplicates: true });
   });
 }
 

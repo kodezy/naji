@@ -41,8 +41,8 @@ import {
   useCustomers,
   useGames,
   useServers,
+  useServiceCategories,
   useServices,
-  useServiceTypes,
 } from "@/hooks/use-collections";
 import { useInventory } from "@/hooks/use-inventory";
 import { ApiRequestError } from "@/shared/api/client";
@@ -90,7 +90,7 @@ export function TransactionForm({
   const categories = useCategories().data ?? [];
   const servicesQuery = useServices();
   const services = servicesQuery.data ?? [];
-  const serviceTypes = useServiceTypes().data ?? [];
+  const serviceCategories = useServiceCategories().data ?? [];
   const customers = useCustomers().data ?? [];
   const save = useSaveTransaction(isEdit ? transaction : undefined);
   const focused = useRef(false);
@@ -172,7 +172,7 @@ export function TransactionForm({
       : undefined;
   const gameCategories = categories.filter((category) => category.gameId === gameId);
   const gameServices = services.filter((candidate) => candidate.gameId === gameId);
-  const gameServiceTypes = serviceTypes.filter((type) => type.gameId === gameId);
+  const gameServiceCategories = serviceCategories.filter((category) => category.gameId === gameId);
 
   function changeGame(next: string, onChange: (value: string) => void) {
     onChange(next);
@@ -182,8 +182,8 @@ export function TransactionForm({
     setValue("newAssetCategoryId", "");
     setValue("serviceId", "", { shouldDirty: true });
     setValue("newServiceName", "");
-    setValue("newServiceTypeId", "");
-    clearErrors(["assetId", "newAssetCategoryId", "serviceId", "newServiceTypeId", "accountId", "serverId"]);
+    setValue("newServiceCategoryId", "");
+    clearErrors(["assetId", "newAssetCategoryId", "serviceId", "newServiceCategoryId", "accountId", "serverId"]);
   }
 
   function changeKind(next: RecordKind) {
@@ -376,7 +376,7 @@ export function TransactionForm({
             form={form}
             errors={errors}
             services={gameServices}
-            serviceTypes={gameServiceTypes}
+            serviceCategories={gameServiceCategories}
             hasGame={Boolean(gameId)}
             allowCreate={creating}
           />

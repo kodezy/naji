@@ -11,7 +11,7 @@ import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { searchParams } from "@/shared/api/search-params";
 import { FILTER_KEYS, type FilterSearch } from "@/shared/filters/search";
 
-const QUERY_KEYS = [...FILTER_KEYS, "recordKind", "serviceTypeId", "status", "from", "to", "q"] as const;
+const QUERY_KEYS = [...FILTER_KEYS, "recordKind", "serviceCategoryId", "status", "from", "to", "q"] as const;
 
 type Scope = { recordKind?: RecordKind };
 

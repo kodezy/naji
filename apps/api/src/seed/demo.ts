@@ -146,8 +146,8 @@ export async function seedDemo(
     }
   }
 
-  const serviceTypes = await catalog.listServiceTypes(userId, { gameId: game.id });
-  const serviceTypeId = (name: string) => serviceTypes.find((type) => type.name === name)?.id ?? "";
+  const serviceCategories = await catalog.listServiceCategories(userId, { gameId: game.id });
+  const serviceCategoryId = (name: string) => serviceCategories.find((category) => category.name === name)?.id ?? "";
   const serviceIds = new Map<string, string>();
 
   for (const { name, category, price, status, startedDaysAgo } of SERVICES) {
@@ -156,7 +156,7 @@ export async function seedDemo(
     if (!serviceId) {
       const service = await catalog.createService(userId, {
         gameId: game.id,
-        serviceTypeId: serviceTypeId(category),
+        serviceCategoryId: serviceCategoryId(category),
         name,
       });
 

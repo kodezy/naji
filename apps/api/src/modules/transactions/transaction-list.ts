@@ -39,7 +39,7 @@ export function transactionListScope(
     ...idsWhere(Prisma.sql`a."categoryId"`, query.categoryId),
     ...idsWhere(Prisma.sql`t."customerId"`, query.customerId),
     ...communityWhere(userId, query.communityId),
-    ...idsWhere(Prisma.sql`sv."serviceTypeId"`, query.serviceTypeId),
+    ...idsWhere(Prisma.sql`sv."serviceCategoryId"`, query.serviceCategoryId),
   ];
 
   if (query.recordKind) {
@@ -62,7 +62,7 @@ export function transactionListScope(
     const pattern = `%${escapeLike(query.q)}%`;
 
     filters.push(
-      Prisma.sql`(a.name ILIKE ${pattern} OR sv.name ILIKE ${pattern} OR st.name ILIKE ${pattern} OR c.name ILIKE ${pattern} OR t.description ILIKE ${pattern})`,
+      Prisma.sql`(a.name ILIKE ${pattern} OR sv.name ILIKE ${pattern} OR sc.name ILIKE ${pattern} OR c.name ILIKE ${pattern} OR t.description ILIKE ${pattern})`,
     );
   }
 
@@ -73,7 +73,7 @@ export function transactionListScope(
   const serviceJoin = needsService(query, sort)
     ? Prisma.sql`LEFT JOIN "serviceDetail" sd ON sd."transactionId" = t.id AND sd."userId" = t."userId"
     LEFT JOIN service sv ON sv.id = sd."serviceId" AND sv."userId" = t."userId"
-    LEFT JOIN "serviceType" st ON st.id = sv."serviceTypeId" AND st."userId" = t."userId"`
+    LEFT JOIN "serviceCategory" sc ON sc.id = sv."serviceCategoryId" AND sc."userId" = t."userId"`
     : Prisma.empty;
   const customerJoin =
     query.q || sort === "customer"
@@ -114,7 +114,7 @@ function communityWhere(userId: string, ids: string[] | undefined): Prisma.Sql[]
 }
 
 function needsService(query: TransactionLocationQuery, sort: TransactionSort | undefined): boolean {
-  return Boolean(query.q || query.serviceTypeId || query.status || sort === "asset");
+  return Boolean(query.q || query.serviceCategoryId || query.status || sort === "asset");
 }
 
 function idsWhere(column: Prisma.Sql, ids: string[] | undefined): Prisma.Sql[] {

@@ -4,8 +4,8 @@ import {
   categorySchema,
   gameSchema,
   serverSchema,
+  serviceCategorySchema,
   serviceSchema,
-  serviceTypeSchema,
 } from "@naji/schemas";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -59,7 +59,7 @@ describe("creating a game from the reference", () => {
       prisma.game.count(),
       prisma.server.count(),
       prisma.category.count(),
-      prisma.serviceType.count(),
+      prisma.serviceCategory.count(),
       prisma.asset.count(),
       prisma.service.count(),
     ]);
@@ -73,7 +73,7 @@ describe("creating a game from the reference", () => {
     const response = await create(agent, tibia, {});
     const game = gameSchema.parse(response.body);
     const categories = await list(agent, "categories", categorySchema);
-    const serviceTypes = await list(agent, "service-types", serviceTypeSchema);
+    const serviceCategories = await list(agent, "service-categories", serviceCategorySchema);
 
     expect(response.status).toBe(201);
     expect(game).toMatchObject({ name: "Tibia", referenceId: tibia.id });
@@ -82,7 +82,7 @@ describe("creating a game from the reference", () => {
       ["Currency", "coins", tibia.categoryId("ASSET", "Currency")],
       ["Item", "package", tibia.categoryId("ASSET", "Item")],
     ]);
-    expect(serviceTypes.map(({ name, referenceId }) => [name, referenceId])).toEqual(
+    expect(serviceCategories.map(({ name, referenceId }) => [name, referenceId])).toEqual(
       ["Boss", "Level", "Quest"].map((name) => [name, tibia.categoryId("SERVICE", name)]),
     );
     expect(await list(agent, "servers", serverSchema)).toEqual([]);
@@ -106,13 +106,13 @@ describe("creating a game from the reference", () => {
     }
 
     const categories = await list(agent, "categories", categorySchema);
-    const serviceTypes = await list(agent, "service-types", serviceTypeSchema);
+    const serviceCategories = await list(agent, "service-categories", serviceCategorySchema);
 
     expect(await list(agent, "assets", assetSchema)).toMatchObject([
       { name: "Gold Coin", categoryId: categories.find(({ name }) => name === "Currency")?.id },
     ]);
     expect(await list(agent, "services", serviceSchema)).toMatchObject([
-      { name: "Bestiary", serviceTypeId: serviceTypes.find(({ name }) => name === "Boss")?.id },
+      { name: "Bestiary", serviceCategoryId: serviceCategories.find(({ name }) => name === "Boss")?.id },
     ]);
   });
 
@@ -169,12 +169,12 @@ describe("creating a game from the reference", () => {
 
     const response = await agent.post("/api/games").send({ name: "Tibia" });
     const categories = await list(agent, "categories", categorySchema);
-    const serviceTypes = await list(agent, "service-types", serviceTypeSchema);
+    const serviceCategories = await list(agent, "service-categories", serviceCategorySchema);
 
     expect(gameSchema.parse(response.body).referenceId).toBeNull();
     expect(categories.map(({ name }) => name)).toEqual(["Character", "Currency", "Item"]);
-    expect(serviceTypes.map(({ name }) => name)).toEqual(["Intermediary", "Level", "Quest", "Skill"]);
-    expect([...categories, ...serviceTypes].every(({ referenceId }) => referenceId === null)).toBe(true);
+    expect(serviceCategories.map(({ name }) => name)).toEqual(["Intermediary", "Level", "Quest", "Skill"]);
+    expect([...categories, ...serviceCategories].every(({ referenceId }) => referenceId === null)).toBe(true);
     expect(await list(agent, "assets", assetSchema)).toEqual([]);
   });
 });

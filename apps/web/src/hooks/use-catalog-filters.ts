@@ -12,7 +12,7 @@ import {
   useCustomers,
   useGames,
   useServers,
-  useServiceTypes,
+  useServiceCategories,
 } from "@/hooks/use-collections";
 import { useFilters } from "@/hooks/use-filters";
 import { joinIds, parseIds } from "@/shared/filters/ids";
@@ -65,7 +65,7 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
     serverId: useServers(),
     categoryId: useCategories(),
     assetId: useAssets(),
-    serviceTypeId: useServiceTypes(),
+    serviceCategoryId: useServiceCategories(),
   };
   const customers = useCustomers();
   const communities = useCommunities();
@@ -76,16 +76,16 @@ export function useCatalogFilters({ reconcileUrl = false }: { reconcileUrl?: boo
   const servers = currentData(catalogs.serverId);
   const categories = currentData(catalogs.categoryId);
   const assets = currentData(catalogs.assetId);
-  const serviceTypes = currentData(catalogs.serviceTypeId);
+  const serviceCategories = currentData(catalogs.serviceCategoryId);
   const ownership = useMemo(
     () => ({
       accountId: byGame(accounts),
       serverId: byGame(servers),
       categoryId: byGame(categories),
       assetId: byGame(assets),
-      serviceTypeId: byGame(serviceTypes),
+      serviceCategoryId: byGame(serviceCategories),
     }),
-    [accounts, servers, categories, assets, serviceTypes],
+    [accounts, servers, categories, assets, serviceCategories],
   );
   const unresolved = GAME_BOUND_FILTER_KEYS.filter((key) => search[key] !== undefined && !ownership[key]);
   const waitingForOwnership = unresolved.length > 0;

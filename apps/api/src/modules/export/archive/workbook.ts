@@ -75,7 +75,7 @@ export async function buildWorkbook(snapshot: Snapshot, labels: Labels): Promise
     ]),
     sheet(labels, sheets.serviceNames, snapshot.serviceNames, [
       { header: columns.game, format: "text", value: ({ game }) => game.name },
-      { header: columns.serviceCategory, format: "text", value: ({ serviceType }) => serviceType.name },
+      { header: columns.serviceCategory, format: "text", value: ({ serviceCategory }) => serviceCategory.name },
       { header: columns.name, format: "text", value: ({ name }) => name },
     ]),
     sheet(labels, sheets.assetCategories, snapshot.assetCategories, catalogColumns),
@@ -147,7 +147,7 @@ function serviceColumns(labels: Labels): Column<ExportedRecord>[] {
     { header: columns.game, format: "text", value: ({ game }) => game.name },
     { header: columns.account, format: "text", value: ({ account }) => account?.name ?? null },
     { header: columns.server, format: "text", value: ({ server }) => server?.name ?? null },
-    { header: columns.serviceCategory, format: "text", value: (row) => detailOf(row).service.serviceType.name },
+    { header: columns.serviceCategory, format: "text", value: (row) => detailOf(row).service.serviceCategory.name },
     { header: columns.service, format: "text", value: (row) => detailOf(row).service.name },
     { header: columns.pricing, format: "text", value: (row) => pricings[detailOf(row).pricing] },
     { header: columns.price, format: "money", value: (row) => detailOf(row).price.toNumber() },

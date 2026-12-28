@@ -118,7 +118,7 @@ describe("MCP read tools", () => {
     ["account", "/api/accounts", gameQuery],
     ["server", "/api/servers", gameQuery],
     ["category", "/api/categories", gameQuery],
-    ["service_type", "/api/service-types", gameQuery],
+    ["service_category", "/api/service-categories", gameQuery],
     ["asset", "/api/assets", gameQuery],
     ["service", "/api/services", gameQuery],
   ])("lists and gets the %s kind equal to the HTTP responses", async (kind, path, query) => {

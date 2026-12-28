@@ -35,7 +35,7 @@ export function withSavedRecords(values: TransactionFormValues, saved: Transacti
     newAssetName: "",
     newAssetCategoryId: "",
     newServiceName: "",
-    newServiceTypeId: "",
+    newServiceCategoryId: "",
     customerId: saved.customerId ?? "",
     newCustomerName: "",
   };

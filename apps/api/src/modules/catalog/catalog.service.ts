@@ -6,8 +6,8 @@ import type {
   CreateCategoryInput,
   CreateGameInput,
   CreateServerInput,
+  CreateServiceCategoryInput,
   CreateServiceInput,
-  CreateServiceTypeInput,
   DeleteGameWithRecordsInput,
   GameDeletionImpact,
   GameScopedQuery,
@@ -16,8 +16,8 @@ import type {
   UpdateCategoryInput,
   UpdateGameInput,
   UpdateServerInput,
+  UpdateServiceCategoryInput,
   UpdateServiceInput,
-  UpdateServiceTypeInput,
 } from "@naji/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 
@@ -26,7 +26,7 @@ import { uniqueName } from "../../shared/prisma/unique-violation.js";
 import { ReferenceCatalogService } from "../reference/reference.service.js";
 import { TransactionMediaService } from "../transactions/media/media.service.js";
 import { TransactionsService } from "../transactions/transactions.service.js";
-import { toAccount, toAsset, toCategory, toGame, toServer, toService, toServiceType } from "./catalog.mapper.js";
+import { toAccount, toAsset, toCategory, toGame, toServer, toService, toServiceCategory } from "./catalog.mapper.js";
 import { CatalogRepository } from "./catalog.repository.js";
 import { ensureAsset, ensureServer, ensureService, type FirstUseScope } from "./first-use.js";
 
@@ -36,14 +36,14 @@ const DEFAULT_CATEGORIES = [
   { name: "Currency", icon: "coins" },
 ] as const;
 
-const DEFAULT_SERVICE_TYPES = [
+const DEFAULT_SERVICE_CATEGORIES = [
   { name: "Level", icon: "trending-up" },
   { name: "Quest", icon: "scroll-text" },
   { name: "Skill", icon: "wand-sparkles" },
   { name: "Intermediary", icon: "handshake" },
 ] as const;
 
-const DEFAULT_CONTENTS = { categories: DEFAULT_CATEGORIES, serviceTypes: DEFAULT_SERVICE_TYPES };
+const DEFAULT_CONTENTS = { categories: DEFAULT_CATEGORIES, serviceCategories: DEFAULT_SERVICE_CATEGORIES };
 
 @Injectable()
 export class CatalogService {
@@ -231,36 +231,36 @@ export class CatalogService {
     await this.catalog.deleteCategory(userId, id);
   }
 
-  async listServiceTypes(userId: string, { gameId }: GameScopedQuery) {
-    const serviceTypes = await this.catalog.listServiceTypes(userId, gameId);
+  async listServiceCategories(userId: string, { gameId }: GameScopedQuery) {
+    const serviceCategories = await this.catalog.listServiceCategories(userId, gameId);
 
-    return serviceTypes.map(toServiceType);
+    return serviceCategories.map(toServiceCategory);
   }
 
-  async getServiceType(userId: string, id: string) {
-    return toServiceType(await this.findServiceType(userId, id));
+  async getServiceCategory(userId: string, id: string) {
+    return toServiceCategory(await this.findServiceCategory(userId, id));
   }
 
-  async createServiceType(userId: string, input: CreateServiceTypeInput) {
+  async createServiceCategory(userId: string, input: CreateServiceCategoryInput) {
     await this.requireGame(userId, input.gameId);
 
-    return toServiceType(await uniqueName(() => this.catalog.createServiceType(userId, input)));
+    return toServiceCategory(await uniqueName(() => this.catalog.createServiceCategory(userId, input)));
   }
 
-  async updateServiceType(userId: string, id: string, input: UpdateServiceTypeInput) {
-    await this.findServiceType(userId, id);
+  async updateServiceCategory(userId: string, id: string, input: UpdateServiceCategoryInput) {
+    await this.findServiceCategory(userId, id);
 
-    return toServiceType(await uniqueName(() => this.catalog.updateServiceType(userId, id, input)));
+    return toServiceCategory(await uniqueName(() => this.catalog.updateServiceCategory(userId, id, input)));
   }
 
-  async deleteServiceType(userId: string, id: string) {
-    await this.findServiceType(userId, id);
+  async deleteServiceCategory(userId: string, id: string) {
+    await this.findServiceCategory(userId, id);
 
-    if ((await this.catalog.countServiceTypeServices(userId, id)) > 0) {
+    if ((await this.catalog.countServiceCategoryServices(userId, id)) > 0) {
       throw inUse("The service category still has services");
     }
 
-    await this.catalog.deleteServiceType(userId, id);
+    await this.catalog.deleteServiceCategory(userId, id);
   }
 
   async listServices(userId: string, { gameId }: GameScopedQuery) {
@@ -275,24 +275,24 @@ export class CatalogService {
 
   async createService(userId: string, input: CreateServiceInput) {
     if ("referenceId" in input) {
-      const { gameId, serviceTypeId } = input;
+      const { gameId, serviceCategoryId } = input;
 
-      if (serviceTypeId) {
-        await this.requireServiceType(userId, serviceTypeId, gameId);
+      if (serviceCategoryId) {
+        await this.requireServiceCategory(userId, serviceCategoryId, gameId);
       }
 
       const id = await this.catalog.transact(async (tx) => {
         const scope = await this.firstUseScope(tx, userId, gameId);
         const entry = await this.reference.resolveService(tx, scope.referenceGameId, input, "referenceId");
 
-        return ensureService(tx, scope, { ...entry, chosenCategoryId: serviceTypeId });
+        return ensureService(tx, scope, { ...entry, chosenCategoryId: serviceCategoryId });
       });
 
       return this.getService(userId, id);
     }
 
     await this.requireGame(userId, input.gameId);
-    await this.requireServiceType(userId, input.serviceTypeId, input.gameId);
+    await this.requireServiceCategory(userId, input.serviceCategoryId, input.gameId);
 
     return toService(await uniqueName(() => this.catalog.createService(userId, input)));
   }
@@ -300,8 +300,8 @@ export class CatalogService {
   async updateService(userId: string, id: string, input: UpdateServiceInput) {
     const service = await this.findService(userId, id);
 
-    if (input.serviceTypeId) {
-      await this.requireServiceType(userId, input.serviceTypeId, service.gameId);
+    if (input.serviceCategoryId) {
+      await this.requireServiceCategory(userId, input.serviceCategoryId, service.gameId);
     }
 
     return toService(await uniqueName(() => this.catalog.updateService(userId, id, input)));
@@ -387,8 +387,8 @@ export class CatalogService {
     return orNotFound(await this.catalog.findCategory(userId, id));
   }
 
-  private async findServiceType(userId: string, id: string) {
-    return orNotFound(await this.catalog.findServiceType(userId, id));
+  private async findServiceCategory(userId: string, id: string) {
+    return orNotFound(await this.catalog.findServiceCategory(userId, id));
   }
 
   private async findService(userId: string, id: string) {
@@ -411,8 +411,8 @@ export class CatalogService {
     }
   }
 
-  private async requireServiceType(userId: string, id: string, gameId: string) {
-    if (!(await this.catalog.serviceTypeInGame(userId, id, gameId))) {
+  private async requireServiceCategory(userId: string, id: string, gameId: string) {
+    if (!(await this.catalog.serviceCategoryInGame(userId, id, gameId))) {
       throw invalidReference("The service category does not belong to this game");
     }
   }
