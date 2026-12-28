@@ -15,6 +15,7 @@ const ALLOWED_FEATURES: Record<string, string[]> = {
   inventory: ["transactions"],
   landing: ["account"],
   performance: ["transactions"],
+  transactions: ["catalog"],
 };
 
 const GENERIC_FOLDERS = [

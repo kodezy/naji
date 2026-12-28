@@ -8,8 +8,6 @@ import { Reveal } from "@/components/effects/reveal";
 import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { PageHeader } from "@/components/layout/page-header";
-import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
-import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
 import { Money } from "@/components/values/money";
@@ -22,6 +20,8 @@ import { type AssetSubject, TopAssets } from "@/features/performance/top-assets"
 import { type CustomerSubject, TopCustomers } from "@/features/performance/top-customers";
 import { type ServiceSubject, TopServices } from "@/features/performance/top-services";
 import { TrendChart } from "@/features/performance/trend-chart";
+import { TransactionDialog } from "@/features/transactions/form/transaction-dialog";
+import { NewTransactionButton } from "@/features/transactions/new-transaction-button";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { useFilters } from "@/hooks/use-filters";
 import { usePerformance } from "@/hooks/use-performance";
