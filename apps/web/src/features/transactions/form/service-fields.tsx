@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { NewEntryCategorySelect } from "@/features/catalog/categories/new-entry-category-select";
-import type { TransactionFormValues } from "@/features/transactions/form/transaction-values";
+import { MoneyInput } from "@/features/transactions/form/money-input";
+import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
 import { ServiceStatusLabel } from "@/features/transactions/service-status";
 import { hourlyTotal } from "@/features/transactions/service-total";
 import { cn } from "@/shared/cn";
@@ -28,12 +29,10 @@ type ServiceFieldsProps = {
   serviceTypes: ServiceType[];
   hasGame: boolean;
   allowCreate: boolean;
-  maskPrice: (value: string, inputType: string, onChange: (next: string) => void) => void;
-  onPricePaste: () => void;
 };
 
 export function ServiceFields(props: ServiceFieldsProps) {
-  const { form, errors, services, serviceTypes, hasGame, allowCreate, maskPrice, onPricePaste } = props;
+  const { form, errors, services, serviceTypes, hasGame, allowCreate } = props;
   const { t } = useTranslation("transactions");
   const { locale, money } = useFormat();
   const { control, setValue, register } = form;
@@ -199,31 +198,7 @@ export function ServiceFields(props: ServiceFieldsProps) {
       </Field>
       <div className={cn("grid gap-3", hourly && "grid-cols-2")}>
         <Field label={hourly ? t("hourlyRate") : t("price")} htmlFor="tx-price" error={errors.price?.message}>
-          <Controller
-            control={control}
-            name="price"
-            render={({ field }) => (
-              <FieldControl>
-                <Input
-                  id="tx-price"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder={money("0")}
-                  value={field.value}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  onPaste={onPricePaste}
-                  onChange={(event) =>
-                    maskPrice(
-                      event.target.value,
-                      "inputType" in event.nativeEvent ? String(event.nativeEvent.inputType) : "",
-                      field.onChange,
-                    )
-                  }
-                />
-              </FieldControl>
-            )}
-          />
+          <MoneyInput id="tx-price" name="price" control={control} />
         </Field>
         {hourly && (
           <Field label={t("hours")} htmlFor="tx-hours" error={errors.hours?.message}>

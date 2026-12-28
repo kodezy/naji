@@ -8,9 +8,9 @@ import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NewEntryCategorySelect } from "@/features/catalog/categories/new-entry-category-select";
+import { MoneyInput } from "@/features/transactions/form/money-input";
 import { SaleStock, type SaleStockStatus } from "@/features/transactions/form/sale-stock";
-import type { TransactionFormValues } from "@/features/transactions/form/transaction-values";
-import { useFormat } from "@/shared/i18n/use-format";
+import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
 
 type AssetFieldsProps = {
   form: UseFormReturn<TransactionFormValues>;
@@ -21,27 +21,12 @@ type AssetFieldsProps = {
   saleStock: SaleStockStatus | undefined;
   hasGame: boolean;
   allowCreate: boolean;
-  maskTotal: (value: string, inputType: string, onChange: (next: string) => void) => void;
-  onTotalPaste: () => void;
   onStockSelect: (stock: InventoryStock) => void;
 };
 
 export function AssetFields(props: AssetFieldsProps) {
-  const {
-    form,
-    errors,
-    assets,
-    categories,
-    optionStock,
-    saleStock,
-    hasGame,
-    allowCreate,
-    maskTotal,
-    onTotalPaste,
-    onStockSelect,
-  } = props;
+  const { form, errors, assets, categories, optionStock, saleStock, hasGame, allowCreate, onStockSelect } = props;
   const { t } = useTranslation("transactions");
-  const { money } = useFormat();
   const { control, setValue, clearErrors } = form;
   const newAssetName = useWatch({ control, name: "newAssetName" });
 
@@ -135,31 +120,7 @@ export function AssetFields(props: AssetFieldsProps) {
           </FieldControl>
         </Field>
         <Field label={t("total")} htmlFor="tx-total" error={errors.total?.message}>
-          <Controller
-            control={control}
-            name="total"
-            render={({ field }) => (
-              <FieldControl>
-                <Input
-                  id="tx-total"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder={money("0")}
-                  value={field.value}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  onPaste={onTotalPaste}
-                  onChange={(event) =>
-                    maskTotal(
-                      event.target.value,
-                      "inputType" in event.nativeEvent ? String(event.nativeEvent.inputType) : "",
-                      field.onChange,
-                    )
-                  }
-                />
-              </FieldControl>
-            )}
-          />
+          <MoneyInput id="tx-total" name="total" control={control} />
         </Field>
         {saleStock && <SaleStock stock={saleStock} onSelect={onStockSelect} />}
       </div>

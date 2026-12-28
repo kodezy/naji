@@ -241,6 +241,20 @@ describe("TransactionForm", () => {
     expect((screen.getByLabelText("Total") as HTMLInputElement).value.replaceAll("\u00a0", " ")).toBe("$1,234.56");
   });
 
+  it("reads a pasted total as a whole amount, then masks typing again", async () => {
+    renderForm();
+
+    const total = await screen.findByLabelText("Total");
+
+    await userEvent.click(total);
+    await userEvent.paste("1234");
+    expect(total).toHaveValue("$1,234.00");
+
+    await userEvent.clear(total);
+    await userEvent.type(total, "1234");
+    expect(total).toHaveValue("$12.34");
+  });
+
   it("re-renders a typed total when the locale changes and submits the same amount", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
@@ -1175,6 +1189,32 @@ describe("TransactionForm", () => {
     expect(posts.filter((path) => path === "/api/transactions/t1/media")).toHaveLength(2);
     expect(operationIds[0]).toBeTruthy();
     expect(operationIds[1]).toBe(operationIds[0]);
+  });
+
+  it("treats the form as the saved transaction after an attachment fails", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (path === "/api/transactions/t1/media") {
+        throw new Error("storage unavailable");
+      }
+
+      return init?.method === "POST" || init?.method === "PATCH" ? created : (catalog[path] ?? []);
+    });
+
+    renderForm();
+    expect(await screen.findByRole("radiogroup", { name: "Record" })).toBeInTheDocument();
+    await userEvent.upload(screen.getByLabelText("Choose files"), textFile("notes.txt"));
+    await fillAndSave();
+
+    expect(await screen.findByText("Upload failed. It will retry on save.")).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Record" })).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Note"), "Paid later");
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+
+    await waitFor(() =>
+      expect(fetcher).toHaveBeenCalledWith("/api/transactions/t1", expect.objectContaining({ method: "PATCH" })),
+    );
+    expect(postCalls().filter(([path]) => path === "/api/transactions")).toHaveLength(1);
   });
 
   it("does not attach a file dropped outside Attachments", async () => {

@@ -1,11 +1,4 @@
-import {
-  type InventoryStock,
-  isoDateTimeSchema,
-  type RecordKind,
-  type TransactionDto,
-  type TransactionMediaDto,
-  type TransactionType,
-} from "@naji/schemas";
+import type { RecordKind, TransactionDto, TransactionType } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight, HandCoins, Package } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,9 +11,6 @@ import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useCreateTransaction } from "@/features/transactions/api/use-create-transaction";
-import { useInventoryBalance } from "@/features/transactions/api/use-inventory-balance";
-import { useUpdateTransaction } from "@/features/transactions/api/use-update-transaction";
 import {
   attachmentsAreDirty,
   attachmentsFromMedia,
@@ -30,22 +20,20 @@ import {
   stagedAttachment,
 } from "@/features/transactions/attachments/attachments";
 import { TransactionAttachments } from "@/features/transactions/attachments/transaction-attachments";
-import type { StagedUpload } from "@/features/transactions/attachments/transaction-media";
-import { useSyncAttachments } from "@/features/transactions/attachments/use-sync-attachments";
 import { AssetFields } from "@/features/transactions/form/asset-fields";
+import { toAssetCreateInput, toAssetUpdateInput } from "@/features/transactions/form/asset-values";
+import { LocationFields } from "@/features/transactions/form/location-fields";
 import { ServiceFields } from "@/features/transactions/form/service-fields";
+import { toServiceCreateInput, toServiceUpdateInput } from "@/features/transactions/form/service-values";
+import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
 import {
   buildFormSchema,
   createDefaults,
   editDefaults,
-  parseQuantityInput,
-  type TransactionFormValues,
-  toCreateInput,
-  toServiceCreateInput,
-  toServiceUpdateInput,
-  toUpdateInput,
   withSavedRecords,
 } from "@/features/transactions/form/transaction-values";
+import { useSaleStock } from "@/features/transactions/form/use-sale-stock";
+import { type AttachmentChanges, useSaveTransaction } from "@/features/transactions/form/use-save-transaction";
 import {
   useAccounts,
   useAssets,
@@ -66,11 +54,9 @@ import { parseMoneyInput } from "@/shared/format/money";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 import { zodResolver } from "@/shared/forms/zod-resolver";
 import { useFormat } from "@/shared/i18n/use-format";
-import { randomUuid } from "@/shared/id/random-uuid";
 
 const FOCUS_ORDER = ["gameId", "assetId", "total"] as const;
 const SERVICE_FOCUS_ORDER = ["gameId", "serviceId", "price"] as const;
-const NONE = "__none__";
 
 type TransactionFormProps = {
   mode: "create" | "edit";
@@ -90,7 +76,7 @@ export function TransactionForm({
   onDone,
 }: TransactionFormProps) {
   const { t } = useTranslation("transactions");
-  const { locale, maskMoney, money, quantity: formatQuantity } = useFormat();
+  const { locale, money, quantity: formatQuantity } = useFormat();
   const previousLocale = useRef(locale);
   const isEdit = mode === "edit" && transaction !== undefined;
   const [kind, setKind] = useState<RecordKind>(isEdit ? transaction.recordKind : initialKind);
@@ -106,24 +92,14 @@ export function TransactionForm({
   const services = servicesQuery.data ?? [];
   const serviceTypes = useServiceTypes().data ?? [];
   const customers = useCustomers().data ?? [];
-  const create = useCreateTransaction();
-  const update = useUpdateTransaction();
-  const syncAttachments = useSyncAttachments();
-  const idempotencyKey = useRef(randomUuid());
+  const save = useSaveTransaction(isEdit ? transaction : undefined);
   const focused = useRef(false);
-  const pastePending = useRef(false);
-  const autoLocation = useRef<{ accountId: string; serverId: string }>(undefined);
-  const stashedLocation = useRef<{ accountId: string; serverId: string }>(undefined);
-  const stockLocationSelected = useRef(false);
-  const filledStockForAsset = useRef<string | undefined>(undefined);
   const [attachments, setAttachments] = useState<FormAttachment[]>(() =>
-    attachmentsFromMedia(transaction?.media ?? []),
+    attachmentsFromMedia(save.record?.media ?? []),
   );
   const [rejections, setRejections] = useState<Rejection[]>([]);
   const attachmentsRef = useRef(attachments);
-  const committed = useRef<{ id: string; media: TransactionMediaDto[] }>(undefined);
-  const savedMedia = committed.current?.media ?? transaction?.media ?? [];
-  const baselineIds = savedMedia.map((item) => item.id);
+  const baselineIds = save.record?.media.map((item) => item.id) ?? [];
   const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
     defaultValues: isEdit
@@ -134,61 +110,9 @@ export function TransactionForm({
   const { errors, dirtyFields, isSubmitting } = formState;
   const edited = Object.keys(dirtyFields).length > 0;
   const attachmentsDirty = attachmentsAreDirty(attachments, baselineIds);
-  const [type, gameId, accountId, serverId, assetId, newAssetName, newCustomerName, occurredOn, quantity] = useWatch({
-    control,
-    name: [
-      "type",
-      "gameId",
-      "accountId",
-      "serverId",
-      "assetId",
-      "newAssetName",
-      "newCustomerName",
-      "occurredOn",
-      "quantity",
-    ],
-  });
-  const selling = kind === "ASSET" && type === "SELL";
-  const isNewSale = !isEdit && selling;
+  const [gameId, newCustomerName] = useWatch({ control, name: ["gameId", "newCustomerName"] });
   const inventory = useInventory({ gameId }, !isEdit && kind === "ASSET" && Boolean(gameId));
-  const saleDate = isNewSale ? isoDateTimeSchema.safeParse(occurredOn).data : undefined;
-  const isSavingOrSaved = isSubmitting || create.isSuccess;
-  const balance = useInventoryBalance(
-    {
-      accountId: selling ? accountId || undefined : undefined,
-      assetId: isNewSale ? assetId || undefined : undefined,
-      occurredOn: saleDate,
-      serverId: selling ? serverId || undefined : undefined,
-    },
-    !isSavingOrSaved,
-  );
-  const available = isNewSale && newAssetName ? 0 : balance.data?.quantityAtDate;
-  const saleQuantity = parseQuantityInput(quantity, locale);
-  const excess = available !== undefined && saleQuantity !== null ? saleQuantity - available : 0;
-  const elsewhere = excess > 0 ? otherStocks(balance.data?.stocks ?? [], accountId, serverId) : [];
-
-  useEffect(() => {
-    if (isEdit || !selling) {
-      filledStockForAsset.current = selling ? filledStockForAsset.current : undefined;
-
-      return;
-    }
-
-    if (stockLocationSelected.current) {
-      return;
-    }
-
-    const stock = soleStock(balance.data?.quantity, balance.data?.stocks);
-
-    if (!stock || (available ?? 0) > 0 || !assetId || filledStockForAsset.current === assetId) {
-      return;
-    }
-
-    filledStockForAsset.current = assetId;
-    autoLocation.current = { accountId: stock.accountId ?? "", serverId: stock.serverId ?? "" };
-    setValue("accountId", stock.accountId ?? "", { shouldDirty: false });
-    setValue("serverId", stock.serverId ?? "", { shouldDirty: false });
-  }, [isEdit, selling, assetId, balance.data, available, setValue]);
+  const saleStock = useSaleStock({ form, kind, isEdit, paused: isSubmitting || save.isCreated });
 
   useEffect(() => {
     if (previousLocale.current === locale) {
@@ -223,18 +147,18 @@ export function TransactionForm({
 
     focused.current = true;
 
-    const values = { ...getValues(), assetId };
+    const values = getValues();
     const first = (kind === "SERVICE" ? SERVICE_FOCUS_ORDER : FOCUS_ORDER).find((name) => !values[name]);
 
     if (first) {
       setFocus(first);
     }
-  }, [gamesQuery.isPending, getValues, setFocus, assetId, kind]);
+  }, [gamesQuery.isPending, getValues, setFocus, kind]);
 
   const gameAccounts = accounts.filter((candidate) => candidate.gameId === gameId);
   const gameServers = servers.filter((candidate) => candidate.gameId === gameId);
   const gameAssets = assets.filter((candidate) => candidate.gameId === gameId);
-  const creating = !isEdit && !committed.current;
+  const creating = !save.record;
   const stockByAsset = new Map(inventory.data?.map((asset) => [asset.assetId, asset.quantity]));
   const optionStock =
     !isEdit && inventory.data && !inventory.isPlaceholderData
@@ -251,32 +175,15 @@ export function TransactionForm({
   const gameServiceTypes = serviceTypes.filter((type) => type.gameId === gameId);
 
   function changeGame(next: string, onChange: (value: string) => void) {
-    stockLocationSelected.current = false;
     onChange(next);
-    setValue("accountId", "", { shouldDirty: true });
-    setValue("serverId", "", { shouldDirty: true });
+    saleStock.resetLocation();
     setValue("assetId", "", { shouldDirty: true });
     setValue("newAssetName", "");
     setValue("newAssetCategoryId", "");
     setValue("serviceId", "", { shouldDirty: true });
     setValue("newServiceName", "");
     setValue("newServiceTypeId", "");
-    autoLocation.current = undefined;
-    stashedLocation.current = undefined;
     clearErrors(["assetId", "newAssetCategoryId", "serviceId", "newServiceTypeId", "accountId", "serverId"]);
-  }
-
-  function changeLocation(next: string, onChange: (value: string) => void) {
-    stockLocationSelected.current = true;
-    autoLocation.current = undefined;
-    stashedLocation.current = undefined;
-    onChange(next);
-  }
-
-  function selectStock(stock: InventoryStock) {
-    changeLocation(stock.accountId ?? "", (next) => setValue("accountId", next, { shouldDirty: true }));
-    setValue("serverId", stock.serverId ?? "", { shouldDirty: true });
-    setFocus("accountId");
   }
 
   function changeKind(next: RecordKind) {
@@ -284,35 +191,14 @@ export function TransactionForm({
       return;
     }
 
-    if (next === "SERVICE" && autoLocation.current) {
-      const { accountId: autoAccount, serverId: autoServer } = autoLocation.current;
-      const untouched = getValues("accountId") === autoAccount && getValues("serverId") === autoServer;
-
-      if (untouched) {
-        stashedLocation.current = autoLocation.current;
-        setValue("accountId", "", { shouldDirty: false });
-        setValue("serverId", "", { shouldDirty: false });
-      }
-    }
-
-    if (next === "ASSET" && stashedLocation.current) {
-      if (!getValues("accountId") && !getValues("serverId")) {
-        setValue("accountId", stashedLocation.current.accountId, { shouldDirty: false });
-        setValue("serverId", stashedLocation.current.serverId, { shouldDirty: false });
-      }
-
-      stashedLocation.current = undefined;
+    if (next === "SERVICE") {
+      saleStock.stashLocation();
+    } else {
+      saleStock.restoreLocation();
     }
 
     clearErrors();
     setKind(next);
-  }
-
-  function changeTotal(value: string, inputType: string, onChange: (next: string) => void) {
-    const pasted = pastePending.current || inputType === "insertFromPaste" || inputType === "insertFromDrop";
-
-    pastePending.current = false;
-    onChange(maskMoney(value, pasted ? "paste" : "type"));
   }
 
   async function submit(values: TransactionFormValues) {
@@ -323,32 +209,16 @@ export function TransactionForm({
       attachments.flatMap((attachment) => (attachment.id && !attachment.file ? [attachment.id] : [])),
     );
     const remove = baselineIds.filter((id) => !keepIds.has(id));
-    const recordId = committed.current?.id ?? (isEdit ? transaction.id : undefined);
 
     try {
-      const service = kind === "SERVICE";
-      const result = !recordId
-        ? await create.mutateAsync({
-            input: service ? toServiceCreateInput(values, locale) : toCreateInput(values, locale),
-            key: idempotencyKey.current,
-            add,
-          })
-        : edited || !committed.current
-          ? await update.mutateAsync({
-              id: recordId,
-              input: service ? toServiceUpdateInput(values, locale) : toUpdateInput(values, locale),
-              add,
-              remove,
-            })
-          : await retryAttachments(recordId, add, remove);
+      const result = await saveRecord(values, { add, remove });
 
       if (result.failedUploads.length > 0 || result.failedDeletes.length > 0) {
         const staged = new Map(attachments.flatMap((item) => (item.file ? [[item.file, item] as const] : [])));
 
-        committed.current = { id: result.transaction.id, media: result.transaction.media };
-        form.reset("recordKind" in result.transaction ? withSavedRecords(values, result.transaction) : values);
+        form.reset(result.transaction ? withSavedRecords(values, result.transaction) : values);
         setAttachments([
-          ...attachmentsFromMedia(result.transaction.media),
+          ...attachmentsFromMedia(result.media),
           ...result.failedUploads.map(({ file, operationId }) => {
             const previous = staged.get(file);
 
@@ -369,7 +239,7 @@ export function TransactionForm({
         return;
       }
 
-      notifySuccess(isEdit || committed.current ? t("changesSaved") : t("created"));
+      notifySuccess(creating ? t("created") : t("changesSaved"));
       onDone();
     } catch (error) {
       if (isDuplicateName(error) && hasField(error.details, "assetId")) {
@@ -396,11 +266,22 @@ export function TransactionForm({
     }
   }
 
-  async function retryAttachments(id: string, add: StagedUpload[], remove: string[]) {
-    const media = committed.current?.media ?? [];
-    const synced = await syncAttachments.mutateAsync({ id, media, add, remove });
+  function saveRecord(values: TransactionFormValues, changes: AttachmentChanges) {
+    const service = kind === "SERVICE";
 
-    return { transaction: { id, media: synced.media }, ...synced };
+    if (!save.record) {
+      return save.create(service ? toServiceCreateInput(values, locale) : toAssetCreateInput(values, locale), changes);
+    }
+
+    if (save.isPartlySaved && !edited) {
+      return save.syncAttachments(save.record, changes);
+    }
+
+    return save.update(
+      save.record.id,
+      service ? toServiceUpdateInput(values, locale) : toAssetUpdateInput(values, locale),
+      changes,
+    );
   }
 
   if (gamesQuery.data?.length === 0) {
@@ -424,7 +305,7 @@ export function TransactionForm({
   return (
     <form onSubmit={form.handleSubmit(submit)} noValidate className="flex min-h-0 flex-1 flex-col">
       <FormDialogBody>
-        {!isEdit && !committed.current && (
+        {creating && (
           <ToggleGroup
             type="single"
             variant="outline"
@@ -498,10 +379,6 @@ export function TransactionForm({
             serviceTypes={gameServiceTypes}
             hasGame={Boolean(gameId)}
             allowCreate={creating}
-            maskPrice={changeTotal}
-            onPricePaste={() => {
-              pastePending.current = true;
-            }}
           />
         ) : (
           <AssetFields
@@ -510,72 +387,20 @@ export function TransactionForm({
             assets={gameAssets}
             categories={gameCategories}
             optionStock={optionStock}
-            saleStock={isNewSale ? { loading: balance.isLoading, available, excess, elsewhere } : undefined}
+            saleStock={saleStock.status}
             hasGame={Boolean(gameId)}
             allowCreate={creating}
-            maskTotal={changeTotal}
-            onTotalPaste={() => {
-              pastePending.current = true;
-            }}
-            onStockSelect={selectStock}
+            onStockSelect={saleStock.selectStock}
           />
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("account")} htmlFor="tx-account" error={errors.accountId?.message}>
-            <Controller
-              control={control}
-              name="accountId"
-              render={({ field }) => (
-                <Select
-                  value={field.value || NONE}
-                  onValueChange={(next) => changeLocation(next === NONE ? "" : next, field.onChange)}
-                  disabled={!gameId}
-                >
-                  <FieldControl>
-                    <SelectTrigger id="tx-account" ref={field.ref} aria-label={t("account")} className="w-full">
-                      <SelectValue placeholder={t("noAccount")} />
-                    </SelectTrigger>
-                  </FieldControl>
-                  <SelectContent>
-                    <SelectItem value={NONE}>{t("noAccount")}</SelectItem>
-                    {gameAccounts.map((account) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </Field>
-          <Field label={t("server")} htmlFor="tx-server" error={errors.serverId?.message}>
-            <Controller
-              control={control}
-              name="serverId"
-              render={({ field }) => (
-                <Select
-                  value={field.value || NONE}
-                  onValueChange={(next) => changeLocation(next === NONE ? "" : next, field.onChange)}
-                  disabled={!gameId}
-                >
-                  <FieldControl>
-                    <SelectTrigger id="tx-server" ref={field.ref} aria-label={t("server")} className="w-full">
-                      <SelectValue placeholder={t("noServer")} />
-                    </SelectTrigger>
-                  </FieldControl>
-                  <SelectContent>
-                    <SelectItem value={NONE}>{t("noServer")}</SelectItem>
-                    {gameServers.map((server) => (
-                      <SelectItem key={server.id} value={server.id}>
-                        {server.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </Field>
-        </div>
+        <LocationFields
+          form={form}
+          errors={errors}
+          accounts={gameAccounts}
+          servers={gameServers}
+          hasGame={Boolean(gameId)}
+          onChange={saleStock.changeLocation}
+        />
         <Field label={t("customer")} htmlFor="tx-customer">
           <Controller
             control={control}
@@ -628,20 +453,6 @@ export function TransactionForm({
 
 function hasField(details: unknown, field: string): boolean {
   return typeof details === "object" && details !== null && "field" in details && details.field === field;
-}
-
-function soleStock(quantity: number | undefined, stocks: InventoryStock[] | undefined) {
-  if (quantity !== 0 || stocks?.length !== 1) {
-    return undefined;
-  }
-
-  return stocks[0];
-}
-
-function otherStocks(stocks: InventoryStock[], accountId: string, serverId: string) {
-  return stocks
-    .filter((stock) => (stock.accountId ?? "") !== accountId || (stock.serverId ?? "") !== serverId)
-    .sort((a, b) => b.quantity - a.quantity);
 }
 
 function typeToggleClass(value: TransactionType) {
