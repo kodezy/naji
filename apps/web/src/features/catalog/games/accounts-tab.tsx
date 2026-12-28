@@ -1,17 +1,21 @@
 import { UserRound } from "lucide-react";
 
 import { CatalogList } from "@/features/catalog/catalog-list";
-import { useAccounts } from "@/hooks/use-catalog";
-import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import {
+  useCreateCollectionItem,
+  useDeleteCollectionItem,
+  useUpdateCollectionItem,
+} from "@/hooks/use-collection-mutations";
+import { useAccounts } from "@/hooks/use-collections";
 
 type AccountsTabProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
 export function AccountsTab({ gameId, creating, onCreatingChange }: AccountsTabProps) {
   const query = useAccounts();
   const accounts = (query.data ?? []).filter((account) => account.gameId === gameId);
-  const create = useCreateCatalogItem("accounts");
-  const update = useUpdateCatalogItem("accounts");
-  const remove = useDeleteCatalogItem("accounts");
+  const create = useCreateCollectionItem("accounts");
+  const update = useUpdateCollectionItem("accounts");
+  const remove = useDeleteCollectionItem("accounts");
 
   return (
     <CatalogList

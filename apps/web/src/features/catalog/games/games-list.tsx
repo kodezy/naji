@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyFrame } from "@/components/ui/empty-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GameRow } from "@/features/catalog/games/game-row";
-import { useAccounts, useAssets, useGames, useServers } from "@/hooks/use-catalog";
+import { useAccounts, useAssets, useGames, useServers } from "@/hooks/use-collections";
 import { useFormat } from "@/shared/i18n/use-format";
 
 export function GamesList({ onNew }: { onNew: () => void }) {

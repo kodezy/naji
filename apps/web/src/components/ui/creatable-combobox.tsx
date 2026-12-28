@@ -25,7 +25,7 @@ export type CreatableComboboxProps = {
   selectedName?: string;
   pendingName: string;
   options: Option[];
-  optionStock?: Map<string, { value: string; description: string }>;
+  optionDetails?: Map<string, { value: string; description: string }>;
   allowCreate: boolean;
   emptyOption?: string;
   disabled?: boolean;
@@ -116,14 +116,14 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
                 </CommandItem>
               )}
               {options.map((option) => {
-                const stock = props.optionStock?.get(option.id);
+                const detail = props.optionDetails?.get(option.id);
 
                 return (
                   <CommandItem
                     key={option.id}
                     value={option.id}
                     keywords={[option.name]}
-                    aria-description={stock?.description}
+                    aria-description={detail?.description}
                     onSelect={() => {
                       props.onSelect(option.id);
                       changeOpen(false);
@@ -131,9 +131,9 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
                   >
                     <Check className={cn(option.id === value ? "opacity-100" : "opacity-0")} />
                     <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                    {stock && (
+                    {detail && (
                       <span aria-hidden="true" className="text-muted-foreground tabular-nums">
-                        {stock.value}
+                        {detail.value}
                       </span>
                     )}
                   </CommandItem>

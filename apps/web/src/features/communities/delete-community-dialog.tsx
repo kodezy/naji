@@ -2,7 +2,7 @@ import type { CommunitySummary } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useDeleteCatalogItem } from "@/hooks/use-catalog-mutations";
+import { useDeleteCollectionItem } from "@/hooks/use-collection-mutations";
 import { describeApiError } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
@@ -11,7 +11,7 @@ type DeleteCommunityDialogProps = { community: CommunitySummary | undefined; onC
 export function DeleteCommunityDialog({ community, onClose }: DeleteCommunityDialogProps) {
   const { t } = useTranslation("communities");
   const { t: common } = useTranslation("common");
-  const remove = useDeleteCatalogItem("communities");
+  const remove = useDeleteCollectionItem("communities");
   const members = community?.members.length ?? 0;
 
   async function confirm() {

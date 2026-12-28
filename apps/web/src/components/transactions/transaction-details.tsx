@@ -8,7 +8,7 @@ import { CategoryIcon } from "@/components/values/category-icon";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
-import { useGames } from "@/hooks/use-catalog";
+import { useGames } from "@/hooks/use-collections";
 import { useFormat } from "@/shared/i18n/use-format";
 
 export function TransactionDetails({ transaction }: { transaction: TransactionDto }) {

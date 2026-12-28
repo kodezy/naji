@@ -17,7 +17,7 @@ type AssetFieldsProps = {
   errors: FieldErrors<TransactionFormValues>;
   assets: Asset[];
   categories: Category[];
-  optionStock: ComponentProps<typeof CreatableCombobox>["optionStock"];
+  optionStock: ComponentProps<typeof CreatableCombobox>["optionDetails"];
   saleStock: SaleStockStatus | undefined;
   hasGame: boolean;
   allowCreate: boolean;
@@ -92,7 +92,7 @@ export function AssetFields(props: AssetFieldsProps) {
                 value={field.value}
                 pendingName={newAssetName}
                 options={assets}
-                optionStock={optionStock}
+                optionDetails={optionStock}
                 allowCreate={allowCreate}
                 disabled={!hasGame}
                 triggerRef={field.ref}

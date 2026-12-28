@@ -8,8 +8,12 @@ import { CategoryPicker } from "@/features/catalog/categories/category-picker";
 import { NewEntryCategorySelect } from "@/features/catalog/categories/new-entry-category-select";
 import { type ReferencePick, toReferenceInput } from "@/features/catalog/reference-pick";
 import { useReferenceGameId } from "@/features/catalog/use-reference";
-import { useAssets, useCategories } from "@/hooks/use-catalog";
-import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import {
+  useCreateCollectionItem,
+  useDeleteCollectionItem,
+  useUpdateCollectionItem,
+} from "@/hooks/use-collection-mutations";
+import { useAssets, useCategories } from "@/hooks/use-collections";
 
 type AssetsListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
@@ -18,9 +22,9 @@ export function AssetsList({ gameId, creating, onCreatingChange }: AssetsListPro
   const query = useAssets();
   const assets = (query.data ?? []).filter((asset) => asset.gameId === gameId);
   const categories = (useCategories().data ?? []).filter((category) => category.gameId === gameId);
-  const create = useCreateCatalogItem("assets");
-  const update = useUpdateCatalogItem("assets");
-  const remove = useDeleteCatalogItem("assets");
+  const create = useCreateCollectionItem("assets");
+  const update = useUpdateCollectionItem("assets");
+  const remove = useDeleteCollectionItem("assets");
   const [chosen, setChosen] = useState("");
   const [picked, setPicked] = useState<ReferencePick | null>(null);
   const referenceGameId = useReferenceGameId(gameId);

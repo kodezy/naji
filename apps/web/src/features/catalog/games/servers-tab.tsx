@@ -4,17 +4,21 @@ import { useState } from "react";
 import { CatalogList } from "@/features/catalog/catalog-list";
 import { type ReferencePick, toReferenceInput } from "@/features/catalog/reference-pick";
 import { useReferenceGameId } from "@/features/catalog/use-reference";
-import { useServers } from "@/hooks/use-catalog";
-import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import {
+  useCreateCollectionItem,
+  useDeleteCollectionItem,
+  useUpdateCollectionItem,
+} from "@/hooks/use-collection-mutations";
+import { useServers } from "@/hooks/use-collections";
 
 type ServersTabProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
 export function ServersTab({ gameId, creating, onCreatingChange }: ServersTabProps) {
   const query = useServers();
   const servers = (query.data ?? []).filter((server) => server.gameId === gameId);
-  const create = useCreateCatalogItem("servers");
-  const update = useUpdateCatalogItem("servers");
-  const remove = useDeleteCatalogItem("servers");
+  const create = useCreateCollectionItem("servers");
+  const update = useUpdateCollectionItem("servers");
+  const remove = useDeleteCollectionItem("servers");
   const [picked, setPicked] = useState<ReferencePick | null>(null);
   const referenceGameId = useReferenceGameId(gameId);
 

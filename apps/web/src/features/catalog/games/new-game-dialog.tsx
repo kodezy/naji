@@ -9,8 +9,8 @@ import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/fo
 import { Input } from "@/components/ui/input";
 import { findGames } from "@/features/catalog/games/known-games";
 import { useReferenceGames } from "@/features/catalog/use-reference";
-import { useGames } from "@/hooks/use-catalog";
-import { useCreateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { useCreateCollectionItem } from "@/hooks/use-collection-mutations";
+import { useGames } from "@/hooks/use-collections";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { sameFoldedName } from "@/shared/format/name";
@@ -20,7 +20,7 @@ type NewGameDialogProps = { open: boolean; onOpenChange: (open: boolean) => void
 export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
   const { t } = useTranslation("catalog");
   const navigate = useNavigate();
-  const create = useCreateCatalogItem("games");
+  const create = useCreateCollectionItem("games");
   const games = useGames();
   const reference = useReferenceGames();
   const [search, setSearch] = useState("");

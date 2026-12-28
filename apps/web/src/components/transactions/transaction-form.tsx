@@ -51,7 +51,7 @@ import {
   useServers,
   useServices,
   useServiceTypes,
-} from "@/hooks/use-catalog";
+} from "@/hooks/use-collections";
 import { useCreateTransaction } from "@/hooks/use-create-transaction";
 import { useInventory } from "@/hooks/use-inventory";
 import { useInventoryBalance } from "@/hooks/use-inventory-balance";

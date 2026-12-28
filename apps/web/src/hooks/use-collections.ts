@@ -24,7 +24,7 @@ import type { z } from "zod";
 
 import { apiFetch } from "@/shared/api/client";
 
-export const CATALOG_SCHEMAS = {
+export const COLLECTION_SCHEMAS = {
   games: gameSchema,
   accounts: accountSchema,
   servers: serverSchema,
@@ -36,7 +36,7 @@ export const CATALOG_SCHEMAS = {
   serviceTypes: serviceTypeSchema,
 };
 
-export const CATALOG_PATHS: Record<CatalogResource, string> = {
+export const COLLECTION_PATHS: Record<CollectionResource, string> = {
   games: "games",
   accounts: "accounts",
   servers: "servers",
@@ -50,9 +50,9 @@ export const CATALOG_PATHS: Record<CatalogResource, string> = {
 
 const STALE_TIME_MS = 60_000;
 
-export type CatalogResource = keyof typeof CATALOG_SCHEMAS;
+export type CollectionResource = keyof typeof COLLECTION_SCHEMAS;
 
-export type CatalogItem<R extends CatalogResource> = z.infer<(typeof CATALOG_SCHEMAS)[R]>;
+export type CollectionItem<R extends CollectionResource> = z.infer<(typeof COLLECTION_SCHEMAS)[R]>;
 
 export const useGames = (): UseQueryResult<Game[]> => useCollection("games");
 export const useAccounts = (): UseQueryResult<Account[]> => useCollection("accounts");
@@ -74,17 +74,17 @@ export function usePrefetchGameCatalog() {
   }, [queryClient]);
 }
 
-function useCollection<R extends CatalogResource>(resource: R): UseQueryResult<CatalogItem<R>[]> {
+function useCollection<R extends CollectionResource>(resource: R): UseQueryResult<CollectionItem<R>[]> {
   return useQuery(collectionOptions(resource));
 }
 
-function collectionOptions<R extends CatalogResource>(resource: R) {
+function collectionOptions<R extends CollectionResource>(resource: R) {
   return queryOptions({
     queryKey: [resource],
     queryFn: async () =>
-      CATALOG_SCHEMAS[resource]
+      COLLECTION_SCHEMAS[resource]
         .array()
-        .parse(await apiFetch<unknown>(`/api/${CATALOG_PATHS[resource]}`)) as CatalogItem<R>[],
+        .parse(await apiFetch<unknown>(`/api/${COLLECTION_PATHS[resource]}`)) as CollectionItem<R>[],
     staleTime: STALE_TIME_MS,
   });
 }
