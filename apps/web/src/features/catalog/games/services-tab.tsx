@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CatalogSection } from "@/features/catalog/catalog-section";
 import { ServiceCategoriesList } from "@/features/catalog/categories/service-categories-list";
 import { ServicesList } from "@/features/catalog/games/services-list";
-import { useServices, useServiceTypes } from "@/hooks/use-catalog";
+import { useServices, useServiceTypes } from "@/hooks/use-collections";
 
 type Section = "services" | "categories";
 

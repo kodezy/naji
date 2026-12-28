@@ -17,7 +17,7 @@ import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/fo
 import { Input } from "@/components/ui/input";
 import { CommunityIconPicker } from "@/features/communities/community-icon-picker";
 import { CustomerPicker } from "@/features/communities/customer-picker";
-import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { useCreateCollectionItem, useUpdateCollectionItem } from "@/hooks/use-collection-mutations";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
@@ -85,8 +85,8 @@ type CommunityFieldsProps = {
 
 function CommunityFields({ community, onDirtyChange, onDone }: CommunityFieldsProps) {
   const { t } = useTranslation("communities");
-  const create = useCreateCatalogItem("communities");
-  const update = useUpdateCatalogItem("communities");
+  const create = useCreateCollectionItem("communities");
+  const update = useUpdateCollectionItem("communities");
   const [nameError, setNameError] = useState<string>();
   const {
     control,

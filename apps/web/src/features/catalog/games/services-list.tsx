@@ -8,8 +8,12 @@ import { CategoryPicker } from "@/features/catalog/categories/category-picker";
 import { NewEntryCategorySelect } from "@/features/catalog/categories/new-entry-category-select";
 import { type ReferencePick, toReferenceInput } from "@/features/catalog/reference-pick";
 import { useReferenceGameId } from "@/features/catalog/use-reference";
-import { useServices, useServiceTypes } from "@/hooks/use-catalog";
-import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import {
+  useCreateCollectionItem,
+  useDeleteCollectionItem,
+  useUpdateCollectionItem,
+} from "@/hooks/use-collection-mutations";
+import { useServices, useServiceTypes } from "@/hooks/use-collections";
 
 type ServicesListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 
@@ -18,9 +22,9 @@ export function ServicesList({ gameId, creating, onCreatingChange }: ServicesLis
   const query = useServices();
   const services = (query.data ?? []).filter((service) => service.gameId === gameId);
   const categories = (useServiceTypes().data ?? []).filter((type) => type.gameId === gameId);
-  const create = useCreateCatalogItem("services");
-  const update = useUpdateCatalogItem("services");
-  const remove = useDeleteCatalogItem("services");
+  const create = useCreateCollectionItem("services");
+  const update = useUpdateCollectionItem("services");
+  const remove = useDeleteCollectionItem("services");
   const [chosen, setChosen] = useState("");
   const [picked, setPicked] = useState<ReferencePick | null>(null);
   const referenceGameId = useReferenceGameId(gameId);

@@ -6,7 +6,11 @@ import { useTranslation } from "react-i18next";
 import { CatalogList } from "@/features/catalog/catalog-list";
 import type { CatalogNoun } from "@/features/catalog/catalog-noun";
 import { IconPicker } from "@/features/catalog/categories/icon-picker";
-import { useCreateCatalogItem, useDeleteCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import {
+  useCreateCollectionItem,
+  useDeleteCollectionItem,
+  useUpdateCollectionItem,
+} from "@/hooks/use-collection-mutations";
 import { describeApiError } from "@/shared/api/describe-error";
 import { notifyError } from "@/shared/feedback/notify";
 
@@ -25,9 +29,9 @@ type IconCatalogListProps = {
 
 export function IconCatalogList({ noun, resource, gameId, items, emptyIcon, ...rest }: IconCatalogListProps) {
   const { t } = useTranslation("catalog");
-  const create = useCreateCatalogItem(resource);
-  const update = useUpdateCatalogItem(resource);
-  const remove = useDeleteCatalogItem(resource);
+  const create = useCreateCollectionItem(resource);
+  const update = useUpdateCollectionItem(resource);
+  const remove = useDeleteCollectionItem(resource);
   const [newIcon, setNewIcon] = useState<CategoryIconKey>("tag");
 
   async function createItem(name: string) {

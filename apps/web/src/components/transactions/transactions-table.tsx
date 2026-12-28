@@ -24,7 +24,7 @@ import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { TypeBadge } from "@/components/values/type-badge";
-import { useGames } from "@/hooks/use-catalog";
+import { useGames } from "@/hooks/use-collections";
 import type { RowSelection } from "@/hooks/use-row-selection";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";

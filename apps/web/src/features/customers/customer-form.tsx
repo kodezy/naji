@@ -9,7 +9,7 @@ import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/fo
 import { Input } from "@/components/ui/input";
 import { CommunityPicker } from "@/features/communities/community-picker";
 import { PhoneField } from "@/features/customers/phone-field";
-import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { useCreateCollectionItem, useUpdateCollectionItem } from "@/hooks/use-collection-mutations";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
@@ -69,8 +69,8 @@ type CustomerFieldsProps = { customer?: Customer; onDirtyChange: (dirty: boolean
 
 function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps) {
   const { t } = useTranslation("customers");
-  const create = useCreateCatalogItem("customers");
-  const update = useUpdateCatalogItem("customers");
+  const create = useCreateCollectionItem("customers");
+  const update = useUpdateCollectionItem("customers");
   const [nameError, setNameError] = useState<string>();
   const {
     control,

@@ -3,7 +3,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Input } from "@/components/ui/input";
-import { useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { useUpdateCollectionItem } from "@/hooks/use-collection-mutations";
 import { describeApiError } from "@/shared/api/describe-error";
 import { cn } from "@/shared/cn";
 
@@ -16,7 +16,7 @@ type GameNameEditorProps = {
 
 export function GameNameEditor({ game, className, inputClassName, onClose }: GameNameEditorProps) {
   const { t } = useTranslation("catalog");
-  const update = useUpdateCatalogItem("games");
+  const update = useUpdateCollectionItem("games");
   const [name, setName] = useState(game.name);
   const [error, setError] = useState<string>();
   const cancelled = useRef(false);

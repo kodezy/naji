@@ -13,7 +13,7 @@ import {
   useGames,
   useServers,
   useServiceTypes,
-} from "@/hooks/use-catalog";
+} from "@/hooks/use-collections";
 import { useFilters } from "@/hooks/use-filters";
 import { joinIds, parseIds } from "@/shared/filters/ids";
 import { contextualOption } from "@/shared/filters/option-label";

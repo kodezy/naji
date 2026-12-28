@@ -3,7 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useCreateCatalogItem, useUpdateCatalogItem } from "@/hooks/use-catalog-mutations";
+import { useCreateCollectionItem, useUpdateCollectionItem } from "@/hooks/use-collection-mutations";
 import { apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({
@@ -19,7 +19,7 @@ function wrapper({ children }: { children: ReactNode }) {
   return createElement(QueryClientProvider, { client }, children);
 }
 
-describe("catalog mutations", () => {
+describe("collection mutations", () => {
   beforeEach(() => {
     fetcher.mockReset();
   });
@@ -27,7 +27,7 @@ describe("catalog mutations", () => {
   it("returns the created item parsed with its schema", async () => {
     fetcher.mockResolvedValue({ id: "g1", name: "Tibia", referenceId: null });
 
-    const { result } = renderHook(() => useCreateCatalogItem("games"), { wrapper });
+    const { result } = renderHook(() => useCreateCollectionItem("games"), { wrapper });
     const game = await result.current.mutateAsync({ name: "Tibia" });
 
     expect(game).toEqual({ id: "g1", name: "Tibia", referenceId: null });
@@ -37,7 +37,7 @@ describe("catalog mutations", () => {
   it("rejects a created item that does not match its schema", async () => {
     fetcher.mockResolvedValue({ id: "g1" });
 
-    const { result } = renderHook(() => useCreateCatalogItem("games"), { wrapper });
+    const { result } = renderHook(() => useCreateCollectionItem("games"), { wrapper });
 
     await expect(result.current.mutateAsync({ name: "Tibia" })).rejects.toThrow();
   });
@@ -45,7 +45,7 @@ describe("catalog mutations", () => {
   it("rejects an updated item that does not match its schema", async () => {
     fetcher.mockResolvedValue({});
 
-    const { result } = renderHook(() => useUpdateCatalogItem("accounts"), { wrapper });
+    const { result } = renderHook(() => useUpdateCollectionItem("accounts"), { wrapper });
 
     result.current.mutate({ id: "a1", body: { name: "Main" } });
 

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useGames } from "@/hooks/use-catalog";
+import { useGames } from "@/hooks/use-collections";
 import { useSuggestion } from "@/hooks/use-transactions";
 
 type TransactionDialogProps = {

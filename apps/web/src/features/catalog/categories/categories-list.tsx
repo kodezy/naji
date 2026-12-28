@@ -1,7 +1,7 @@
 import { Tags } from "lucide-react";
 
 import { IconCatalogList } from "@/features/catalog/categories/icon-catalog-list";
-import { useCategories } from "@/hooks/use-catalog";
+import { useCategories } from "@/hooks/use-collections";
 
 type CategoriesListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CommunityIcon } from "@/features/communities/community-icon";
 import { MultiPicker } from "@/features/communities/multi-picker";
 import { useRefetchOnFocus } from "@/features/communities/use-refetch-on-focus";
-import { useCommunities } from "@/hooks/use-catalog";
+import { useCommunities } from "@/hooks/use-collections";
 
 type CommunityPickerProps = { value: string[]; onChange: (ids: string[]) => void };
 
