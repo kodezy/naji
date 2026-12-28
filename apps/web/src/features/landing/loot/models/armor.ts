@@ -20,9 +20,9 @@ import {
   shade,
   tint,
   tube,
-} from "@/components/landing/loot/geometry";
-import { emblem } from "@/components/landing/loot/models/emblem";
-import type { Model, Part, Vector } from "@/components/landing/loot/models/model";
+} from "@/features/landing/loot/geometry";
+import { emblem } from "@/features/landing/loot/models/emblem";
+import type { Model, Part, Vector } from "@/features/landing/loot/models/model";
 
 const HELMET_RADIUS = 0.54;
 const DOME_BASE = 0.08;

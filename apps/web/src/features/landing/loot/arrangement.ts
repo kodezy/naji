@@ -1,4 +1,4 @@
-import type { ModelName } from "@/components/landing/loot/models";
+import type { ModelName } from "@/features/landing/loot/models";
 
 export const DEPTHS = {
   far: { scale: 0.62, blur: 2.5, opacity: 0.4, give: 0.45 },

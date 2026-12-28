@@ -14,7 +14,7 @@ vi.mock("@/shared/auth/client", () => ({
 
 const { LootScene } = vi.hoisted(() => ({ LootScene: vi.fn() }));
 
-vi.mock("@/components/landing/loot/loot-scene", () => ({ default: LootScene }));
+vi.mock("@/features/landing/loot/loot-scene", () => ({ default: LootScene }));
 
 async function renderLanding() {
   const router = createRouter({

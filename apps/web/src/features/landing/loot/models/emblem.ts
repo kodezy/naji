@@ -1,7 +1,7 @@
 import type { BufferGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { extrude, polygon, tracer } from "@/components/landing/loot/geometry";
+import { extrude, polygon, tracer } from "@/features/landing/loot/geometry";
 
 const onMark = tracer([128, 128], 128);
 

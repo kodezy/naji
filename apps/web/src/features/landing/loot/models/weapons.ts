@@ -19,9 +19,9 @@ import {
   ribbon,
   shade,
   tube,
-} from "@/components/landing/loot/geometry";
-import { emblem } from "@/components/landing/loot/models/emblem";
-import type { Model, Part, Vector } from "@/components/landing/loot/models/model";
+} from "@/features/landing/loot/geometry";
+import { emblem } from "@/features/landing/loot/models/emblem";
+import type { Model, Part, Vector } from "@/features/landing/loot/models/model";
 
 const ALONG_BARREL: Vector = [0, 0, -Math.PI / 2];
 const CHAIN_LINKS = 34;

@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import LootScene from "@/components/landing/loot/loot-scene";
+import LootScene from "@/features/landing/loot/loot-scene";
 
 type FrameCallback = (state: unknown, elapsed: number) => void;
 
@@ -26,8 +26,8 @@ vi.mock("@react-three/fiber", () => ({
   useThree: (select: (state: unknown) => unknown) => select({ size: { width: 1200, height: 600 } }),
 }));
 
-vi.mock("@/components/landing/loot/studio-light", () => ({ StudioLight: () => null }));
-vi.mock("@/components/landing/loot/loot-item", () => ({ LootItem: () => null }));
+vi.mock("@/features/landing/loot/studio-light", () => ({ StudioLight: () => null }));
+vi.mock("@/features/landing/loot/loot-item", () => ({ LootItem: () => null }));
 
 let showOnScreen: (isIntersecting: boolean) => void;
 

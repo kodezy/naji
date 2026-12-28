@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { PIECES } from "@/components/landing/loot/arrangement";
-import { FLOAT_REACH, scatter } from "@/components/landing/loot/scatter";
+import { PIECES } from "@/features/landing/loot/arrangement";
+import { FLOAT_REACH, scatter } from "@/features/landing/loot/scatter";
 
 const PAGES = [
   { stage: { width: 320, height: 404 }, text: { width: 288, height: 196 } },

@@ -1,6 +1,6 @@
 import { MathUtils } from "three";
 
-import { DEPTHS, type Piece } from "@/components/landing/loot/arrangement";
+import { DEPTHS, type Piece } from "@/features/landing/loot/arrangement";
 
 export const FLOAT_REACH = 7;
 

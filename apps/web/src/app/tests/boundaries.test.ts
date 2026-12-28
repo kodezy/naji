@@ -11,6 +11,7 @@ const ALLOWED_FEATURES: Record<string, string[]> = {
   auth: [],
   communities: [],
   customers: ["communities"],
+  landing: ["account"],
 };
 
 const GENERIC_FOLDERS = [

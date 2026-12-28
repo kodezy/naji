@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import type { LandingSection } from "@/components/landing/sections";
+import type { LandingSection } from "@/features/landing/sections";
 
 type SectionLinkProps = { section: LandingSection; current?: boolean };
 

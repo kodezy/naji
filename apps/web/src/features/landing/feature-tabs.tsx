@@ -3,8 +3,8 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 
-import { Screenshot } from "@/components/landing/screenshot";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Screenshot } from "@/features/landing/screenshot";
 
 const FEATURES = ["inventory", "services", "customers"] as const;
 
