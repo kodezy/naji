@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import { SectionLink } from "@/components/landing/section-link";
 import { LANDING_SECTIONS } from "@/components/landing/sections";
 import { useCurrentSection } from "@/components/landing/use-current-section";
-import { AuthLocaleMenu } from "@/components/layout/auth-locale-menu";
-import { AuthThemeMenu } from "@/components/layout/auth-theme-menu";
+import { LocaleMenu } from "@/components/layout/locale-menu";
+import { ThemeMenu } from "@/components/layout/theme-menu";
 import { Button } from "@/components/ui/button";
 import { useScrolled } from "@/hooks/use-scrolled";
 
@@ -38,8 +38,8 @@ export function LandingHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center max-[359px]:-mr-1 sm:gap-1">
-          <AuthThemeMenu />
-          <AuthLocaleMenu />
+          <ThemeMenu />
+          <LocaleMenu />
           <Button asChild variant="ghost" className="sm:ml-2 max-sm:px-3 max-[359px]:px-2.5">
             <Link to="/login">{t("signIn")}</Link>
           </Button>
