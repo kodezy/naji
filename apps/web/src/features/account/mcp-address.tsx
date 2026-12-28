@@ -5,10 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { notifySuccess } from "@/shared/feedback/notify";
 
-type McpAddressProps = { url: string };
-
-export function McpAddress({ url }: McpAddressProps) {
+export function McpAddress() {
   const { t } = useTranslation("account");
+  const url = `${window.location.origin}/api/mcp`;
 
   async function copy() {
     await navigator.clipboard.writeText(url);

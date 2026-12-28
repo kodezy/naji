@@ -121,10 +121,10 @@ describe("LandingPage", () => {
     expect(scroll.mock.contexts).toEqual(Array(2).fill(document.getElementById(target)));
   });
 
-  it("shows the address to connect an AI app", async () => {
+  it("shows the address of the open site to connect an AI app", async () => {
     await renderLanding();
 
-    expect(screen.getByRole("textbox", { name: "Naji MCP address" })).toHaveValue("https://naji.live/api/mcp");
+    expect(screen.getByRole("textbox", { name: "Naji MCP address" })).toHaveValue(`${window.location.origin}/api/mcp`);
   });
 
   it("switches the product screen with the feature tabs", async () => {
