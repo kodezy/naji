@@ -116,7 +116,7 @@ Requires a server with Docker, ports 80 and 443 open, and a domain on Cloudflare
 
 1. **Domain:** in Cloudflare, point the domain and its `www` subdomain to the server with the proxy on (orange cloud). Set SSL/TLS to Full (strict).
 
-2. **Storage:** create a Cloudflare R2 bucket and an API token with Object Read & Write on it. Add two lifecycle rules: delete objects under `exports/` after 8 days, and abort incomplete multipart uploads after 1 day. They clean up what an interrupted data export can leave behind.
+2. **Storage:** create a Cloudflare R2 bucket and an API token with Object Read & Write on it.
 
 3. **Email:** add the domain in Resend and publish the DNS records it shows, plus a DMARC record (`v=DMARC1; p=none` at `_dmarc`). Once the domain is verified, create an API key.
 

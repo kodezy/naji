@@ -7,15 +7,9 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage";
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 
 import { APP_CONFIG, type AppConfig } from "../config/config.js";
-
-const PART_BYTES = 8 * 1024 * 1024;
-const PARALLEL_PARTS = 2;
-
-export type StoredStream = { body: Readable; byteSize: number };
 
 @Injectable()
 export class StorageService implements OnModuleInit, OnModuleDestroy {
@@ -73,36 +67,14 @@ export class StorageService implements OnModuleInit, OnModuleDestroy {
     return response.Body.transformToByteArray();
   }
 
-  async putStream(bucket: string, key: string, body: Readable, contentType: string): Promise<number> {
-    let byteSize = 0;
-    const upload = new Upload({
-      client: this.client,
-      params: { Bucket: bucket, Key: key, Body: body, ContentType: contentType },
-      partSize: PART_BYTES,
-      queueSize: PARALLEL_PARTS,
-    });
+  async getStream(bucket: string, key: string): Promise<Readable> {
+    const { Body } = await this.client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
 
-    upload.on("httpUploadProgress", ({ loaded = 0 }) => {
-      byteSize = Math.max(byteSize, loaded);
-    });
-
-    try {
-      await upload.done();
-
-      return byteSize;
-    } finally {
-      body.destroy();
-    }
-  }
-
-  async getStream(bucket: string, key: string): Promise<StoredStream> {
-    const { Body, ContentLength } = await this.client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-
-    if (Body === undefined || ContentLength === undefined) {
+    if (Body === undefined) {
       throw new Error(`Object ${bucket}/${key} has no body`);
     }
 
-    return { body: Body as Readable, byteSize: ContentLength };
+    return Body as Readable;
   }
 
   async delete(bucket: string, key: string): Promise<void> {

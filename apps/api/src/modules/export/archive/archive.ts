@@ -15,9 +15,7 @@ export type ArchiveContents = {
   open: (attachment: ExportedAttachment) => Promise<Readable | null>;
 };
 
-export type Archive = { stream: Readable; missing: string[] };
-
-export function createArchive({ workbook, attachments, open }: ArchiveContents, labels: Labels): Archive {
+export function createArchive({ workbook, attachments, open }: ArchiveContents, labels: Labels): Readable {
   const zip = new ZipFile();
   const stream = new PassThrough();
   const closed = new AbortController();
@@ -60,5 +58,5 @@ export function createArchive({ workbook, attachments, open }: ArchiveContents, 
   zip.outputStream.pipe(stream);
   addEntries().catch((error: Error) => stream.destroy(error));
 
-  return { stream, missing };
+  return stream;
 }

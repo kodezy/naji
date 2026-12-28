@@ -1,16 +1,12 @@
-import { randomBytes, randomUUID } from "node:crypto";
-import { Readable } from "node:stream";
+import { randomUUID } from "node:crypto";
 import { buffer } from "node:stream/consumers";
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { loadConfig } from "../../config/config.js";
-import { isMissingObject, StorageService } from "../storage.service.js";
+import { StorageService } from "../storage.service.js";
 
 const testBucket = process.env.S3_BUCKET_TEST;
-
-const MEBIBYTE = 1024 * 1024;
-const PART_BYTES = 8 * MEBIBYTE;
 
 describe("StorageService", () => {
   let storage!: StorageService;
@@ -79,43 +75,15 @@ describe("StorageService", () => {
     });
   });
 
-  it("round-trips a stream larger than one upload part", async () => {
+  it("reads an object as a stream", async () => {
     const key = `storage-test/${randomUUID()}`;
-    const bytes = randomBytes(PART_BYTES + MEBIBYTE);
+    const bytes = Buffer.from("receipt");
 
     keys.push(key);
+    await storage.put(testBucket as string, key, bytes, "text/plain");
 
-    const written = await storage.putStream(
-      testBucket as string,
-      key,
-      Readable.from([bytes.subarray(0, MEBIBYTE), bytes.subarray(MEBIBYTE)]),
-      "application/zip",
-    );
+    const body = await storage.getStream(testBucket as string, key);
 
-    const stored = await storage.getStream(testBucket as string, key);
-
-    expect(written).toBe(bytes.length);
-    expect(stored.byteSize).toBe(bytes.length);
-    expect((await buffer(stored.body)).equals(bytes)).toBe(true);
-  });
-
-  it.each([1, 3])("stores nothing when the source fails after %i parts", async (parts) => {
-    const key = `storage-test/${randomUUID()}`;
-
-    async function* failing() {
-      for (let part = 0; part < parts; part++) {
-        yield randomBytes(PART_BYTES);
-      }
-
-      throw new Error("source failed");
-    }
-
-    await expect(
-      storage.putStream(testBucket as string, key, Readable.from(failing()), "application/zip"),
-    ).rejects.toThrow("source failed");
-
-    const missing = await storage.getStream(testBucket as string, key).catch((error: unknown) => error);
-
-    expect(isMissingObject(missing)).toBe(true);
+    expect(await buffer(body)).toEqual(bytes);
   });
 });

@@ -1,36 +1,72 @@
-import { type CreateExportInput, type ExportDto, exportSchema } from "@naji/schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EXPORT_OUTCOMES, type ExportOutcome, exportCookieName } from "@naji/schemas";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
-import { apiFetch } from "@/shared/api/client";
+import { notifyError } from "@/shared/feedback/notify";
 import { getLocale } from "@/shared/i18n/store";
+import { randomUuid } from "@/shared/id/random-uuid";
 
-const EXPORT_QUERY_KEY = ["export"] as const;
-const EXPORT_URL = "/api/export";
-const PENDING_POLL_MS = 15_000;
-
-export const EXPORT_FILE_URL = `${EXPORT_URL}/file`;
+const EXPORT_MUTATION_KEY = ["export"] as const;
+const OUTCOME_POLL_MS = 500;
+const OUTCOME_TIMEOUT_MS = 3 * 60_000;
 
 export function useExport() {
-  return useQuery({
-    queryKey: EXPORT_QUERY_KEY,
-    queryFn: async () => exportSchema.nullable().parse(await apiFetch<unknown>(EXPORT_URL)),
-    refetchInterval: ({ state }) => (state.data?.status === "PENDING" ? PENDING_POLL_MS : false),
+  const { t } = useTranslation("account");
+  const queryClient = useQueryClient();
+  const preparing = useIsMutating({ mutationKey: EXPORT_MUTATION_KEY }) > 0;
+  const { mutate } = useMutation({
+    mutationKey: EXPORT_MUTATION_KEY,
+    mutationFn: startDownload,
+    onSuccess: (outcome) => {
+      if (outcome !== "started") {
+        notifyError(t(outcome === "busy" ? "dataBusy" : "dataFailed"));
+      }
+    },
+  });
+
+  function exportData() {
+    if (queryClient.isMutating({ mutationKey: EXPORT_MUTATION_KEY }) === 0) {
+      mutate();
+    }
+  }
+
+  return { preparing, exportData };
+}
+
+function startDownload(): Promise<ExportOutcome> {
+  const ticket = randomUuid();
+  const frame = document.createElement("iframe");
+
+  frame.hidden = true;
+  frame.src = `/api/export?${new URLSearchParams({ locale: getLocale(), ticket })}`;
+
+  return new Promise((resolve) => {
+    const finish = (outcome: ExportOutcome) => {
+      clearInterval(poll);
+      clearTimeout(deadline);
+      frame.remove();
+      resolve(outcome);
+    };
+    const poll = setInterval(() => {
+      const outcome = readOutcome(ticket);
+
+      if (outcome) {
+        finish(outcome);
+      }
+    }, OUTCOME_POLL_MS);
+    const deadline = setTimeout(() => finish("failed"), OUTCOME_TIMEOUT_MS);
+
+    document.body.append(frame);
+    frame.addEventListener("load", () => finish(readOutcome(ticket) ?? "failed"));
   });
 }
 
-export function useRequestExport() {
-  const queryClient = useQueryClient();
+function readOutcome(ticket: string): ExportOutcome | undefined {
+  const prefix = `${exportCookieName(ticket)}=`;
+  const value = document.cookie
+    .split("; ")
+    .find((cookie) => cookie.startsWith(prefix))
+    ?.slice(prefix.length);
 
-  return useMutation({
-    mutationFn: async () => {
-      const input: CreateExportInput = { locale: getLocale() };
-
-      return exportSchema.parse(await apiFetch<unknown>(EXPORT_URL, { method: "POST", body: JSON.stringify(input) }));
-    },
-    onSuccess: async (requested) => {
-      await queryClient.cancelQueries({ queryKey: EXPORT_QUERY_KEY });
-      queryClient.setQueryData<ExportDto | null>(EXPORT_QUERY_KEY, requested);
-      void queryClient.invalidateQueries({ queryKey: EXPORT_QUERY_KEY });
-    },
-  });
+  return EXPORT_OUTCOMES.find((outcome) => outcome === value);
 }

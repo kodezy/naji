@@ -224,11 +224,11 @@ The `Inventory` page includes each asset with at least one matching stock with u
 
 ### Data export
 
-- From Account, Data, the person asks for a copy of their data and keeps using Naji while it is prepared. A notice on any screen says when it is ready or that it failed; no email is sent.
+- From Account, Data, the person asks for a copy of their data, and the browser downloads it as soon as it is prepared. The copy holds the data of that moment; Naji keeps no copy of it, and no email is sent.
 - The copy is one ZIP with an XLSX workbook and every transaction attachment. The workbook has a sheet each for transactions, services, stock in hand, customers, communities, games, accounts, servers, assets, registered services, and both kinds of category. There are no filters.
 - Records are numbered from 1 by date, purchases, sales, and services together. That number names the folder of a record's attachments.
-- An attachment that can no longer be found is left out and listed in the file, and the person is told how many are missing.
-- Each person has one export at a time. Asking again while one is being prepared returns that one; asking after it finished replaces it. The file can be downloaded for 7 days.
+- An attachment that can no longer be found is left out and listed in the file.
+- Each person has one export at a time: asking while one is being prepared or downloaded is refused.
 - Sheet names, headers, and fixed values follow the interface language at the time of the request. What the person typed is never translated.
 - The copy is for reading and safekeeping: Naji cannot import it back. It leaves out the profile, photo, password, sessions, and connected apps. Assistants cannot request or download it.
 
