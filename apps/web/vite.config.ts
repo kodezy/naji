@@ -9,6 +9,7 @@ const repoRoot = path.resolve(import.meta.dirname, "../..");
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, repoRoot, "");
+  const siteUrl = env.DOMAIN ? `https://${env.DOMAIN}` : "";
   const apiOrigin = `http://${env.API_HOST || "localhost"}:${env.API_PORT || 3000}`;
 
   return {
@@ -22,6 +23,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
     ],
+    define: { "import.meta.env.SITE_URL": JSON.stringify(siteUrl) },
     resolve: {
       alias: { "@": path.resolve(import.meta.dirname, "src") },
     },

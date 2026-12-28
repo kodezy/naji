@@ -45,7 +45,7 @@ Performance read endpoints share the `/api/performance/` prefix. The `communityI
 
 ## Web (`apps/web`)
 
-The web root `/` is the public landing page (`features/landing`); a signed-in person is sent from it to `/performance`. It calls no API beyond the session check and still opens when that check fails. Its screenshots are static captures of the app with invented data in `public/landing/`, one per screen, language, and theme, and are retaken when those screens change. The hero tour (`tour-*.mp4` and its first frame, `tour-*.webp`) is rendered from `apps/video` for desktop and phone, one per language and theme; commit only final renders, since every version stays in the git history. The metadata in `index.html` is static and repeats the hero copy: the search description in English, and the link preview (`og:*`, `public/og-image.png`) in Portuguese.
+The web root `/` is the public landing page (`features/landing`); a signed-in person is sent from it to `/performance`. It calls no API beyond the session check and still opens when that check fails. Its screenshots are static captures of the app with invented data in `public/landing/`, one per screen, language, and theme, and are retaken when those screens change. The hero tour (`tour-*.mp4` and its first frame, `tour-*.webp`) is rendered from `apps/video` for desktop and phone, one per language and theme; commit only final renders, since every version stays in the git history. The metadata in `index.html` is static and repeats the hero copy: the search description in English, and the link preview (`og:*`, `public/og-image.png`) in Portuguese. The preview addresses take `DOMAIN` when the web image is built.
 
 Code that changes together lives together:
 
