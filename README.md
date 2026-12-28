@@ -176,3 +176,7 @@ To update, run `git pull` and repeat step 6. Migrations run before the API start
 - [Architecture](ARCHITECTURE.md): modules, boundaries, the ledger, and auth.
 - [Product](PRODUCT.md): vocabulary and business rules.
 - [Design](DESIGN.md): visual identity, components, and the UI checks.
+
+## License
+
+The code is under the [MIT License](LICENSE). The Naji name and logo are not part of it.
