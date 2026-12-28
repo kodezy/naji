@@ -3,9 +3,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ProfitChart } from "@/components/performance/profit-chart";
-import { PurchasesSalesChart } from "@/components/performance/purchases-sales-chart";
-import { TrendChart } from "@/components/performance/trend-chart";
+import { ProfitChart } from "@/features/performance/profit-chart";
+import { PurchasesSalesChart } from "@/features/performance/purchases-sales-chart";
+import { TrendChart } from "@/features/performance/trend-chart";
 
 const series: Series = {
   granularity: "day",

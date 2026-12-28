@@ -12,11 +12,12 @@ const ALLOWED_FEATURES: Record<string, string[]> = {
   catalog: [],
   communities: [],
   customers: ["communities"],
+  inventory: ["transactions"],
   landing: ["account"],
+  performance: ["transactions"],
 };
 
 const GENERIC_FOLDERS = [
-  "components/charts",
   "components/effects",
   "components/filters",
   "components/layout",

@@ -125,7 +125,7 @@ Decisions within the spec's ranges (dark theme):
 
 ## Components
 
-shadcn/ui (style `new-york`, `radix-ui` umbrella, `lucide-react` icons) is the only component base. Generic components live in `apps/web/src/components/ui` and know nothing about Naji's domain; Naji composites live in their area folder (`components/values`, `components/charts`, `components/transactions`, …).
+shadcn/ui (style `new-york`, `radix-ui` umbrella, `lucide-react` icons) is the only component base. Generic components live in `apps/web/src/components/ui` and know nothing about Naji's domain; Naji composites live in the folder of their feature (`features/transactions`, `features/performance`, …), or in a shared folder such as `components/values` when several features show them.
 
 **The `components/ui` rule:** add components with the shadcn CLI (`pnpm dlx shadcn@latest add <name>` in `apps/web`), then, before committing:
 

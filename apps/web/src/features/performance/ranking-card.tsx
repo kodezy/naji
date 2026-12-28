@@ -2,11 +2,11 @@ import type { AssetRankingMetric } from "@naji/schemas";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ChartCard } from "@/components/charts/chart-card";
-import { RankedBarList } from "@/components/charts/ranked-bar-list";
-import { SegmentedToggle } from "@/components/performance/segmented-toggle";
 import { Money } from "@/components/values/money";
 import { SignedAmount } from "@/components/values/signed-amount";
+import { ChartCard } from "@/features/performance/chart-card";
+import { RankedBarList } from "@/features/performance/ranked-bar-list";
+import { SegmentedToggle } from "@/features/performance/segmented-toggle";
 import type { FilterSearch } from "@/shared/filters/search";
 import { useFormat } from "@/shared/i18n/use-format";
 

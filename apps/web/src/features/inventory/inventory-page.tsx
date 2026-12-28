@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next";
 
 import { FilterBar } from "@/components/filters/filter-bar";
 import { SearchBox } from "@/components/filters/search-box";
-import { InventorySummary } from "@/components/inventory/inventory-summary";
-import { INVENTORY_SORT_ORDERS, InventoryTable } from "@/components/inventory/inventory-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
+import { InventorySummary } from "@/features/inventory/inventory-summary";
+import { INVENTORY_SORT_ORDERS, InventoryTable } from "@/features/inventory/inventory-table";
 import { useGameScope } from "@/hooks/use-catalog-filters";
 import { useFilters } from "@/hooks/use-filters";
 import { INVENTORY_FILTER_KEYS, useInventory } from "@/hooks/use-inventory";
