@@ -14,7 +14,6 @@ import { Boxes, SearchX, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CategoryIcon } from "@/components/categories/category-icon";
 import { fromCostUnits, toCostUnits } from "@/components/inventory/cost-units";
 import { stockPlace } from "@/components/inventory/stock-place";
 import { NewTransactionButton } from "@/components/transactions/new-transaction-button";
@@ -25,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TableEmptyRow } from "@/components/ui/table-empty-row";
+import { CategoryIcon } from "@/components/values/category-icon";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import type { SortState } from "@/hooks/use-table-sort";

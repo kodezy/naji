@@ -9,6 +9,7 @@ const IMPORTED_PATH = /\b(?:from|import)\s*\(?\s*"(@\/|\.{1,2}\/)([^"]+)"/g;
 const ALLOWED_FEATURES: Record<string, string[]> = {
   account: [],
   auth: [],
+  catalog: [],
   communities: [],
   customers: ["communities"],
   landing: ["account"],

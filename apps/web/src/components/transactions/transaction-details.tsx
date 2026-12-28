@@ -2,9 +2,9 @@ import type { AssetTransactionDto, ServiceTransactionDto, TransactionDto } from 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CategoryIcon } from "@/components/categories/category-icon";
 import { AttachmentList } from "@/components/transactions/attachment-list";
 import { ServiceStatusLabel } from "@/components/transactions/service-status";
+import { CategoryIcon } from "@/components/values/category-icon";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
