@@ -5,7 +5,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
-import { useCustomerDeletionImpact, useDeleteCustomer } from "@/features/customers/use-customers";
+import { useCustomerDeletionImpact, useDeleteCustomer } from "@/features/customers/use-customer-deletion";
 import { ApiRequestError } from "@/shared/api/client";
 import { describeApiError } from "@/shared/api/describe-error";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";

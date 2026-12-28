@@ -10,7 +10,7 @@ import { CommunitiesTable } from "@/features/communities/communities-table";
 import { CommunityForm } from "@/features/communities/community-form";
 import { COMMUNITY_SORT_ORDERS, DEFAULT_COMMUNITY_SORT } from "@/features/communities/community-sort";
 import { DeleteCommunityDialog } from "@/features/communities/delete-community-dialog";
-import { useCommunitySummaries } from "@/features/communities/use-communities";
+import { useCommunitySummaries } from "@/features/communities/use-community-summaries";
 import { useFilters } from "@/hooks/use-filters";
 import { useTableSort } from "@/hooks/use-table-sort";
 

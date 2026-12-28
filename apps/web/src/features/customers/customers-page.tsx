@@ -13,7 +13,7 @@ import { CUSTOMER_SORT_ORDERS, DEFAULT_CUSTOMER_SORT } from "@/features/customer
 import { CustomersSummary } from "@/features/customers/customers-summary";
 import { CustomersTable } from "@/features/customers/customers-table";
 import { DeleteCustomerDialog } from "@/features/customers/delete-customer-dialog";
-import { useCustomerSummaries } from "@/features/customers/use-customers";
+import { useCustomerSummaries } from "@/features/customers/use-customer-summaries";
 import { useFilters } from "@/hooks/use-filters";
 import { useRowSelection } from "@/hooks/use-row-selection";
 import { useTableSort } from "@/hooks/use-table-sort";

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { StatCard, StatRow } from "@/components/ui/stat-card";
 import { SignedAmount } from "@/components/values/signed-amount";
-import { useCustomersOverview } from "@/features/customers/use-customers";
+import { useCustomersOverview } from "@/features/customers/use-customer-summaries";
 import type { FilterSearch } from "@/shared/filters/search";
 
 type CustomersSummaryProps = { search: FilterSearch; customers: CustomerSummary[] | undefined };
