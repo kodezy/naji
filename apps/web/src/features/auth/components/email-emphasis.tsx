@@ -1,7 +1,7 @@
 import { Trans } from "react-i18next";
 
 type EmailEmphasisProps = {
-  i18nKey: "checkEmailDescription" | "forgotSentDescription" | "unverifiedPrompt";
+  i18nKey: "checkEmailDescription" | "deleteAccountDescription" | "forgotSentDescription" | "unverifiedPrompt";
   email: string;
 };
 

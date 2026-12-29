@@ -59,13 +59,17 @@ describe("social sign-in", () => {
     });
   }
 
-  async function signInWithDiscord(headers: Record<string, string> = {}, answer = "code=code") {
+  async function signInWithDiscord(
+    headers: Record<string, string> = {},
+    answer = "code=code",
+    callbackURL = "/inventory",
+  ) {
     const { app } = await ready;
     const person = newAgent(app);
     const started = await person
       .post("/api/auth/sign-in/social")
       .set(headers)
-      .send({ provider: "discord", callbackURL: "/inventory", errorCallbackURL: "/login" });
+      .send({ provider: "discord", callbackURL, errorCallbackURL: "/login" });
     const state = new URL(started.body.url).searchParams.get("state");
     const returned = await person.get(`/api/auth/callback/discord?${answer}&state=${state}`);
 
@@ -75,6 +79,17 @@ describe("social sign-in", () => {
   async function sessionStatus(person: ReturnType<typeof newAgent>) {
     return (await person.get("/api/me")).status;
   }
+
+  it("returns to the account deletion link after signing in", async () => {
+    const link = "/delete-account?token=-aB3_x";
+
+    stubDiscord({ verified: true });
+
+    const { person, location } = await signInWithDiscord({}, "code=code", link);
+
+    expect(location).toMatch(/\/delete-account\?token=-aB3_x$/);
+    expect(await sessionStatus(person)).toBe(200);
+  });
 
   it("creates one confirmed account and signs in to it again", async () => {
     const { app, outbox } = await ready;

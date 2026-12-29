@@ -25,7 +25,7 @@ export function AuthCard({ title, description, mark, centered, homeLink = true, 
   );
 
   return (
-    <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
+    <main className="relative flex min-h-svh items-center justify-center overflow-clip bg-background p-4">
       <div className="absolute top-4 right-4 z-10 flex gap-1">
         <ThemeMenu />
         <LocaleMenu />

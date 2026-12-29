@@ -12,7 +12,7 @@ function renderExport() {
   const client = new QueryClient();
   const tree = (open: boolean) => (
     <QueryClientProvider client={client}>
-      {open && <ExportPanel />}
+      {open && <ExportPanel email="jane@mail.com" />}
       <Toaster />
     </QueryClientProvider>
   );

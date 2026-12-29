@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { useExport } from "@/features/account/api/use-export";
 import { AttachmentUsage } from "@/features/account/components/attachment-usage";
+import { DeleteAccount } from "@/features/account/components/delete-account";
 
-export function ExportPanel() {
+export function ExportPanel({ email }: { email: string }) {
   const { t } = useTranslation("account");
   const { preparing, exportData } = useExport();
 
@@ -23,6 +24,7 @@ export function ExportPanel() {
           {preparing && t("dataPreparingHint")}
         </p>
       </section>
+      <DeleteAccount email={email} />
     </div>
   );
 }

@@ -5,11 +5,16 @@ import { LoginPage } from "@/features/auth/pages/login";
 import { safeRedirect } from "@/shared/auth/redirect";
 import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
 
+const NOTICES = {
+  "password-updated": "passwordUpdated",
+  "account-deleted": "accountDeleted",
+} as const;
+
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({
     redirect: z.string().optional().catch(undefined),
     error: z.string().optional().catch(undefined),
-    notice: z.literal("password-updated").optional().catch(undefined),
+    notice: z.enum(["password-updated", "account-deleted"]).optional().catch(undefined),
   }),
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.fetchQuery(sessionQueryOptions);
@@ -39,7 +44,7 @@ function LoginRoute() {
       return "socialFailed";
     }
 
-    return notice ? "passwordUpdated" : undefined;
+    return notice && NOTICES[notice];
   }
 
   function signedIn(authorizationUrl?: string) {

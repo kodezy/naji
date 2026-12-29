@@ -55,6 +55,7 @@ Trades happen in the games and in chats with customers, outside Naji. A person r
 | **Communities**      | Register where you trade, link customers to those places, and see figures per community.                           |
 | **Assistant access** | Connect an AI app such as Claude or ChatGPT with one URL, choose what it may do, and disconnect it at any time.    |
 | **Data export**      | Download one file with everything you recorded and its attachments.                                                |
+| **Account deletion** | Erase your account and everything you recorded, at once and for good.                                              |
 
 The interface is in Portuguese (Brazil) and English (United States). Financial values are plain amounts with no currency attached. Naji records trades and tracks services; it does not buy or sell inside the games.
 
@@ -232,6 +233,14 @@ The `Inventory` page includes each asset with at least one matching stock with u
 - Sheet names, headers, and fixed values follow the interface language at the time of the request. What the person typed is never translated.
 - The copy is for reading and safekeeping: Naji cannot import it back. It leaves out the profile, photo, password, sessions, and connected apps. Assistants cannot request or download it.
 
+### Delete account
+
+- From Account, Data, the person asks to delete their account and Naji emails them a link. The link lives 1 hour, works once, and only for that person while logged in; a new request replaces the previous link.
+- The link opens a page that says what is lost. Opening it deletes nothing; a second, explicit confirmation does.
+- The deletion is immediate and permanent: the account, everything recorded in it, and the attachments. Every session ends and connected apps lose access. There is no grace period and no undo.
+- The same email can sign up again and starts empty.
+- Assistants cannot ask for it or confirm it.
+
 ### Filters
 
 `Transactions` and `Performance` filter by `Game`, `Account`, `Server`, `Category`, `Asset`, `Customer`, `Community`, and `Service category` (`Transactions` also by `Type`); `Services` filters by `Game`, `Account`, `Server`, `Customer`, and `Service category`; `Inventory` filters by `Game`, `Account`, `Server`, `Category`, and `Asset`, without a period.
@@ -327,6 +336,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 | Access another user's transaction or use an ended session.                                                                            | Access is refused.                                                                                                                                                                                              |
 | Export the data of an account with records and attachments.                                                                           | The file holds every record of that person with the same values as the screens, the attachments as they were sent, and nothing from another user.                                                               |
 | Attach a file that would take the user's attachments past the limit.                                                                  | The file is refused, the transaction stays saved, and deleting attachments frees the space.                                                                                                                     |
+| Confirm the deletion of an account from the emailed link.                                                                             | Nothing of that person is left, every session and connected app stops working, and other users' data is unchanged. The link does not work again.                                                                |
 | Select a period that excludes an earlier purchase still in stock.                                                                     | Indicators and chart respect the period; `Inventory` shows the current balance.                                                                                                                                 |
 
 ## Resolved open points

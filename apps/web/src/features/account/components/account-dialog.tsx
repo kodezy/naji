@@ -92,7 +92,7 @@ export function AccountDialog({ open, onOpenChange, onCloseAutoFocus, user }: Ac
             <ConnectedAppsPanel />
           </TabsContent>
           <TabsContent value="data" forceMount className={STACKED_TAB}>
-            <ExportPanel />
+            <ExportPanel email={user.email} />
           </TabsContent>
         </div>
       </Tabs>

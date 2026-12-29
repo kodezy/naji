@@ -91,7 +91,7 @@ describe("router", () => {
     expect(testRouter.state.location.pathname).toBe("/performance");
   });
 
-  it.each(["/inventory", "/inventory?gameId=game-1#stock"])(
+  it.each(["/inventory", "/inventory?gameId=game-1#stock", "/delete-account?token=a-token_1"])(
     "sends a signed-out visitor to sign in and preserves %s as the destination",
     async (path) => {
       getSession.mockResolvedValue({ data: null, error: null } as never);
