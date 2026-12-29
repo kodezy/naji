@@ -94,7 +94,7 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={cn(
-        "flex flex-col items-center gap-2 rounded-md border border-dashed border-input p-3 text-center",
+        "flex min-w-0 flex-col items-center gap-2 rounded-md border border-dashed border-input p-3 text-center",
         dragging && "border-foreground/30 bg-muted",
       )}
     >
