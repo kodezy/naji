@@ -35,6 +35,12 @@ async function image(format: "jpeg" | "png" | "webp" = "jpeg"): Promise<Buffer> 
   return base.jpeg().toBuffer();
 }
 
+function plainPng(width: number, height: number): Promise<Buffer> {
+  return sharp({ create: { width, height, channels: 3, background: "#507828" } })
+    .png()
+    .toBuffer();
+}
+
 const text = (content: string) => Buffer.from(content, "utf8");
 
 describe("transaction attachments HTTP", () => {
@@ -91,6 +97,31 @@ describe("transaction attachments HTTP", () => {
 
     expect(assetTransactionSchema.parse(first.body).media).toEqual([]);
     expect(second.body).toEqual(first.body);
+  });
+
+  it("accepts a 50 megapixel image and refuses a larger one", { timeout: 20_000 }, async () => {
+    const f = await fixture();
+    const id = await kinds.asset(f);
+    const largest = await attach(f.agent, mediaUrl(id), await plainPng(8160, 6120), { filename: "largest.png" });
+    const over = await attach(f.agent, mediaUrl(id), await plainPng(8200, 6120), { filename: "over.png" });
+    const rows = await (await ready).app.get(PrismaService).transactionMedia.findMany();
+
+    expect(largest.status).toBe(201);
+    expect(over.status).toBe(422);
+    expect(over.body).toMatchObject({ code: "INVALID_MEDIA", details: { reason: "invalid-content" } });
+    expect(rows.map(({ filename }) => filename)).toEqual(["largest.png"]);
+  });
+
+  it("stores valid images sent together with corrupt ones", async () => {
+    const f = await fixture();
+    const id = await kinds.asset(f);
+    const valid = await image("png");
+    const files = [valid.subarray(0, 40), valid, valid.subarray(0, 40), valid];
+    const results = await Promise.all(
+      files.map((data, n) => attach(f.agent, mediaUrl(id), data, { filename: `${n}.png` })),
+    );
+
+    expect(results.map(({ status }) => status)).toEqual([422, 201, 422, 201]);
   });
 
   describe.each(Object.entries(kinds))("on a %s", (_kind, create) => {
