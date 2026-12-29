@@ -14,6 +14,7 @@ import { type Attachment, type Upload, validateAttachment } from "./attachment.j
 import { TransactionMediaRepository } from "./transaction-media.repository.js";
 
 const OPERATION_ID = /^[A-Za-z0-9-]{8,64}$/;
+const DISCARD_BATCH_SIZE = 50;
 
 const SLOTS = Array.from({ length: MAX_TRANSACTION_ATTACHMENTS }, (_, slot) => slot);
 
@@ -109,13 +110,19 @@ export class TransactionMediaService {
   }
 
   async discard(storageKeys: string[]): Promise<void> {
-    await Promise.all(
-      storageKeys.map((key) =>
-        this.storage
-          .delete(this.bucket, key)
-          .catch((error: unknown) => this.logger.error(`Could not delete the stored object ${key}: ${String(error)}`)),
-      ),
-    );
+    for (let start = 0; start < storageKeys.length; start += DISCARD_BATCH_SIZE) {
+      const batch = storageKeys.slice(start, start + DISCARD_BATCH_SIZE);
+
+      await Promise.all(
+        batch.map((key) =>
+          this.storage
+            .delete(this.bucket, key)
+            .catch((error: unknown) =>
+              this.logger.error(`Could not delete the stored object ${key}: ${String(error)}`),
+            ),
+        ),
+      );
+    }
   }
 
   private async save(
