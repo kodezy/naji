@@ -17,7 +17,7 @@ export function AttachmentUsage() {
   return (
     <section className="flex flex-col gap-2 border-b pb-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="text-sm font-medium">{t("attachmentStorage")}</h3>
+        <h3 className="text-sm font-medium">{t("attachments")}</h3>
         {isPending ? (
           <Skeleton data-slot="attachment-usage-loading" className="h-4 w-24" />
         ) : (
