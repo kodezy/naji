@@ -6,6 +6,7 @@ import {
   linkSchema,
   NAME_MAX_LENGTH,
   NOTE_MAX_LENGTH,
+  type UpdateCommunityInput,
 } from "@naji/schemas";
 import { useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
@@ -115,7 +116,7 @@ function CommunityFields({ community, onDirtyChange, onDone }: CommunityFieldsPr
 
     try {
       if (community) {
-        const body: Record<string, unknown> = { name, icon, link: link || null, note: note || null };
+        const body: UpdateCommunityInput = { name, icon, link: link || null, note: note || null };
 
         if (
           customerIds.length !== community.members.length ||
