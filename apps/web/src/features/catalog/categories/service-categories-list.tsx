@@ -1,7 +1,7 @@
 import { HandCoins } from "lucide-react";
 
 import { IconCatalogList } from "@/features/catalog/categories/icon-catalog-list";
-import { useServiceCategories } from "@/hooks/use-collections";
+import { useServiceCategories } from "@/shared/api/use-collections";
 
 type ServiceCategoriesListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 

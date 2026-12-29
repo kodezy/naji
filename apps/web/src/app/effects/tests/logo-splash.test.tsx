@@ -2,12 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LogoSplash } from "@/components/effects/logo-splash";
-import {
-  LOGO_SPLASH_STORAGE_KEY,
-  markLogoSplashSeen,
-  resetLogoSplashPlay,
-} from "@/components/effects/logo-splash-session";
+import { LogoSplash } from "@/app/effects/logo-splash";
+import { LOGO_SPLASH_STORAGE_KEY, markLogoSplashSeen, resetLogoSplashPlay } from "@/app/effects/logo-splash-session";
 
 function mockMedia(matching: (query: string) => boolean) {
   vi.spyOn(window, "matchMedia").mockImplementation(

@@ -4,6 +4,7 @@ import { useLocation } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useFilters } from "@/hooks/use-filters";
 import {
   useAccounts,
   useAssets,
@@ -13,8 +14,7 @@ import {
   useGames,
   useServers,
   useServiceCategories,
-} from "@/hooks/use-collections";
-import { useFilters } from "@/hooks/use-filters";
+} from "@/shared/api/use-collections";
 import { joinIds, parseIds } from "@/shared/filters/ids";
 import { contextualOption } from "@/shared/filters/option-label";
 import { type FilterSearch, GAME_BOUND_FILTER_KEYS, type SecondaryFilterKey } from "@/shared/filters/search";

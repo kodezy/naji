@@ -6,12 +6,12 @@ import { useTranslation } from "react-i18next";
 import { CatalogList } from "@/features/catalog/catalog-list";
 import type { CatalogNoun } from "@/features/catalog/catalog-noun";
 import { IconPicker } from "@/features/catalog/categories/icon-picker";
+import { describeApiError } from "@/shared/api/describe-error";
 import {
   useCreateCollectionItem,
   useDeleteCollectionItem,
   useUpdateCollectionItem,
-} from "@/hooks/use-collection-mutations";
-import { describeApiError } from "@/shared/api/describe-error";
+} from "@/shared/api/use-collection-mutations";
 import { notifyError } from "@/shared/feedback/notify";
 
 type IconCatalogListProps = {

@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CardGlow } from "@/components/effects/card-glow";
+import { CardGlow } from "@/app/effects/card-glow";
 
 function mockMedia(matching: (query: string) => boolean) {
   vi.spyOn(window, "matchMedia").mockImplementation(

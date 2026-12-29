@@ -8,8 +8,8 @@ import {
   useCreateCollectionItem,
   useDeleteCollectionItem,
   useUpdateCollectionItem,
-} from "@/hooks/use-collection-mutations";
-import { useServers } from "@/hooks/use-collections";
+} from "@/shared/api/use-collection-mutations";
+import { useServers } from "@/shared/api/use-collections";
 
 type ServersTabProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 

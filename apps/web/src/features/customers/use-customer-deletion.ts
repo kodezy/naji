@@ -1,9 +1,9 @@
 import { customerDeletionImpactSchema, type DeleteCustomerWithTransactionsInput } from "@naji/schemas";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { useInvalidateLedger } from "@/hooks/use-invalidate-ledger";
 import { apiFetch } from "@/shared/api/client";
 import { searchParams } from "@/shared/api/search-params";
+import { useInvalidateLedger } from "@/shared/api/use-invalidate-ledger";
 
 export function useCustomerDeletionImpact(ids: string[], open: boolean) {
   return useQuery({

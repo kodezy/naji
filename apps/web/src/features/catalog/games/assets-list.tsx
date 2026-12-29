@@ -12,8 +12,8 @@ import {
   useCreateCollectionItem,
   useDeleteCollectionItem,
   useUpdateCollectionItem,
-} from "@/hooks/use-collection-mutations";
-import { useAssets, useCategories } from "@/hooks/use-collections";
+} from "@/shared/api/use-collection-mutations";
+import { useAssets, useCategories } from "@/shared/api/use-collections";
 
 type AssetsListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 

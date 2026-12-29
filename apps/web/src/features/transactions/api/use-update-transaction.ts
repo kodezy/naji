@@ -2,8 +2,8 @@ import { transactionSchema, type UpdateTransactionInput } from "@naji/schemas";
 import { useMutation } from "@tanstack/react-query";
 
 import { type StagedUpload, syncTransactionMedia } from "@/features/transactions/attachments/transaction-media";
-import { useInvalidateLedger } from "@/hooks/use-invalidate-ledger";
 import { apiFetch } from "@/shared/api/client";
+import { useInvalidateLedger } from "@/shared/api/use-invalidate-ledger";
 
 type UpdateVariables = { id: string; input: UpdateTransactionInput; add?: StagedUpload[]; remove?: string[] };
 

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { MultiPicker } from "@/features/communities/multi-picker";
 import { useRefetchOnFocus } from "@/features/communities/use-refetch-on-focus";
-import { useCustomers } from "@/hooks/use-collections";
+import { useCustomers } from "@/shared/api/use-collections";
 
 type CustomerPickerProps = { value: string[]; onChange: (ids: string[]) => void };
 

@@ -3,8 +3,8 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useCreateCollectionItem, useUpdateCollectionItem } from "@/hooks/use-collection-mutations";
 import { apiFetch } from "@/shared/api/client";
+import { useCreateCollectionItem, useUpdateCollectionItem } from "@/shared/api/use-collection-mutations";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/api/client")>()),

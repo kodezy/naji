@@ -2,8 +2,8 @@ import type { CommunitySummary } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useDeleteCollectionItem } from "@/hooks/use-collection-mutations";
 import { describeApiError } from "@/shared/api/describe-error";
+import { useDeleteCollectionItem } from "@/shared/api/use-collection-mutations";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 
 type DeleteCommunityDialogProps = { community: CommunitySummary | undefined; onClose: () => void };

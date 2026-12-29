@@ -5,8 +5,8 @@ import {
   useCreateCollectionItem,
   useDeleteCollectionItem,
   useUpdateCollectionItem,
-} from "@/hooks/use-collection-mutations";
-import { useAccounts } from "@/hooks/use-collections";
+} from "@/shared/api/use-collection-mutations";
+import { useAccounts } from "@/shared/api/use-collections";
 
 type AccountsTabProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 

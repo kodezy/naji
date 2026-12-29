@@ -8,7 +8,7 @@ import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { AttachmentList } from "@/features/transactions/attachments/attachment-list";
 import { ServiceStatusLabel } from "@/features/transactions/service-status";
-import { useGames } from "@/hooks/use-collections";
+import { useGames } from "@/shared/api/use-collections";
 import { useFormat } from "@/shared/i18n/use-format";
 
 export function TransactionDetails({ transaction }: { transaction: TransactionDto }) {

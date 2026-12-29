@@ -1,8 +1,8 @@
 import { type DeleteGameWithRecordsInput, gameDeletionImpactSchema } from "@naji/schemas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useInvalidateLedger } from "@/hooks/use-invalidate-ledger";
 import { apiFetch } from "@/shared/api/client";
+import { useInvalidateLedger } from "@/shared/api/use-invalidate-ledger";
 
 const CATALOG_KEYS = ["games", "accounts", "servers", "categories", "serviceCategories"] as const;
 

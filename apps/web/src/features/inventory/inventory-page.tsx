@@ -10,8 +10,8 @@ import { TransactionDialog } from "@/features/transactions/form/transaction-dial
 import { NewTransactionButton } from "@/features/transactions/new-transaction-button";
 import { useGameScope } from "@/hooks/use-catalog-filters";
 import { useFilters } from "@/hooks/use-filters";
-import { INVENTORY_FILTER_KEYS, useInventory } from "@/hooks/use-inventory";
 import { useTableSort } from "@/hooks/use-table-sort";
+import { INVENTORY_FILTER_KEYS, useInventory } from "@/shared/api/use-inventory";
 
 export function InventoryPage() {
   const { t } = useTranslation("inventory");

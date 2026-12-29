@@ -9,8 +9,8 @@ import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/fo
 import { Input } from "@/components/ui/input";
 import { CommunityPicker } from "@/features/communities/community-picker";
 import { PhoneField } from "@/features/customers/phone-field";
-import { useCreateCollectionItem, useUpdateCollectionItem } from "@/hooks/use-collection-mutations";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
+import { useCreateCollectionItem, useUpdateCollectionItem } from "@/shared/api/use-collection-mutations";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 import { zodResolver } from "@/shared/forms/zod-resolver";

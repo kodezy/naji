@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LOGO_TARGET_ATTRIBUTE, measureLogoFlight } from "@/components/effects/logo-splash-flight";
+import { LOGO_TARGET_ATTRIBUTE, measureLogoFlight } from "@/app/effects/logo-splash-flight";
 
 function rectOf(left: number, top: number, size: number) {
   return { left, top, width: size, height: size } as DOMRect;

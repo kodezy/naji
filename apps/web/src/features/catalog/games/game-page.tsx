@@ -11,7 +11,7 @@ import { AssetsTab } from "@/features/catalog/games/assets-tab";
 import { GameTitle } from "@/features/catalog/games/game-title";
 import { ServersTab } from "@/features/catalog/games/servers-tab";
 import { ServicesTab } from "@/features/catalog/games/services-tab";
-import { useGames, usePrefetchGameCatalog } from "@/hooks/use-collections";
+import { useGames, usePrefetchGameCatalog } from "@/shared/api/use-collections";
 
 type GameTab = "accounts" | "servers" | "assets" | "services";
 
