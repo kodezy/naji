@@ -19,8 +19,8 @@ export class DeletionService {
 
   async deleteGame(userId: string, id: string, input: DeleteGameWithRecordsInput): Promise<void> {
     const keys = await this.prisma.$transaction(async (tx) => {
-      await this.transactions.lockStocksOfGame(tx, userId, id);
       await this.games.lockForDeletion(tx, userId, id, input);
+      await this.transactions.lockStocksOfGame(tx, userId, id);
 
       const keys = await this.transactions.removeForGame(tx, userId, id, input.transactions);
 

@@ -4,7 +4,14 @@ import { z } from "zod";
 
 import { resetDatabase } from "../../../../test/support/db.js";
 import { testApp } from "../../../../test/support/http.js";
-import { createLedgerFixture, postService, postTransaction, signUp } from "../../../../test/support/ledger-fixture.js";
+import {
+  createLedgerFixture,
+  postService,
+  postTransaction,
+  signUp,
+  transactionBody,
+} from "../../../../test/support/ledger-fixture.js";
+import { queueBehindStocks } from "../../../../test/support/locks.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 describe("game deletion with records", () => {
@@ -70,6 +77,24 @@ describe("game deletion with records", () => {
 
     expect(await prisma.stock.count({ where: { gameId: f.gameId } })).toBe(0);
     expect(await prisma.stock.count({ where: { gameId: other.id } })).toBe(1);
+  });
+
+  it("deletes the game when a trade is moved to another account at the same time", async () => {
+    const { app } = await ready;
+    const prisma = app.get(PrismaService);
+    const f = await createLedgerFixture(app);
+    const trade = transactionSchema.parse((await postTransaction(f)).body);
+    const url = `/api/games/${f.gameId}`;
+    const impact = gameDeletionImpactSchema.parse((await f.agent.get(`${url}/deletion-impact`)).body);
+
+    const [deletion, edit] = await queueBehindStocks(prisma, [
+      () => f.agent.post(`${url}/delete-with-records`).send({ ...impact, name: "Tibia" }),
+      () => f.agent.patch(`/api/transactions/${trade.id}`).send(transactionBody(f, { accountId: f.otherAccountId })),
+    ]);
+
+    expect(deletion?.status).toBe(204);
+    expect(edit?.status).toBe(404);
+    expect(await prisma.stock.count()).toBe(0);
   });
 
   it("deletes a game that has no records", async () => {

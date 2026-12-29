@@ -68,8 +68,12 @@ export class TransactionsRepository {
     });
   }
 
-  findGame(tx: Tx, userId: string, id: string) {
-    return tx.game.findFirst({ where: { id, userId } });
+  async lockGameReference(tx: Tx, userId: string, id: string) {
+    const games = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "game" WHERE "userId" = ${userId} AND "id" = ${id} FOR KEY SHARE
+    `;
+
+    return games.length > 0;
   }
 
   findAccount(tx: Tx, userId: string, id: string) {
