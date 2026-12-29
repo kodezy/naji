@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import type { z } from "zod";
 
-const USER_AGENT = "reference-catalog-loader/1.0";
+const USER_AGENT = "Naji/1.0 (+https://naji.live)";
 const TIMEOUT_MS = 60_000;
 const MAX_RETRIES = 3;
 const FIRST_RETRY_DELAY_MS = 1_000;
