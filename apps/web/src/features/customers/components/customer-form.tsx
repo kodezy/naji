@@ -1,4 +1,4 @@
-import { type Customer, NAME_MAX_LENGTH, phoneSchema } from "@naji/schemas";
+import { type Customer, NAME_MAX_LENGTH, phoneSchema, type UpdateCustomerInput } from "@naji/schemas";
 import { useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -97,7 +97,7 @@ function CustomerFields({ customer, onDirtyChange, onDone }: CustomerFieldsProps
 
     try {
       if (customer) {
-        const body: Record<string, unknown> = { name };
+        const body: UpdateCustomerInput = { name };
 
         if (dirtyFields.phone) {
           body.phone = phone || null;
