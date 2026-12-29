@@ -285,18 +285,11 @@ describe("customers", () => {
       expect(customers[0]?.communities.map(({ id }) => id)).toEqual([mine]);
     });
 
-    it("rejects duplicate ids and more than 50 ids", async () => {
+    it("rejects duplicate ids", async () => {
       const agent = await signedUp();
       const guild = await createCommunity(agent, "Guild");
 
       expect((await agent.post("/api/customers").send({ name: "Ana", communityIds: [guild, guild] })).status).toBe(400);
-      expect(
-        (
-          await agent
-            .post("/api/customers")
-            .send({ name: "Ana", communityIds: Array.from({ length: 51 }, (_, index) => `id-${index}`) })
-        ).status,
-      ).toBe(400);
     });
 
     it("removes the memberships when the customer is deleted", async () => {

@@ -46,6 +46,7 @@ export function MultiPicker({
           values={value}
           summary={summary}
           options={options.map(({ id, name }) => ({ id, name }))}
+          limit={Number.POSITIVE_INFINITY}
           onChange={onChange}
         />
       )}
