@@ -59,8 +59,8 @@ export class AssetTransactionsService {
     await lockStocks(tx, userId, [existing.stockId, targetStockId]);
     await this.requireUnchanged(tx, userId, [existing], "edited");
 
+    const oldPosition = await this.assets.position(tx, userId, id);
     const row = await this.assets.update(tx, userId, id, targetStockId, this.rowData(input, references));
-    const oldPosition = { occurredOn: existing.occurredOn, sequence: existing.sequence };
     const newPosition = { occurredOn: row.occurredOn, sequence: row.sequence };
 
     if (existing.stockId === targetStockId) {

@@ -12,6 +12,7 @@ import {
   signUp,
   transactionBody,
 } from "../../../../test/support/ledger-fixture.js";
+import { queueBehindStocks } from "../../../../test/support/locks.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 import { AssetTransactionsRepository } from "../assets/asset-transactions.repository.js";
 
@@ -528,6 +529,32 @@ describe("transactions write path", () => {
     expect(results.map(({ status }) => status).sort()).toEqual([201, 201]);
     expect(results.map(({ body }) => assetTransactionSchema.parse(body).costOfSale).sort()).toEqual(["0.00", "100.00"]);
     expect(await stockOf(f)).toEqual({ quantity: 0n, cost: "0.00" });
+  });
+
+  it("replays from where the trade stands when two edits of it overlap", async () => {
+    const { app } = await ready;
+    const prisma = app.get(PrismaService);
+    const f = await fixture();
+
+    await post(f, { quantity: 10, total: "100.00", occurredOn: "2026-11-01T00:00" });
+
+    const sale = assetTransactionSchema.parse(
+      (await post(f, { type: "SELL", quantity: 5, total: "80.00", occurredOn: "2026-11-05T00:00" })).body,
+    );
+    const buy = { quantity: 10, total: "300.00" };
+    const moved = assetTransactionSchema.parse((await post(f, { ...buy, occurredOn: "2026-11-10T00:00" })).body);
+    const moveTo = (occurredOn: string) =>
+      f.agent.patch(`/api/transactions/${moved.id}`).send(body(f, { ...buy, occurredOn }));
+
+    const results = await queueBehindStocks(prisma, [
+      () => moveTo("2026-11-02T00:00"),
+      () => moveTo("2026-11-15T00:00"),
+    ]);
+    const row = await prisma.transaction.findUniqueOrThrow({ where: { id: sale.id } });
+
+    expect(results.map(({ status }) => status)).toEqual([200, 200]);
+    expect(await stockOf(f)).toEqual({ quantity: 15n, cost: "350.00" });
+    expect(row.profit?.toFixed(2)).toBe("30.00");
   });
 
   it("creates a new asset and customer inline, atomically", async () => {

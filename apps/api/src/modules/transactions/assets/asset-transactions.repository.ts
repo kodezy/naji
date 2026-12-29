@@ -52,6 +52,10 @@ export class AssetTransactionsRepository {
     return tx.transaction.findUniqueOrThrow({ where: { id, userId }, include: TRANSACTION_INCLUDE });
   }
 
+  position(tx: Tx, userId: string, id: string) {
+    return tx.transaction.findUniqueOrThrow({ where: { id, userId }, select: { occurredOn: true, sequence: true } });
+  }
+
   async currentStockIds(tx: Tx, userId: string, ids: string[]) {
     const rows = await tx.transaction.findMany({
       where: { userId, id: { in: ids } },
