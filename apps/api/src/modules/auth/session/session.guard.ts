@@ -6,6 +6,7 @@ import type { Request } from "express";
 
 import { usesAccessTokenAuth } from "../../../shared/http/access-token-auth.js";
 import { unauthenticated } from "../../../shared/http/app-error.js";
+import { isPublic } from "../../../shared/http/public-access.js";
 import { AUTH, type Auth } from "../auth.js";
 
 export type AuthenticatedRequest = Request & { user: SessionUser };
@@ -18,7 +19,7 @@ export class SessionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (usesAccessTokenAuth(this.reflector, context)) {
+    if (isPublic(this.reflector, context) || usesAccessTokenAuth(this.reflector, context)) {
       return true;
     }
 

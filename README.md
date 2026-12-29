@@ -167,6 +167,8 @@ Requires a server with Docker, ports 80 and 443 open, and a domain on Cloudflare
    docker compose -f compose.prod.yaml run --rm --build reference-load
    ```
 
+8. **Monitoring:** point an uptime monitor at `https://<domain>/api/health`. It answers 200 while the API, Postgres, and Redis respond, and an error status otherwise.
+
 To use AWS S3 instead of R2, omit `S3_ENDPOINT` and set `S3_REGION` to the bucket's region. Any other SMTP provider works with its own `SMTP_*` values.
 
 To update, run `git pull` and repeat step 6. Migrations run before the API starts.

@@ -55,3 +55,7 @@ export function invalidMedia(reason: MediaRejection): AppError {
 export function rateLimited(): AppError {
   return new AppError(429, "RATE_LIMITED", "Too many requests");
 }
+
+export function unavailable(): AppError {
+  return new AppError(503, "UNAVAILABLE", "Service unavailable");
+}

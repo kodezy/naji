@@ -9,6 +9,7 @@ import { CommunitiesModule } from "../modules/communities/communities.module.js"
 import { CustomersModule } from "../modules/customers/customers.module.js";
 import { DeletionModule } from "../modules/deletion/deletion.module.js";
 import { ExportModule } from "../modules/export/export.module.js";
+import { HealthModule } from "../modules/health/health.module.js";
 import { InventoryModule } from "../modules/inventory/inventory.module.js";
 import { McpModule } from "../modules/mcp/mcp.module.js";
 import { PerformanceModule } from "../modules/performance/performance.module.js";
@@ -48,6 +49,7 @@ import { StorageModule } from "../shared/storage/storage.module.js";
     McpModule,
     RealtimeModule,
     ExportModule,
+    HealthModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: HttpErrorFilter },
