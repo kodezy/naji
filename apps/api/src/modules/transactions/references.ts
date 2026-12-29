@@ -22,9 +22,11 @@ export class ReferenceResolver {
   ) {}
 
   async game(tx: Tx, userId: string, gameId: string): Promise<GameScope> {
-    const game = orNotFound(await this.transactions.findGame(tx, userId, gameId));
+    if (!(await this.transactions.lockGameReference(tx, userId, gameId))) {
+      throw notFound();
+    }
 
-    return { userId, gameId: game.id };
+    return { userId, gameId };
   }
 
   async account(tx: Tx, userId: string, gameId: string, id: string | undefined): Promise<string | null> {
