@@ -62,6 +62,6 @@ describe("source client", () => {
 
     await client.getJson(URL, itemsSchema);
 
-    expect(fetch.mock.calls[0]?.[1]?.headers).toEqual({ "User-Agent": "reference-catalog-loader/1.0" });
+    expect(fetch.mock.calls[0]?.[1]?.headers).toEqual({ "User-Agent": "Naji/1.0 (+https://naji.live)" });
   });
 });
