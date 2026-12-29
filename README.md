@@ -179,6 +179,17 @@ To update, run `git pull` and repeat step 6. Migrations run before the API start
 - [Product](PRODUCT.md): vocabulary and business rules.
 - [Design](DESIGN.md): visual identity, components, and the UI checks.
 
+## Sources
+
+The names of the known games come from public sources:
+
+- [TibiaData](https://tibiadata.com/) and [TibiaWiki](https://tibia.fandom.com/)
+- [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) and [RuneScape Wiki](https://runescape.wiki/)
+- [CSGO-API](https://github.com/ByMykel/CSGO-API)
+- [ao-bin-dumps](https://github.com/ao-data/ao-bin-dumps) (Albion Online)
+
+Naji is an independent project, not affiliated with or endorsed by any game publisher or data provider. Trademarks and game content belong to their owners.
+
 ## License
 
 The code is under the [MIT License](LICENSE). The Naji name and logo are not part of it.
