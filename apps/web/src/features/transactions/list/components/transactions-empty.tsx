@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { CreateButton } from "@/components/ui/create-button";
 import { EmptyFrame } from "@/components/ui/empty-frame";
-import { NewTransactionButton } from "@/features/transactions/new-transaction-button";
+import { NewTransactionButton } from "@/features/transactions/components/new-transaction-button";
 
 export type EmptyKind = "none" | "filtered" | "error";
 

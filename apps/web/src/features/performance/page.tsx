@@ -21,8 +21,8 @@ import { type AssetSubject, TopAssets } from "@/features/performance/components/
 import { type CustomerSubject, TopCustomers } from "@/features/performance/components/top-customers";
 import { type ServiceSubject, TopServices } from "@/features/performance/components/top-services";
 import { TrendChart } from "@/features/performance/components/trend-chart";
-import { TransactionDialog } from "@/features/transactions/form/transaction-dialog";
-import { NewTransactionButton } from "@/features/transactions/new-transaction-button";
+import { NewTransactionButton } from "@/features/transactions/components/new-transaction-button";
+import { TransactionDialog } from "@/features/transactions/form/components/transaction-dialog";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { useFilters } from "@/hooks/use-filters";
 import {

@@ -11,6 +11,7 @@ import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { TransactionAttachments } from "@/features/transactions/attachments/components/transaction-attachments";
 import {
   attachmentsAreDirty,
   attachmentsFromMedia,
@@ -18,22 +19,21 @@ import {
   type Rejection,
   revokePreviews,
   stagedAttachment,
-} from "@/features/transactions/attachments/attachments";
-import { TransactionAttachments } from "@/features/transactions/attachments/transaction-attachments";
-import { AssetFields } from "@/features/transactions/form/asset-fields";
-import { toAssetCreateInput, toAssetUpdateInput } from "@/features/transactions/form/asset-values";
-import { LocationFields } from "@/features/transactions/form/location-fields";
-import { ServiceFields } from "@/features/transactions/form/service-fields";
-import { toServiceCreateInput, toServiceUpdateInput } from "@/features/transactions/form/service-values";
-import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
+} from "@/features/transactions/attachments/utils/attachments";
+import { AssetFields } from "@/features/transactions/form/components/asset-fields";
+import { LocationFields } from "@/features/transactions/form/components/location-fields";
+import { ServiceFields } from "@/features/transactions/form/components/service-fields";
+import { useSaleStock } from "@/features/transactions/form/hooks/use-sale-stock";
+import { type AttachmentChanges, useSaveTransaction } from "@/features/transactions/form/hooks/use-save-transaction";
+import { toAssetCreateInput, toAssetUpdateInput } from "@/features/transactions/form/values/asset";
+import { toServiceCreateInput, toServiceUpdateInput } from "@/features/transactions/form/values/service";
+import type { TransactionFormValues } from "@/features/transactions/form/values/shared";
 import {
   buildFormSchema,
   createDefaults,
   editDefaults,
   withSavedRecords,
-} from "@/features/transactions/form/transaction-values";
-import { useSaleStock } from "@/features/transactions/form/use-sale-stock";
-import { type AttachmentChanges, useSaveTransaction } from "@/features/transactions/form/use-save-transaction";
+} from "@/features/transactions/form/values/transaction";
 import { ApiRequestError } from "@/shared/api/client";
 import { isDuplicateName } from "@/shared/api/describe-error";
 import {

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDeleteTransaction } from "@/features/transactions/api/use-delete-transaction";
-import { recordName } from "@/features/transactions/record-name";
+import { recordName } from "@/features/transactions/list/utils/record-name";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useFormat } from "@/shared/i18n/use-format";
 

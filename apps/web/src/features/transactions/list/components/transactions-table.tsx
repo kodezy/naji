@@ -19,11 +19,15 @@ import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { TypeBadge } from "@/components/values/type-badge";
-import { TransactionDetails } from "@/features/transactions/list/transaction-details";
-import { TRANSACTION_SORT_ORDERS } from "@/features/transactions/list/transaction-sort";
-import { type EmptyCopy, type EmptyKind, TransactionsEmpty } from "@/features/transactions/list/transactions-empty";
-import { recordName } from "@/features/transactions/record-name";
-import { ServiceStatusLabel } from "@/features/transactions/service-status";
+import { ServiceStatusLabel } from "@/features/transactions/components/service-status";
+import { TransactionDetails } from "@/features/transactions/list/components/transaction-details";
+import {
+  type EmptyCopy,
+  type EmptyKind,
+  TransactionsEmpty,
+} from "@/features/transactions/list/components/transactions-empty";
+import { recordName } from "@/features/transactions/list/utils/record-name";
+import { TRANSACTION_SORT_ORDERS } from "@/features/transactions/list/utils/transaction-sort";
 import type { RowSelection } from "@/hooks/use-row-selection";
 import type { SortState } from "@/hooks/use-table-sort";
 import { useGames } from "@/shared/api/use-collections";

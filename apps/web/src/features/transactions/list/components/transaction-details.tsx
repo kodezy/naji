@@ -6,8 +6,8 @@ import { CategoryIcon } from "@/components/values/category-icon";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
-import { AttachmentList } from "@/features/transactions/attachments/attachment-list";
-import { ServiceStatusLabel } from "@/features/transactions/service-status";
+import { AttachmentList } from "@/features/transactions/attachments/components/attachment-list";
+import { ServiceStatusLabel } from "@/features/transactions/components/service-status";
 import { useGames } from "@/shared/api/use-collections";
 import { useFormat } from "@/shared/i18n/use-format";
 

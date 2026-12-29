@@ -1,7 +1,7 @@
 import { transactionSchema, type UpdateTransactionInput } from "@naji/schemas";
 import { useMutation } from "@tanstack/react-query";
 
-import { type StagedUpload, syncTransactionMedia } from "@/features/transactions/attachments/transaction-media";
+import { type StagedUpload, syncTransactionMedia } from "@/features/transactions/attachments/api/transaction-media";
 import { apiFetch } from "@/shared/api/client";
 import { useInvalidateLedger } from "@/shared/api/use-invalidate-ledger";
 

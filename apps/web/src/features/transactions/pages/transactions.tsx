@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 
-import { TransactionsToolbar } from "@/features/transactions/list/transactions-toolbar";
-import { TransactionsView } from "@/features/transactions/list/transactions-view";
-import { NewTransactionButton } from "@/features/transactions/new-transaction-button";
+import { NewTransactionButton } from "@/features/transactions/components/new-transaction-button";
+import { TransactionsToolbar } from "@/features/transactions/list/components/transactions-toolbar";
+import { TransactionsView } from "@/features/transactions/list/components/transactions-view";
 
 export function TransactionsPage() {
   const { t } = useTranslation("layout");

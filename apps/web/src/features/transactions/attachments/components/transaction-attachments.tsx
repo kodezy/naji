@@ -4,14 +4,17 @@ import { type DragEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import { AttachmentPreview, type PreviewTarget } from "@/features/transactions/attachments/attachment-preview";
+import {
+  AttachmentPreview,
+  type PreviewTarget,
+} from "@/features/transactions/attachments/components/attachment-preview";
 import {
   ATTACHMENT_ACCEPT,
   ATTACHMENT_MAX_MB,
   type FormAttachment,
   type Rejection,
   stageFiles,
-} from "@/features/transactions/attachments/attachments";
+} from "@/features/transactions/attachments/utils/attachments";
 import { cn } from "@/shared/cn";
 import { useFormat } from "@/shared/i18n/use-format";
 

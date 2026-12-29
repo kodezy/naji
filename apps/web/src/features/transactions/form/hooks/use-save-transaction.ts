@@ -8,8 +8,8 @@ import { useState } from "react";
 
 import { useCreateTransaction } from "@/features/transactions/api/use-create-transaction";
 import { useUpdateTransaction } from "@/features/transactions/api/use-update-transaction";
-import type { StagedUpload } from "@/features/transactions/attachments/transaction-media";
-import { useSyncAttachments } from "@/features/transactions/attachments/use-sync-attachments";
+import type { StagedUpload } from "@/features/transactions/attachments/api/transaction-media";
+import { useSyncAttachments } from "@/features/transactions/attachments/api/use-sync-attachments";
 import { randomUuid } from "@/shared/id/random-uuid";
 
 export type AttachmentChanges = { add: StagedUpload[]; remove: string[] };

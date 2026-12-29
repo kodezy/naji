@@ -3,9 +3,9 @@ import { useEffect, useRef } from "react";
 import { type UseFormReturn, useWatch } from "react-hook-form";
 
 import { useInventoryBalance } from "@/features/transactions/api/use-inventory-balance";
-import { parseQuantityInput } from "@/features/transactions/form/asset-values";
-import type { SaleStockStatus } from "@/features/transactions/form/sale-stock";
-import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
+import type { SaleStockStatus } from "@/features/transactions/form/components/sale-stock";
+import { parseQuantityInput } from "@/features/transactions/form/values/asset";
+import type { TransactionFormValues } from "@/features/transactions/form/values/shared";
 import { useLocale } from "@/shared/i18n/store";
 
 type Location = { accountId: string; serverId: string };
