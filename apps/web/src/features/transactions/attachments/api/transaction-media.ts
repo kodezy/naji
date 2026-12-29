@@ -4,6 +4,8 @@ import { apiFetch } from "@/shared/api/client";
 
 export type StagedUpload = { file: File; operationId: string };
 
+export type AttachmentChanges = { add: StagedUpload[]; remove: string[] };
+
 type MediaSyncResult = {
   media: TransactionMediaDto[];
   failedUploads: StagedUpload[];
