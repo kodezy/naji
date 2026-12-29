@@ -50,10 +50,23 @@ The web root `/` is the public landing page (`features/landing`); a signed-in pe
 Code that changes together lives together:
 
 - `routes/` only declares the path and search schema, and renders a page from a feature.
-- `features/<domain>/` holds the page, components, and data hooks of one domain. It starts flat; a subfolder comes when several files share a purpose, as in `transactions` (`api`, `list`, `form`, `attachments`) and `catalog` (`games`, `categories`). In `catalog`, `games` may use `categories`, never the reverse.
+- `features/<domain>/` holds the page, components, and data hooks of one domain. Its root holds folders and, at most, `page.tsx`; the table below says what each folder holds. A folder exists only when it has files. In `catalog`, `games` may use `categories`, never the reverse.
 - `app/` holds the providers, the router, the fallback pages, the signed-in layout, and the splash and pointer effects that only it mounts (`effects`).
 - `components/` (`ui`, `layout`, `filters`, `values`, `effects`) and `hooks/` hold only what is generic or used by several features. Request hooks do not go in `hooks/`.
 - `shared/` holds cross-cutting helpers, by role (`api`, `auth`, `format`, `i18n`, …). `shared/api` has the client and the request hooks that several features use: the collections, their mutations, the ledger invalidation, and `useInventory`, which inventory and the transaction form both read.
+
+| Folder in a feature                       | Holds                                                                |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| `page.tsx` or `pages/`                    | One page, or several, named without the `-page` suffix               |
+| `components/`                             | Components                                                           |
+| `api/`                                    | TanStack Query hooks and request functions, over `shared/api/client` |
+| `hooks/`                                  | Stateful UI hooks; any request they need comes from a hook in `api/` |
+| `utils/`                                  | Pure helpers of the feature                                          |
+| `constants/`, `values/`                   | Fixed lists; the value conversions of a form                         |
+| `tests/`                                  | Tests                                                                |
+| a named part (`form/`, `list/`, `games/`) | A functional part of the feature, with the same folders inside       |
+
+Besides `tests/`, `landing/loot` does not use these folders: each file is already one responsibility of the 3D scene, and `models/` holds the pieces.
 
 `components`, `hooks`, and `shared` never import a feature, and no feature imports `app` or `routes`. Between features, only these imports exist, and `app/tests/boundaries.test.ts` enforces them:
 

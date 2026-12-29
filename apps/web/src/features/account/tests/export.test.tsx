@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/sonner";
-import { ExportPanel } from "@/features/account/export-panel";
+import { ExportPanel } from "@/features/account/components/export-panel";
 import { setLocale } from "@/shared/i18n/store";
 
 function renderExport() {

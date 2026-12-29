@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ConnectPage } from "../connect-page";
+import { ConnectPage } from "../pages/connect";
 import { Toaster } from "@/components/ui/sonner";
 import { authClient } from "@/shared/auth/client";
 import { setLocale } from "@/shared/i18n/store";

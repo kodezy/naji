@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { ResetPasswordPage } from "@/features/auth/reset-password-page";
+import { ResetPasswordPage } from "@/features/auth/pages/reset-password";
 import { SESSION_QUERY_KEY } from "@/shared/auth/session";
 
 export const Route = createFileRoute("/reset-password")({

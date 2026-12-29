@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import type { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import { EmailField } from "@/features/auth/credential-fields";
-import { useFocusAfterFailure } from "@/features/auth/use-focus-after-failure";
+import { EmailField } from "@/features/auth/components/credential-fields";
+import { useFocusAfterFailure } from "@/features/auth/hooks/use-focus-after-failure";
 import { notifyError } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 import { zodResolver } from "@/shared/forms/zod-resolver";

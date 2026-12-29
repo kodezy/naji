@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import { AuthCard } from "@/features/auth/auth-card";
-import { EmailEmphasis } from "@/features/auth/email-emphasis";
-import { SuccessCheck } from "@/features/auth/success-check";
-import { useCooldown } from "@/features/auth/use-cooldown";
+import { AuthCard } from "@/features/auth/components/auth-card";
+import { EmailEmphasis } from "@/features/auth/components/email-emphasis";
+import { SuccessCheck } from "@/features/auth/components/success-check";
+import { useCooldown } from "@/features/auth/hooks/use-cooldown";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";

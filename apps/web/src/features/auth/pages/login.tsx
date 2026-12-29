@@ -6,11 +6,11 @@ import { useTranslation } from "react-i18next";
 
 import { Reveal } from "@/components/effects/reveal";
 import { Button } from "@/components/ui/button";
-import { AuthCard } from "@/features/auth/auth-card";
-import { CredentialsForm } from "@/features/auth/credentials-form";
-import { EmailEmphasis } from "@/features/auth/email-emphasis";
-import { authorizationRedirect } from "@/features/auth/oauth-request";
-import { SocialSignIn } from "@/features/auth/social-sign-in";
+import { AuthCard } from "@/features/auth/components/auth-card";
+import { CredentialsForm } from "@/features/auth/components/credentials-form";
+import { EmailEmphasis } from "@/features/auth/components/email-emphasis";
+import { SocialSignIn } from "@/features/auth/components/social-sign-in";
+import { authorizationRedirect } from "@/features/auth/utils/oauth-request";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { notifyError } from "@/shared/feedback/notify";

@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/sonner";
-import { AccountDialog } from "@/features/account/account-dialog";
-import { fileToProfilePhoto } from "@/features/account/profile-photo";
+import { AccountDialog } from "@/features/account/components/account-dialog";
+import { fileToProfilePhoto } from "@/features/account/utils/profile-photo";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { authClient } from "@/shared/auth/client";
 import { setLocale } from "@/shared/i18n/store";
@@ -19,7 +19,7 @@ vi.mock("@/shared/api/client", async (original) => ({
   apiFetch: vi.fn(),
 }));
 
-vi.mock("@/features/account/profile-photo", () => ({
+vi.mock("@/features/account/utils/profile-photo", () => ({
   fileToProfilePhoto: vi.fn(),
 }));
 

@@ -7,13 +7,13 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { EmptyFrame } from "@/components/ui/empty-frame";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AuthCard } from "@/features/auth/auth-card";
+import { AuthCard } from "@/features/auth/components/auth-card";
 import {
   authorizationRedirect,
   grantedScopes,
   type OAuthRequest,
   readOAuthRequest,
-} from "@/features/auth/oauth-request";
+} from "@/features/auth/utils/oauth-request";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { cn } from "@/shared/cn";

@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { ConnectPage } from "@/features/auth/connect-page";
+import { ConnectPage } from "@/features/auth/pages/connect";
 import { authClient } from "@/shared/auth/client";
 import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
 

@@ -1,7 +1,7 @@
 import { MAX_PHOTO_BYTES } from "@naji/schemas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fileToProfilePhoto, PROFILE_PHOTO_SIZE } from "../profile-photo";
+import { fileToProfilePhoto, PROFILE_PHOTO_SIZE } from "../utils/profile-photo";
 
 describe("fileToProfilePhoto", () => {
   afterEach(() => {
