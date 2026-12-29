@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { StatCard, StatRow } from "@/components/ui/stat-card";
 import { Money } from "@/components/values/money";
-import { fromCostUnits, toCostUnits } from "@/features/inventory/cost-units";
+import { fromCostUnits, toCostUnits } from "@/features/inventory/utils/cost-units";
 
 export function InventorySummary({ assets }: { assets: InventoryAsset[] | undefined }) {
   const { t } = useTranslation("inventory");

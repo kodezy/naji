@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { InventoryPage } from "@/features/inventory/inventory-page";
+import { InventoryPage } from "@/features/inventory/page";
 import { apiFetch } from "@/shared/api/client";
 import { filterSearchSchema } from "@/shared/filters/search";
 import { setLocale } from "@/shared/i18n/store";

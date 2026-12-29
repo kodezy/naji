@@ -1,4 +1,4 @@
-import { type InventoryAsset, type SortOrder, STALLED_DAYS } from "@naji/schemas";
+import { type InventoryAsset, type InventoryStock, type SortOrder, STALLED_DAYS } from "@naji/schemas";
 import {
   createColumnHelper,
   createExpandedRowModel,
@@ -24,8 +24,7 @@ import { TableEmptyRow } from "@/components/ui/table-empty-row";
 import { CategoryIcon } from "@/components/values/category-icon";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
-import { fromCostUnits, toCostUnits } from "@/features/inventory/cost-units";
-import { stockPlace } from "@/features/inventory/stock-place";
+import { fromCostUnits, toCostUnits } from "@/features/inventory/utils/cost-units";
 import { NewTransactionButton } from "@/features/transactions/new-transaction-button";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
@@ -355,4 +354,8 @@ function InventoryEmpty({
       action={<NewTransactionButton onClick={onNew} />}
     />
   );
+}
+
+function stockPlace({ account, server }: InventoryStock): string {
+  return [account, server].filter(Boolean).join(" · ");
 }
