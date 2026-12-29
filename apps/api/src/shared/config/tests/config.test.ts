@@ -114,6 +114,16 @@ describe("loadConfig", () => {
     ).toMatchObject({ ttlMs: 5000, authWindowSec: 30, authMax: 10 });
   });
 
+  it("defaults the attachment storage limit to 1 GiB and reads ATTACHMENT_STORAGE_LIMIT_MB", () => {
+    const limitOf = (value?: string) =>
+      loadConfig({ ...validEnv, ATTACHMENT_STORAGE_LIMIT_MB: value }).attachments.storageLimitBytes;
+
+    expect(limitOf()).toBe(1024 * 1024 * 1024);
+    expect(limitOf("")).toBe(1024 * 1024 * 1024);
+    expect(limitOf("250")).toBe(250 * 1024 * 1024);
+    expect(() => limitOf("0")).toThrow(/ATTACHMENT_STORAGE_LIMIT_MB/);
+  });
+
   it("defaults forcePathStyle to false when no endpoint is set", () => {
     expect(loadConfig(validEnv).s3).toMatchObject({
       bucket: "naji",

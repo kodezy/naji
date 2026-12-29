@@ -134,6 +134,10 @@ export const transactionMediaSchema = z.object({
   byteSize: z.number().int().nullable(),
 });
 
+const storageLimitSchema = z.object({ limitBytes: z.number().int().positive() });
+
+export const storageLimitErrorSchema = z.object({ code: z.literal("STORAGE_LIMIT"), details: storageLimitSchema });
+
 const relationSchema = z.object({ id: z.string(), name: z.string() });
 
 export const assetTransactionSchema = z.object({

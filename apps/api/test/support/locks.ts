@@ -29,6 +29,10 @@ export function queueBehindStocks<T>(prisma: PrismaService, requests: (() => Pro
   return queueBehind(prisma, (tx) => tx.$queryRaw`SELECT "id" FROM "stock" ORDER BY "id" FOR UPDATE`, requests);
 }
 
+export function queueBehindUsers<T>(prisma: PrismaService, requests: (() => PromiseLike<T>)[]): Promise<T[]> {
+  return queueBehind(prisma, (tx) => tx.$queryRaw`SELECT "id" FROM "user" ORDER BY "id" FOR UPDATE`, requests);
+}
+
 export async function queueBehind<T>(
   prisma: PrismaService,
   hold: (tx: Prisma.TransactionClient) => PromiseLike<unknown>,
