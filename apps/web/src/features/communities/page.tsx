@@ -6,11 +6,11 @@ import { DateRangePicker } from "@/components/filters/date-range-picker";
 import { SearchBox } from "@/components/filters/search-box";
 import { PageHeader } from "@/components/layout/page-header";
 import { CreateButton } from "@/components/ui/create-button";
-import { CommunitiesTable } from "@/features/communities/communities-table";
-import { CommunityForm } from "@/features/communities/community-form";
-import { COMMUNITY_SORT_ORDERS, DEFAULT_COMMUNITY_SORT } from "@/features/communities/community-sort";
-import { DeleteCommunityDialog } from "@/features/communities/delete-community-dialog";
-import { useCommunitySummaries } from "@/features/communities/use-community-summaries";
+import { useCommunitySummaries } from "@/features/communities/api/use-community-summaries";
+import { CommunitiesTable } from "@/features/communities/components/communities-table";
+import { CommunityForm } from "@/features/communities/components/community-form";
+import { DeleteCommunityDialog } from "@/features/communities/components/delete-community-dialog";
+import { COMMUNITY_SORT_ORDERS, DEFAULT_COMMUNITY_SORT } from "@/features/communities/utils/community-sort";
 import { useFilters } from "@/hooks/use-filters";
 import { useTableSort } from "@/hooks/use-table-sort";
 
