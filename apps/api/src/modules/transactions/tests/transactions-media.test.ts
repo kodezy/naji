@@ -1,11 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import { apiErrorSchema, assetTransactionSchema, storageLimitErrorSchema, transactionMediaSchema } from "@naji/schemas";
+import {
+  apiErrorSchema,
+  assetTransactionSchema,
+  attachmentUsageSchema,
+  storageLimitErrorSchema,
+  transactionMediaSchema,
+} from "@naji/schemas";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetDatabase } from "../../../../test/support/db.js";
-import { attach, getBytes, testApp } from "../../../../test/support/http.js";
+import { attach, getBytes, newAgent, testApp } from "../../../../test/support/http.js";
 import {
   createLedgerFixture,
   type LedgerFixture,
@@ -214,6 +220,31 @@ describe("transaction attachments HTTP", () => {
 
       expect(retry.status).toBe(201);
       expect(retry.body.id).toBe(seeded.id);
+    });
+
+    it("reports the bytes stored by the person who asks", async () => {
+      const app = (await ready).app;
+      const f = await fixture();
+      const other = await createLedgerFixture(app, "other@mail.com");
+      const id = await kinds.asset(f);
+
+      await seedMedia(id, null);
+      await seedMedia(id, 100);
+      await attach(f.agent, mediaUrl(id), text("abc"), { filename: "a.txt" });
+
+      const mine = await f.agent.get("/api/transactions/media-usage");
+      const theirs = await other.agent.get("/api/transactions/media-usage");
+      const anonymous = await newAgent(app).get("/api/transactions/media-usage");
+
+      expect(attachmentUsageSchema.parse(mine.body)).toEqual({
+        usedBytes: 103,
+        limitBytes: STORAGE_LIMIT_BYTES,
+      });
+      expect(attachmentUsageSchema.parse(theirs.body)).toEqual({
+        usedBytes: 0,
+        limitBytes: STORAGE_LIMIT_BYTES,
+      });
+      expect(anonymous.status).toBe(401);
     });
 
     it("lets one of two concurrent uploads to different transactions take the last space", async () => {

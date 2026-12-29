@@ -136,6 +136,8 @@ export const transactionMediaSchema = z.object({
 
 const storageLimitSchema = z.object({ limitBytes: z.number().int().positive() });
 
+export const attachmentUsageSchema = storageLimitSchema.extend({ usedBytes: z.number().int().nonnegative() });
+
 export const storageLimitErrorSchema = z.object({ code: z.literal("STORAGE_LIMIT"), details: storageLimitSchema });
 
 const relationSchema = z.object({ id: z.string(), name: z.string() });
@@ -255,6 +257,7 @@ export type UpdateServiceTransactionInput = z.infer<typeof updateServiceTransact
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 export type TransactionMediaDto = z.infer<typeof transactionMediaSchema>;
+export type AttachmentUsage = z.infer<typeof attachmentUsageSchema>;
 export type AssetTransactionDto = z.infer<typeof assetTransactionSchema>;
 export type ServiceTransactionDto = z.infer<typeof serviceTransactionSchema>;
 export type TransactionDto = z.infer<typeof transactionSchema>;
