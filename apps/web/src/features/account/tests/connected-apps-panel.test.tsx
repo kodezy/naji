@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/sonner";
-import { ConnectedAppsPanel } from "@/features/account/connected-apps-panel";
+import { ConnectedAppsPanel } from "@/features/account/components/connected-apps-panel";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { setLocale } from "@/shared/i18n/store";
 

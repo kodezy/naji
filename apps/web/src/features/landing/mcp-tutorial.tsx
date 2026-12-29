@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Reveal } from "@/components/effects/reveal";
-import { McpAddress } from "@/features/account/mcp-address";
+import { McpAddress } from "@/features/account/components/mcp-address";
 
 const STEP_DELAY = 0.08;
 

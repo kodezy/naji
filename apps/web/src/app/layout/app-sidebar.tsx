@@ -31,8 +31,8 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { AccountDialog } from "@/features/account/account-dialog";
-import { UserAvatar } from "@/features/account/user-avatar";
+import { AccountDialog } from "@/features/account/components/account-dialog";
+import { UserAvatar } from "@/features/account/components/user-avatar";
 import { authClient } from "@/shared/auth/client";
 import { SESSION_QUERY_KEY, sessionQueryOptions } from "@/shared/auth/session";
 import { isGameScopedPath } from "@/shared/filters/search";

@@ -8,7 +8,7 @@ import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useConnections, useDisconnectAllApps } from "@/features/account/use-connections";
+import { useConnections, useDisconnectAllApps } from "@/features/account/api/use-connections";
 import { describeApiError } from "@/shared/api/describe-error";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";

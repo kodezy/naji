@@ -2,10 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AuthCard } from "@/features/auth/auth-card";
-import { EmailEmphasis } from "@/features/auth/email-emphasis";
-import { ForgotPasswordForm } from "@/features/auth/forgot-password-form";
-import { SuccessCheck } from "@/features/auth/success-check";
+import { AuthCard } from "@/features/auth/components/auth-card";
+import { EmailEmphasis } from "@/features/auth/components/email-emphasis";
+import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form";
+import { SuccessCheck } from "@/features/auth/components/success-check";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 

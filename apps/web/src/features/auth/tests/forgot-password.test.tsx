@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ForgotPasswordPage } from "../forgot-password-page";
+import { ForgotPasswordPage } from "../pages/forgot-password";
 import { Toaster } from "@/components/ui/sonner";
 import { authClient } from "@/shared/auth/client";
 

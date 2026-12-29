@@ -1,4 +1,4 @@
-import { initialsFromName } from "@/features/account/display-name";
+import { initialsFromName } from "@/features/account/utils/display-name";
 import { cn } from "@/shared/cn";
 
 type UserAvatarProps = {

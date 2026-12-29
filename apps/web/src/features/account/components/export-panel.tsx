@@ -2,7 +2,7 @@ import { Download, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import { useExport } from "@/features/account/use-export";
+import { useExport } from "@/features/account/api/use-export";
 
 export function ExportPanel() {
   const { t } = useTranslation("account");

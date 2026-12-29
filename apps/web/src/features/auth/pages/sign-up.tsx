@@ -2,9 +2,9 @@ import { displayName, type SignUpInput } from "@naji/schemas";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { AuthCard } from "@/features/auth/auth-card";
-import { SignUpForm } from "@/features/auth/sign-up-form";
-import { SocialSignIn } from "@/features/auth/social-sign-in";
+import { AuthCard } from "@/features/auth/components/auth-card";
+import { SignUpForm } from "@/features/auth/components/sign-up-form";
+import { SocialSignIn } from "@/features/auth/components/social-sign-in";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 

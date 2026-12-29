@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { authorizationRedirect, grantedScopes, readOAuthRequest } from "@/features/auth/oauth-request";
+import { authorizationRedirect, grantedScopes, readOAuthRequest } from "@/features/auth/utils/oauth-request";
 
 const NOW = new Date("2026-12-21T12:00:00Z");
 const EXP = String(Math.floor(NOW.getTime() / 1000) + 600);

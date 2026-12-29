@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 
-import { SignUpPage } from "@/features/auth/sign-up-page";
+import { SignUpPage } from "@/features/auth/pages/sign-up";
 import { sessionQueryOptions } from "@/shared/auth/session";
 
 export const Route = createFileRoute("/signup")({

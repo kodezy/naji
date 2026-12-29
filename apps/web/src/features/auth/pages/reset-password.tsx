@@ -3,8 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import { AuthCard } from "@/features/auth/auth-card";
-import { ResetPasswordForm } from "@/features/auth/reset-password-form";
+import { AuthCard } from "@/features/auth/components/auth-card";
+import { ResetPasswordForm } from "@/features/auth/components/reset-password-form";
 import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 
