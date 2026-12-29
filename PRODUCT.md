@@ -188,7 +188,7 @@ The `Inventory` page includes each asset with at least one matching stock with u
 ### Categories
 
 - Each game owns its categories. Creating a game also creates `Item`, `Character`, and `Currency`, or the known game's own categories, and further categories are added on that game. Pick an icon for each from a curated Lucide set. The icon marks the category's assets wherever they are listed.
-- Each game also owns service categories, each with its own icon. A game created by typing its name starts with `Level`, `Quest`, `Skill`, and `Intermediary`; a known game brings its own. Service categories can be renamed, are unique within their game, take an icon from the same set as asset categories, and cannot be deleted while a service uses them.
+- Each game also owns service categories, each with its own icon. A game created by typing its name starts with `Level`, `Quest`, `Skill`, and `Intermediary`; a known game brings its own. Service categories can be renamed, are unique within their game, and take an icon from the same set as asset categories.
 - Each game owns its services, each with a name and a service category. A service name is unique within its game regardless of letter case, can be renamed, can move to another service category of its game, and cannot be deleted while a transaction uses it. A rename or a category change shows on the service's past transactions. A new service can also be registered while recording a service, by name and category, and cannot be created from an edit.
 - A game's page has four tabs: Accounts, Servers, Assets, and Services. Assets holds the assets and the asset categories; Services holds the services and the service categories.
 - Naji keeps the names of known games: Tibia, Old School RuneScape, RuneScape 3, Counter-Strike 2, and Albion Online. Creating one of them takes a choice and a confirmation, and brings only its categories and service categories. The user registers its servers, assets (currencies included), and services on the game page. Any other game is created by typing its name, and has no known names. Known names are in English in both languages of the interface.
@@ -334,7 +334,8 @@ The original PRD left three behaviors open. These are the decisions.
 **Registry edit and delete policy**
 
 - Renaming is always allowed.
-- Deleting an account, server, asset, category, or service is rejected when transactions or child records are linked. A stock left empty by deleted or moved transactions does not count; deleting its account, server, or asset removes it.
+- Deleting an account, server, asset, or service is rejected when transactions are linked. A stock left empty by deleted or moved transactions does not count; deleting its account, server, or asset removes it.
+- Deleting a category or service category in use asks for another category of the same game, moves its assets or services there, and deletes it, with no partial changes. Without a destination the delete is rejected. Stock, costs, and profit do not change.
 - The game of an account, server, or asset cannot change.
 - Changing an asset's category is allowed when the category belongs to the same game, and does not affect inventory.
 - Deleting a customer, individually or in bulk, keeps their transactions in the history without a customer. Editing name and phone is free.

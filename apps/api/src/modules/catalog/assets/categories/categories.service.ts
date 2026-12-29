@@ -38,8 +38,14 @@ export class CategoriesService {
     return toCategory(await uniqueName(() => this.categories.update(userId, id, input)));
   }
 
-  async delete(userId: string, id: string) {
-    await this.find(userId, id);
+  async delete(userId: string, id: string, moveTo?: string) {
+    const { gameId } = await this.find(userId, id);
+
+    if (moveTo) {
+      await this.moveAndDelete(userId, id, moveTo, gameId);
+
+      return;
+    }
 
     if ((await this.categories.countAssets(userId, id)) > 0) {
       throw inUse("The category still has assets");
@@ -52,6 +58,22 @@ export class CategoriesService {
     if (!(await this.categories.inGame(userId, id, gameId, db))) {
       throw invalidReference("The category does not belong to this game");
     }
+  }
+
+  private async moveAndDelete(userId: string, id: string, moveTo: string, gameId: string) {
+    if (moveTo === id) {
+      throw invalidReference("A category cannot move its assets to itself", { field: "moveTo" });
+    }
+
+    await this.categories.transact(async (tx) => {
+      await this.games.lock(tx, userId, gameId);
+
+      if (!(await this.categories.inGame(userId, moveTo, gameId, tx))) {
+        throw invalidReference("The destination category does not belong to this game", { field: "moveTo" });
+      }
+
+      await this.categories.moveAssetsAndDelete(tx, userId, id, moveTo);
+    });
   }
 
   private async find(userId: string, id: string) {

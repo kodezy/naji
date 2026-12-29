@@ -72,13 +72,17 @@ export class GamesService {
     return this.games.contents(userId, id);
   }
 
+  async lock(tx: Prisma.TransactionClient, userId: string, id: string) {
+    return orNotFound(await this.games.lock(tx, userId, id));
+  }
+
   async lockForDeletion(
     tx: Prisma.TransactionClient,
     userId: string,
     id: string,
     { name, ...impact }: DeleteGameWithRecordsInput,
   ) {
-    const game = orNotFound(await this.games.lock(tx, userId, id));
+    const game = await this.lock(tx, userId, id);
 
     if (game.name !== name) {
       throw conflict("The game name changed. Open the dialog again to confirm the current name");

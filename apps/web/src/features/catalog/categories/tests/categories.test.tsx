@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,9 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 }));
 
 const fetcher = vi.mocked(apiFetch);
+
+const ITEM = { id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null };
+const GEAR = { id: "c2", gameId: "g1", name: "Gear", icon: "shield", referenceId: null };
 
 function mutations() {
   return fetcher.mock.calls.filter(([, init]) => init?.method && init.method !== "GET");
@@ -33,9 +36,9 @@ function Harness() {
   );
 }
 
-function renderCategories() {
+function renderCategories(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <TooltipProvider>
         <Harness />
       </TooltipProvider>
@@ -165,6 +168,107 @@ describe("Categories", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.getByText("Item")).toBeInTheDocument();
     expect(document.querySelector("[role='alert'].text-destructive")).toBeNull();
+  });
+
+  it("moves the assets of a category in use to the chosen one and deletes it", async () => {
+    let deleted = false;
+    const assets = [
+      { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null },
+      { id: "x2", gameId: "g1", categoryId: "c1", name: "Giant Sword", referenceId: null },
+    ];
+
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method === "DELETE") {
+        deleted = true;
+
+        return undefined;
+      }
+
+      if (path === "/api/assets") {
+        return assets.map((asset) => (deleted ? { ...asset, categoryId: "c2" } : asset));
+      }
+
+      return path === "/api/categories" ? (deleted ? [GEAR] : [ITEM, GEAR]) : [];
+    });
+    renderCategories();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete Item" }));
+    const dialog = screen.getByRole("alertdialog");
+
+    expect(await within(dialog).findByText("2 assets use this category. Move them to:")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Move and delete" })).toBeDisabled();
+
+    within(dialog).getByRole("combobox", { name: "Destination category" }).focus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Gear"]);
+
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Move and delete" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(mutations().map(([path, init]) => [path, init?.method])).toEqual([
+      ["/api/categories/c1?moveTo=c2", "DELETE"],
+    ]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete Gear" }));
+
+    expect(await screen.findByText(/^2 assets use this category/)).toBeInTheDocument();
+  });
+
+  it("asks for another category when the only one is in use", async () => {
+    fetcher.mockImplementation(async (path) =>
+      path === "/api/categories"
+        ? [ITEM]
+        : path === "/api/assets"
+          ? [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null }]
+          : [],
+    );
+    renderCategories();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete Item" }));
+    const dialog = screen.getByRole("alertdialog");
+
+    expect(
+      await within(dialog).findByText("1 asset uses this category. Create another category to move it to."),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Delete" })).toBeDisabled();
+  });
+
+  it("asks again when the chosen category disappears while the dialog is open", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    fetcher.mockImplementation(async (path) =>
+      path === "/api/categories"
+        ? [ITEM, GEAR, { ...GEAR, id: "c3", name: "Mount" }]
+        : path === "/api/assets"
+          ? [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null }]
+          : [],
+    );
+    renderCategories(client);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete Item" }));
+    (await screen.findByRole("combobox", { name: "Destination category" })).focus();
+    await userEvent.keyboard("{Enter}{Enter}");
+
+    expect(screen.getByRole("button", { name: "Move and delete" })).toBeEnabled();
+
+    act(() => client.setQueryData(["categories"], [ITEM, { ...GEAR, id: "c3", name: "Mount" }]));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Move and delete" })).toBeDisabled());
+    expect(screen.getByRole("combobox", { name: "Destination category" })).toHaveTextContent("Choose a category");
+  });
+
+  it("waits for the assets before allowing the delete", async () => {
+    fetcher.mockImplementation((path) =>
+      path === "/api/assets" ? new Promise(() => {}) : Promise.resolve(path === "/api/categories" ? [ITEM] : []),
+    );
+    renderCategories();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete Item" }));
+
+    expect(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" })).toBeDisabled();
   });
 
   it("sends one delete request on a double click", async () => {

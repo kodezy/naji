@@ -3,22 +3,27 @@ import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import {
+  type CategoryUsage,
+  DeleteCategoryDialog,
+} from "@/features/catalog/categories/components/delete-category-dialog";
 import { IconPicker } from "@/features/catalog/categories/components/icon-picker";
-import type { CatalogNoun } from "@/features/catalog/components/catalog-create-dialog";
 import { CatalogList } from "@/features/catalog/components/catalog-list";
 import { describeApiError } from "@/shared/api/describe-error";
 import {
+  type CategoryResource,
   useCreateCollectionItem,
-  useDeleteCollectionItem,
+  useDeleteCategory,
   useUpdateCollectionItem,
 } from "@/shared/api/use-collection-mutations";
 import { notifyError } from "@/shared/feedback/notify";
 
 type IconCatalogListProps = {
-  noun: CatalogNoun;
-  resource: "categories" | "serviceCategories";
+  noun: "category" | "serviceCategory";
+  resource: CategoryResource;
   gameId: string;
   items: { id: string; name: string; icon: CategoryIconKey }[];
+  usage: CategoryUsage;
   loading: boolean;
   failed: boolean;
   emptyIcon: LucideIcon;
@@ -27,11 +32,11 @@ type IconCatalogListProps = {
   onRetry: () => void;
 };
 
-export function IconCatalogList({ noun, resource, gameId, items, emptyIcon, ...rest }: IconCatalogListProps) {
+export function IconCatalogList({ noun, resource, gameId, items, usage, emptyIcon, ...rest }: IconCatalogListProps) {
   const { t } = useTranslation("catalog");
   const create = useCreateCollectionItem(resource);
   const update = useUpdateCollectionItem(resource);
-  const remove = useDeleteCollectionItem(resource);
+  const remove = useDeleteCategory(resource);
   const [newIcon, setNewIcon] = useState<CategoryIconKey>("tag");
 
   async function createItem(name: string) {
@@ -67,9 +72,18 @@ export function IconCatalogList({ noun, resource, gameId, items, emptyIcon, ...r
           }
         />
       )}
+      renderDeleteDialog={({ item, ...dialog }) => (
+        <DeleteCategoryDialog
+          noun={noun}
+          category={item}
+          destinations={items.filter(({ id }) => id !== item.id)}
+          usage={usage}
+          {...dialog}
+        />
+      )}
       onCreate={createItem}
       onRename={(id, name) => update.mutateAsync({ id, body: { name } })}
-      onDelete={(id) => remove.mutateAsync(id)}
+      onDelete={(id, moveTo) => remove.mutateAsync({ id, moveTo })}
     />
   );
 }

@@ -1,6 +1,8 @@
 import {
   type CreateCategoryInput,
   createCategorySchema,
+  type DeleteCategoryQuery,
+  deleteCategoryQuerySchema,
   type GameScopedQuery,
   gameScopedQuerySchema,
   type SessionUser,
@@ -46,7 +48,11 @@ export class CategoriesController {
 
   @Delete(":id")
   @HttpCode(204)
-  remove(@CurrentUser() user: SessionUser, @Param("id") id: string) {
-    return this.categories.delete(user.id, id);
+  remove(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Query(new ZodValidationPipe(deleteCategoryQuerySchema)) { moveTo }: DeleteCategoryQuery,
+  ) {
+    return this.categories.delete(user.id, id, moveTo);
   }
 }

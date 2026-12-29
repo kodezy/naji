@@ -18,6 +18,13 @@ import { sameFoldedName } from "@/shared/format/name";
 
 type Item = { id: string; name: string; referenceId?: string | null };
 
+type DeleteDialogProps<T extends Item> = {
+  item: T;
+  pending: boolean;
+  onConfirm: (moveTo?: string) => void;
+  onClose: () => void;
+};
+
 type CatalogListProps<T extends Item> = {
   noun: CatalogNoun;
   items: T[];
@@ -30,18 +37,19 @@ type CatalogListProps<T extends Item> = {
   suggestions?: CreateSuggestions;
   renderPrefix?: (item: T) => ReactNode;
   renderMeta?: (item: T) => ReactNode;
+  renderDeleteDialog?: (props: DeleteDialogProps<T>) => ReactNode;
   onCreatingChange: (open: boolean) => void;
   onRetry: () => void;
   onCreate: (name: string) => Promise<unknown>;
   onRename: (id: string, name: string) => Promise<unknown>;
-  onDelete: (id: string) => Promise<unknown>;
+  onDelete: (id: string, moveTo?: string) => Promise<unknown>;
 };
 
 export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
   const { t } = useTranslation("catalog");
   const { t: common } = useTranslation("common");
   const { noun, items, loading, failed, creating, emptyIcon: EmptyIcon, createPrefix, createExtra } = props;
-  const { renderPrefix, renderMeta, onCreatingChange } = props;
+  const { renderPrefix, renderMeta, renderDeleteDialog, onCreatingChange } = props;
   const [editing, setEditing] = useState<Item & { error?: string }>();
   const [deleting, setDeleting] = useState<T>();
   const [deletePending, setDeletePending] = useState(false);
@@ -101,7 +109,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
     }
   }
 
-  async function confirmDelete() {
+  async function confirmDelete(moveTo?: string) {
     if (!deleting) {
       return;
     }
@@ -109,7 +117,7 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
     setDeletePending(true);
 
     try {
-      await props.onDelete(deleting.id);
+      await props.onDelete(deleting.id, moveTo);
       notifySuccess(copy.deleted);
     } catch (failure) {
       notifyError(t(`kinds.${noun}.notDeleted`, { reason: describeApiError(failure) }));
@@ -208,15 +216,25 @@ export function CatalogList<T extends Item>(props: CatalogListProps<T>) {
           ))}
         </ul>
       )}
-      <ConfirmDialog
-        open={deleting !== undefined}
-        title={t(`kinds.${noun}.deleteTitle`, { name: deleting?.name ?? copy.fallbackName })}
-        description={copy.deleteDescription}
-        confirmLabel={common("delete")}
-        pending={deletePending}
-        onConfirm={confirmDelete}
-        onOpenChange={(open) => !open && setDeleting(undefined)}
-      />
+      {renderDeleteDialog ? (
+        deleting &&
+        renderDeleteDialog({
+          item: deleting,
+          pending: deletePending,
+          onConfirm: confirmDelete,
+          onClose: () => setDeleting(undefined),
+        })
+      ) : (
+        <ConfirmDialog
+          open={deleting !== undefined}
+          title={t(`kinds.${noun}.deleteTitle`, { name: deleting?.name ?? copy.fallbackName })}
+          description={copy.deleteDescription}
+          confirmLabel={common("delete")}
+          pending={deletePending}
+          onConfirm={() => confirmDelete()}
+          onOpenChange={(open) => !open && setDeleting(undefined)}
+        />
+      )}
       <CatalogCreateDialog
         noun={noun}
         open={creating}
