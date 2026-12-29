@@ -11,20 +11,14 @@ import { FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { AttachmentChanges } from "@/features/transactions/attachments/api/transaction-media";
 import { TransactionAttachments } from "@/features/transactions/attachments/components/transaction-attachments";
-import {
-  attachmentsAreDirty,
-  attachmentsFromMedia,
-  type FormAttachment,
-  type Rejection,
-  revokePreviews,
-  stagedAttachment,
-} from "@/features/transactions/attachments/utils/attachments";
+import { useAttachmentDraft } from "@/features/transactions/attachments/hooks/use-attachment-draft";
 import { AssetFields } from "@/features/transactions/form/components/asset-fields";
 import { LocationFields } from "@/features/transactions/form/components/location-fields";
 import { ServiceFields } from "@/features/transactions/form/components/service-fields";
 import { useSaleStock } from "@/features/transactions/form/hooks/use-sale-stock";
-import { type AttachmentChanges, useSaveTransaction } from "@/features/transactions/form/hooks/use-save-transaction";
+import { type SaveResult, useSaveTransaction } from "@/features/transactions/form/hooks/use-save-transaction";
 import { toAssetCreateInput, toAssetUpdateInput } from "@/features/transactions/form/values/asset";
 import { toServiceCreateInput, toServiceUpdateInput } from "@/features/transactions/form/values/service";
 import type { TransactionFormValues } from "@/features/transactions/form/values/shared";
@@ -94,12 +88,7 @@ export function TransactionForm({
   const customers = useCustomers().data ?? [];
   const save = useSaveTransaction(isEdit ? transaction : undefined);
   const focused = useRef(false);
-  const [attachments, setAttachments] = useState<FormAttachment[]>(() =>
-    attachmentsFromMedia(save.record?.media ?? []),
-  );
-  const [rejections, setRejections] = useState<Rejection[]>([]);
-  const attachmentsRef = useRef(attachments);
-  const baselineIds = save.record?.media.map((item) => item.id) ?? [];
+  const draft = useAttachmentDraft(save.record?.media ?? []);
   const form = useZodForm<TransactionFormValues>({
     resolver: zodResolver(schema),
     defaultValues: isEdit
@@ -109,7 +98,6 @@ export function TransactionForm({
   const { control, setValue, setFocus, setError, clearErrors, getValues, formState } = form;
   const { errors, dirtyFields, isSubmitting } = formState;
   const edited = Object.keys(dirtyFields).length > 0;
-  const attachmentsDirty = attachmentsAreDirty(attachments, baselineIds);
   const [gameId, newCustomerName] = useWatch({ control, name: ["gameId", "newCustomerName"] });
   const inventory = useInventory({ gameId }, !isEdit && kind === "ASSET" && Boolean(gameId));
   const saleStock = useSaleStock({ form, kind, isEdit, paused: isSubmitting || save.isCreated });
@@ -129,16 +117,10 @@ export function TransactionForm({
   }, [locale, getValues, setValue, formState.isSubmitted, money]);
 
   useEffect(() => {
-    attachmentsRef.current = attachments;
-  }, [attachments]);
-
-  useEffect(() => {
-    onDirtyChange(edited || attachmentsDirty);
+    onDirtyChange(edited || draft.isDirty);
 
     return () => onDirtyChange(false);
-  }, [edited, attachmentsDirty, onDirtyChange]);
-
-  useEffect(() => () => revokePreviews(attachmentsRef.current), []);
+  }, [edited, draft.isDirty, onDirtyChange]);
 
   useEffect(() => {
     if (focused.current || gamesQuery.isPending) {
@@ -173,6 +155,10 @@ export function TransactionForm({
   const gameCategories = categories.filter((category) => category.gameId === gameId);
   const gameServices = services.filter((candidate) => candidate.gameId === gameId);
   const gameServiceCategories = serviceCategories.filter((category) => category.gameId === gameId);
+  const newRecords = [
+    { field: "assetId", nameField: "newAssetName", query: assetsQuery },
+    { field: "serviceId", nameField: "newServiceName", query: servicesQuery },
+  ] as const;
 
   function changeGame(next: string, onChange: (value: string) => void) {
     onChange(next);
@@ -202,39 +188,13 @@ export function TransactionForm({
   }
 
   async function submit(values: TransactionFormValues) {
-    const add = attachments.flatMap((attachment) =>
-      attachment.file && attachment.operationId ? [{ file: attachment.file, operationId: attachment.operationId }] : [],
-    );
-    const keepIds = new Set(
-      attachments.flatMap((attachment) => (attachment.id && !attachment.file ? [attachment.id] : [])),
-    );
-    const remove = baselineIds.filter((id) => !keepIds.has(id));
-
     try {
-      const result = await saveRecord(values, { add, remove });
+      const result = await saveRecord(values, draft.changes());
 
       if (result.failedUploads.length > 0 || result.failedDeletes.length > 0) {
-        const staged = new Map(attachments.flatMap((item) => (item.file ? [[item.file, item] as const] : [])));
-
         form.reset(result.transaction ? withSavedRecords(values, result.transaction) : values);
-        setAttachments([
-          ...attachmentsFromMedia(result.media),
-          ...result.failedUploads.map(({ file, operationId }) => {
-            const previous = staged.get(file);
-
-            return {
-              ...(previous ?? stagedAttachment(file, operationId)),
-              failed: true,
-            };
-          }),
-        ]);
-        notifyError(
-          result.failedUploads.length > 0 && result.failedDeletes.length > 0
-            ? t("attachmentsNotUpdated")
-            : result.failedDeletes.length > 0
-              ? t("attachmentsNotRemoved")
-              : t("attachmentsNotUploaded"),
-        );
+        draft.keepFailed(result);
+        notifyError(t(unsavedAttachmentsKey(result)));
 
         return;
       }
@@ -242,24 +202,20 @@ export function TransactionForm({
       notifySuccess(creating ? t("created") : t("changesSaved"));
       onDone();
     } catch (error) {
-      if (isDuplicateName(error) && hasField(error.details, "assetId")) {
-        if (getValues("gameId") === values.gameId && getValues("newAssetName") === values.newAssetName) {
-          setError("assetId", { type: "server", message: error.code }, { shouldFocus: true });
+      if (isDuplicateName(error)) {
+        const duplicate = newRecords.find(({ field }) => hasField(error.details, field));
+
+        if (duplicate) {
+          const { field, nameField, query } = duplicate;
+
+          if (getValues("gameId") === values.gameId && getValues(nameField) === values[nameField]) {
+            setError(field, { type: "server", message: error.code }, { shouldFocus: true });
+          }
+
+          void query.refetch();
+
+          return;
         }
-
-        void assetsQuery.refetch();
-
-        return;
-      }
-
-      if (isDuplicateName(error) && hasField(error.details, "serviceId")) {
-        if (getValues("gameId") === values.gameId && getValues("newServiceName") === values.newServiceName) {
-          setError("serviceId", { type: "server", message: error.code }, { shouldFocus: true });
-        }
-
-        void servicesQuery.refetch();
-
-        return;
       }
 
       notifyError(error instanceof ApiRequestError ? error.message : t("saveFailed"));
@@ -440,15 +396,23 @@ export function TransactionForm({
           </FieldControl>
         </Field>
         <TransactionAttachments
-          attachments={attachments}
-          rejections={rejections}
-          onChange={setAttachments}
-          onReject={setRejections}
+          attachments={draft.attachments}
+          rejections={draft.rejections}
+          onChange={draft.setAttachments}
+          onReject={draft.setRejections}
         />
       </FormDialogBody>
       <FormDialogFooter submitting={isSubmitting} submitLabel={isEdit ? t("saveChanges") : t("create")} />
     </form>
   );
+}
+
+function unsavedAttachmentsKey({ failedUploads, failedDeletes }: SaveResult) {
+  if (failedDeletes.length === 0) {
+    return "attachmentsNotUploaded";
+  }
+
+  return failedUploads.length > 0 ? "attachmentsNotUpdated" : "attachmentsNotRemoved";
 }
 
 function hasField(details: unknown, field: string): boolean {
