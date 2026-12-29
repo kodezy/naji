@@ -17,10 +17,10 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { EmptyFrame } from "@/components/ui/empty-frame";
 import { RowExpander } from "@/components/ui/row-expander";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TableEmptyRow } from "@/components/ui/table-empty-row";
+import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { CategoryIcon } from "@/components/values/category-icon";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
@@ -68,8 +68,6 @@ const tableColumns = column.columns([
 ]);
 
 const NO_ASSETS: InventoryAsset[] = [];
-
-const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
 
 type InventoryTableProps = {
   sort: SortState<InventorySortKey> | undefined;
@@ -145,16 +143,7 @@ export function InventoryTable(props: InventoryTableProps) {
         </TableHeader>
         {(loading || empty) && (
           <TableBody>
-            {loading &&
-              SKELETON_ROWS.map((id) => (
-                <TableRow key={id} className="hover:bg-transparent">
-                  {COLUMNS.map(({ key }) => (
-                    <TableCell key={key}>
-                      <Skeleton className="h-4 w-full" />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
+            {loading && <TableSkeleton rows={5} columns={COLUMNS} />}
             {empty && (
               <TableEmptyRow colSpan={COLUMNS.length} className="h-90">
                 <InventoryEmpty {...props} />

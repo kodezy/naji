@@ -16,11 +16,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyFrame } from "@/components/ui/empty-frame";
 import { RowActions } from "@/components/ui/row-actions";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TableEmptyRow } from "@/components/ui/table-empty-row";
 import { TableRefreshBar } from "@/components/ui/table-refresh-bar";
+import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
@@ -42,8 +42,6 @@ const COLUMNS = [
   { key: "lastTransaction", labelKey: "lastTransaction", width: "w-42", align: "right" },
   { key: "actions", labelKey: "actions", width: "w-20", align: "left" },
 ] as const;
-
-const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -145,16 +143,7 @@ export function CustomersTable(props: CustomersTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {loading &&
-            SKELETON_ROWS.map((id) => (
-              <TableRow key={id} data-slot="skeleton-row" className="hover:bg-transparent">
-                {COLUMNS.map(({ key }) => (
-                  <TableCell key={key}>
-                    <Skeleton className="h-4 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
+          {loading && <TableSkeleton rows={5} columns={COLUMNS} />}
           {empty && (
             <TableEmptyRow colSpan={COLUMNS.length} className="h-90">
               <EmptyState
