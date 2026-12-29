@@ -1,4 +1,5 @@
 import { apiErrorSchema, communitySchema, communitySummarySchema } from "@naji/schemas";
+import type { Response } from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -6,6 +7,8 @@ import { resetDatabase } from "../../../../test/support/db.js";
 import { type TestAgent, testApp } from "../../../../test/support/http.js";
 import { signUp } from "../../../../test/support/ledger-fixture.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
+
+const OVERLAP_ROUNDS = 12;
 
 describe("communities", () => {
   const ready = testApp();
@@ -218,6 +221,42 @@ describe("communities", () => {
       await agent.patch(`/api/communities/${community.id}`).send({ customerIds: [] });
 
       expect(await membersOf(agent, community.id)).toEqual([]);
+    });
+
+    it.each<[string, (agent: TestAgent, guild: string, ana: string, bruno: string) => PromiseLike<Response>[]]>([
+      [
+        "two edits name different customers",
+        (agent, guild, ana, bruno) => [
+          agent.patch(`/api/communities/${guild}`).send({ customerIds: [ana] }),
+          agent.patch(`/api/communities/${guild}`).send({ customerIds: [bruno] }),
+        ],
+      ],
+      [
+        "two edits name the same customer",
+        (agent, guild, ana) => [
+          agent.patch(`/api/communities/${guild}`).send({ customerIds: [ana] }),
+          agent.patch(`/api/communities/${guild}`).send({ customerIds: [ana] }),
+        ],
+      ],
+      [
+        "the community and the customer name each other",
+        (agent, guild, ana) => [
+          agent.patch(`/api/communities/${guild}`).send({ customerIds: [ana] }),
+          agent.patch(`/api/customers/${ana}`).send({ communityIds: [guild] }),
+        ],
+      ],
+    ])("keeps one member when %s at once", async (_case, edit) => {
+      const agent = await signedUp();
+
+      for (let round = 0; round < OVERLAP_ROUNDS; round += 1) {
+        const ana = await createCustomer(agent, `Ana ${round}`);
+        const bruno = await createCustomer(agent, `Bruno ${round}`);
+        const guild = await createCommunity(agent, { name: `Guild ${round}` });
+        const results = await Promise.all(edit(agent, guild.id, ana, bruno));
+
+        expect(results.map(({ status }) => status)).toEqual([200, 200]);
+        expect(await membersOf(agent, guild.id)).toHaveLength(1);
+      }
     });
 
     it("rejects a customer that is not the user's and creates nothing", async () => {
