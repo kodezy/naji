@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { RankedBarList } from "@/features/performance/ranked-bar-list";
+import { RankedBarList } from "@/features/performance/components/ranked-bar-list";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <a href="/transactions">{children}</a>,

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Summary } from "@/features/performance/api/use-performance";
-import { indicatorChange } from "@/features/performance/comparison";
+import { indicatorChange } from "@/features/performance/utils/comparison";
 import { cn } from "@/shared/cn";
 import { useFormat } from "@/shared/i18n/use-format";
 

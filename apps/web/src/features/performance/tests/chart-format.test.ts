@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { axisPercent, formatBucketLabel, formatTick, tooltipPercent } from "@/features/performance/chart-format";
+import { axisPercent, formatBucketLabel, formatTick, tooltipPercent } from "@/features/performance/utils/chart-format";
 import i18n from "@/shared/i18n/i18n";
 
 describe("chart ticks", () => {
