@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CatalogSection } from "@/features/catalog/catalog-section";
-import { ServiceCategoriesList } from "@/features/catalog/categories/service-categories-list";
-import { ServicesList } from "@/features/catalog/games/services-list";
+import { ServiceCategoriesList } from "@/features/catalog/categories/components/service-categories-list";
+import { CatalogSection } from "@/features/catalog/components/catalog-section";
+import { ServicesList } from "@/features/catalog/games/components/services-list";
 import { useServiceCategories, useServices } from "@/shared/api/use-collections";
 
 type Section = "services" | "categories";

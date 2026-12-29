@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { GamePage } from "@/features/catalog/games/game-page";
+import { GamePage } from "@/features/catalog/games/pages/details";
 
 const searchSchema = z.object({
   tab: z.enum(["accounts", "servers", "assets", "services"]).optional().catch(undefined),

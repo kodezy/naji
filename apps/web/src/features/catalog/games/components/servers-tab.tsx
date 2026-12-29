@@ -1,9 +1,9 @@
 import { Globe } from "lucide-react";
 import { useState } from "react";
 
-import { CatalogList } from "@/features/catalog/catalog-list";
-import { type ReferencePick, toReferenceInput } from "@/features/catalog/reference-pick";
-import { useReferenceGameId } from "@/features/catalog/use-reference";
+import { CatalogList } from "@/features/catalog/components/catalog-list";
+import { useReferenceGameId } from "@/features/catalog/reference/api/use-reference";
+import { type ReferencePick, toReferenceInput } from "@/features/catalog/reference/utils/reference-pick";
 import {
   useCreateCollectionItem,
   useDeleteCollectionItem,

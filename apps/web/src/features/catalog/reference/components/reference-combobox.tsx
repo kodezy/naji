@@ -2,9 +2,9 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CreatableCombobox, type CreatableComboboxProps } from "@/components/ui/creatable-combobox";
-import type { ReferencePick } from "@/features/catalog/reference-pick";
-import { type OwnedRecord, offeredNames } from "@/features/catalog/suggestions";
-import { type SuggestionKind, useSuggestions } from "@/features/catalog/use-reference";
+import { type SuggestionKind, useSuggestions } from "@/features/catalog/reference/api/use-reference";
+import type { ReferencePick } from "@/features/catalog/reference/utils/reference-pick";
+import { type OwnedRecord, offeredNames } from "@/features/catalog/reference/utils/suggestions";
 
 const LOAD_AHEAD = "0px 0px 200px";
 

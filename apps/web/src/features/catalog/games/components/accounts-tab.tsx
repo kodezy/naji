@@ -1,6 +1,6 @@
 import { UserRound } from "lucide-react";
 
-import { CatalogList } from "@/features/catalog/catalog-list";
+import { CatalogList } from "@/features/catalog/components/catalog-list";
 import {
   useCreateCollectionItem,
   useDeleteCollectionItem,

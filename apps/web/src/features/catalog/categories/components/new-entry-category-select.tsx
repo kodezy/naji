@@ -4,7 +4,7 @@ import type { Ref } from "react";
 import { FieldControl } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CategoryIcon } from "@/components/values/category-icon";
-import { findPickedCategory } from "@/features/catalog/reference-pick";
+import { findPickedCategory } from "@/features/catalog/reference/utils/reference-pick";
 
 const FROM_REFERENCE = "__reference__";
 

@@ -2,7 +2,7 @@ import type { Game } from "@naji/schemas";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { GameNameEditor } from "@/features/catalog/games/game-name-editor";
+import { GameNameEditor } from "@/features/catalog/games/components/game-name-editor";
 
 export function GameTitle({ game }: { game: Game }) {
   const { t } = useTranslation("catalog");

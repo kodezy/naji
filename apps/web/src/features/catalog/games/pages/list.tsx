@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { CreateButton } from "@/components/ui/create-button";
-import { GamesList } from "@/features/catalog/games/games-list";
-import { NewGameDialog } from "@/features/catalog/games/new-game-dialog";
+import { GamesList } from "@/features/catalog/games/components/games-list";
+import { NewGameDialog } from "@/features/catalog/games/components/new-game-dialog";
 
 export function GamesPage({ createOpen = false }: { createOpen?: boolean }) {
   const { t } = useTranslation("layout");

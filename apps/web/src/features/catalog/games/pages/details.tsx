@@ -6,11 +6,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { CreateButton } from "@/components/ui/create-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AccountsTab } from "@/features/catalog/games/accounts-tab";
-import { AssetsTab } from "@/features/catalog/games/assets-tab";
-import { GameTitle } from "@/features/catalog/games/game-title";
-import { ServersTab } from "@/features/catalog/games/servers-tab";
-import { ServicesTab } from "@/features/catalog/games/services-tab";
+import { AccountsTab } from "@/features/catalog/games/components/accounts-tab";
+import { AssetsTab } from "@/features/catalog/games/components/assets-tab";
+import { GameTitle } from "@/features/catalog/games/components/game-title";
+import { ServersTab } from "@/features/catalog/games/components/servers-tab";
+import { ServicesTab } from "@/features/catalog/games/components/services-tab";
 import { useGames, usePrefetchGameCatalog } from "@/shared/api/use-collections";
 
 type GameTab = "accounts" | "servers" | "assets" | "services";

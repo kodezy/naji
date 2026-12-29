@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRealtime } from "@/app/layout/use-realtime";
-import { REFERENCE_QUERY_KEY } from "@/features/catalog/use-reference";
+import { REFERENCE_QUERY_KEY } from "@/features/catalog/reference/api/use-reference";
 import { ApiRequestError } from "@/shared/api/client";
 import { SESSION_QUERY_KEY } from "@/shared/auth/session";
 

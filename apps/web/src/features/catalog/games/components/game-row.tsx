@@ -3,8 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
 import { RowActions } from "@/components/ui/row-actions";
-import { DeleteGameDialog } from "@/features/catalog/games/delete-game-dialog";
-import { GameNameEditor } from "@/features/catalog/games/game-name-editor";
+import { DeleteGameDialog } from "@/features/catalog/games/components/delete-game-dialog";
+import { GameNameEditor } from "@/features/catalog/games/components/game-name-editor";
 
 export function GameRow({ game, summary }: { game: Game; summary: ReactNode }) {
   const [editing, setEditing] = useState(false);

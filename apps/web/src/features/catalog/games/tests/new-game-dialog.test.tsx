@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NewGameDialog } from "@/features/catalog/games/new-game-dialog";
+import { NewGameDialog } from "@/features/catalog/games/components/new-game-dialog";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { setLocale } from "@/shared/i18n/store";
 

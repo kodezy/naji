@@ -8,7 +8,7 @@ import { Field, FieldControl } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { NewEntryCategorySelect } from "@/features/catalog/categories/new-entry-category-select";
+import { NewEntryCategorySelect } from "@/features/catalog/categories/components/new-entry-category-select";
 import { MoneyInput } from "@/features/transactions/form/money-input";
 import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
 import { ServiceStatusLabel } from "@/features/transactions/service-status";

@@ -5,14 +5,15 @@ import { useTranslation } from "react-i18next";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
-import type { CatalogNoun } from "@/features/catalog/catalog-noun";
-import { ReferenceCombobox } from "@/features/catalog/reference-combobox";
-import type { ReferencePick } from "@/features/catalog/reference-pick";
-import type { OwnedRecord } from "@/features/catalog/suggestions";
-import type { SuggestionKind } from "@/features/catalog/use-reference";
+import type { SuggestionKind } from "@/features/catalog/reference/api/use-reference";
+import { ReferenceCombobox } from "@/features/catalog/reference/components/reference-combobox";
+import type { ReferencePick } from "@/features/catalog/reference/utils/reference-pick";
+import type { OwnedRecord } from "@/features/catalog/reference/utils/suggestions";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { cn } from "@/shared/cn";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
+
+export type CatalogNoun = "account" | "server" | "asset" | "service" | "category" | "serviceCategory";
 
 export type CreateSuggestions = {
   kind: SuggestionKind;

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { CategoriesList } from "@/features/catalog/categories/categories-list";
+import { CategoriesList } from "@/features/catalog/categories/components/categories-list";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({

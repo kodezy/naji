@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { CatalogCreateDialog } from "@/features/catalog/catalog-create-dialog";
-import { CatalogList } from "@/features/catalog/catalog-list";
+import { CatalogCreateDialog } from "@/features/catalog/components/catalog-create-dialog";
+import { CatalogList } from "@/features/catalog/components/catalog-list";
 import { ApiRequestError } from "@/shared/api/client";
 
 describe("CatalogCreateDialog", () => {

@@ -50,7 +50,7 @@ The web root `/` is the public landing page (`features/landing`); a signed-in pe
 Code that changes together lives together:
 
 - `routes/` only declares the path and search schema, and renders a page from a feature.
-- `features/<domain>/` holds the page, components, and data hooks of one domain. Its root holds folders and, at most, `page.tsx`; the table below says what each folder holds. A folder exists only when it has files. In `catalog`, `games` may use `categories`, never the reverse.
+- `features/<domain>/` holds the page, components, and data hooks of one domain. Its root holds folders and, at most, `page.tsx`; the table below says what each folder holds. A folder exists only when it has files. In `catalog`, imports go one way, `games` → `categories` → `components` → `reference`, and each part may use any part after it.
 - `app/` holds the providers, the router, the fallback pages, the signed-in layout, and the splash and pointer effects that only it mounts (`effects`).
 - `components/` (`ui`, `layout`, `filters`, `values`, `effects`) and `hooks/` hold only what is generic or used by several features. Request hooks do not go in `hooks/`.
 - `shared/` holds cross-cutting helpers, by role (`api`, `auth`, `format`, `i18n`, …). `shared/api` has the client and the request hooks that several features use: the collections, their mutations, the ledger invalidation, and `useInventory`, which inventory and the transaction form both read.

@@ -18,6 +18,13 @@ const ALLOWED_FEATURES: Record<string, string[]> = {
   transactions: ["catalog"],
 };
 
+const CATALOG_LAYERS: Record<string, string[]> = {
+  games: ["categories", "components", "reference"],
+  categories: ["components", "reference"],
+  components: ["reference"],
+  reference: [],
+};
+
 const GENERIC_FOLDERS = [
   "components/effects",
   "components/filters",
@@ -41,6 +48,24 @@ describe("import boundaries", () => {
     expect(imports.filter(({ path }) => isAbove(path) && !permitted.some((prefix) => path.startsWith(prefix)))).toEqual(
       [],
     );
+  });
+
+  it("covers every part of catalog", async () => {
+    const parts = await readdir(join(SOURCE, "features/catalog"));
+
+    expect(parts.filter((part) => part !== "tests").sort()).toEqual(Object.keys(CATALOG_LAYERS).sort());
+  });
+
+  it.each(Object.entries(CATALOG_LAYERS))("catalog/%s imports only the parts below it", async (part, below) => {
+    const permitted = [part, ...below].map((name) => `features/catalog/${name}/`);
+    const imports = await importsOf(`features/catalog/${part}`);
+
+    expect(imports.length).toBeGreaterThan(0);
+    expect(
+      imports.filter(
+        ({ path }) => path.startsWith("features/catalog/") && !permitted.some((prefix) => path.startsWith(prefix)),
+      ),
+    ).toEqual([]);
   });
 
   it.each(GENERIC_FOLDERS)("%s imports no feature", async (folder) => {
