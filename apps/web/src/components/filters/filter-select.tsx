@@ -20,6 +20,7 @@ type FilterSelectProps = {
   emptyText?: string;
   values: string[];
   options: ContextualOption[];
+  limit?: number;
   className?: string;
   summary?: string;
   clearable?: boolean;
@@ -37,6 +38,7 @@ export function FilterSelect({
   emptyText,
   values,
   options,
+  limit = MAX_FILTER_IDS,
   className,
   summary,
   clearable = values.length > 0,
@@ -50,7 +52,7 @@ export function FilterSelect({
   const summaryId = useId();
   const selectedId = useId();
   const selected = values.length === 1 ? options.find(({ id }) => id === values[0]) : undefined;
-  const atLimit = values.length >= MAX_FILTER_IDS;
+  const atLimit = values.length >= limit;
 
   function toggle(id: string) {
     onChange(values.includes(id) ? values.filter((value) => value !== id) : [...values, id]);
@@ -116,7 +118,7 @@ export function FilterSelect({
           </CommandList>
           {atLimit && (
             <p role="status" className="px-2 pb-2 text-xs text-muted-foreground">
-              {t("selectionLimit", { count: MAX_FILTER_IDS })}
+              {t("selectionLimit", { count: limit })}
             </p>
           )}
           {(clearable || footer) && (

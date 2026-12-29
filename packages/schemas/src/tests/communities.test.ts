@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filtersSchema } from "../common.js";
+import { filtersSchema, MAX_FILTER_IDS } from "../common.js";
 import {
   communitiesQuerySchema,
   createCommunitySchema,
@@ -63,16 +63,22 @@ describe("community schemas", () => {
 });
 
 describe("community links on customers and filters", () => {
-  it("accepts unique community ids up to 50 on a customer", () => {
+  it("accepts unique community ids on a customer", () => {
     expect(createCustomerSchema.parse({ name: "Ana", communityIds: ["a", "b"] })).toEqual({
       name: "Ana",
       communityIds: ["a", "b"],
     });
     expect(updateCustomerSchema.parse({ communityIds: [] })).toEqual({ communityIds: [] });
     expect(createCustomerSchema.safeParse({ name: "Ana", communityIds: ["a", "a"] }).success).toBe(false);
-    expect(
-      updateCustomerSchema.safeParse({ communityIds: Array.from({ length: 51 }, (_, index) => `id-${index}`) }).success,
-    ).toBe(false);
+  });
+
+  it("does not hold memberships to the filter limit", () => {
+    const ids = Array.from({ length: MAX_FILTER_IDS + 1 }, (_, index) => `id-${index}`);
+
+    expect(createCommunitySchema.parse({ name: "Guild", customerIds: ids }).customerIds).toEqual(ids);
+    expect(updateCommunitySchema.parse({ customerIds: ids }).customerIds).toEqual(ids);
+    expect(createCustomerSchema.parse({ name: "Ana", communityIds: ids }).communityIds).toEqual(ids);
+    expect(updateCustomerSchema.parse({ communityIds: ids }).communityIds).toEqual(ids);
   });
 
   it("keeps the inline customer of a transaction without communities", () => {

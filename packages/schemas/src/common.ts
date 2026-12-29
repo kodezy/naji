@@ -13,7 +13,7 @@ const NULL_CHARACTER = "\0";
 export const textSchema = z.string().refine((value) => !value.includes(NULL_CHARACTER), "Invalid character");
 export const idSchema = textSchema.min(1);
 
-export const uniqueIdsSchema = z.array(idSchema).max(MAX_FILTER_IDS).refine(hasUniqueIds, "Ids must be unique");
+export const uniqueIdsSchema = z.array(idSchema).refine(hasUniqueIds, "Ids must be unique");
 export const nameSchema = textSchema.trim().min(1).max(NAME_MAX_LENGTH);
 export const searchSchema = textSchema.trim().min(1).optional();
 export const amountSchema = z.string();

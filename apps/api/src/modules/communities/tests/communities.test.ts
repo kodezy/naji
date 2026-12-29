@@ -1,4 +1,4 @@
-import { apiErrorSchema, communitySchema, communitySummarySchema } from "@naji/schemas";
+import { apiErrorSchema, communitySchema, communitySummarySchema, MAX_FILTER_IDS } from "@naji/schemas";
 import type { Response } from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -180,8 +180,8 @@ describe("communities", () => {
   });
 
   describe("members", () => {
-    async function createCustomer(agent: TestAgent, name: string): Promise<string> {
-      const response = await agent.post("/api/customers").send({ name });
+    async function createCustomer(agent: TestAgent, name: string, communityIds?: string[]): Promise<string> {
+      const response = await agent.post("/api/customers").send({ name, communityIds });
 
       expect(response.status).toBe(201);
 
@@ -221,6 +221,24 @@ describe("communities", () => {
       await agent.patch(`/api/communities/${community.id}`).send({ customerIds: [] });
 
       expect(await membersOf(agent, community.id)).toEqual([]);
+    });
+
+    it("edits the members of a community that grew past the filter limit from the customer side", async () => {
+      const agent = await signedUp();
+      const community = await createCommunity(agent, { name: "Guild" });
+      const customerIds: string[] = [];
+
+      for (let index = 0; index < MAX_FILTER_IDS + 2; index += 1) {
+        customerIds.push(await createCustomer(agent, `Customer ${index}`, [community.id]));
+      }
+
+      const response = await agent
+        .patch(`/api/communities/${community.id}`)
+        .send({ customerIds: customerIds.slice(1) });
+
+      expect(response.status).toBe(200);
+      expect(await membersOf(agent, community.id)).toHaveLength(MAX_FILTER_IDS + 1);
+      expect(await membersOf(agent, community.id)).not.toContain("Customer 0");
     });
 
     it.each<[string, (agent: TestAgent, guild: string, ana: string, bruno: string) => PromiseLike<Response>[]]>([

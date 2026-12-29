@@ -1,3 +1,4 @@
+import { MAX_FILTER_IDS } from "@naji/schemas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -359,6 +360,36 @@ describe("Communities", () => {
       note: null,
       customerIds: ["cu1"],
     });
+  });
+
+  it("adds a customer to a community that already has as many as a filter accepts", async () => {
+    const members = Array.from({ length: MAX_FILTER_IDS }, (_, index) => ({
+      id: `m${index}`,
+      name: `Member ${index}`,
+    }));
+
+    fetcher.mockImplementation(async (path, init) => {
+      if (init?.method) {
+        return guild;
+      }
+
+      return String(path).startsWith("/api/customers")
+        ? [...members, { id: "new", name: "Zed" }].map((customer) => ({ ...customer, phone: null, communities: [] }))
+        : [{ ...guild, members }];
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Guild" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Customers" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Zed" }));
+
+    expect(screen.queryByText(`Select up to ${MAX_FILTER_IDS} options.`)).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(mutations()).toHaveLength(1));
+
+    expect(body().customerIds).toEqual([...members.map(({ id }) => id), "new"]);
   });
 
   it("shows the duplicate name on the name field", async () => {
