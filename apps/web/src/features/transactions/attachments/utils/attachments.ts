@@ -6,6 +6,7 @@ import {
   type TransactionMediaDto,
 } from "@naji/schemas";
 
+import type { UploadFailure } from "@/features/transactions/attachments/api/transaction-media";
 import { MEGABYTE } from "@/shared/format/file-size";
 import { randomUuid } from "@/shared/id/random-uuid";
 
@@ -22,7 +23,7 @@ export type FormAttachment = {
   size: number | null;
   isImage: boolean;
   previewUrl?: string;
-  failed: boolean;
+  failure?: UploadFailure;
   file?: File;
   operationId?: string;
   id?: string;
@@ -60,7 +61,6 @@ export function attachmentsFromMedia(media: TransactionMediaDto[]): FormAttachme
       size: item.byteSize,
       isImage,
       previewUrl: isImage ? item.url : undefined,
-      failed: false,
       id: item.id,
       url: item.url,
     };
@@ -86,7 +86,6 @@ export function stagedAttachment(file: File, operationId: string): FormAttachmen
     size: file.size,
     isImage,
     previewUrl: isImage ? URL.createObjectURL(file) : undefined,
-    failed: false,
     file,
     operationId,
   };

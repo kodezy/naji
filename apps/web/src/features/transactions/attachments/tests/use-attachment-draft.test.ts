@@ -53,13 +53,19 @@ describe("useAttachmentDraft", () => {
     const pending = new File(["b"], "proof.png");
 
     act(() => result.current.setAttachments([stagedAttachment(stored, "op1"), stagedAttachment(pending, "op2")]));
-    act(() => result.current.keepFailed({ media: [receipt], failedUploads: [{ file: pending, operationId: "op2" }] }));
+    act(() =>
+      result.current.keepFailed({
+        media: [receipt],
+        failedUploads: [{ file: pending, operationId: "op2", failure: { reason: "transfer" } }],
+      }),
+    );
     rerender({ saved: [receipt] });
 
     expect(result.current.attachments).toMatchObject([
-      { id: "m1", failed: false },
-      { name: "proof.png", previewUrl: "blob:1", failed: true },
+      { id: "m1" },
+      { name: "proof.png", previewUrl: "blob:1", failure: { reason: "transfer" } },
     ]);
+    expect(result.current.attachments[0]?.failure).toBeUndefined();
     expect(result.current.isDirty).toBe(true);
     expect(result.current.changes()).toEqual({ add: [{ file: pending, operationId: "op2" }], remove: [] });
   });

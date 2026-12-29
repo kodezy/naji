@@ -101,6 +101,7 @@
   "removeAttachment": "Remover {{name}}",
   "attachmentPreview": "Visualização do arquivo anexado",
   "attachmentFailed": "Falha no envio. Será tentado de novo ao salvar.",
+  "attachmentDoesNotFit": "Não cabe no seu espaço de anexos ({{size}}). Exclua anexos antigos para liberar espaço.",
   "attachmentsNotUpdated": "Transação salva. Alguns anexos não puderam ser atualizados.",
   "attachmentsNotRemoved": "Transação salva. Alguns anexos não puderam ser removidos.",
   "attachmentsNotUploaded": "Transação salva. Alguns anexos não puderam ser enviados.",

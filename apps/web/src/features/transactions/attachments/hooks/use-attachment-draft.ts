@@ -1,7 +1,7 @@
 import type { TransactionMediaDto } from "@naji/schemas";
 import { useEffect, useRef, useState } from "react";
 
-import type { AttachmentChanges, StagedUpload } from "@/features/transactions/attachments/api/transaction-media";
+import type { AttachmentChanges, FailedUpload } from "@/features/transactions/attachments/api/transaction-media";
 import {
   attachmentsAreDirty,
   attachmentsFromMedia,
@@ -11,7 +11,7 @@ import {
   stagedAttachment,
 } from "@/features/transactions/attachments/utils/attachments";
 
-type FailedSave = { media: TransactionMediaDto[]; failedUploads: StagedUpload[] };
+type FailedSave = { media: TransactionMediaDto[]; failedUploads: FailedUpload[] };
 
 export function useAttachmentDraft(saved: TransactionMediaDto[]) {
   const [attachments, setAttachments] = useState<FormAttachment[]>(() => attachmentsFromMedia(saved));
@@ -37,9 +37,9 @@ export function useAttachmentDraft(saved: TransactionMediaDto[]) {
 
     setAttachments([
       ...attachmentsFromMedia(media),
-      ...failedUploads.map(({ file, operationId }) => ({
+      ...failedUploads.map(({ file, operationId, failure }) => ({
         ...(staged.get(file) ?? stagedAttachment(file, operationId)),
-        failed: true,
+        failure,
       })),
     ]);
   }
