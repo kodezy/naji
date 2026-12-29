@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CursorTrail } from "@/components/effects/cursor-trail";
+import { CursorTrail } from "@/app/effects/cursor-trail";
 
 function mockMedia(matching: (query: string) => boolean) {
   vi.spyOn(window, "matchMedia").mockImplementation(

@@ -3,8 +3,8 @@ import { type FormEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Input } from "@/components/ui/input";
-import { useUpdateCollectionItem } from "@/hooks/use-collection-mutations";
 import { describeApiError } from "@/shared/api/describe-error";
+import { useUpdateCollectionItem } from "@/shared/api/use-collection-mutations";
 import { cn } from "@/shared/cn";
 
 type GameNameEditorProps = {

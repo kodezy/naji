@@ -18,8 +18,8 @@ import { useEffect, useState } from "react";
 import type { z } from "zod";
 
 import type { Suggestion } from "@/features/catalog/suggestions";
-import { useGames } from "@/hooks/use-collections";
 import { apiFetch } from "@/shared/api/client";
+import { useGames } from "@/shared/api/use-collections";
 
 export const REFERENCE_QUERY_KEY = ["reference"] as const;
 

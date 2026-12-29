@@ -24,9 +24,9 @@ import { TRANSACTION_SORT_ORDERS } from "@/features/transactions/list/transactio
 import { type EmptyCopy, type EmptyKind, TransactionsEmpty } from "@/features/transactions/list/transactions-empty";
 import { recordName } from "@/features/transactions/record-name";
 import { ServiceStatusLabel } from "@/features/transactions/service-status";
-import { useGames } from "@/hooks/use-collections";
 import type { RowSelection } from "@/hooks/use-row-selection";
 import type { SortState } from "@/hooks/use-table-sort";
+import { useGames } from "@/shared/api/use-collections";
 import { cn } from "@/shared/cn";
 import { PAGE_SIZES } from "@/shared/filters/search";
 import { useFormat } from "@/shared/i18n/use-format";

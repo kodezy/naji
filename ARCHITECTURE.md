@@ -51,9 +51,9 @@ Code that changes together lives together:
 
 - `routes/` only declares the path and search schema, and renders a page from a feature.
 - `features/<domain>/` holds the page, components, and data hooks of one domain. It starts flat; a subfolder comes when several files share a purpose, as in `transactions` (`api`, `list`, `form`, `attachments`) and `catalog` (`games`, `categories`). In `catalog`, `games` may use `categories`, never the reverse.
-- `app/` holds the providers, the router, the fallback pages, and the signed-in layout.
-- `components/` (`ui`, `layout`, `filters`, `values`, `effects`) and `hooks/` hold only what is generic or used by several features. `use-inventory` and `use-performance` stay in `hooks/` because transactions reads both, and those two features open the transaction dialog.
-- `shared/` holds cross-cutting helpers, by role (`api`, `auth`, `format`, `i18n`, …).
+- `app/` holds the providers, the router, the fallback pages, the signed-in layout, and the splash and pointer effects that only it mounts (`effects`).
+- `components/` (`ui`, `layout`, `filters`, `values`, `effects`) and `hooks/` hold only what is generic or used by several features. Request hooks do not go in `hooks/`.
+- `shared/` holds cross-cutting helpers, by role (`api`, `auth`, `format`, `i18n`, …). `shared/api` has the client and the request hooks that several features use: the collections, their mutations, the ledger invalidation, and `useInventory`, which inventory and the transaction form both read.
 
 `components`, `hooks`, and `shared` never import a feature, and no feature imports `app` or `routes`. Between features, only these imports exist, and `app/tests/boundaries.test.ts` enforces them:
 

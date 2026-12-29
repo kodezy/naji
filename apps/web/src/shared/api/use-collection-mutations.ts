@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { apiFetch } from "@/shared/api/client";
 import {
   COLLECTION_PATHS,
   COLLECTION_SCHEMAS,
   type CollectionItem,
   type CollectionResource,
-} from "@/hooks/use-collections";
-import { apiFetch } from "@/shared/api/client";
+} from "@/shared/api/use-collections";
 
 const RELATED_KEYS = ["transactions", "performance", "inventory"] as const;
 

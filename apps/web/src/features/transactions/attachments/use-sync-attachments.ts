@@ -2,7 +2,7 @@ import type { TransactionMediaDto } from "@naji/schemas";
 import { useMutation } from "@tanstack/react-query";
 
 import { type StagedUpload, syncTransactionMedia } from "@/features/transactions/attachments/transaction-media";
-import { useInvalidateLedger } from "@/hooks/use-invalidate-ledger";
+import { useInvalidateLedger } from "@/shared/api/use-invalidate-ledger";
 
 type SyncVariables = { id: string; media: TransactionMediaDto[]; add: StagedUpload[]; remove: string[] };
 

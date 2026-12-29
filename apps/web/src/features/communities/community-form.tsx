@@ -17,8 +17,8 @@ import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/fo
 import { Input } from "@/components/ui/input";
 import { CommunityIconPicker } from "@/features/communities/community-icon-picker";
 import { CustomerPicker } from "@/features/communities/customer-picker";
-import { useCreateCollectionItem, useUpdateCollectionItem } from "@/hooks/use-collection-mutations";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
+import { useCreateCollectionItem, useUpdateCollectionItem } from "@/shared/api/use-collection-mutations";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { useZodForm } from "@/shared/forms/use-zod-form";
 import { zodResolver } from "@/shared/forms/zod-resolver";

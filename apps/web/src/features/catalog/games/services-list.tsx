@@ -12,8 +12,8 @@ import {
   useCreateCollectionItem,
   useDeleteCollectionItem,
   useUpdateCollectionItem,
-} from "@/hooks/use-collection-mutations";
-import { useServiceCategories, useServices } from "@/hooks/use-collections";
+} from "@/shared/api/use-collection-mutations";
+import { useServiceCategories, useServices } from "@/shared/api/use-collections";
 
 type ServicesListProps = { gameId: string; creating: boolean; onCreatingChange: (open: boolean) => void };
 

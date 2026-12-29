@@ -34,6 +34,8 @@ import {
 } from "@/features/transactions/form/transaction-values";
 import { useSaleStock } from "@/features/transactions/form/use-sale-stock";
 import { type AttachmentChanges, useSaveTransaction } from "@/features/transactions/form/use-save-transaction";
+import { ApiRequestError } from "@/shared/api/client";
+import { isDuplicateName } from "@/shared/api/describe-error";
 import {
   useAccounts,
   useAssets,
@@ -43,10 +45,8 @@ import {
   useServers,
   useServiceCategories,
   useServices,
-} from "@/hooks/use-collections";
-import { useInventory } from "@/hooks/use-inventory";
-import { ApiRequestError } from "@/shared/api/client";
-import { isDuplicateName } from "@/shared/api/describe-error";
+} from "@/shared/api/use-collections";
+import { useInventory } from "@/shared/api/use-inventory";
 import { cn } from "@/shared/cn";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { toIsoDateTime } from "@/shared/format/date";

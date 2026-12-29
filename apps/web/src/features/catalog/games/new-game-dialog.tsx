@@ -9,9 +9,9 @@ import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/fo
 import { Input } from "@/components/ui/input";
 import { findGames } from "@/features/catalog/games/known-games";
 import { useReferenceGames } from "@/features/catalog/use-reference";
-import { useCreateCollectionItem } from "@/hooks/use-collection-mutations";
-import { useGames } from "@/hooks/use-collections";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
+import { useCreateCollectionItem } from "@/shared/api/use-collection-mutations";
+import { useGames } from "@/shared/api/use-collections";
 import { notifyError, notifySuccess } from "@/shared/feedback/notify";
 import { sameFoldedName } from "@/shared/format/name";
 

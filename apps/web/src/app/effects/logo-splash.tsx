@@ -2,13 +2,9 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { type LogoFlight, measureLogoFlight } from "@/components/effects/logo-splash-flight";
-import {
-  finishLogoSplashPlay,
-  markLogoSplashSeen,
-  shouldPlayLogoSplash,
-} from "@/components/effects/logo-splash-session";
-import { NajiMark } from "@/components/effects/naji-mark";
+import { type LogoFlight, measureLogoFlight } from "@/app/effects/logo-splash-flight";
+import { finishLogoSplashPlay, markLogoSplashSeen, shouldPlayLogoSplash } from "@/app/effects/logo-splash-session";
+import { NajiMark } from "@/app/effects/naji-mark";
 import { cn } from "@/shared/cn";
 import { ARRIVAL_EASE } from "@/shared/motion/ease";
 
