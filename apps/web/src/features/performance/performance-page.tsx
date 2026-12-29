@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StatCard } from "@/components/ui/stat-card";
 import { Money } from "@/components/values/money";
 import { SignedAmount } from "@/components/values/signed-amount";
+import { usePerformance } from "@/features/performance/api/use-performance";
 import { ProfitChart } from "@/features/performance/profit-chart";
 import { PurchasesSalesChart } from "@/features/performance/purchases-sales-chart";
 import { RankingCard } from "@/features/performance/ranking-card";
@@ -24,7 +25,6 @@ import { TransactionDialog } from "@/features/transactions/form/transaction-dial
 import { NewTransactionButton } from "@/features/transactions/new-transaction-button";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { useFilters } from "@/hooks/use-filters";
-import { usePerformance } from "@/hooks/use-performance";
 import {
   BASE_FILTER_KEYS,
   type FilterSearch,
