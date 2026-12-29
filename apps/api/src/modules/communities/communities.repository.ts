@@ -46,11 +46,17 @@ export class CommunitiesRepository {
         return null;
       }
 
+      await tx.$queryRaw`
+        SELECT "id" FROM "community" WHERE "userId" = ${userId} AND "id" = ${id} FOR NO KEY UPDATE
+      `;
+
       return tx.community.update({
         where: { id, userId },
         data: {
           ...data,
-          members: customerIds ? { deleteMany: {}, create: memberships(userId, customerIds) } : undefined,
+          members: customerIds
+            ? { deleteMany: {}, createMany: { data: memberships(userId, customerIds), skipDuplicates: true } }
+            : undefined,
         },
         include: WITH_MEMBERS,
       });
