@@ -361,6 +361,8 @@ model Stock {
 
   @@unique([accountId, assetId, serverId])
   @@index([userId])
+  @@index([assetId])
+  @@index([serverId])
   @@map("stock")
 }
 
@@ -398,6 +400,11 @@ model Transaction {
   @@index([stockId, occurredOn, sequence])
   @@index([userId, occurredOn])
   @@index([userId, customerId])
+  @@index([gameId])
+  @@index([assetId])
+  @@index([accountId])
+  @@index([serverId])
+  @@index([customerId])
   @@map("transaction")
 }
 
