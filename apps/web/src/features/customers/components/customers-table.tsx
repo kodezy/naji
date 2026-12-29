@@ -26,7 +26,7 @@ import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
 import { CommunityIcon } from "@/features/communities/community-icon";
-import type { CustomerSortKey } from "@/features/customers/customer-sort";
+import type { CustomerSortKey } from "@/features/customers/utils/customer-sort";
 import type { RowSelection } from "@/hooks/use-row-selection";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { act } from "react";
 import { describe, expect, it } from "vitest";
 
-import { PhoneField } from "@/features/customers/phone-field";
+import { PhoneField } from "@/features/customers/components/phone-field";
 import { setLocale } from "@/shared/i18n/store";
 
 const noop = () => undefined;
