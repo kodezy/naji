@@ -2,8 +2,8 @@ import { CircleCheck, CircleSlash, Hourglass } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { StatCard, StatRow } from "@/components/ui/stat-card";
+import { useServicesOverview } from "@/features/transactions/api/use-services-overview";
 import { useFilters } from "@/hooks/use-filters";
-import { useServicesOverview } from "@/hooks/use-performance";
 
 export function ServicesSummary() {
   const { t } = useTranslation("transactions");

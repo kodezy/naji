@@ -2,7 +2,6 @@ import {
   type AssetRankingMetric,
   type RankingMetric,
   seriesSchema,
-  servicesOverviewSchema,
   type Totals,
   topAssetSchema,
   topCategorySchema,
@@ -54,14 +53,6 @@ export function usePerformance(search: PerformanceSearch, metrics: RankingMetric
     topServices: usePerformanceQuery("top-services", withPeriod, topServiceSchema.array()),
     topServiceCategories: usePerformanceQuery("top-service-categories", withPeriod, topServiceCategorySchema.array()),
   };
-}
-
-export function useServicesOverview(search: PerformanceSearch) {
-  const params = searchParams(
-    Object.fromEntries(([...PERFORMANCE_FILTER_KEYS, "q", "from", "to"] as const).map((key) => [key, search[key]])),
-  );
-
-  return useLiveQuery("services-overview", params, servicesOverviewSchema);
 }
 
 function useSummaryQuery(filters: URLSearchParams, period: Period) {
