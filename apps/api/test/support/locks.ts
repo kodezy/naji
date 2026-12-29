@@ -6,7 +6,7 @@ const POLL_MS = 20;
 const MAX_POLLS = 100;
 const HOLD_TIMEOUT_MS = 10_000;
 
-async function waitForLocks(prisma: PrismaService, count: number): Promise<void> {
+export async function waitForLocks(prisma: PrismaService, count: number): Promise<void> {
   for (let poll = 0; poll < MAX_POLLS; poll += 1) {
     const [row] = await prisma.$queryRaw<{ waiting: bigint }[]>`
       SELECT count(*) AS waiting FROM pg_stat_activity
