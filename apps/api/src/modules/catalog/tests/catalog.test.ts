@@ -14,6 +14,7 @@ import { z } from "zod";
 import { resetDatabase } from "../../../../test/support/db.js";
 import { type TestAgent, testApp } from "../../../../test/support/http.js";
 import { signUp } from "../../../../test/support/ledger-fixture.js";
+import { queueBehind } from "../../../../test/support/locks.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 
 describe("catalog", () => {
@@ -319,6 +320,112 @@ describe("catalog", () => {
 
     expect(response.status).toBe(409);
     expect(apiErrorSchema.parse(response.body).code).toBe("IN_USE");
+  });
+
+  describe.each([
+    { path: "categories", records: "assets", field: "categoryId" },
+    { path: "service-categories", records: "services", field: "serviceCategoryId" },
+  ])("deleting one of the $path with a destination", ({ path, records, field }) => {
+    async function setup() {
+      const agent = await signedUp();
+      const game = await createGame(agent);
+      const create = async (resource: string, body: object) => {
+        const response = await agent.post(`/api/${resource}`).send({ gameId: game.id, ...body });
+
+        expect(response.status).toBe(201);
+
+        return String(response.body.id);
+      };
+      const source = await create(path, { name: "Old" });
+      const destination = await create(path, { name: "New" });
+      const first = await create(records, { name: "First", [field]: source });
+      const second = await create(records, { name: "Second", [field]: source });
+      const categoryOf = async (id: string) => (await agent.get(`/api/${records}/${id}`)).body[field];
+
+      return { agent, gameId: game.id, source, destination, first, second, categoryOf };
+    }
+
+    it("moves every record and deletes the category", async () => {
+      const { agent, source, destination, first, second, categoryOf } = await setup();
+
+      const response = await agent.delete(`/api/${path}/${source}?moveTo=${destination}`);
+
+      expect(response.status).toBe(204);
+      expect(await categoryOf(first)).toBe(destination);
+      expect(await categoryOf(second)).toBe(destination);
+      expect((await agent.get(`/api/${path}/${source}`)).status).toBe(404);
+    });
+
+    it("refuses a destination that is the category itself, missing, or of another game", async () => {
+      const { agent, source, first, categoryOf } = await setup();
+      const otherGame = await createGame(agent, "Ragnarok");
+      const elsewhere = await agent.post(`/api/${path}`).send({ gameId: otherGame.id, name: "New" });
+
+      for (const moveTo of [source, "missing", elsewhere.body.id]) {
+        const response = await agent.delete(`/api/${path}/${source}?moveTo=${moveTo}`);
+
+        expect(response.status).toBe(422);
+        expect(apiErrorSchema.parse(response.body)).toMatchObject({
+          code: "INVALID_REFERENCE",
+          details: { field: "moveTo" },
+        });
+      }
+
+      expect(await categoryOf(first)).toBe(source);
+    });
+
+    it("waits for a record being created in the category and moves it too", async () => {
+      const { app } = await ready;
+      const prisma = app.get(PrismaService);
+      const { agent, gameId, source, destination } = await setup();
+      const { userId } = await prisma.game.findUniqueOrThrow({ where: { id: gameId } });
+      const scope = { userId, gameId, name: "Late" };
+
+      const [response] = await queueBehind(
+        prisma,
+        (tx) =>
+          records === "assets"
+            ? tx.asset.create({ data: { ...scope, categoryId: source } })
+            : tx.service.create({ data: { ...scope, serviceCategoryId: source } }),
+        [() => agent.delete(`/api/${path}/${source}?moveTo=${destination}`)],
+      );
+      const list = (await agent.get(`/api/${records}?gameId=${gameId}`)).body as Record<string, string>[];
+
+      expect(response?.status).toBe(204);
+      expect(list.map((record) => [record.name, record[field]])).toEqual([
+        ["First", destination],
+        ["Late", destination],
+        ["Second", destination],
+      ]);
+    });
+
+    it("lets one of two deletes that move into each other win and refuses the other", async () => {
+      const { app } = await ready;
+      const { agent, gameId, source, destination, first, categoryOf } = await setup();
+
+      const responses = await queueBehind(
+        app.get(PrismaService),
+        (tx) => tx.$queryRaw`SELECT "id" FROM "game" WHERE "id" = ${gameId} FOR UPDATE`,
+        [
+          () => agent.delete(`/api/${path}/${source}?moveTo=${destination}`),
+          () => agent.delete(`/api/${path}/${destination}?moveTo=${source}`),
+        ],
+      );
+
+      expect(responses.map(({ status }) => status)).toEqual([204, 422]);
+      expect(await categoryOf(first)).toBe(destination);
+    });
+
+    it("hides the category from another user and refuses their category as a destination", async () => {
+      const { agent, source, destination, first, categoryOf } = await setup();
+      const intruder = await signedUp("intruder@mail.com");
+      const theirGame = await createGame(intruder);
+      const theirs = await intruder.post(`/api/${path}`).send({ gameId: theirGame.id, name: "Theirs" });
+
+      expect((await intruder.delete(`/api/${path}/${source}?moveTo=${destination}`)).status).toBe(404);
+      expect((await agent.delete(`/api/${path}/${source}?moveTo=${theirs.body.id}`)).status).toBe(422);
+      expect(await categoryOf(first)).toBe(source);
+    });
   });
 
   it("rejects an account for a game that is not the user's", async () => {

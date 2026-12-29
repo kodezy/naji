@@ -87,6 +87,8 @@ export const createServiceCategorySchema = z.strictObject({
 });
 export const updateServiceCategorySchema = updateCategorySchema;
 
+export const deleteCategoryQuerySchema = z.strictObject({ moveTo: idSchema.optional() });
+
 export const createAssetSchema = z.union([
   z.strictObject({ gameId: idSchema, categoryId: idSchema, name: nameSchema }),
   z.strictObject({ gameId: idSchema, ...referenceFields, categoryId: idSchema.optional() }),
@@ -148,6 +150,7 @@ export const serviceSchema = z.object({
 export type CategoryIcon = z.infer<typeof categoryIconSchema>;
 export type ReferenceInput = { referenceId: string };
 export type GameReferenceInput = NonNullable<CreateGameInput["reference"]>;
+export type DeleteCategoryQuery = z.infer<typeof deleteCategoryQuerySchema>;
 export type CreateGameInput = z.infer<typeof createGameSchema>;
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;
 export type GameDeletionImpact = z.infer<typeof gameDeletionImpactSchema>;

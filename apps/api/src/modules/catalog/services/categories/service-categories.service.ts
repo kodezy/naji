@@ -38,8 +38,14 @@ export class ServiceCategoriesService {
     return toServiceCategory(await uniqueName(() => this.serviceCategories.update(userId, id, input)));
   }
 
-  async delete(userId: string, id: string) {
-    await this.find(userId, id);
+  async delete(userId: string, id: string, moveTo?: string) {
+    const { gameId } = await this.find(userId, id);
+
+    if (moveTo) {
+      await this.moveAndDelete(userId, id, moveTo, gameId);
+
+      return;
+    }
 
     if ((await this.serviceCategories.countServices(userId, id)) > 0) {
       throw inUse("The service category still has services");
@@ -54,6 +60,22 @@ export class ServiceCategoriesService {
         field: "serviceCategoryId",
       });
     }
+  }
+
+  private async moveAndDelete(userId: string, id: string, moveTo: string, gameId: string) {
+    if (moveTo === id) {
+      throw invalidReference("A service category cannot move its services to itself", { field: "moveTo" });
+    }
+
+    await this.serviceCategories.transact(async (tx) => {
+      await this.games.lock(tx, userId, gameId);
+
+      if (!(await this.serviceCategories.inGame(userId, moveTo, gameId, tx))) {
+        throw invalidReference("The destination service category does not belong to this game", { field: "moveTo" });
+      }
+
+      await this.serviceCategories.moveServicesAndDelete(tx, userId, id, moveTo);
+    });
   }
 
   private async find(userId: string, id: string) {

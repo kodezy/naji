@@ -1,5 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
+import type { Prisma } from "@naji/database";
+
 import type { PrismaService } from "../../src/shared/prisma/prisma.service.js";
 
 const POLL_MS = 20;
@@ -23,10 +25,18 @@ export async function waitForLocks(prisma: PrismaService, count: number): Promis
   throw new Error(`Fewer than ${count} sessions are waiting for a lock`);
 }
 
-export async function queueBehindStocks<T>(prisma: PrismaService, requests: (() => PromiseLike<T>)[]): Promise<T[]> {
+export function queueBehindStocks<T>(prisma: PrismaService, requests: (() => PromiseLike<T>)[]): Promise<T[]> {
+  return queueBehind(prisma, (tx) => tx.$queryRaw`SELECT "id" FROM "stock" ORDER BY "id" FOR UPDATE`, requests);
+}
+
+export async function queueBehind<T>(
+  prisma: PrismaService,
+  hold: (tx: Prisma.TransactionClient) => PromiseLike<unknown>,
+  requests: (() => PromiseLike<T>)[],
+): Promise<T[]> {
   const sent = await prisma.$transaction(
     async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "stock" ORDER BY "id" FOR UPDATE`;
+      await hold(tx);
 
       const waiting: Promise<T>[] = [];
 

@@ -8,6 +8,7 @@ import type {
   CreateServerInput,
   CreateServiceCategoryInput,
   CreateServiceInput,
+  DeleteCategoryQuery,
   UpdateAccountInput,
   UpdateAssetInput,
   UpdateCategoryInput,
@@ -40,6 +41,8 @@ type CollectionInputs = {
   serviceCategories: { create: CreateServiceCategoryInput; update: UpdateServiceCategoryInput };
 };
 
+export type CategoryResource = "categories" | "serviceCategories";
+
 const RELATED_KEYS = ["transactions", "performance", "inventory"] as const;
 
 const DEPENDENT_RESOURCES: Partial<Record<CollectionResource, CollectionResource[]>> = {
@@ -48,6 +51,8 @@ const DEPENDENT_RESOURCES: Partial<Record<CollectionResource, CollectionResource
   services: ["serviceCategories"],
   customers: ["communities"],
   communities: ["customers"],
+  categories: ["assets"],
+  serviceCategories: ["services"],
 };
 
 export function useCreateCollectionItem<R extends CollectionResource>(resource: R) {
@@ -79,11 +84,24 @@ export function useUpdateCollectionItem<R extends CollectionResource>(resource: 
   });
 }
 
-export function useDeleteCollectionItem(resource: Exclude<CollectionResource, "customers">) {
+export function useDeleteCollectionItem(resource: Exclude<CollectionResource, "customers" | CategoryResource>) {
   const invalidate = useInvalidateCollection(resource);
 
   return useMutation({
     mutationFn: (id: string) => apiFetch<undefined>(`/api/${COLLECTION_PATHS[resource]}/${id}`, { method: "DELETE" }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteCategory(resource: CategoryResource) {
+  const invalidate = useInvalidateCollection(resource);
+
+  return useMutation({
+    mutationFn: ({ id, moveTo }: { id: string } & DeleteCategoryQuery) => {
+      const query = moveTo ? `?${new URLSearchParams({ moveTo })}` : "";
+
+      return apiFetch<undefined>(`/api/${COLLECTION_PATHS[resource]}/${id}${query}`, { method: "DELETE" });
+    },
     onSuccess: invalidate,
   });
 }

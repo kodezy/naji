@@ -531,22 +531,25 @@ describe("Games", () => {
     expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ icon: "sword" });
   });
 
-  it("refuses to delete a service category that is in use and says why", async () => {
-    fetcher.mockImplementation(async (path, init) => {
-      if (init?.method === "DELETE") {
-        throw new ApiRequestError(409, { code: "IN_USE", message: "The service category is in use" });
-      }
-
-      return init?.method ? {} : (data[path] ?? []);
-    });
+  it("moves the services of a category in use to another category of the game", async () => {
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
     await screen.findByText("Dwarf hunt");
     await userEvent.click(screen.getByRole("button", { name: "Delete Hunt" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
 
-    expect(await screen.findByText(/Category not deleted/)).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Categories" })).getByText("Hunt")).toBeInTheDocument();
+    expect(await screen.findByText("1 service uses this category. Move it to:")).toBeInTheDocument();
+
+    screen.getByRole("combobox", { name: "Destination category" }).focus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Quest"]);
+
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Move and delete" }));
+
+    await waitFor(() => expect(mutations()).toHaveLength(1));
+    expect(mutations()[0]?.[0]).toBe("/api/service-categories/s1?moveTo=s2");
+    expect(mutations()[0]?.[1]?.method).toBe("DELETE");
   });
 
   it("refuses to delete a service that has transactions and says why", async () => {

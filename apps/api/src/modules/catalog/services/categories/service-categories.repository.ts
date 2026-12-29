@@ -32,7 +32,16 @@ export class ServiceCategoriesRepository {
     await this.prisma.serviceCategory.delete({ where: { id, userId } });
   }
 
+  async moveServicesAndDelete(tx: Prisma.TransactionClient, userId: string, id: string, moveTo: string) {
+    await tx.service.updateMany({ where: { userId, serviceCategoryId: id }, data: { serviceCategoryId: moveTo } });
+    await tx.serviceCategory.delete({ where: { id, userId } });
+  }
+
   countServices(userId: string, serviceCategoryId: string) {
     return this.prisma.service.count({ where: { userId, serviceCategoryId } });
+  }
+
+  transact<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(operation);
   }
 }
