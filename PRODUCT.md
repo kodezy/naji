@@ -300,7 +300,7 @@ The value of a sale does not change the acquisition cost of the remaining units.
 - Sessions expire. Signing out invalidates the ended session so it cannot be reused.
 - Data changes are protected against unauthorized and forged requests.
 - Excess requests from one IP are refused with HTTP 429.
-- Attachments have a storage limit per user. Reading, exporting, and deleting them never depend on the limit.
+- Attachments have a storage limit per user, and Account shows how much is used. Reading, exporting, and deleting them never depend on the limit.
 - An app never gets more access than the person approved or than it requested, and a disconnected app can no longer renew its access.
 - A create, edit, or delete updates history, stock, and results consistently, with no partial changes.
 - Concurrent operations on the same stock apply in one write, so two sales cannot each observe a stale balance.

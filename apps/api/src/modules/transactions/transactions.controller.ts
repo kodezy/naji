@@ -57,6 +57,11 @@ export class TransactionsController {
     response.json(await this.transactions.suggestion(user.id));
   }
 
+  @Get("media-usage")
+  mediaUsage(@CurrentUser() user: SessionUser) {
+    return this.media.usage(user.id);
+  }
+
   @Get(":id/media/:mediaId")
   async getMedia(
     @CurrentUser() user: SessionUser,

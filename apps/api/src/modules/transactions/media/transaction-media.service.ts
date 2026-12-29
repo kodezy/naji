@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { MAX_TRANSACTION_ATTACHMENTS, type TransactionMediaDto } from "@naji/schemas";
+import { type AttachmentUsage, MAX_TRANSACTION_ATTACHMENTS, type TransactionMediaDto } from "@naji/schemas";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import { APP_CONFIG, type AppConfig } from "../../../shared/config/config.js";
@@ -76,6 +76,10 @@ export class TransactionMediaService {
 
       throw error;
     }
+  }
+
+  async usage(userId: string): Promise<AttachmentUsage> {
+    return { usedBytes: await this.media.usedBytes(userId), limitBytes: this.storageLimitBytes };
   }
 
   async getMedia(userId: string, transactionId: string, mediaId: string, download: boolean): Promise<MediaFile> {
