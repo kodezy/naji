@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { LandingPage } from "@/features/landing/landing-page";
+import { LandingPage } from "@/features/landing/page";
 import { sessionQueryOptions } from "@/shared/auth/session";
 
 export const Route = createFileRoute("/")({

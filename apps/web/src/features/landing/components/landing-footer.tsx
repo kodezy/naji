@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-import { SectionLink } from "@/features/landing/section-link";
-import { LANDING_SECTIONS } from "@/features/landing/sections";
+import { SectionLink } from "@/features/landing/components/section-link";
+import { LANDING_SECTIONS } from "@/features/landing/constants/sections";
 
 export function LandingFooter() {
   const { t } = useTranslation("landing");

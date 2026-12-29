@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { LANDING_SECTIONS, type LandingSection } from "@/features/landing/sections";
+import { LANDING_SECTIONS, type LandingSection } from "@/features/landing/constants/sections";
 
 const READING_LINE = "-25% 0px -75% 0px";
 
