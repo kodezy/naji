@@ -3,11 +3,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CategoryIcon } from "@/components/values/category-icon";
-import { CatalogList } from "@/features/catalog/catalog-list";
-import { CategoryPicker } from "@/features/catalog/categories/category-picker";
-import { NewEntryCategorySelect } from "@/features/catalog/categories/new-entry-category-select";
-import { type ReferencePick, toReferenceInput } from "@/features/catalog/reference-pick";
-import { useReferenceGameId } from "@/features/catalog/use-reference";
+import { CategoryPicker } from "@/features/catalog/categories/components/category-picker";
+import { NewEntryCategorySelect } from "@/features/catalog/categories/components/new-entry-category-select";
+import { CatalogList } from "@/features/catalog/components/catalog-list";
+import { useReferenceGameId } from "@/features/catalog/reference/api/use-reference";
+import { type ReferencePick, toReferenceInput } from "@/features/catalog/reference/utils/reference-pick";
 import {
   useCreateCollectionItem,
   useDeleteCollectionItem,

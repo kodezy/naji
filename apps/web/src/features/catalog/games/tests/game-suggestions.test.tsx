@@ -4,9 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AssetsList } from "@/features/catalog/games/assets-list";
-import { ServersTab } from "@/features/catalog/games/servers-tab";
-import { ServicesList } from "@/features/catalog/games/services-list";
+import { AssetsList } from "@/features/catalog/games/components/assets-list";
+import { ServersTab } from "@/features/catalog/games/components/servers-tab";
+import { ServicesList } from "@/features/catalog/games/components/services-list";
 import { apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({

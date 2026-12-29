@@ -3,9 +3,9 @@ import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CatalogList } from "@/features/catalog/catalog-list";
-import type { CatalogNoun } from "@/features/catalog/catalog-noun";
-import { IconPicker } from "@/features/catalog/categories/icon-picker";
+import { IconPicker } from "@/features/catalog/categories/components/icon-picker";
+import type { CatalogNoun } from "@/features/catalog/components/catalog-create-dialog";
+import { CatalogList } from "@/features/catalog/components/catalog-list";
 import { describeApiError } from "@/shared/api/describe-error";
 import {
   useCreateCollectionItem,

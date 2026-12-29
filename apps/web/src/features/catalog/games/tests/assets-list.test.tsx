@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AssetsList } from "@/features/catalog/games/assets-list";
+import { AssetsList } from "@/features/catalog/games/components/assets-list";
 import { apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({

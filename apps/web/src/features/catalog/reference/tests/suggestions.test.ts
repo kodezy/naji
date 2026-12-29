@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type OwnedRecord, offeredNames, type Suggestion } from "@/features/catalog/suggestions";
+import { type OwnedRecord, offeredNames, type Suggestion } from "@/features/catalog/reference/utils/suggestions";
 
 const record = (name: string, referenceId: string | null = null): OwnedRecord => ({ name, referenceId });
 

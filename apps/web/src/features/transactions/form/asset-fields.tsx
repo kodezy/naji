@@ -7,7 +7,7 @@ import { CreatableCombobox } from "@/components/ui/creatable-combobox";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Field, FieldControl } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NewEntryCategorySelect } from "@/features/catalog/categories/new-entry-category-select";
+import { NewEntryCategorySelect } from "@/features/catalog/categories/components/new-entry-category-select";
 import { MoneyInput } from "@/features/transactions/form/money-input";
 import { SaleStock, type SaleStockStatus } from "@/features/transactions/form/sale-stock";
 import type { TransactionFormValues } from "@/features/transactions/form/shared-values";

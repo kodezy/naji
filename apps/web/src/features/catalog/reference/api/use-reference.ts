@@ -17,7 +17,7 @@ import {
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 
-import type { Suggestion } from "@/features/catalog/suggestions";
+import type { Suggestion } from "@/features/catalog/reference/utils/suggestions";
 import { apiFetch } from "@/shared/api/client";
 import { useGames } from "@/shared/api/use-collections";
 

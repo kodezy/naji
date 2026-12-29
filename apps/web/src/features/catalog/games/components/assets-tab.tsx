@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CatalogSection } from "@/features/catalog/catalog-section";
-import { CategoriesList } from "@/features/catalog/categories/categories-list";
-import { AssetsList } from "@/features/catalog/games/assets-list";
+import { CategoriesList } from "@/features/catalog/categories/components/categories-list";
+import { CatalogSection } from "@/features/catalog/components/catalog-section";
+import { AssetsList } from "@/features/catalog/games/components/assets-list";
 import { useAssets, useCategories } from "@/shared/api/use-collections";
 
 type Section = "assets" | "categories";

@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { GamePage } from "@/features/catalog/games/game-page";
-import { GamesPage } from "@/features/catalog/games/games-page";
+import { GamePage } from "@/features/catalog/games/pages/details";
+import { GamesPage } from "@/features/catalog/games/pages/list";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { setLocale } from "@/shared/i18n/store";
 
