@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { syncTransactionMedia } from "@/features/transactions/attachments/transaction-media";
+import { syncTransactionMedia } from "@/features/transactions/attachments/api/transaction-media";
 import { apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({

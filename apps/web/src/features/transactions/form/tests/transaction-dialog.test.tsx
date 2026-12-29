@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TransactionDialog } from "@/features/transactions/form/transaction-dialog";
+import { TransactionDialog } from "@/features/transactions/form/components/transaction-dialog";
 import { apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({

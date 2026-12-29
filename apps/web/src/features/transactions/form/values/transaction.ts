@@ -1,8 +1,8 @@
 import type { Locale, RecordKind, TransactionDto } from "@naji/schemas";
 
-import { assetDefaults, assetEditValues, buildAssetSchema } from "@/features/transactions/form/asset-values";
-import { buildServiceSchema, serviceDefaults, serviceEditValues } from "@/features/transactions/form/service-values";
-import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
+import { assetDefaults, assetEditValues, buildAssetSchema } from "@/features/transactions/form/values/asset";
+import { buildServiceSchema, serviceDefaults, serviceEditValues } from "@/features/transactions/form/values/service";
+import type { TransactionFormValues } from "@/features/transactions/form/values/shared";
 
 export function buildFormSchema(locale: Locale, kind: RecordKind) {
   return kind === "SERVICE" ? buildServiceSchema(locale) : buildAssetSchema(locale);

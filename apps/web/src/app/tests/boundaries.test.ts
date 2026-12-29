@@ -50,6 +50,13 @@ describe("import boundaries", () => {
     );
   });
 
+  it.each(Object.keys(ALLOWED_FEATURES))("%s holds only folders and an optional page.tsx", async (feature) => {
+    const entries = await readdir(join(SOURCE, "features", feature), { withFileTypes: true });
+    const files = entries.filter((entry) => !entry.isDirectory()).map(({ name }) => name);
+
+    expect(files.filter((name) => name !== "page.tsx")).toEqual([]);
+  });
+
   it("covers every part of catalog", async () => {
     const parts = await readdir(join(SOURCE, "features/catalog"));
 

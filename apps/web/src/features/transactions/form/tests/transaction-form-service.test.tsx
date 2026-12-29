@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/sonner";
-import { TransactionForm } from "@/features/transactions/form/transaction-form";
+import { TransactionForm } from "@/features/transactions/form/components/transaction-form";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 
 vi.mock("@/shared/api/client", async (importOriginal) => ({

@@ -1,9 +1,13 @@
 import { useTranslation } from "react-i18next";
 
 import { CreateButton } from "@/components/ui/create-button";
-import { ServicesSummary } from "@/features/transactions/list/services-summary";
-import { DEFAULT_SERVICE_VIEW, ServicesTabs, ServicesToolbar } from "@/features/transactions/list/services-toolbar";
-import { TransactionsView } from "@/features/transactions/list/transactions-view";
+import { ServicesSummary } from "@/features/transactions/list/components/services-summary";
+import {
+  DEFAULT_SERVICE_VIEW,
+  ServicesTabs,
+  ServicesToolbar,
+} from "@/features/transactions/list/components/services-toolbar";
+import { TransactionsView } from "@/features/transactions/list/components/transactions-view";
 import { useFilters } from "@/hooks/use-filters";
 
 export function ServicesPage() {

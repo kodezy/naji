@@ -11,7 +11,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ServicesPage } from "../services-page";
+import { ServicesPage } from "../pages/services";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { apiFetch } from "@/shared/api/client";
 import { filterSearchSchema } from "@/shared/filters/search";

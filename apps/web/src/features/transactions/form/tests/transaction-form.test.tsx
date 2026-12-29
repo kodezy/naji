@@ -6,7 +6,7 @@ import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/sonner";
-import { TransactionForm } from "@/features/transactions/form/transaction-form";
+import { TransactionForm } from "@/features/transactions/form/components/transaction-form";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { setLocale } from "@/shared/i18n/store";
 

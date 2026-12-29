@@ -3,7 +3,10 @@ import { Download, FileText } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AttachmentPreview, type PreviewTarget } from "@/features/transactions/attachments/attachment-preview";
+import {
+  AttachmentPreview,
+  type PreviewTarget,
+} from "@/features/transactions/attachments/components/attachment-preview";
 import { useFormat } from "@/shared/i18n/use-format";
 
 export function AttachmentList({ media }: { media: TransactionMediaDto[] }) {

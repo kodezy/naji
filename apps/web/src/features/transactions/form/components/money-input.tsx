@@ -3,7 +3,7 @@ import { type Control, Controller } from "react-hook-form";
 
 import { FieldControl } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
+import type { TransactionFormValues } from "@/features/transactions/form/values/shared";
 import { useFormat } from "@/shared/i18n/use-format";
 
 type MoneyInputProps = {

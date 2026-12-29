@@ -25,7 +25,7 @@ import { CategoryIcon } from "@/components/values/category-icon";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { fromCostUnits, toCostUnits } from "@/features/inventory/utils/cost-units";
-import { NewTransactionButton } from "@/features/transactions/new-transaction-button";
+import { NewTransactionButton } from "@/features/transactions/components/new-transaction-button";
 import type { SortState } from "@/hooks/use-table-sort";
 import { cn } from "@/shared/cn";
 import { useLocale } from "@/shared/i18n/store";

@@ -14,8 +14,8 @@ import {
   sharedEditValues,
   sharedFields,
   type TransactionFormValues,
-} from "@/features/transactions/form/shared-values";
-import { hourlyTotal } from "@/features/transactions/service-total";
+} from "@/features/transactions/form/values/shared";
+import { hourlyTotal } from "@/features/transactions/utils/service-total";
 import { formatHours, parseHours } from "@/shared/format/hours";
 import { formatMoney, parseMoneyInput } from "@/shared/format/money";
 

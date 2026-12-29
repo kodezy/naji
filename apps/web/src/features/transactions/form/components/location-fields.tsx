@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { Field, FieldControl } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { TransactionFormValues } from "@/features/transactions/form/shared-values";
+import type { TransactionFormValues } from "@/features/transactions/form/values/shared";
 
 const NONE = "__none__";
 

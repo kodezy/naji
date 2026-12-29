@@ -13,7 +13,7 @@ import {
   sharedEditValues,
   sharedFields,
   type TransactionFormValues,
-} from "@/features/transactions/form/shared-values";
+} from "@/features/transactions/form/values/shared";
 import { formatMoney, parseMoneyInput } from "@/shared/format/money";
 
 const GROUPED_QUANTITY_BR = /^\d{1,3}(\.\d{3})+$/;
