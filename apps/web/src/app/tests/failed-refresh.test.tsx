@@ -15,7 +15,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { GamesPage } from "@/features/catalog/games/games-page";
 import { CommunitiesPage } from "@/features/communities/page";
 import { CustomersPage } from "@/features/customers/page";
-import { InventoryPage } from "@/features/inventory/inventory-page";
+import { InventoryPage } from "@/features/inventory/page";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { filterSearchSchema } from "@/shared/filters/search";
 
