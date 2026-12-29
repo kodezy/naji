@@ -155,6 +155,8 @@ Requires a server with Docker, ports 80 and 443 open, and a domain on Cloudflare
 
    Generate `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` separately with `openssl rand -hex 32`.
 
+   Each user can store 1 GiB of attachments. To change it, set `ATTACHMENT_STORAGE_LIMIT_MB`.
+
 6. **Start:** build and start the stack:
 
    ```bash

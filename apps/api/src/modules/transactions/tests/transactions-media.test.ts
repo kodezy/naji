@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { apiErrorSchema, assetTransactionSchema, transactionMediaSchema } from "@naji/schemas";
+import { apiErrorSchema, assetTransactionSchema, storageLimitErrorSchema, transactionMediaSchema } from "@naji/schemas";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,12 +14,15 @@ import {
   signUp,
   transactionBody,
 } from "../../../../test/support/ledger-fixture.js";
+import { queueBehindUsers } from "../../../../test/support/locks.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 import { StorageService } from "../../../shared/storage/storage.service.js";
 import { TransactionMediaRepository } from "../media/transaction-media.repository.js";
 
 const testBucket = process.env.S3_BUCKET_TEST;
 const FIVE_MIB = 5 * 1024 * 1024;
+const MAX_BYTE_SIZE = 2 ** 31 - 1;
+const STORAGE_LIMIT_BYTES = 64 * 1024 * 1024;
 
 async function image(format: "jpeg" | "png" | "webp" = "jpeg"): Promise<Buffer> {
   const base = sharp({ create: { width: 12, height: 8, channels: 3, background: { r: 80, g: 120, b: 40 } } });
@@ -44,7 +47,9 @@ function plainPng(width: number, height: number): Promise<Buffer> {
 const text = (content: string) => Buffer.from(content, "utf8");
 
 describe("transaction attachments HTTP", () => {
-  const ready = testApp();
+  const ready = testApp((config) => {
+    config.attachments.storageLimitBytes = STORAGE_LIMIT_BYTES;
+  });
   let storage!: StorageService;
 
   beforeAll(async () => {
@@ -88,6 +93,25 @@ describe("transaction attachments HTTP", () => {
     return (await ready).app.get(PrismaService).transactionMedia.findUniqueOrThrow({ where: { id } });
   }
 
+  async function seedMedia(transactionId: string, byteSize: number | null, uploadOperationId?: string) {
+    const prisma = (await ready).app.get(PrismaService);
+    const { userId } = await prisma.transaction.findUniqueOrThrow({ where: { id: transactionId } });
+    const position = await prisma.transactionMedia.count({ where: { transactionId } });
+
+    return prisma.transactionMedia.create({
+      data: {
+        userId,
+        transactionId,
+        position,
+        storageKey: `seed/${randomUUID()}`,
+        filename: "seed.txt",
+        mediaType: "text/plain; charset=utf-8",
+        byteSize,
+        uploadOperationId,
+      },
+    });
+  }
+
   it("returns an empty media array on JSON create and idempotent replay", async () => {
     const f = await fixture();
     const key = randomUUID();
@@ -122,6 +146,96 @@ describe("transaction attachments HTTP", () => {
     );
 
     expect(results.map(({ status }) => status)).toEqual([422, 201, 422, 201]);
+  });
+
+  describe("storage limit", () => {
+    it("stores a file that lands exactly on the limit and refuses one byte more", async () => {
+      const prisma = (await ready).app.get(PrismaService);
+      const f = await fixture();
+      const id = await kinds.asset(f);
+
+      await seedMedia(id, null);
+      await seedMedia(id, STORAGE_LIMIT_BYTES - 4);
+
+      const put = vi.spyOn(storage, "put");
+      const over = await attach(f.agent, mediaUrl(id), text("12345"), { filename: "over.txt" });
+
+      expect(over.status).toBe(422);
+      expect(storageLimitErrorSchema.parse(over.body).details).toEqual({ limitBytes: STORAGE_LIMIT_BYTES });
+      expect(put).not.toHaveBeenCalled();
+      expect(await prisma.transactionMedia.count()).toBe(2);
+      expect((await f.agent.get(`/api/transactions/${id}`)).status).toBe(200);
+
+      const exact = await attach(f.agent, mediaUrl(id), text("1234"), { filename: "exact.txt" });
+
+      expect(exact.status).toBe(201);
+    });
+
+    it("accepts the refused file after another is deleted", async () => {
+      const f = await fixture();
+      const id = await kinds.asset(f);
+      const seeded = await seedMedia(id, STORAGE_LIMIT_BYTES);
+
+      expect((await attach(f.agent, mediaUrl(id), text("a"), { filename: "a.txt" })).status).toBe(422);
+      expect((await f.agent.delete(`${mediaUrl(id)}/${seeded.id}`)).status).toBe(204);
+      expect((await attach(f.agent, mediaUrl(id), text("a"), { filename: "a.txt" })).status).toBe(201);
+    });
+
+    it("does not count the files of another user", async () => {
+      const f = await fixture();
+      const other = await createLedgerFixture((await ready).app, "other@mail.com");
+
+      await seedMedia(await kinds.asset(other), STORAGE_LIMIT_BYTES);
+
+      const response = await attach(f.agent, mediaUrl(await kinds.asset(f)), text("a"), { filename: "a.txt" });
+
+      expect(response.status).toBe(201);
+    });
+
+    it("refuses an upload from a user already far above the limit", async () => {
+      const f = await fixture();
+      const id = await kinds.asset(f);
+
+      await seedMedia(id, MAX_BYTE_SIZE);
+      await seedMedia(id, MAX_BYTE_SIZE);
+
+      const response = await attach(f.agent, mediaUrl(id), text("a"), { filename: "a.txt" });
+
+      expect(response.status).toBe(422);
+      expect(response.body.code).toBe("STORAGE_LIMIT");
+    });
+
+    it("replays the upload that filled the storage", async () => {
+      const f = await fixture();
+      const id = await kinds.asset(f);
+      const operationId = randomUUID();
+      const seeded = await seedMedia(id, STORAGE_LIMIT_BYTES, operationId);
+      const retry = await attach(f.agent, mediaUrl(id), text("a"), { filename: "a.txt", operationId });
+
+      expect(retry.status).toBe(201);
+      expect(retry.body.id).toBe(seeded.id);
+    });
+
+    it("lets one of two concurrent uploads to different transactions take the last space", async () => {
+      const prisma = (await ready).app.get(PrismaService);
+      const f = await fixture();
+      const first = await kinds.asset(f);
+      const second = await kinds.service(f);
+
+      await seedMedia(first, STORAGE_LIMIT_BYTES - 1);
+
+      const put = vi.spyOn(storage, "put");
+      const removed = vi.spyOn(storage, "delete");
+      const results = await queueBehindUsers(
+        prisma,
+        [first, second].map((id) => () => attach(f.agent, mediaUrl(id), text("a"), { filename: "a.txt" })),
+      );
+
+      expect(results.map(({ status }) => status).sort()).toEqual([201, 422]);
+      expect(await prisma.transactionMedia.count()).toBe(2);
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(removed).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe.each(Object.entries(kinds))("on a %s", (_kind, create) => {

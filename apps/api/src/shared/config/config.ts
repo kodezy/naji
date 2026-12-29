@@ -12,6 +12,8 @@ const DEFAULT_RATE_LIMIT_AUTH_MAX = 60;
 const AUTH_SENSITIVE_WINDOW_SEC = 15 * 60;
 const AUTH_SENSITIVE_MAX = 5;
 const DEFAULT_OAUTH_ACCESS_TOKEN_TTL_SEC = 15 * 60;
+const DEFAULT_ATTACHMENT_STORAGE_LIMIT_MB = 1024;
+const BYTES_PER_MB = 1024 * 1024;
 const MAIL_RETRY_DELAY_MS = 5_000;
 const EXPORT_STALL_TIMEOUT_MS = 2 * 60_000;
 const REALTIME_HEARTBEAT_MS = 25_000;
@@ -70,6 +72,7 @@ export type AppConfig = {
     endpoint?: string;
     forcePathStyle: boolean;
   };
+  attachments: { storageLimitBytes: number };
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
@@ -130,6 +133,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const secretAccessKey = requireValue(env, "S3_SECRET_ACCESS_KEY", problems);
   const endpoint = env.S3_ENDPOINT?.trim() || undefined;
   const forcePathStyle = parseBoolean(env.S3_FORCE_PATH_STYLE, endpoint !== undefined, "S3_FORCE_PATH_STYLE", problems);
+  const storageLimitMb = parseOptionalPositiveInt(
+    env.ATTACHMENT_STORAGE_LIMIT_MB,
+    DEFAULT_ATTACHMENT_STORAGE_LIMIT_MB,
+    "ATTACHMENT_STORAGE_LIMIT_MB",
+    problems,
+  );
 
   if (authSecret && authSecret.length < MIN_SECRET_LENGTH) {
     problems.push(`BETTER_AUTH_SECRET (must be at least ${MIN_SECRET_LENGTH} characters)`);
@@ -177,6 +186,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       ...(endpoint === undefined ? {} : { endpoint }),
       forcePathStyle,
     },
+    attachments: { storageLimitBytes: storageLimitMb * BYTES_PER_MB },
   };
 }
 

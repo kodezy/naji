@@ -48,6 +48,14 @@ export class TransactionMediaService {
     }
 
     const attachment = await validateAttachment(file);
+    const stored = operationId && (await this.media.findByOperation(userId, transactionId, operationId));
+
+    if (stored) {
+      return toMediaDto(transactionId, stored);
+    }
+
+    this.requireStorage(await this.media.usedBytes(userId), attachment);
+
     const id = randomUUID();
     const storageKey = `${userId}/${transactionId}/${id}.${attachment.extension}`;
 
@@ -124,7 +132,7 @@ export class TransactionMediaService {
     }
 
     if (operationId) {
-      const replay = await this.media.findByOperation(tx, userId, transactionId, operationId);
+      const replay = await this.media.findByOperation(userId, transactionId, operationId, tx);
 
       if (replay) {
         return replay;
@@ -137,6 +145,9 @@ export class TransactionMediaService {
     if (position === undefined) {
       throw mediaLimit();
     }
+
+    await this.media.lockStorage(tx, userId);
+    this.requireStorage(await this.media.usedBytes(userId, tx), attachment);
 
     return this.media.create(tx, {
       id,
@@ -151,9 +162,25 @@ export class TransactionMediaService {
     });
   }
 
+  private requireStorage(usedBytes: number, attachment: Attachment): void {
+    if (usedBytes + attachment.bytes.length > this.storageLimitBytes) {
+      throw storageLimit(this.storageLimitBytes);
+    }
+  }
+
   private get bucket(): string {
     return this.config.s3.bucket;
   }
+
+  private get storageLimitBytes(): number {
+    return this.config.attachments.storageLimitBytes;
+  }
+}
+
+function storageLimit(limitBytes: number): AppError {
+  return new AppError(422, "STORAGE_LIMIT", "The file does not fit in the attachment storage of this account", {
+    limitBytes,
+  });
 }
 
 function mediaLimit(): AppError {

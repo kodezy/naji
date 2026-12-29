@@ -35,8 +35,20 @@ export class TransactionMediaRepository {
     return rows.length === 1;
   }
 
-  findByOperation(tx: Tx, userId: string, transactionId: string, uploadOperationId: string) {
-    return tx.transactionMedia.findFirst({ where: { userId, transactionId, uploadOperationId } });
+  async lockStorage(tx: Tx, userId: string): Promise<void> {
+    await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
+  }
+
+  async usedBytes(userId: string, client: Tx = this.prisma): Promise<number> {
+    const [row] = await client.$queryRaw<{ bytes: bigint }[]>`
+      SELECT coalesce(sum("byteSize"), 0)::bigint AS bytes FROM "transactionMedia" WHERE "userId" = ${userId}
+    `;
+
+    return Number(row?.bytes ?? 0);
+  }
+
+  findByOperation(userId: string, transactionId: string, uploadOperationId: string, client: Tx = this.prisma) {
+    return client.transactionMedia.findFirst({ where: { userId, transactionId, uploadOperationId } });
   }
 
   async takenPositions(tx: Tx, userId: string, transactionId: string) {
