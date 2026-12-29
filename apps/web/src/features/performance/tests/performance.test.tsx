@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { StatCard } from "@/components/ui/stat-card";
-import { PerformancePage } from "@/features/performance/performance-page";
+import { PerformancePage } from "@/features/performance/page";
 import { apiFetch } from "@/shared/api/client";
 import { performanceSearchSchema } from "@/shared/filters/search";
 import { setLocale } from "@/shared/i18n/store";

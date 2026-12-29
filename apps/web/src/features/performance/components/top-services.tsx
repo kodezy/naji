@@ -1,8 +1,8 @@
 import type { TopService, TopServiceCategory } from "@naji/schemas";
 import { useTranslation } from "react-i18next";
 
-import { RankingCard } from "@/features/performance/ranking-card";
-import { SegmentedToggle } from "@/features/performance/segmented-toggle";
+import { RankingCard } from "@/features/performance/components/ranking-card";
+import { SegmentedToggle } from "@/features/performance/components/segmented-toggle";
 import type { FilterSearch } from "@/shared/filters/search";
 
 export type ServiceSubject = "services" | "categories";

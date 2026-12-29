@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { ChartCard } from "@/features/performance/chart-card";
+import { ChartCard } from "@/features/performance/components/chart-card";
 import {
   axisMoney,
   CHART_DRAW,
@@ -14,8 +14,8 @@ import {
   formatTick,
   MOBILE_MARGIN,
   tooltipSigned,
-} from "@/features/performance/chart-format";
-import { toPoints } from "@/features/performance/series-data";
+} from "@/features/performance/utils/chart-format";
+import { toPoints } from "@/features/performance/utils/series-data";
 import { useLocale } from "@/shared/i18n/store";
 
 type ProfitChartProps = { series: Series | undefined; empty: boolean };

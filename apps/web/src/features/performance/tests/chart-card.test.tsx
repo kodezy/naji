@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ChartCard } from "../chart-card";
+import { ChartCard } from "../components/chart-card";
 
 describe("ChartCard", () => {
   it("does not offer a table view of the plot", () => {
