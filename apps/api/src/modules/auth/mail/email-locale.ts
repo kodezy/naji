@@ -3,7 +3,7 @@ import { addOAuthServerContext, getOAuthState } from "better-auth/api";
 
 const DEFAULT_EMAIL_LOCALE: Locale = "pt-BR";
 
-export function emailLocale(request: Request | undefined): Locale {
+export function emailLocale(request: Pick<Request, "headers"> | undefined): Locale {
   return supportedLocale(request?.headers.get(LOCALE_HEADER));
 }
 

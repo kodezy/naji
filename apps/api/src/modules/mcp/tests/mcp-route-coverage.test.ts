@@ -65,6 +65,7 @@ const EXCLUDED = new Set([
   "POST /api/customers/:id/delete-with-transactions",
   "GET /api/games/:id/deletion-impact",
   "POST /api/games/:id/delete-with-records",
+  "POST /api/me/deletion-request",
   "GET /api/connections",
   "DELETE /api/connections",
   "DELETE /api/connections/:clientId",

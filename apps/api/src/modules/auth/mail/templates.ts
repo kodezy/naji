@@ -19,6 +19,7 @@ type Texts = {
   verification: Copy;
   reset: Copy;
   existingAccount: Copy;
+  accountDeletion: Copy;
 };
 
 const BRAND = "Naji";
@@ -54,6 +55,13 @@ const TEXTS: Record<Locale, Texts> = {
       message: "Alguém tentou se cadastrar no Naji com este e-mail.",
       action: "Entrar",
     },
+    accountDeletion: {
+      subject: "Confirme a exclusão da sua conta do Naji",
+      title: "Excluir sua conta",
+      message: "Você pediu para excluir sua conta do Naji. Nada é excluído até você confirmar na próxima página.",
+      action: "Revisar exclusão",
+      expiry: "O link expira em 1 hora e só funciona uma vez.",
+    },
   },
   "en-US": {
     fallback: "Button not working? Copy this link:",
@@ -79,6 +87,13 @@ const TEXTS: Record<Locale, Texts> = {
       message: "Someone tried to sign up for Naji with this email.",
       action: "Log in",
     },
+    accountDeletion: {
+      subject: "Confirm the deletion of your Naji account",
+      title: "Delete your account",
+      message: "You asked to delete your Naji account. Nothing is deleted until you confirm on the next page.",
+      action: "Review deletion",
+      expiry: "The link expires in 1 hour and works once.",
+    },
   },
 };
 
@@ -95,6 +110,10 @@ export function existingAccountEmail(locale: Locale, signInUrl: string, forgotPa
     label: TEXTS[locale].forgot,
     url: forgotPasswordUrl,
   });
+}
+
+export function accountDeletionEmail(locale: Locale, url: string): Email {
+  return render(locale, TEXTS[locale].accountDeletion, url);
 }
 
 function render(locale: Locale, copy: Copy, url: string, link?: { label: string; url: string }): Email {
