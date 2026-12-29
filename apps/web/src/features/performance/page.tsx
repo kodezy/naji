@@ -85,10 +85,10 @@ export function PerformancePage() {
         action={<NewTransactionButton compact onClick={() => setCreating(true)} />}
       />
       <div className="flex flex-col gap-4 p-4 md:p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterBar keys={KEYS} recoverEmpty={empty}>
+        <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
+          <FilterBar keys={KEYS} recoverEmpty={empty} gameClassName="min-w-20 flex-1 md:min-w-0 md:flex-none">
             <Select value={granularity} onValueChange={setGranularity}>
-              <SelectTrigger aria-label={t("granularity")} className="min-w-28">
+              <SelectTrigger aria-label={t("granularity")} className="md:min-w-28">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper" align="start">
@@ -99,7 +99,12 @@ export function PerformancePage() {
                 ))}
               </SelectContent>
             </Select>
-            <DateRangePicker from={period.from} to={period.to} onChange={({ from, to }) => setPeriod(from, to)} />
+            <DateRangePicker
+              from={period.from}
+              to={period.to}
+              className="min-w-0 shrink md:shrink-0"
+              onChange={({ from, to }) => setPeriod(from, to)}
+            />
           </FilterBar>
         </div>
         <div className="flex flex-wrap gap-3 *:grow *:basis-[calc(50%-0.375rem)] lg:*:basis-0">

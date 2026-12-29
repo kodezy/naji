@@ -23,10 +23,12 @@ export function FilterBar({
   children,
   keys = BASE_FILTER_KEYS,
   recoverEmpty = false,
+  gameClassName,
 }: {
   children?: ReactNode;
   keys?: readonly (FilterKey | SecondaryFilterKey)[];
   recoverEmpty?: boolean;
+  gameClassName?: string;
 }) {
   const { t } = useTranslation("filters");
   const filters = useCatalogFilters({ reconcileUrl: true });
@@ -42,7 +44,7 @@ export function FilterBar({
 
   return (
     <>
-      <GameScopeSelect {...filters} />
+      <GameScopeSelect {...filters} className={gameClassName} />
       {children}
       {isMobile ? (
         <>

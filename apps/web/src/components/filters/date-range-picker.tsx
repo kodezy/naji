@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/shared/cn";
 import { parseIsoDate, periodPresets, toIsoDate } from "@/shared/format/date";
 import { useFormat } from "@/shared/i18n/use-format";
 
@@ -16,10 +17,11 @@ type DateRangePickerProps = {
   from?: string;
   to?: string;
   clearable?: boolean;
+  className?: string;
   onChange: (period: Period) => void;
 };
 
-export function DateRangePicker({ from, to, clearable = false, onChange }: DateRangePickerProps) {
+export function DateRangePicker({ from, to, clearable = false, className, onChange }: DateRangePickerProps) {
   const { t } = useTranslation("filters");
   const { date } = useFormat();
   const presets = periodPresets(new Date());
@@ -59,9 +61,11 @@ export function DateRangePicker({ from, to, clearable = false, onChange }: DateR
   return (
     <Popover open={open} onOpenChange={toggle}>
       <PopoverTrigger asChild>
-        <Button variant="outline" aria-label={t("periodAria")} className="justify-start font-normal">
+        <Button variant="outline" aria-label={t("periodAria")} className={cn("justify-start font-normal", className)}>
           <CalendarIcon />
-          {rangeLabel(t, matched ? t(`period.${matched.id}`) : undefined, from, to, date)}
+          <span className="truncate">
+            {rangeLabel(t, matched ? t(`period.${matched.id}`) : undefined, from, to, date)}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-auto max-w-[calc(100vw-1rem)] flex-col p-0 md:flex-row">

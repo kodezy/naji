@@ -3,15 +3,17 @@ import { useTranslation } from "react-i18next";
 import { FilterSelect } from "@/components/filters/filter-select";
 import { Button } from "@/components/ui/button";
 import type { useCatalogFilters } from "@/hooks/use-catalog-filters";
+import { cn } from "@/shared/cn";
 
 export function GameScopeSelect({
+  className,
   scope,
   changeGame,
   pendingGameChange,
   failedGameChange,
   cancelGameChange,
   retryGameChange,
-}: ReturnType<typeof useCatalogFilters>) {
+}: ReturnType<typeof useCatalogFilters> & { className?: string }) {
   const { t } = useTranslation("filters");
   const { gameCatalog, ready, gameIds, gameNames, explicit, effectiveGameId } = scope;
   const missingIds = gameIds.filter((id) => !gameNames.has(id));
@@ -50,7 +52,7 @@ export function GameScopeSelect({
       clearable={explicit}
       disabled={noGames}
       updating={pendingGameChange}
-      className="w-auto max-w-full"
+      className={cn("w-auto max-w-full", className)}
       onChange={changeGame}
       footer={
         (gamesFailed || pendingGameChange) && (
