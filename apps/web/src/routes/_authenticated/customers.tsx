@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { CustomersPage } from "@/features/customers/customers-page";
+import { CustomersPage } from "@/features/customers/page";
 import { filterSearchSchema } from "@/shared/filters/search";
 
 export const Route = createFileRoute("/_authenticated/customers")({

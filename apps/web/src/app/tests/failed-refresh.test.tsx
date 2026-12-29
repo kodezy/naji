@@ -14,7 +14,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { GamesPage } from "@/features/catalog/games/games-page";
 import { CommunitiesPage } from "@/features/communities/communities-page";
-import { CustomersPage } from "@/features/customers/customers-page";
+import { CustomersPage } from "@/features/customers/page";
 import { InventoryPage } from "@/features/inventory/inventory-page";
 import { ApiRequestError, apiFetch } from "@/shared/api/client";
 import { filterSearchSchema } from "@/shared/filters/search";
