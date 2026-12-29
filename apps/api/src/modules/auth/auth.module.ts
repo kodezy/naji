@@ -26,6 +26,6 @@ import { UserDeletionService } from "./user-deletion/user-deletion.service.js";
       useFactory: createAuth,
     },
   ],
-  exports: [AUTH],
+  exports: [AUTH, UserDeletionService],
 })
 export class AuthModule {}

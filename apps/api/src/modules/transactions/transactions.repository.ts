@@ -122,6 +122,12 @@ export class TransactionsRepository {
     return media.map(({ storageKey }) => storageKey);
   }
 
+  async mediaKeysOfUser(tx: Tx, userId: string) {
+    const media = await tx.transactionMedia.findMany({ where: { userId }, select: { storageKey: true } });
+
+    return media.map(({ storageKey }) => storageKey);
+  }
+
   async removeMany(tx: Tx, userId: string, scope: TransactionRemoval) {
     await tx.transaction.deleteMany({ where: { userId, ...removalWhere(scope) } });
   }
@@ -134,6 +140,11 @@ export class TransactionsRepository {
 
   async removeStocksOfGame(tx: Tx, userId: string, gameId: string) {
     await tx.stock.deleteMany({ where: { userId, gameId } });
+  }
+
+  async removeAll(tx: Tx, userId: string) {
+    await tx.transaction.deleteMany({ where: { userId } });
+    await tx.stock.deleteMany({ where: { userId } });
   }
 }
 

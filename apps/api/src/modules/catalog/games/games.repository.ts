@@ -75,4 +75,12 @@ export class GamesRepository {
     await tx.server.deleteMany({ where: { userId, gameId } });
     await tx.game.delete({ where: { id: gameId, userId } });
   }
+
+  async deleteAllWithContents(tx: Prisma.TransactionClient, userId: string) {
+    await tx.service.deleteMany({ where: { userId } });
+    await tx.asset.deleteMany({ where: { userId } });
+    await tx.account.deleteMany({ where: { userId } });
+    await tx.server.deleteMany({ where: { userId } });
+    await tx.game.deleteMany({ where: { userId } });
+  }
 }
