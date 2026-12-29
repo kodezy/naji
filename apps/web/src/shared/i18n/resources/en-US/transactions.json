@@ -101,6 +101,7 @@
   "removeAttachment": "Remove {{name}}",
   "attachmentPreview": "Attached file preview",
   "attachmentFailed": "Upload failed. It will retry on save.",
+  "attachmentDoesNotFit": "Does not fit in your attachment storage ({{size}}). Delete old attachments to free space.",
   "attachmentsNotUpdated": "Transaction saved. Some attachments could not be updated.",
   "attachmentsNotRemoved": "Transaction saved. Some attachments could not be removed.",
   "attachmentsNotUploaded": "Transaction saved. Some attachments could not be uploaded.",

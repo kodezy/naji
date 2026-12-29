@@ -86,6 +86,18 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
     applyFiles(Array.from(event.dataTransfer.files));
   }
 
+  function attachmentStatus({ failure, size }: FormAttachment): string {
+    if (failure?.reason === "storage") {
+      return t("attachmentDoesNotFit", { size: fileSize(failure.limitBytes) });
+    }
+
+    if (failure) {
+      return t("attachmentFailed");
+    }
+
+    return size === null ? "—" : fileSize(size);
+  }
+
   return (
     <fieldset
       data-slot="transaction-attachments"
@@ -125,7 +137,7 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
                 key={attachment.key}
                 className={cn(
                   "flex items-center gap-2 rounded-md border border-input px-2 py-1.5 text-sm",
-                  attachment.failed && "border-destructive",
+                  attachment.failure && "border-destructive",
                 )}
               >
                 {target ? (
@@ -148,12 +160,8 @@ export function TransactionAttachments({ attachments, rejections, onChange, onRe
                 )}
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium">{label}</span>
-                  <span className={cn("text-xs text-muted-foreground", attachment.failed && "text-destructive")}>
-                    {attachment.failed
-                      ? t("attachmentFailed")
-                      : attachment.size !== null
-                        ? fileSize(attachment.size)
-                        : "—"}
+                  <span className={cn("text-xs text-muted-foreground", attachment.failure && "text-destructive")}>
+                    {attachmentStatus(attachment)}
                   </span>
                 </span>
                 <Button

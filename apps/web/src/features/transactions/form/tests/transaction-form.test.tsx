@@ -1191,6 +1191,38 @@ describe("TransactionForm", () => {
     expect(operationIds[1]).toBe(operationIds[0]);
   });
 
+  it("says the file does not fit the storage and finishes once the refused file is removed", async () => {
+    fetcher.mockImplementation(async (path, init) => {
+      if (path === "/api/transactions/t1/media") {
+        throw new ApiRequestError(422, {
+          code: "STORAGE_LIMIT",
+          message: "Full",
+          details: { limitBytes: 250 * 1024 * 1024 },
+        });
+      }
+
+      return init?.method === "POST" || init?.method === "PATCH" ? created : (catalog[path] ?? []);
+    });
+
+    renderForm();
+    await screen.findByRole("combobox", { name: "Game" });
+    await userEvent.upload(screen.getByLabelText("Choose files"), textFile("notes.txt"));
+    await fillAndSave();
+
+    expect(
+      await screen.findByText(
+        "Does not fit in your attachment storage (250 MB). Delete old attachments to free space.",
+      ),
+    ).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove notes.txt" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+
+    expect(postCalls().filter(([path]) => path === "/api/transactions")).toHaveLength(1);
+  });
+
   it("treats the form as the saved transaction after an attachment fails", async () => {
     fetcher.mockImplementation(async (path, init) => {
       if (path === "/api/transactions/t1/media") {

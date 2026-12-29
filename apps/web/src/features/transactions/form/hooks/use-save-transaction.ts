@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { useCreateTransaction } from "@/features/transactions/api/use-create-transaction";
 import { useUpdateTransaction } from "@/features/transactions/api/use-update-transaction";
-import type { AttachmentChanges, StagedUpload } from "@/features/transactions/attachments/api/transaction-media";
+import type { AttachmentChanges, FailedUpload } from "@/features/transactions/attachments/api/transaction-media";
 import { useSyncAttachments } from "@/features/transactions/attachments/api/use-sync-attachments";
 import { randomUuid } from "@/shared/id/random-uuid";
 
@@ -17,7 +17,7 @@ type SavedRecord = { id: string; media: TransactionMediaDto[] };
 export type SaveResult = {
   transaction?: TransactionDto;
   media: TransactionMediaDto[];
-  failedUploads: StagedUpload[];
+  failedUploads: FailedUpload[];
   failedDeletes: string[];
 };
 

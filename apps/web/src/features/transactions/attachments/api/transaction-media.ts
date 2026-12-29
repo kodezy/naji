@@ -1,14 +1,23 @@
-import { MAX_TRANSACTION_ATTACHMENTS, type TransactionMediaDto, transactionMediaSchema } from "@naji/schemas";
+import {
+  MAX_TRANSACTION_ATTACHMENTS,
+  storageLimitErrorSchema,
+  type TransactionMediaDto,
+  transactionMediaSchema,
+} from "@naji/schemas";
 
 import { apiFetch } from "@/shared/api/client";
 
 export type StagedUpload = { file: File; operationId: string };
 
+export type UploadFailure = { reason: "transfer" } | { reason: "storage"; limitBytes: number };
+
+export type FailedUpload = StagedUpload & { failure: UploadFailure };
+
 export type AttachmentChanges = { add: StagedUpload[]; remove: string[] };
 
 type MediaSyncResult = {
   media: TransactionMediaDto[];
-  failedUploads: StagedUpload[];
+  failedUploads: FailedUpload[];
   failedDeletes: string[];
 };
 
@@ -36,11 +45,11 @@ export async function syncTransactionMedia(options: {
     }
   }
 
-  const failedUploads: StagedUpload[] = [];
+  const failedUploads: FailedUpload[] = [];
 
   for (const upload of options.add) {
     if (media.length >= MAX_TRANSACTION_ATTACHMENTS) {
-      failedUploads.push(upload);
+      failedUploads.push({ ...upload, failure: { reason: "transfer" } });
       continue;
     }
 
@@ -58,12 +67,18 @@ export async function syncTransactionMedia(options: {
 
       media = [...media, uploaded];
       existingIds.add(uploaded.id);
-    } catch {
-      failedUploads.push(upload);
+    } catch (error) {
+      failedUploads.push({ ...upload, failure: uploadFailure(error) });
     }
   }
 
   return { media, failedUploads, failedDeletes };
+}
+
+function uploadFailure(error: unknown): UploadFailure {
+  const refusal = storageLimitErrorSchema.safeParse(error);
+
+  return refusal.success ? { reason: "storage", ...refusal.data.details } : { reason: "transfer" };
 }
 
 function fileBody({ file, operationId }: StagedUpload): FormData {
