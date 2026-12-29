@@ -17,11 +17,11 @@ import { Button } from "@/components/ui/button";
 import { EmptyFrame } from "@/components/ui/empty-frame";
 import { RowActions } from "@/components/ui/row-actions";
 import { RowExpander } from "@/components/ui/row-expander";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TableEmptyRow } from "@/components/ui/table-empty-row";
 import { TableRefreshBar } from "@/components/ui/table-refresh-bar";
+import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { Money } from "@/components/values/money";
 import { Quantity } from "@/components/values/quantity";
 import { SignedAmount } from "@/components/values/signed-amount";
@@ -46,7 +46,7 @@ const COLUMNS = [
 
 const WIDE_ONLY = "hidden md:table-cell";
 
-const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
+const SKELETON_COLUMNS = COLUMNS.map(({ key, wide }) => ({ key, className: wide ? WIDE_ONLY : undefined }));
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -136,16 +136,7 @@ export function CommunitiesTable(props: CommunitiesTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {loading &&
-            SKELETON_ROWS.map((id) => (
-              <TableRow key={id} data-slot="skeleton-row" className="hover:bg-transparent">
-                {COLUMNS.map(({ key, wide }) => (
-                  <TableCell key={key} className={cn(wide && WIDE_ONLY)}>
-                    <Skeleton className="h-4 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
+          {loading && <TableSkeleton rows={5} columns={SKELETON_COLUMNS} />}
           {empty && (
             <TableEmptyRow colSpan={span} className="h-90">
               <EmptyState

@@ -8,11 +8,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RowActions } from "@/components/ui/row-actions";
 import { RowExpander } from "@/components/ui/row-expander";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TableEmptyRow } from "@/components/ui/table-empty-row";
 import { TableRefreshBar } from "@/components/ui/table-refresh-bar";
+import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CategoryIcon } from "@/components/values/category-icon";
 import { Money } from "@/components/values/money";
@@ -160,7 +160,7 @@ export function TransactionsTable(props: TransactionsTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {loading && <SkeletonRows count={pageSize} columns={columns} />}
+          {loading && <TableSkeleton rows={pageSize} columns={columns} />}
           {!loading && emptyKind && (
             <TableEmptyRow colSpan={columns.length} style={{ height: EMPTY_ROWS * ROW_HEIGHT_PX }}>
               <TransactionsEmpty
@@ -216,18 +216,6 @@ function emptyStateKind({ data, failed, hasFilters }: TransactionsTableProps): E
   }
 
   return null;
-}
-
-function SkeletonRows({ count, columns }: { count: number; columns: readonly Column[] }) {
-  return Array.from({ length: count }, (_, row) => `skeleton-${row}`).map((id) => (
-    <TableRow key={id} data-slot="skeleton-row" className="hover:bg-transparent">
-      {columns.map(({ key }) => (
-        <TableCell key={key}>
-          <Skeleton className="h-4 w-full" />
-        </TableCell>
-      ))}
-    </TableRow>
-  ));
 }
 
 function Empty() {
