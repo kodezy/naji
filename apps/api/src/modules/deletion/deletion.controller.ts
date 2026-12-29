@@ -1,8 +1,10 @@
 import {
   type DeleteCustomerWithTransactionsInput,
   type DeleteGameWithRecordsInput,
+  type DeleteUserInput,
   deleteCustomerWithTransactionsSchema,
   deleteGameWithRecordsSchema,
+  deleteUserSchema,
   type SessionUser,
 } from "@naji/schemas";
 import { Body, Controller, HttpCode, Inject, Param, Post } from "@nestjs/common";
@@ -33,5 +35,14 @@ export class DeletionController {
     @Body(new ZodValidationPipe(deleteCustomerWithTransactionsSchema)) body: DeleteCustomerWithTransactionsInput,
   ) {
     return this.deletion.deleteCustomer(user.id, id, body);
+  }
+
+  @Post("me/delete")
+  @HttpCode(204)
+  deleteUser(
+    @CurrentUser() user: SessionUser,
+    @Body(new ZodValidationPipe(deleteUserSchema)) { token }: DeleteUserInput,
+  ) {
+    return this.deletion.deleteUser(user.id, token);
   }
 }

@@ -1,3 +1,4 @@
+import type { Prisma } from "@naji/database";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
@@ -16,6 +17,23 @@ export class UserDeletionRepository {
       create: { id, identifier: id, value: tokenHash, expiresAt },
       update: { value: tokenHash, expiresAt },
     });
+  }
+
+  async lock(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
+  }
+
+  async spendLink(tx: Prisma.TransactionClient, userId: string, tokenHash: string): Promise<boolean> {
+    const { count } = await tx.verification.deleteMany({
+      where: { id: linkId(userId), value: tokenHash, expiresAt: { gt: new Date() } },
+    });
+
+    return count > 0;
+  }
+
+  async remove(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    await tx.verification.deleteMany({ where: { value: { contains: userId } } });
+    await tx.user.delete({ where: { id: userId } });
   }
 }
 

@@ -116,6 +116,14 @@ export class TransactionsService {
     return keys;
   }
 
+  async removeForUser(tx: Tx, userId: string): Promise<string[]> {
+    const keys = await this.transactions.mediaKeysOfUser(tx, userId);
+
+    await this.transactions.removeAll(tx, userId);
+
+    return keys;
+  }
+
   private async removeRows(tx: Tx, userId: string, scope: TransactionRemoval, impact?: CustomerDeletionImpact) {
     const rows = await this.transactions.findForRemoval(tx, userId, scope);
 

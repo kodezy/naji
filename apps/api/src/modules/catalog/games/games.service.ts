@@ -99,6 +99,10 @@ export class GamesService {
     return this.games.deleteWithContents(tx, userId, id);
   }
 
+  deleteAllWithContents(tx: Prisma.TransactionClient, userId: string) {
+    return this.games.deleteAllWithContents(tx, userId);
+  }
+
   async requireGame(userId: string, id: string) {
     if (!(await this.games.exists(userId, id))) {
       throw notFound();

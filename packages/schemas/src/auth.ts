@@ -73,9 +73,14 @@ export const sessionUserSchema = z.object({
   name: z.string(),
 });
 
+export const deleteUserSchema = z.object({
+  token: z.string(),
+});
+
 export function displayName(firstName: string, lastName: string): string {
   return `${firstName} ${lastName}`.trim();
 }
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SessionUser = z.infer<typeof sessionUserSchema>;
+export type DeleteUserInput = z.infer<typeof deleteUserSchema>;
