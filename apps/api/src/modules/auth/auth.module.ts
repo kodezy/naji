@@ -9,12 +9,17 @@ import { ConnectionsController } from "./connections/connections.controller.js";
 import { ConnectionsRepository } from "./connections/connections.repository.js";
 import { ConnectionsService } from "./connections/connections.service.js";
 import { MeController } from "./session/me.controller.js";
+import { UserDeletionController } from "./user-deletion/user-deletion.controller.js";
+import { UserDeletionRepository } from "./user-deletion/user-deletion.repository.js";
+import { UserDeletionService } from "./user-deletion/user-deletion.service.js";
 
 @Module({
-  controllers: [MeController, ConnectionsController],
+  controllers: [MeController, ConnectionsController, UserDeletionController],
   providers: [
     ConnectionsRepository,
     ConnectionsService,
+    UserDeletionRepository,
+    UserDeletionService,
     {
       provide: AUTH,
       inject: [PrismaService, APP_CONFIG, MailQueue, RateLimitStore, ConnectionsService],

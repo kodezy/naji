@@ -2,7 +2,7 @@ import { LOCALE_HEADER, LOCALES, type Locale } from "@naji/schemas";
 import { describe, expect, it } from "vitest";
 
 import { emailLocale } from "../email-locale.js";
-import { existingAccountEmail, resetPasswordEmail, verificationEmail } from "../templates.js";
+import { accountDeletionEmail, existingAccountEmail, resetPasswordEmail, verificationEmail } from "../templates.js";
 
 const URL = "https://naji.dev/api/auth/verify-email?token=a.b.c&callbackURL=%2Flogin";
 const FORGOT_URL = "https://naji.dev/forgot-password";
@@ -39,6 +39,15 @@ describe.each(LOCALES)("emails in %s", (locale) => {
     expect(email.html).toContain("href=");
     expect(email.text).toMatch(EXPIRY[locale].reset);
     expect(email.html).toMatch(EXPIRY[locale].reset);
+    expect(email.text).toMatch(IGNORE[locale]);
+  });
+
+  it("asks to confirm the deletion with the link, the expiry, and the ignore line", () => {
+    const email = accountDeletionEmail(locale, URL);
+
+    expect(email.text).toContain(URL);
+    expect(email.html).toContain(`href="${URL.replaceAll("&", "&amp;")}"`);
+    expect(email.text).toMatch(EXPIRY[locale].reset);
     expect(email.text).toMatch(IGNORE[locale]);
   });
 

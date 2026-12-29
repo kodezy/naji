@@ -3,4 +3,5 @@ export const WEB_PATHS = {
   connect: "/connect",
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
+  deleteAccount: "/delete-account",
 } as const;
