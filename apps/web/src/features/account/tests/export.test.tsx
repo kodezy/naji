@@ -64,7 +64,7 @@ describe("data export", () => {
     setLocale("pt-BR");
     renderExport();
 
-    await click("Exportar dados");
+    await click("Exportar");
     await click("Preparando…");
 
     const [frame, ...others] = frames();
@@ -79,14 +79,14 @@ describe("data export", () => {
     answer("started");
     await pass(500);
 
-    expect(screen.getByRole("button", { name: "Exportar dados" })).toHaveAttribute("aria-disabled", "false");
+    expect(screen.getByRole("button", { name: "Exportar" })).toHaveAttribute("aria-disabled", "false");
     expect(frames()).toEqual([]);
   });
 
   it("starts one download on a double click", async () => {
     renderExport();
 
-    const button = screen.getByRole("button", { name: "Export data" });
+    const button = screen.getByRole("button", { name: "Export" });
 
     fireEvent.click(button);
     fireEvent.click(button);
@@ -100,18 +100,18 @@ describe("data export", () => {
     ["failed", "Data not exported: the file could not be prepared."],
   ])("says why when the server answers %s", async (outcome, message) => {
     renderExport();
-    await click("Export data");
+    await click("Export");
 
     answer(outcome);
     await pass(500);
 
     expect(screen.getByText(message)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Export data" })).toHaveAttribute("aria-disabled", "false");
+    expect(screen.getByRole("button", { name: "Export" })).toHaveAttribute("aria-disabled", "false");
   });
 
   it("fails at once when the server answers with an error page", async () => {
     renderExport();
-    await click("Export data");
+    await click("Export");
 
     fireEvent.load(frames()[0] as HTMLIFrameElement);
     await pass(0);
@@ -121,17 +121,17 @@ describe("data export", () => {
 
   it("gives up when the server never answers", async () => {
     renderExport();
-    await click("Export data");
+    await click("Export");
     await pass(3 * 60_000);
 
-    expect(screen.getByRole("button", { name: "Export data" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
     expect(frames()).toEqual([]);
   });
 
   it("stays busy when the dialog is closed and opened again", async () => {
     const { reopen } = renderExport();
 
-    await click("Export data");
+    await click("Export");
     act(reopen);
 
     expect(screen.getByRole("button", { name: "Preparing…" })).toBeInTheDocument();

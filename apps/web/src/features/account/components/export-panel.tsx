@@ -14,11 +14,17 @@ export function ExportPanel({ email }: { email: string }) {
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5">
       <AttachmentUsage />
       <section className="flex flex-col items-start">
-        <h3 className="text-sm font-medium">{t("dataCopy")}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{t("dataIntro")}</p>
-        <Button type="button" className="mt-4 aria-disabled:opacity-50" aria-disabled={preparing} onClick={exportData}>
+        <h3 className="text-sm font-medium">{t("exportData")}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{t("exportDataHint")}</p>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-4 aria-disabled:opacity-50"
+          aria-disabled={preparing}
+          onClick={exportData}
+        >
           {preparing ? <Loader2 className="animate-spin" /> : <Download />}
-          {t(preparing ? "dataPreparing" : "exportData")}
+          {t(preparing ? "dataPreparing" : "export")}
         </Button>
         <p role="status" className="mt-2 text-xs text-muted-foreground">
           {preparing && t("dataPreparingHint")}
