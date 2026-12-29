@@ -22,6 +22,9 @@ const MEDIA_TYPES = {
 
 const FALLBACK_NAME = "attachment";
 const MAX_NAME_LENGTH = 120;
+const MAX_IMAGE_PIXELS = 50_000_000;
+
+let lastImageCheck: Promise<void> = Promise.resolve();
 
 export type Attachment = {
   bytes: Buffer;
@@ -48,7 +51,7 @@ export async function validateAttachment(file: Upload): Promise<Attachment> {
   }
 
   if (extension in IMAGE_FORMATS) {
-    await requireImage(file.buffer, IMAGE_FORMATS[extension as keyof typeof IMAGE_FORMATS]);
+    await afterLastImage(() => requireImage(file.buffer, IMAGE_FORMATS[extension as keyof typeof IMAGE_FORMATS]));
   } else {
     requireText(file.buffer);
   }
@@ -67,9 +70,17 @@ function extensionOf(name: string): Extension | undefined {
   return ATTACHMENT_EXTENSIONS.find((allowed) => allowed === extension);
 }
 
+function afterLastImage(check: () => Promise<void>): Promise<void> {
+  const current = lastImageCheck.then(check);
+
+  lastImageCheck = current.catch(() => undefined);
+
+  return current;
+}
+
 async function requireImage(bytes: Buffer, format: "jpeg" | "png" | "webp"): Promise<void> {
   try {
-    const image = sharp(bytes, { failOn: "error" });
+    const image = sharp(bytes, { failOn: "error", limitInputPixels: MAX_IMAGE_PIXELS });
     const metadata = await image.metadata();
 
     if (metadata.format !== format) {
