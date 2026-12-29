@@ -52,8 +52,8 @@
   "loadFailedHint": "Verifique sua conexão e tente de novo.",
   "retry": "Tentar de novo",
   "noPassword": "Você entra com Google ou Discord e ainda não tem senha. Receba um link por e-mail para criar uma. Ao criá-la, todas as sessões são encerradas e os apps conectados perdem o acesso.",
-  "sendPasswordLink": "Enviar link",
-  "passwordLinkSent": "Enviamos um link para {{email}}.",
+  "sendLink": "Enviar link",
+  "linkSent": "Enviamos um link para {{email}}.",
   "passwordLinkNotSent": "Não foi possível enviar o link",
   "data": "Dados",
   "dataIntro": "Baixe uma cópia de tudo o que você registrou no Naji: uma planilha com seus dados e os anexos das transações.",
@@ -67,5 +67,10 @@
   "dataPreparing": "Preparando…",
   "dataPreparingHint": "O download começa sozinho. Você pode fechar esta janela.",
   "dataBusy": "Dados não exportados: já há um download em andamento. Tente de novo quando ele terminar.",
-  "dataFailed": "Dados não exportados: não foi possível preparar o arquivo."
+  "dataFailed": "Dados não exportados: não foi possível preparar o arquivo.",
+  "deleteAccount": "Excluir conta",
+  "deleteAccountHint": "Apaga de forma permanente sua conta e tudo o que você registrou no Naji.",
+  "deleteAccountTitle": "Excluir sua conta do Naji?",
+  "deleteAccountDescription": "Vamos enviar um link para {{email}} para confirmar. Nada é excluído até lá. Se quiser uma cópia dos seus dados, exporte antes.",
+  "deletionLinkNotSent": "Link não enviado: {{reason}}"
 }

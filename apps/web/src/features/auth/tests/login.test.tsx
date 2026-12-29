@@ -316,6 +316,7 @@ describe("LoginPage", () => {
   it.each([
     ["invalidLink", "This link is invalid or has expired. Log in to request a new one."],
     ["passwordUpdated", "Password updated. Log in with your new password."],
+    ["accountDeleted", "Your account was deleted."],
     ["emailNotVerified", "Your email isn't confirmed yet. We sent a link to confirm it; open it to log in."],
   ] as const)("explains the %s notice in the card description", (notice, text) => {
     render(<LoginPage redirectTo="/" notice={notice} onSignedIn={vi.fn()} onConfirmationSent={vi.fn()} />);

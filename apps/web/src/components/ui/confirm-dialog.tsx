@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -24,6 +24,7 @@ type ConfirmDialogProps = {
   pending?: boolean;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: ComponentProps<typeof AlertDialogContent>["onCloseAutoFocus"];
 };
 
 export function ConfirmDialog({
@@ -37,12 +38,16 @@ export function ConfirmDialog({
   pending = false,
   onConfirm,
   onOpenChange,
+  onCloseAutoFocus,
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => (pending ? undefined : onOpenChange(next))}>
-      <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto wrap-anywhere">
+      <AlertDialogContent
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto wrap-anywhere"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

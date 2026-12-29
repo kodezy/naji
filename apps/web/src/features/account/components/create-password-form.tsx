@@ -24,7 +24,7 @@ export function CreatePasswordForm({ email }: { email: string }) {
         return;
       }
 
-      notifySuccess(t("passwordLinkSent", { email }));
+      notifySuccess(t("linkSent", { email }));
     } catch {
       notifyError(t("passwordLinkNotSent"));
     } finally {
@@ -37,7 +37,7 @@ export function CreatePasswordForm({ email }: { email: string }) {
       <FormDialogBody>
         <p className="text-sm text-muted-foreground">{t("noPassword")}</p>
       </FormDialogBody>
-      <FormDialogFooter submitLabel={t("sendPasswordLink")} submitting={sending} />
+      <FormDialogFooter submitLabel={t("sendLink")} submitting={sending} />
     </form>
   );
 }

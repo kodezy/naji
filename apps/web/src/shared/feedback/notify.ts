@@ -9,3 +9,7 @@ export function notifyError(message: string) {
 export function notifySuccess(message: string) {
   return toast.success(message);
 }
+
+export function dismissNotices() {
+  toast.dismiss();
+}

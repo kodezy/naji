@@ -15,7 +15,7 @@ import { authClient } from "@/shared/auth/client";
 import { authClientErrorMessage } from "@/shared/auth/error-message";
 import { notifyError } from "@/shared/feedback/notify";
 
-type LoginNotice = "invalidLink" | "passwordUpdated" | "socialFailed" | "emailNotVerified";
+type LoginNotice = "invalidLink" | "passwordUpdated" | "accountDeleted" | "socialFailed" | "emailNotVerified";
 
 type LoginPageProps = {
   notice?: LoginNotice;
@@ -121,7 +121,14 @@ export function LoginPage({ notice, redirectTo, onSignedIn, onConfirmationSent }
 
 function noticeText(
   notice: LoginNotice | undefined,
-  t: (key: "signInInvalidLink" | "signInPasswordUpdated" | "signInSocialFailed" | "signInEmailNotVerified") => string,
+  t: (
+    key:
+      | "signInInvalidLink"
+      | "signInPasswordUpdated"
+      | "signInAccountDeleted"
+      | "signInSocialFailed"
+      | "signInEmailNotVerified",
+  ) => string,
 ) {
   if (notice === "invalidLink") {
     return t("signInInvalidLink");
@@ -129,6 +136,10 @@ function noticeText(
 
   if (notice === "passwordUpdated") {
     return t("signInPasswordUpdated");
+  }
+
+  if (notice === "accountDeleted") {
+    return t("signInAccountDeleted");
   }
 
   if (notice === "socialFailed") {
