@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { MultiPicker } from "@/features/communities/multi-picker";
-import { useRefetchOnFocus } from "@/features/communities/use-refetch-on-focus";
+import { MultiPicker } from "@/features/communities/components/multi-picker";
+import { useRefetchOnFocus } from "@/features/communities/hooks/use-refetch-on-focus";
 import { useCustomers } from "@/shared/api/use-collections";
 
 type CustomerPickerProps = { value: string[]; onChange: (ids: string[]) => void };

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { Field, FieldControl } from "@/components/ui/field";
 import { FormDialog, FormDialogBody, FormDialogFooter } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
-import { CommunityPicker } from "@/features/communities/community-picker";
+import { CommunityPicker } from "@/features/communities/components/community-picker";
 import { PhoneField } from "@/features/customers/components/phone-field";
 import { describeApiError, isDuplicateName } from "@/shared/api/describe-error";
 import { useCreateCollectionItem, useUpdateCollectionItem } from "@/shared/api/use-collection-mutations";

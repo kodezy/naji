@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { CommunityIcon } from "@/features/communities/community-icon";
-import { MultiPicker } from "@/features/communities/multi-picker";
-import { useRefetchOnFocus } from "@/features/communities/use-refetch-on-focus";
+import { CommunityIcon } from "@/features/communities/components/community-icon";
+import { MultiPicker } from "@/features/communities/components/multi-picker";
+import { useRefetchOnFocus } from "@/features/communities/hooks/use-refetch-on-focus";
 import { useCommunities } from "@/shared/api/use-collections";
 
 type CommunityPickerProps = { value: string[]; onChange: (ids: string[]) => void };
