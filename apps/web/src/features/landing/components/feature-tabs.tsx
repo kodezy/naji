@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Screenshot } from "@/features/landing/screenshot";
+import { Screenshot } from "@/features/landing/components/screenshot";
 
 const FEATURES = ["inventory", "services", "customers"] as const;
 
