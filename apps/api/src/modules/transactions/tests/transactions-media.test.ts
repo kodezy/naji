@@ -7,6 +7,7 @@ import {
   storageLimitErrorSchema,
   transactionMediaSchema,
 } from "@naji/schemas";
+import { Logger } from "@nestjs/common";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,6 +25,7 @@ import { queueBehindUsers } from "../../../../test/support/locks.js";
 import { PrismaService } from "../../../shared/prisma/prisma.service.js";
 import { StorageService } from "../../../shared/storage/storage.service.js";
 import { TransactionMediaRepository } from "../media/transaction-media.repository.js";
+import { TransactionMediaService } from "../media/transaction-media.service.js";
 
 const testBucket = process.env.S3_BUCKET_TEST;
 const FIVE_MIB = 5 * 1024 * 1024;
@@ -569,5 +571,31 @@ describe("transaction attachments HTTP", () => {
         await expect(storage.get(testBucket as string, key)).rejects.toMatchObject({ name: "NoSuchKey" });
       }
     });
+  });
+
+  it("deletes many stored files a few at a time and goes on after a failure", async () => {
+    const { app } = await ready;
+    const keys = Array.from({ length: 120 }, (_, index) => `user/${index}`);
+    const deleted: string[] = [];
+    let running = 0;
+    let mostRunning = 0;
+
+    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    vi.spyOn(storage, "delete").mockImplementation(async (_bucket, key) => {
+      running += 1;
+      mostRunning = Math.max(mostRunning, running);
+      await Promise.resolve();
+      running -= 1;
+      deleted.push(key);
+
+      if (key === keys[0]) {
+        throw new Error("Storage unavailable");
+      }
+    });
+
+    await app.get(TransactionMediaService).discard(keys);
+
+    expect(deleted).toEqual(keys);
+    expect(mostRunning).toBeLessThan(keys.length);
   });
 });
