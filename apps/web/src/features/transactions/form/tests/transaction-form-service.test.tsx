@@ -21,24 +21,24 @@ const fetcher = vi.mocked(apiFetch);
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g1", name: "RuneScape", referenceId: null },
     { id: "g2", name: "Ragnarok", referenceId: null },
   ],
   "/api/accounts": [
     { id: "a1", gameId: "g1", name: "Main" },
     { id: "a2", gameId: "g2", name: "Alt" },
   ],
-  "/api/servers": [{ id: "w1", gameId: "g1", name: "Antica", referenceId: null }],
+  "/api/servers": [{ id: "w1", gameId: "g1", name: "World 301", referenceId: null }],
   "/api/categories": [{ id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }],
-  "/api/assets": [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null }],
+  "/api/assets": [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Mithril Sword", referenceId: null }],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null, communities: [] }],
   "/api/services": [
-    { id: "sv1", gameId: "g1", serviceCategoryId: "s1", name: "Dwarf hunt", referenceId: null },
-    { id: "sv2", gameId: "g1", serviceCategoryId: "s2", name: "Dwarf quest", referenceId: null },
+    { id: "sv1", gameId: "g1", serviceCategoryId: "s1", name: "Barrows chests", referenceId: null },
+    { id: "sv2", gameId: "g1", serviceCategoryId: "s2", name: "Barrows Gloves", referenceId: null },
     { id: "sv3", gameId: "g2", serviceCategoryId: "s3", name: "Escort run", referenceId: null },
   ],
   "/api/service-categories": [
-    { id: "s1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
+    { id: "s1", gameId: "g1", name: "Minigame", icon: "tag", referenceId: null },
     { id: "s2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
     { id: "s3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
   ],
@@ -53,8 +53,8 @@ const saved: ServiceTransactionDto = {
   customerId: null,
   serviceId: "sv1",
   serviceCategoryId: "s1",
-  serviceCategory: { id: "s1", name: "Hunt", icon: "tag" },
-  name: "Dwarf hunt",
+  serviceCategory: { id: "s1", name: "Minigame", icon: "tag" },
+  name: "Barrows chests",
   status: "IN_PROGRESS",
   pricing: "FIXED",
   price: "80.00",
@@ -95,7 +95,7 @@ function renderForm(props: Partial<React.ComponentProps<typeof TransactionForm>>
 async function openForm(props: Partial<React.ComponentProps<typeof TransactionForm>> = {}) {
   renderForm(props);
   await screen.findByRole("combobox", { name: "Game" });
-  await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape"));
 }
 
 async function chooseCategory(name: string) {
@@ -103,7 +103,7 @@ async function chooseCategory(name: string) {
   await userEvent.click(await screen.findByRole("option", { name }));
 }
 
-async function chooseService(name = "Dwarf hunt") {
+async function chooseService(name = "Barrows chests") {
   await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
   await userEvent.click(await screen.findByRole("option", { name }));
 }
@@ -240,9 +240,9 @@ describe("TransactionForm in Service mode", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Service" })).toHaveFocus());
     expect(writes()).toHaveLength(0);
 
-    await createService("Elf quest");
+    await createService("Quest Cape");
 
-    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("New: Elf quest");
+    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("New: Quest Cape");
 
     await submit();
 
@@ -253,7 +253,7 @@ describe("TransactionForm in Service mode", () => {
     await submit();
     await waitFor(() => expect(onDone).toHaveBeenCalled());
 
-    expect(body()).toMatchObject({ newService: { name: "Elf quest", serviceCategoryId: "s2" } });
+    expect(body()).toMatchObject({ newService: { name: "Quest Cape", serviceCategoryId: "s2" } });
     expect(body()).not.toHaveProperty("serviceId");
   });
 
@@ -263,21 +263,24 @@ describe("TransactionForm in Service mode", () => {
         return saved;
       }
 
-      return path === "/api/games" ? [{ id: "g1", name: "Tibia", referenceId: "r1" }] : (catalog[path] ?? []);
+      return path === "/api/games" ? [{ id: "g1", name: "RuneScape", referenceId: "r1" }] : (catalog[path] ?? []);
     });
     await openForm({ initialKind: "SERVICE" });
     await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
 
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Dwarf hunt", "Dwarf quest"]);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Barrows chests",
+      "Barrows Gloves",
+    ]);
 
-    await userEvent.type(screen.getByPlaceholderText("Search service"), "Bestiary");
-    await userEvent.click(screen.getByRole("option", { name: "Create 'Bestiary'" }));
-    await chooseCategory("Hunt");
+    await userEvent.type(screen.getByPlaceholderText("Search service"), "Slayer task");
+    await userEvent.click(screen.getByRole("option", { name: "Create 'Slayer task'" }));
+    await chooseCategory("Minigame");
     await userEvent.type(screen.getByLabelText("Price"), "80,00");
     await submit();
     await waitFor(() => expect(writes()).toHaveLength(1));
 
-    expect(body().newService).toEqual({ name: "Bestiary", serviceCategoryId: "s1" });
+    expect(body().newService).toEqual({ name: "Slayer task", serviceCategoryId: "s1" });
     expect(fetcher.mock.calls.some(([path]) => path.startsWith("/api/reference"))).toBe(false);
   });
 
@@ -293,11 +296,11 @@ describe("TransactionForm in Service mode", () => {
     await openForm({ initialKind: "SERVICE" });
 
     await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
-    await userEvent.type(screen.getByPlaceholderText("Search service"), "dWARF hUNT");
+    await userEvent.type(screen.getByPlaceholderText("Search service"), "bARROWS cHESTS");
 
     expect(screen.queryByRole("option", { name: /Create/ })).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole("option", { name: "Dwarf hunt" }));
-    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Dwarf hunt");
+    await userEvent.click(await screen.findByRole("option", { name: "Barrows chests" }));
+    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Barrows chests");
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
   });
 
@@ -306,7 +309,7 @@ describe("TransactionForm in Service mode", () => {
 
     fetcher.mockImplementation(async (path, init) => {
       if (path === "/api/services" && hasWinner) {
-        return [{ id: "new", gameId: "g1", serviceCategoryId: "s1", name: "ELF QUEST", referenceId: null }];
+        return [{ id: "new", gameId: "g1", serviceCategoryId: "s1", name: "QUEST CAPE", referenceId: null }];
       }
 
       if (init?.method === "POST") {
@@ -322,26 +325,26 @@ describe("TransactionForm in Service mode", () => {
       return catalog[path] ?? [];
     });
     await openForm({ initialKind: "SERVICE" });
-    await createService("Elf quest");
+    await createService("Quest Cape");
     await chooseCategory("Quest");
     await userEvent.type(screen.getByLabelText("Price"), "80,00");
     await submit();
 
     await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
-    await userEvent.type(screen.getByPlaceholderText("Search service"), "elf");
+    await userEvent.type(screen.getByPlaceholderText("Search service"), "cape");
 
-    expect(await screen.findByRole("option", { name: "ELF QUEST" })).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "QUEST CAPE" })).toBeInTheDocument();
     expect(screen.getByLabelText("Price")).toHaveValue("$80.00");
     expect(onDone).not.toHaveBeenCalled();
   });
 
   it("fills the saved service when editing and does not offer to create one", async () => {
-    await openForm({ mode: "edit", transaction: { ...saved, name: "Dwarf quest", serviceId: "sv2" } });
+    await openForm({ mode: "edit", transaction: { ...saved, name: "Barrows Gloves", serviceId: "sv2" } });
 
-    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Dwarf quest");
+    expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Barrows Gloves");
 
     await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
-    await userEvent.type(screen.getByPlaceholderText("Search service"), "Elf quest");
+    await userEvent.type(screen.getByPlaceholderText("Search service"), "Quest Cape");
 
     expect(screen.queryByRole("option", { name: /Create/ })).not.toBeInTheDocument();
   });
@@ -362,7 +365,7 @@ describe("TransactionForm in Service mode", () => {
   it("calculates an hourly estimate with half-even rounding and creates a completed service", async () => {
     await openForm({ initialKind: "SERVICE" });
 
-    await chooseService("Dwarf quest");
+    await chooseService("Barrows Gloves");
     await userEvent.click(screen.getByRole("radio", { name: "Hourly" }));
     await userEvent.type(screen.getByLabelText("Hourly rate"), "80,00");
     await userEvent.type(screen.getByLabelText("Hours"), "1,5");
@@ -489,13 +492,13 @@ describe("TransactionForm in Service mode", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Service" }));
 
     expect(screen.getByRole("option", { name: "Escort run" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "Dwarf hunt" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Barrows chests" })).not.toBeInTheDocument();
   });
 
   it("tells the player when a new service has no category to join", async () => {
     fetcher.mockImplementation(async (path) => (path === "/api/service-categories" ? [] : (catalog[path] ?? [])));
     await openForm({ initialKind: "SERVICE" });
-    await createService("Elf quest");
+    await createService("Quest Cape");
 
     expect(screen.getByText(/no service categories yet/)).toBeInTheDocument();
   });
@@ -513,7 +516,7 @@ describe("TransactionForm in Service mode", () => {
                 accountId: "a1",
                 account: "Main",
                 serverId: "w1",
-                server: "Antica",
+                server: "World 301",
                 quantity: 1,
                 cost: "1.00",
                 averageCost: "1.00",
@@ -529,7 +532,7 @@ describe("TransactionForm in Service mode", () => {
     await openForm();
     await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Asset" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Magic Sword" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Mithril Sword" }));
 
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Main"));
 
@@ -541,7 +544,7 @@ describe("TransactionForm in Service mode", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Asset" }));
 
     expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("Main");
-    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("Antica");
+    expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("World 301");
   });
 
   it("keeps a location the player chose explicitly across modes", async () => {
@@ -571,7 +574,7 @@ describe("TransactionForm in Service mode", () => {
       await openForm({ mode: "edit", transaction: completed });
 
       expect(screen.queryByRole("radio", { name: "Asset" })).not.toBeInTheDocument();
-      expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Dwarf hunt");
+      expect(screen.getByRole("combobox", { name: "Service" })).toHaveTextContent("Barrows chests");
       expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent("Completed");
       expect(screen.getByRole("radio", { name: "Hourly" })).toBeChecked();
       expect(screen.getByLabelText("Hours")).toHaveValue("1.5");

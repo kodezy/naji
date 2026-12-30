@@ -110,7 +110,7 @@ describe("TransactionsPage", () => {
       costOfSale: "120.00",
       profit: "60.00",
       createdAt: "2026-12-01T10:00:00.000Z",
-      asset: { id: "x", name: "Magic Sword" },
+      asset: { id: "x", name: "Mithril Sword" },
       account: { id: "a", name: "Main" },
       server: null,
       customer: null,
@@ -128,7 +128,7 @@ describe("TransactionsPage", () => {
     expect(params.get("serverId")).toBe(serverIds);
     expect(params.has("unsupported")).toBe(false);
 
-    await userEvent.click(screen.getByRole("button", { name: "Hide details of Sell Magic Sword" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hide details of Sell Mithril Sword" }));
 
     expect(router.state.location.search).toMatchObject({ expanded: "t1" });
     expect(screen.queryByText("Paid in gold")).not.toBeInTheDocument();
@@ -528,7 +528,7 @@ describe("TransactionsPage", () => {
 });
 
 describe("TransactionsPage with services", () => {
-  const hunt = {
+  const fightCaves = {
     id: "svc1",
     recordKind: "SERVICE",
     gameId: "g1",
@@ -537,8 +537,8 @@ describe("TransactionsPage with services", () => {
     customerId: null,
     serviceId: "sv1",
     serviceCategoryId: "sc1",
-    serviceCategory: { id: "sc1", name: "Hunt", icon: "tag" },
-    name: "Demon hunt",
+    serviceCategory: { id: "sc1", name: "Minigame", icon: "tag" },
+    name: "Fight Caves run",
     status: "COMPLETED",
     pricing: "FIXED",
     price: "80.00",
@@ -560,21 +560,21 @@ describe("TransactionsPage with services", () => {
   beforeEach(() => {
     fetcher.mockReset();
     fetcher.mockImplementation(async (path) =>
-      path.startsWith("/api/transactions") ? { items: [hunt], page: 1, pageSize: 25, total: 1 } : [],
+      path.startsWith("/api/transactions") ? { items: [fightCaves], page: 1, pageSize: 25, total: 1 } : [],
     );
   });
 
   it("asks for both kinds by default and shows a service among the rows", async () => {
     renderPage("/");
 
-    expect(await screen.findByText("Demon hunt")).toBeInTheDocument();
+    expect(await screen.findByText("Fight Caves run")).toBeInTheDocument();
     expect(new URLSearchParams(transactionCalls()[0]?.split("?")[1]).has("recordKind")).toBe(false);
   });
 
   it("sends the kind from the URL", async () => {
     renderPage("/?recordKind=SERVICE");
 
-    await screen.findByText("Demon hunt");
+    await screen.findByText("Fight Caves run");
 
     expect(new URLSearchParams(transactionCalls()[0]?.split("?")[1]).get("recordKind")).toBe("SERVICE");
   });
@@ -623,7 +623,7 @@ describe("TransactionsPage with services", () => {
   it("clears the kind with Clear filters", async () => {
     const router = renderPage("/?recordKind=SERVICE&from=2026-11-01");
 
-    await screen.findByText("Demon hunt");
+    await screen.findByText("Fight Caves run");
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({}));

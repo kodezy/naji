@@ -27,7 +27,7 @@ function row(overrides: Partial<TransactionWithRelations> = {}): TransactionWith
     createdAt: new Date("2026-12-01T10:00:00Z"),
     asset: { id: "x", name: "Sword" },
     account: { id: "a", name: "Main" },
-    server: { id: "w", name: "Antica" },
+    server: { id: "w", name: "World 301" },
     customer: null,
     media: [],
     serviceDetail: null,
@@ -46,7 +46,7 @@ describe("toTransactionDto", () => {
       profit: "60.00",
       quantity: 3,
       occurredOn: "2026-11-30T14:05",
-      server: { id: "w", name: "Antica" },
+      server: { id: "w", name: "World 301" },
       customer: null,
     });
   });

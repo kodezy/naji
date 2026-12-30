@@ -18,7 +18,7 @@ const CAKE = { id: "x1", gameId: "g1", categoryId: "c1", name: "Cake", reference
 const COIN = { id: "x2", gameId: "g1", categoryId: "c1", name: "Coin", referenceId: "i2" };
 
 const catalog: Record<string, unknown> = {
-  "/api/games": [{ id: "g1", name: "Tibia", referenceId: "r1" }],
+  "/api/games": [{ id: "g1", name: "RuneScape", referenceId: "r1" }],
   "/api/categories": [
     { id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: "rc1" },
     { id: "c2", gameId: "g1", name: "Gear", icon: "tag", referenceId: null },
@@ -59,10 +59,10 @@ describe("assets of a known game", () => {
     const name = screen.getByRole("textbox", { name: "Rename asset" });
 
     await userEvent.clear(name);
-    await userEvent.type(name, "Gold Coin{Enter}");
+    await userEvent.type(name, "Platinum Token{Enter}");
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
-    expect(mutations()).toEqual([["PATCH", "/api/assets/x2", { name: "Gold Coin" }]]);
+    expect(mutations()).toEqual([["PATCH", "/api/assets/x2", { name: "Platinum Token" }]]);
   });
 
   it("changes a known asset's category in place", async () => {

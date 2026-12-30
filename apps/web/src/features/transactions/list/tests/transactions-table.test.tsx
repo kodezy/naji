@@ -74,9 +74,9 @@ function transaction(overrides: Partial<AssetTransactionDto> = {}): AssetTransac
     costOfSale: "120.00",
     profit: "60.00",
     createdAt: "2026-12-01T10:00:00.000Z",
-    asset: { id: "x", name: "Magic Sword" },
+    asset: { id: "x", name: "Mithril Sword" },
     account: { id: "a", name: "Main" },
-    server: { id: "w", name: "Antica" },
+    server: { id: "w", name: "World 301" },
     customer: { id: "c", name: "Ana" },
     media: [],
     ...overrides,
@@ -93,8 +93,8 @@ function service(overrides: Partial<ServiceTransactionDto> = {}): ServiceTransac
     customerId: null,
     serviceId: "sv",
     serviceCategoryId: "st",
-    serviceCategory: { id: "st", name: "Hunt", icon: "tag" },
-    name: "Demon hunt",
+    serviceCategory: { id: "st", name: "Minigame", icon: "tag" },
+    name: "Fight Caves run",
     status: "IN_PROGRESS",
     pricing: "FIXED",
     price: "80.00",
@@ -228,7 +228,7 @@ describe("TransactionsTable", () => {
 
   it("shows date, type, game, asset, account, and server on the row", async () => {
     fetcher.mockImplementation(async (path: string) =>
-      path === "/api/games" ? [{ id: "g", name: "Tibia", referenceId: null }] : [],
+      path === "/api/games" ? [{ id: "g", name: "RuneScape", referenceId: null }] : [],
     );
     renderTable({ data: page([transaction()]) });
 
@@ -236,10 +236,10 @@ describe("TransactionsTable", () => {
 
     expect(within(row).getByText("Sell")).toBeInTheDocument();
     expect(within(row).getByText("Sell").closest("[data-slot=badge]")?.querySelector("svg")).not.toBeNull();
-    expect(await within(row).findByText("Tibia")).toBeInTheDocument();
-    expect(within(row).getByText("Magic Sword")).toBeInTheDocument();
+    expect(await within(row).findByText("RuneScape")).toBeInTheDocument();
+    expect(within(row).getByText("Mithril Sword")).toBeInTheDocument();
     expect(within(row).getByText("Main")).toBeInTheDocument();
-    expect(within(row).getByText("Antica")).toBeInTheDocument();
+    expect(within(row).getByText("World 301")).toBeInTheDocument();
     expect(within(row).getByText("11/30/2026 12:00 AM")).toBeInTheDocument();
   });
 
@@ -325,8 +325,8 @@ describe("TransactionsTable", () => {
     const item = transaction();
 
     renderTable({ data: page([item]) });
-    await userEvent.click(screen.getByRole("button", { name: "Edit Sell Magic Sword" }));
-    await userEvent.click(screen.getByRole("button", { name: "Delete Sell Magic Sword" }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit Sell Mithril Sword" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete Sell Mithril Sword" }));
 
     expect(handlers.onEdit).toHaveBeenCalledWith(item);
     expect(handlers.onDelete).toHaveBeenCalledWith(item);
@@ -335,7 +335,7 @@ describe("TransactionsTable", () => {
 
   it("selects rows and the whole page from the checkboxes without toggling the details", async () => {
     renderTable({ data: page([transaction()]) });
-    await userEvent.click(screen.getByRole("checkbox", { name: "Select Sell Magic Sword" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Sell Mithril Sword" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Select all transactions on this page" }));
 
     expect(selection.toggle).toHaveBeenCalledWith("t1");
@@ -359,18 +359,18 @@ describe("TransactionsTable", () => {
 
   it("toggles the details from the row and the chevron", async () => {
     renderTable({ data: page([transaction()]) });
-    await userEvent.click(screen.getByText("Magic Sword"));
+    await userEvent.click(screen.getByText("Mithril Sword"));
 
     expect(handlers.onToggle).toHaveBeenCalledWith("t1");
 
     handlers.onToggle.mockClear();
-    await userEvent.click(screen.getByRole("button", { name: "Show details of Sell Magic Sword" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show details of Sell Mithril Sword" }));
 
     expect(handlers.onToggle).toHaveBeenCalledTimes(1);
   });
 
   it("explains the profit of an expanded sale and shows its game, location, note, and photos", async () => {
-    fetcher.mockResolvedValue([{ id: "g", name: "Tibia", referenceId: null }]);
+    fetcher.mockResolvedValue([{ id: "g", name: "RuneScape", referenceId: null }]);
     renderTable({
       openIds: new Set(["t1"]),
       data: page([
@@ -392,7 +392,7 @@ describe("TransactionsTable", () => {
     const details = document.getElementById("transaction-t1-details") as HTMLElement;
     const plain = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ");
 
-    expect(screen.getByRole("button", { name: "Hide details of Sell Magic Sword" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Hide details of Sell Mithril Sword" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -402,8 +402,8 @@ describe("TransactionsTable", () => {
     expect(plain(details)).toContain("Profit+$60.00");
     expect(within(details).getByText("Paid in gold")).toBeInTheDocument();
     expect(within(details).getByText("Main")).toBeInTheDocument();
-    expect(within(details).getByText("Antica")).toBeInTheDocument();
-    expect(await within(details).findByText("Tibia")).toBeInTheDocument();
+    expect(within(details).getByText("World 301")).toBeInTheDocument();
+    expect(await within(details).findByText("RuneScape")).toBeInTheDocument();
     expect(within(details).getByRole("button", { name: "Preview photo.jpg" })).toBeInTheDocument();
   });
 
@@ -426,7 +426,7 @@ describe("TransactionsTable", () => {
   it("keeps the previous rows while refreshing", () => {
     renderTable({ data: page([transaction()]), refreshing: true });
 
-    expect(screen.getByText("Magic Sword")).toBeInTheDocument();
+    expect(screen.getByText("Mithril Sword")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
 
@@ -441,30 +441,30 @@ describe("TransactionsTable", () => {
 
     expect(await screen.findByRole("columnheader", { name: "Data" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Nome" })).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Selecionar Venda Magic Sword" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Selecionar Venda Mithril Sword" })).toBeInTheDocument();
   });
 
   describe("service rows", () => {
     it("shows the service name without a status, a Service type and empty numeric cells until completion", () => {
       renderTable({ data: page([service()]) });
 
-      const row = screen.getByRole("row", { name: /Demon hunt/ });
+      const row = screen.getByRole("row", { name: /Fight Caves run/ });
       const cells = within(row).getAllByRole("cell");
 
       expect(within(row).getByText("Service")).toBeInTheDocument();
-      expect(within(row).getByText("Demon hunt")).toBeInTheDocument();
+      expect(within(row).getByText("Fight Caves run")).toBeInTheDocument();
       expect(within(row).queryByText("In progress")).not.toBeInTheDocument();
       expect(cells.filter((cell) => cell.textContent === "—").length).toBeGreaterThanOrEqual(6);
       expect(within(row).queryByText("$80.00")).not.toBeInTheDocument();
     });
 
     it("titles a named service with its name and keeps the category beside it", () => {
-      renderTable({ layout: "services", data: page([service({ name: "Dwarf quest" })]) });
+      renderTable({ layout: "services", data: page([service({ name: "Barrows Gloves" })]) });
 
-      const row = screen.getByRole("row", { name: /Dwarf quest/ });
+      const row = screen.getByRole("row", { name: /Barrows Gloves/ });
 
-      expect(within(row).getByText("Dwarf quest")).toBeInTheDocument();
-      expect(within(row).getByText("Hunt")).toBeInTheDocument();
+      expect(within(row).getByText("Barrows Gloves")).toBeInTheDocument();
+      expect(within(row).getByText("Minigame")).toBeInTheDocument();
     });
 
     it("shows the recognized total and profit of a completed service", () => {
@@ -481,7 +481,7 @@ describe("TransactionsTable", () => {
         ]),
       });
 
-      const row = screen.getByRole("row", { name: /Demon hunt/ });
+      const row = screen.getByRole("row", { name: /Fight Caves run/ });
 
       expect(within(row).queryByText("Completed")).not.toBeInTheDocument();
       expect(within(row).getByText("12/01/2026 1:00 AM")).toBeInTheDocument();
@@ -494,10 +494,10 @@ describe("TransactionsTable", () => {
       const item = service();
 
       renderTable({ data: page([item]), onEdit });
-      await userEvent.click(screen.getByRole("button", { name: "Edit service Demon hunt" }));
+      await userEvent.click(screen.getByRole("button", { name: "Edit service Fight Caves run" }));
 
-      expect(screen.getByRole("checkbox", { name: "Select service Demon hunt" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Delete service Demon hunt" })).toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Select service Fight Caves run" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Delete service Fight Caves run" })).toBeInTheDocument();
       expect(onEdit).toHaveBeenCalledWith(item);
     });
 
@@ -544,8 +544,8 @@ describe("TransactionsTable", () => {
       renderTable({ data: page([transaction(), service()]) });
 
       expect(screen.getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
-      expect(screen.getByText("Magic Sword")).toBeInTheDocument();
-      expect(screen.getByText("Demon hunt")).toBeInTheDocument();
+      expect(screen.getByText("Mithril Sword")).toBeInTheDocument();
+      expect(screen.getByText("Fight Caves run")).toBeInTheDocument();
     });
   });
 });

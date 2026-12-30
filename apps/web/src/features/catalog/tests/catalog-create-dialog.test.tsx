@@ -23,7 +23,7 @@ describe("CatalogCreateDialog", () => {
 
 const listProps = {
   noun: "server" as const,
-  items: [{ id: "w1", name: "Antica" }],
+  items: [{ id: "w1", name: "World 301" }],
   loading: false,
   failed: false,
   creating: false,

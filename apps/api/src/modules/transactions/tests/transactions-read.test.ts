@@ -130,16 +130,16 @@ describe("transactions read path", () => {
   it("combines server choices with account across transactions, performance, and inventory", async () => {
     const f = await fixture();
     await seed(f);
-    const created = await f.agent.post("/api/servers").send({ gameId: f.gameId, name: "Secura" });
-    const secura = serverSchema.parse(created.body);
-    expect((await postTransaction(f, { serverId: secura.id, quantity: 2, total: "360.00" })).status).toBe(201);
+    const created = await f.agent.post("/api/servers").send({ gameId: f.gameId, name: "World 330" });
+    const world330 = serverSchema.parse(created.body);
+    expect((await postTransaction(f, { serverId: world330.id, quantity: 2, total: "360.00" })).status).toBe(201);
 
-    const servers = `serverId=${f.serverId},${secura.id}`;
+    const servers = `serverId=${f.serverId},${world330.id}`;
     const selected = `accountId=${f.accountId}&${servers}`;
     const period = "from=2026-11-01&to=2026-11-30";
     expect((await list(f, `?${servers}`)).total).toBe(4);
     expect((await list(f, `?${selected}`)).items.map(({ serverId }) => serverId).sort()).toEqual(
-      [f.serverId, f.serverId, secura.id].sort(),
+      [f.serverId, f.serverId, world330.id].sort(),
     );
     expect((await list(f, `?accountId=${f.accountId}`)).items.some(({ serverId }) => serverId === null)).toBe(true);
 
@@ -161,8 +161,8 @@ describe("transactions read path", () => {
         cost: "1160.0000000000",
         averageCost: "116.00",
         stocks: [
-          { serverId: f.serverId, server: "Antica", quantity: 8, cost: "800.00" },
-          { serverId: secura.id, server: "Secura", quantity: 2, cost: "360.00" },
+          { serverId: f.serverId, server: "World 301", quantity: 8, cost: "800.00" },
+          { serverId: world330.id, server: "World 330", quantity: 2, cost: "360.00" },
         ],
       },
     ]);
@@ -349,9 +349,9 @@ describe("transactions read path", () => {
         (await f.agent.post("/api/assets").send({ name: "Sword", gameId, categoryId })).body,
       );
       const account = accountSchema.parse((await f.agent.post("/api/accounts").send({ name: "Main", gameId })).body);
-      const server = serverSchema.parse((await f.agent.post("/api/servers").send({ name: "Antica", gameId })).body);
-      const secura = serverSchema.parse(
-        (await f.agent.post("/api/servers").send({ name: "Secura", gameId: f.gameId })).body,
+      const server = serverSchema.parse((await f.agent.post("/api/servers").send({ name: "World 301", gameId })).body);
+      const world330 = serverSchema.parse(
+        (await f.agent.post("/api/servers").send({ name: "World 330", gameId: f.gameId })).body,
       );
       const matching = { occurredOn: "2026-11-15T00:00", description: "Catalog match" };
 
@@ -362,21 +362,21 @@ describe("transactions read path", () => {
         return assetTransactionSchema.parse(result.body).id;
       }
 
-      const tibiaMain = await create({});
+      const runescapeMain = await create({});
       const ragnarokMain = await create({ gameId, assetId: asset.id, accountId: account.id, serverId: server.id });
-      const tibiaAlt = await create({ accountId: f.otherAccountId, serverId: secura.id });
+      const runescapeAlt = await create({ accountId: f.otherAccountId, serverId: world330.id });
       const missingOlder = await create({ accountId: undefined, serverId: undefined, occurredOn: "2026-11-14T00:00" });
       const missingNewer = await create({ accountId: undefined, serverId: undefined });
       await create({ description: "Excluded by search" });
       const foreign = assetTransactionSchema.parse((await postTransaction(other, matching)).body);
 
       for (const [sort, order, expected] of [
-        ["game", "asc", [ragnarokMain, missingNewer, tibiaAlt, tibiaMain, missingOlder]],
-        ["game", "desc", [missingNewer, tibiaAlt, tibiaMain, missingOlder, ragnarokMain]],
-        ["account", "asc", [tibiaAlt, ragnarokMain, tibiaMain, missingNewer, missingOlder]],
-        ["account", "desc", [ragnarokMain, tibiaMain, tibiaAlt, missingNewer, missingOlder]],
-        ["server", "asc", [ragnarokMain, tibiaMain, tibiaAlt, missingNewer, missingOlder]],
-        ["server", "desc", [tibiaAlt, ragnarokMain, tibiaMain, missingNewer, missingOlder]],
+        ["game", "asc", [ragnarokMain, missingNewer, runescapeAlt, runescapeMain, missingOlder]],
+        ["game", "desc", [missingNewer, runescapeAlt, runescapeMain, missingOlder, ragnarokMain]],
+        ["account", "asc", [runescapeAlt, ragnarokMain, runescapeMain, missingNewer, missingOlder]],
+        ["account", "desc", [ragnarokMain, runescapeMain, runescapeAlt, missingNewer, missingOlder]],
+        ["server", "asc", [ragnarokMain, runescapeMain, runescapeAlt, missingNewer, missingOlder]],
+        ["server", "desc", [runescapeAlt, ragnarokMain, runescapeMain, missingNewer, missingOlder]],
       ] as const) {
         const query = `?sort=${sort}&order=${order}&q=Catalog&from=2026-11-14&to=2026-11-15&pageSize=2`;
 
@@ -400,8 +400,8 @@ describe("transactions read path", () => {
       const defaultOrder = await list(f, "?sort=account&q=Catalog");
       expect(defaultOrder.items.map(({ id }) => id)).toEqual([
         ragnarokMain,
-        tibiaMain,
-        tibiaAlt,
+        runescapeMain,
+        runescapeAlt,
         missingNewer,
         missingOlder,
       ]);

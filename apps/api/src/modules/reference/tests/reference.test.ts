@@ -38,9 +38,9 @@ describe("reference catalog reads", () => {
 
   it("lists only loaded and active games with their active counts", async () => {
     const { prisma, agent } = await setup();
-    const tibia = await insertReferenceGame(prisma, {
-      assets: ["Magic Sword", { name: "Old Sword", retired: true }],
-      servers: ["Antica", { name: "Gone", retired: true }],
+    const runescape = await insertReferenceGame(prisma, {
+      assets: ["Mithril Sword", { name: "Old Sword", retired: true }],
+      servers: ["World 301", { name: "Gone", retired: true }],
     });
 
     await insertReferenceGame(prisma, { slug: "albion", name: "Albion", loaded: false });
@@ -50,32 +50,32 @@ describe("reference catalog reads", () => {
 
     expect(response.body).toEqual([
       {
-        id: tibia.id,
-        slug: "tibia",
-        name: "Tibia",
+        id: runescape.id,
+        slug: "osrs",
+        name: "Old School RuneScape",
       },
     ]);
   });
 
   it("lists active servers and services by name", async () => {
     const { prisma, agent } = await setup();
-    const tibia = await insertReferenceGame(prisma, {
-      servers: ["Secura", "Antica", { name: "Gone", retired: true }],
+    const runescape = await insertReferenceGame(prisma, {
+      servers: ["World 330", "World 301", { name: "Gone", retired: true }],
       services: [{ name: "Boss kill", category: "Boss" }],
     });
 
-    const servers = await agent.get(`/api/reference/games/${tibia.id}/servers`);
-    const services = await agent.get(`/api/reference/games/${tibia.id}/services`);
+    const servers = await agent.get(`/api/reference/games/${runescape.id}/servers`);
+    const services = await agent.get(`/api/reference/games/${runescape.id}/services`);
 
     expect(servers.body).toEqual([
-      { id: tibia.serverId("Antica"), name: "Antica" },
-      { id: tibia.serverId("Secura"), name: "Secura" },
+      { id: runescape.serverId("World 301"), name: "World 301" },
+      { id: runescape.serverId("World 330"), name: "World 330" },
     ]);
     expect(services.body).toEqual([
       {
-        id: tibia.serviceId("Boss kill"),
+        id: runescape.serviceId("Boss kill"),
         name: "Boss kill",
-        category: { id: tibia.categoryId("SERVICE", "Boss"), name: "Boss", icon: "skull" },
+        category: { id: runescape.categoryId("SERVICE", "Boss"), name: "Boss", icon: "skull" },
       },
     ]);
   });
@@ -99,10 +99,10 @@ describe("reference catalog reads", () => {
   it("orders exact, prefix, word start, then the rest", async () => {
     const { app } = await ready;
     const game = await insertReferenceGame(app.get(PrismaService), {
-      assets: ["Broadsword", "Magic Sword", "Sword of Fire", "Sword", { name: "Sworn Blade", retired: true }],
+      assets: ["Broadsword", "Mithril Sword", "Sword of Fire", "Sword", { name: "Sworn Blade", retired: true }],
     });
 
-    expect(await namesFound(game.id, "sword")).toEqual(["Sword", "Sword of Fire", "Magic Sword", "Broadsword"]);
+    expect(await namesFound(game.id, "sword")).toEqual(["Sword", "Sword of Fire", "Mithril Sword", "Broadsword"]);
   });
 
   it("lists assets by name, then source order, without a search", async () => {
@@ -149,7 +149,7 @@ describe("reference catalog reads", () => {
     "answers nothing for a game that is not offered: %o",
     async (state) => {
       const { prisma, agent } = await setup();
-      const game = await insertReferenceGame(prisma, { ...state, assets: ["Sword"], servers: ["Antica"] });
+      const game = await insertReferenceGame(prisma, { ...state, assets: ["Sword"], servers: ["World 301"] });
 
       const found = await agent.get(`/api/reference/games/${game.id}/assets`).query({ q: "sword" });
       const servers = await agent.get(`/api/reference/games/${game.id}/servers`);

@@ -25,7 +25,7 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 }));
 
 const fetcher = vi.mocked(apiFetch);
-const tibia = { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z", referenceId: null };
+const runescape = { id: "g1", name: "RuneScape", createdAt: "2026-11-01T00:00:00Z", referenceId: null };
 
 function renderPage(Page: React.ComponentType) {
   const root = createRootRoute();
@@ -67,14 +67,14 @@ async function failRefresh(queryClient: QueryClient) {
 describe("a refresh that fails after the page loaded", () => {
   beforeEach(() => {
     fetcher.mockReset();
-    fetcher.mockImplementation(async (path) => (path === "/api/games" ? [tibia] : []));
+    fetcher.mockImplementation(async (path) => (path === "/api/games" ? [runescape] : []));
   });
 
   it.each([
     ["Inventory", InventoryPage, "No stock yet"],
     ["Customers", CustomersPage, "No customers yet"],
     ["Communities", CommunitiesPage, "No communities yet"],
-    ["Games", GamesPage, "Tibia"],
+    ["Games", GamesPage, "RuneScape"],
   ])("keeps what %s was showing", async (_name, Page, content) => {
     const queryClient = renderPage(Page);
 
@@ -106,9 +106,9 @@ describe("a refresh that fails after the page loaded", () => {
     const queryClient = renderPage(InventoryPage);
     const game = await screen.findByRole("combobox", { name: "Game" });
 
-    await vi.waitFor(() => expect(game).toHaveTextContent("Tibia"));
+    await vi.waitFor(() => expect(game).toHaveTextContent("RuneScape"));
     await failRefresh(queryClient);
 
-    expect(game).toHaveTextContent("Tibia");
+    expect(game).toHaveTextContent("RuneScape");
   });
 });

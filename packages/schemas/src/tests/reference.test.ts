@@ -11,13 +11,13 @@ describe("foldSearchText", () => {
 
 describe("matchRank", () => {
   it.each([
-    ["Magic Sword", "magic sword", 0],
-    ["Magic Sword", "mag", 1],
-    ["Magic Sword", "swo", 2],
-    ["Magic Sword", "sword magic", 3],
-    ["Magic Sword", "agic", 3],
-    ["Magic Sword", "axe", null],
-    ["Magic Sword", "!!", null],
+    ["Mithril Sword", "mithril sword", 0],
+    ["Mithril Sword", "mit", 1],
+    ["Mithril Sword", "swo", 2],
+    ["Mithril Sword", "sword mithril", 3],
+    ["Mithril Sword", "ithril", 3],
+    ["Mithril Sword", "axe", null],
+    ["Mithril Sword", "!!", null],
   ])("ranks %s for %s as %s", (name, typed, expected) => {
     expect(matchRank(name, typed)).toBe(expected);
   });

@@ -18,7 +18,7 @@ import { setLocale } from "@/shared/i18n/store";
 const CATALOGS = {
   serviceCategories: [],
   games: [
-    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g1", name: "RuneScape", referenceId: null },
     { id: "g2", name: "Ragnarok", referenceId: null },
   ],
   accounts: [
@@ -26,7 +26,7 @@ const CATALOGS = {
     { id: "a2", gameId: "g2", name: "Bank" },
   ],
   servers: [
-    { id: "w1", gameId: "g1", name: "Antica", referenceId: null },
+    { id: "w1", gameId: "g1", name: "World 301", referenceId: null },
     { id: "w2", gameId: "g2", name: "Chaos", referenceId: null },
   ],
   categories: [{ id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }],
@@ -116,7 +116,7 @@ describe("FilterBar", () => {
     const narrowed = { gameId: "g2", accountId: "a2", q: "sword", customerId: "u1", from: "2026-11-01" };
 
     await user.click(await screen.findByRole("combobox", { name: "Game" }));
-    await user.click(await screen.findByRole("option", { name: "Tibia" }));
+    await user.click(await screen.findByRole("option", { name: "RuneScape" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual(narrowed));
 
@@ -185,7 +185,7 @@ describe("FilterBar", () => {
     });
 
     await user.click(await screen.findByRole("combobox", { name: "Game" }));
-    await user.click(await screen.findByRole("option", { name: "Tibia" }));
+    await user.click(await screen.findByRole("option", { name: "RuneScape" }));
     expect(router.state.location.search).toEqual({ gameId: "g1,g2", accountId: "a1" });
 
     act(() => result.resolve(new Response(null, { status: 500 })));
@@ -213,7 +213,7 @@ describe("FilterBar", () => {
 
   it.each([
     { games: [], expected: "No games", disabled: true },
-    { games: [CATALOGS.games[0]], expected: "Tibia", disabled: false },
+    { games: [CATALOGS.games[0]], expected: "RuneScape", disabled: false },
     { games: CATALOGS.games, expected: "All games", disabled: false },
   ])("shows $expected without writing a game filter", async ({ games, expected, disabled }) => {
     const router = renderBar("/", { catalogs: { games } });
@@ -228,18 +228,18 @@ describe("FilterBar", () => {
     const ids = Array.from({ length: MAX_FILTER_IDS }, (_, index) => `g${index + 10}`);
     const games = [
       ...ids.map((id) => ({ id, name: id, referenceId: null })),
-      { id: "g1", name: "Tibia", referenceId: null },
+      { id: "g1", name: "RuneScape", referenceId: null },
     ];
     const user = userEvent.setup();
     const router = renderBar(`/?gameId=${ids.join(",")}`, { catalogs: { games } });
 
     await user.click(await screen.findByRole("combobox", { name: "Game" }));
 
-    expect(await screen.findByRole("option", { name: "Tibia" })).toHaveAttribute("aria-disabled", "true");
+    expect(await screen.findByRole("option", { name: "RuneScape" })).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("option", { name: ids[0] }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({ gameId: ids.slice(1).join(",") }));
-    expect(screen.getByRole("option", { name: "Tibia" })).toHaveAttribute("aria-disabled", "false");
+    expect(screen.getByRole("option", { name: "RuneScape" })).toHaveAttribute("aria-disabled", "false");
   });
 
   it("searches the game subtitle and shows the same selected item in the control and chip", async () => {
@@ -248,10 +248,10 @@ describe("FilterBar", () => {
     await user.click(await screen.findByRole("button", { name: "Filters" }));
     await user.click(await screen.findByRole("combobox", { name: "Asset" }));
 
-    expect(screen.getByRole("option", { name: "Sword · Tibia" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Sword · RuneScape" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Sword · Ragnarok" })).toBeInTheDocument();
     await user.type(screen.getByRole("combobox", { name: "Search asset" }), "Ragnarok");
-    expect(screen.queryByRole("option", { name: "Sword · Tibia" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Sword · RuneScape" })).not.toBeInTheDocument();
     await user.keyboard("{Enter}");
     await waitFor(() => expect(router.state.location.search).toEqual({ assetId: "x2" }));
     expect(screen.getByRole("option", { name: "Sword · Ragnarok" })).toHaveAccessibleDescription("Selected");
@@ -314,9 +314,9 @@ describe("FilterBar", () => {
     try {
       const router = renderBar("/?gameId=g1&customerId=u1");
 
-      expect(await screen.findByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia");
+      expect(await screen.findByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape");
       expect(screen.getByRole("button", { name: "Filters" })).toHaveTextContent("1");
-      expect(screen.queryByRole("button", { name: "Remove Game Tibia" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Remove Game RuneScape" })).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Filters" }));
 
       const sheet = await screen.findByRole("dialog", { name: "Filters" });

@@ -21,7 +21,7 @@ vi.mock("@tanstack/react-router", () => ({
 
 const fetcher = vi.mocked(apiFetch);
 const games = [
-  { id: "g1", name: "Tibia", referenceId: null },
+  { id: "g1", name: "RuneScape", referenceId: null },
   { id: "g2", name: "Ragnarok", referenceId: null },
 ];
 
@@ -31,7 +31,7 @@ function catalogReply(path: string) {
   }
 
   if (path === "/api/games") {
-    return [{ id: "g1", name: "Tibia", referenceId: null }];
+    return [{ id: "g1", name: "RuneScape", referenceId: null }];
   }
 
   return [];
@@ -107,7 +107,7 @@ describe("TransactionDialog", () => {
     expect(screen.queryByRole("combobox", { name: "Game" })).not.toBeInTheDocument();
     reply.resolve({ gameId: "g1", accountId: null, serverId: null });
 
-    expect(await screen.findByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia");
+    expect(await screen.findByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape");
   });
 
   it("opens an editable form after a failed suggestion", async () => {
@@ -200,14 +200,14 @@ describe("TransactionDialog", () => {
       }
 
       if (path === "/api/games") {
-        return [{ id: "g1", name: "Tibia", referenceId: null }];
+        return [{ id: "g1", name: "RuneScape", referenceId: null }];
       }
 
       return [];
     });
 
     await openPanel();
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape"));
     await userEvent.keyboard("{Escape}");
 
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "New transaction" })).not.toBeInTheDocument());
@@ -217,7 +217,7 @@ describe("TransactionDialog", () => {
   it("stays clean after the only game is filled in and fields are visited", async () => {
     fetcher.mockImplementation(async (path) => {
       if (path === "/api/games") {
-        return [{ id: "g1", name: "Tibia", referenceId: null }];
+        return [{ id: "g1", name: "RuneScape", referenceId: null }];
       }
 
       if (path === "/api/assets") {
@@ -228,7 +228,7 @@ describe("TransactionDialog", () => {
     });
 
     await openPanel();
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape"));
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Search or create an asset");
     await userEvent.click(screen.getByLabelText("Total"));
     await userEvent.click(screen.getByLabelText("Note"));
@@ -281,7 +281,7 @@ describe("TransactionDialog", () => {
 
   it("treats restoring quantity to 1 as pristine", async () => {
     await openPanel();
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape"));
     await userEvent.clear(screen.getByLabelText("Quantity"));
     await userEvent.type(screen.getByLabelText("Quantity"), "5");
     await userEvent.clear(screen.getByLabelText("Quantity"));

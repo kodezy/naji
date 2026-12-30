@@ -31,9 +31,9 @@ const created: AssetTransactionDto = {
   costOfSale: null,
   profit: null,
   createdAt: "2026-12-09T10:00:00.000Z",
-  asset: { id: "x1", name: "Magic Sword" },
+  asset: { id: "x1", name: "Mithril Sword" },
   account: { id: "a1", name: "Main" },
-  server: { id: "w1", name: "Antica" },
+  server: { id: "w1", name: "World 301" },
   customer: null,
   media: [],
 };

@@ -79,16 +79,16 @@ describe("toTopGames", () => {
       ],
       new Map([
         ["1", "Aion"],
-        ["2", "Tibia"],
-        ["3", "Tibia"],
+        ["2", "RuneScape"],
+        ["3", "RuneScape"],
         ["4", "Wakfu"],
       ]),
       3,
     );
 
     expect(rows).toEqual([
-      { gameId: "2", name: "Tibia", value: "6.00" },
-      { gameId: "3", name: "Tibia", value: "6.00" },
+      { gameId: "2", name: "RuneScape", value: "6.00" },
+      { gameId: "3", name: "RuneScape", value: "6.00" },
       { gameId: "4", name: "Wakfu", value: "6.00" },
     ]);
   });
@@ -96,7 +96,7 @@ describe("toTopGames", () => {
 
 describe("toTopAssets", () => {
   it("ranks by return on cost with the profit beside it, leaving out assets without cost", () => {
-    const asset = { gameId: "g1", game: "Tibia", category: "Item" };
+    const asset = { gameId: "g1", game: "RuneScape", category: "Item" };
     const rows = toTopAssets(
       [
         { assetId: "gold", total: new Decimal("500.00"), profit: new Decimal("100.00") },
@@ -126,8 +126,8 @@ describe("toTopCategories", () => {
     profit: new Decimal(profit),
   });
   const groups = [
-    sale("c-tibia", "Currency", "10.00", "5.00"),
-    sale("c-tibia", "Currency", "5.00", "0.00"),
+    sale("c-runescape", "Currency", "10.00", "5.00"),
+    sale("c-runescape", "Currency", "5.00", "0.00"),
     sale("c-albion", "Currency", "30.00", "10.00"),
     { categoryId: "c-dofus", name: "Currency", type: "BUY" as const, total: new Decimal("1000.00"), profit: null },
     sale("c-item", "Item", "40.00", "20.00"),
@@ -135,7 +135,7 @@ describe("toTopCategories", () => {
 
   it("applies the limit after aggregation and keeps distinct IDs from all matching activity", () => {
     expect(toTopCategories(groups, "sales", 1)).toEqual([
-      { name: "Currency", value: "45.00", profit: "15.00", categoryIds: ["c-albion", "c-dofus", "c-tibia"] },
+      { name: "Currency", value: "45.00", profit: "15.00", categoryIds: ["c-albion", "c-dofus", "c-runescape"] },
     ]);
   });
 

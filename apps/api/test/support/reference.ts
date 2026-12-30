@@ -31,7 +31,7 @@ const RETIRED_AT = new Date("2026-12-01T00:00:00.000Z");
 export type ReferenceSeed = Awaited<ReturnType<typeof insertReferenceGame>>;
 
 export async function insertReferenceGame(prisma: PrismaClient, seed: ReferenceGameSeed = {}) {
-  const { slug = "tibia", name = "Tibia", active = true, loaded = true } = seed;
+  const { slug = "osrs", name = "Old School RuneScape", active = true, loaded = true } = seed;
   const game = await prisma.referenceGame.create({
     data: {
       slug,

@@ -57,15 +57,15 @@ describe("game deletion with records", () => {
 
     expect(impact).toEqual({ accounts: 2, servers: 1, assets: 2, services: 2, transactions: 2 });
     expect((await stranger.get(`${url}/deletion-impact`)).status).toBe(404);
-    expect((await stranger.post(`${url}/delete-with-records`).send({ ...impact, name: "Tibia" })).status).toBe(404);
+    expect((await stranger.post(`${url}/delete-with-records`).send({ ...impact, name: "RuneScape" })).status).toBe(404);
     expect((await f.agent.delete(url)).status).toBe(409);
     expect((await f.agent.post(`${url}/delete-with-records`).send({ ...impact, name: "Other" })).status).toBe(409);
     expect(
-      (await f.agent.post(`${url}/delete-with-records`).send({ ...impact, assets: 1, name: "Tibia" })).status,
+      (await f.agent.post(`${url}/delete-with-records`).send({ ...impact, assets: 1, name: "RuneScape" })).status,
     ).toBe(409);
     expect((await f.agent.get(`/api/transactions/${purchase.id}`)).status).toBe(200);
 
-    expect((await f.agent.post(`${url}/delete-with-records`).send({ ...impact, name: "Tibia" })).status).toBe(204);
+    expect((await f.agent.post(`${url}/delete-with-records`).send({ ...impact, name: "RuneScape" })).status).toBe(204);
     expect((await f.agent.get(url)).status).toBe(404);
     expect((await f.agent.get(`/api/transactions/${purchase.id}`)).status).toBe(404);
     expect((await f.agent.get(`/api/transactions/${booking.id}`)).status).toBe(404);
@@ -88,7 +88,7 @@ describe("game deletion with records", () => {
     const impact = gameDeletionImpactSchema.parse((await f.agent.get(`${url}/deletion-impact`)).body);
 
     const [deletion, edit] = await queueBehindStocks(prisma, [
-      () => f.agent.post(`${url}/delete-with-records`).send({ ...impact, name: "Tibia" }),
+      () => f.agent.post(`${url}/delete-with-records`).send({ ...impact, name: "RuneScape" }),
       () => f.agent.patch(`/api/transactions/${trade.id}`).send(transactionBody(f, { accountId: f.otherAccountId })),
     ]);
 
@@ -100,12 +100,12 @@ describe("game deletion with records", () => {
   it("deletes a game that has no records", async () => {
     const { app } = await ready;
     const agent = await signUp(app);
-    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia" })).body);
+    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "RuneScape" })).body);
     const impact = gameDeletionImpactSchema.parse((await agent.get(`/api/games/${game.id}/deletion-impact`)).body);
 
     expect(impact).toEqual({ accounts: 0, servers: 0, assets: 0, services: 0, transactions: 0 });
     expect(
-      (await agent.post(`/api/games/${game.id}/delete-with-records`).send({ ...impact, name: "Tibia" })).status,
+      (await agent.post(`/api/games/${game.id}/delete-with-records`).send({ ...impact, name: "RuneScape" })).status,
     ).toBe(204);
   });
 });

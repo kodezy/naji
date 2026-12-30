@@ -51,7 +51,7 @@ const fetcher = vi.mocked(apiFetch);
 
 const data: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g1", name: "RuneScape", referenceId: null },
     { id: "g2", name: "Ragnarok", referenceId: null },
     { id: "g4", name: "MapleStory", referenceId: null },
   ],
@@ -59,20 +59,20 @@ const data: Record<string, unknown> = {
     { id: "a1", gameId: "g1", name: "Main" },
     { id: "a2", gameId: "g1", name: "Alt" },
   ],
-  "/api/servers": [{ id: "w1", gameId: "g1", name: "Antica", referenceId: null }],
+  "/api/servers": [{ id: "w1", gameId: "g1", name: "World 301", referenceId: null }],
   "/api/categories": [
     { id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null },
     { id: "c2", gameId: "g1", name: "Character", icon: "user-round", referenceId: null },
     { id: "c3", gameId: "g1", name: "Currency", icon: "coins", referenceId: null },
   ],
   "/api/service-categories": [
-    { id: "s1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
+    { id: "s1", gameId: "g1", name: "Minigame", icon: "tag", referenceId: null },
     { id: "s2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
     { id: "s3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
   ],
   "/api/services": [
-    { id: "sv1", gameId: "g1", serviceCategoryId: "s1", name: "Dwarf hunt", referenceId: null },
-    { id: "sv2", gameId: "g1", serviceCategoryId: "s2", name: "Elf quest", referenceId: null },
+    { id: "sv1", gameId: "g1", serviceCategoryId: "s1", name: "Barrows chests", referenceId: null },
+    { id: "sv2", gameId: "g1", serviceCategoryId: "s2", name: "Quest Cape", referenceId: null },
     { id: "sv3", gameId: "g2", serviceCategoryId: "s3", name: "Escort run", referenceId: null },
   ],
   "/api/games/g1/deletion-impact": { accounts: 2, servers: 1, assets: 2, services: 2, transactions: 14 },
@@ -80,7 +80,7 @@ const data: Record<string, unknown> = {
   "/api/games/g4/deletion-impact": { accounts: 0, servers: 0, assets: 0, services: 0, transactions: 0 },
   "/api/assets": [
     { id: "gold", gameId: "g1", categoryId: "c3", name: "Gold", referenceId: null },
-    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null },
+    { id: "x1", gameId: "g1", categoryId: "c1", name: "Mithril Sword", referenceId: null },
     { id: "zeny", gameId: "g2", categoryId: "c1", name: "Zeny", referenceId: null },
   ],
 };
@@ -114,10 +114,10 @@ describe("Games", () => {
   it("lists each game with its counts and links to it", async () => {
     wrap(<GamesPage />);
 
-    const tibia = await screen.findByRole("link", { name: /Tibia/ });
+    const runescape = await screen.findByRole("link", { name: /RuneScape/ });
 
-    expect(tibia).toHaveTextContent("2 accounts · 1 server · 2 assets");
-    expect(tibia).toHaveAttribute("href", "/games/g1");
+    expect(runescape).toHaveTextContent("2 accounts · 1 server · 2 assets");
+    expect(runescape).toHaveAttribute("href", "/games/g1");
     expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 accounts · 0 servers · 1 asset");
     expect(screen.getByRole("link", { name: /MapleStory/ })).toHaveTextContent("0 accounts · 0 servers · 0 assets");
   });
@@ -125,26 +125,26 @@ describe("Games", () => {
   it("renames a game from its row without opening it", async () => {
     wrap(<GamesPage />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Tibia" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Edit RuneScape" }));
     await userEvent.clear(screen.getByLabelText("Game name"));
-    await userEvent.type(screen.getByLabelText("Game name"), "Tibia Classic{Enter}");
+    await userEvent.type(screen.getByLabelText("Game name"), "RuneScape Classic{Enter}");
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
     expect(mutations()[0]?.[0]).toBe("/api/games/g1");
     expect(mutations()[0]?.[1]?.method).toBe("PATCH");
-    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Tibia Classic" });
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "RuneScape Classic" });
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it("keeps the name when the rename is cancelled with Escape", async () => {
     wrap(<GamesPage />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Tibia" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Edit RuneScape" }));
     await userEvent.type(screen.getByLabelText("Game name"), " Classic{Escape}");
 
     expect(mutations()).toHaveLength(0);
-    expect(await screen.findByRole("link", { name: /Tibia/ })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /RuneScape/ })).toBeInTheDocument();
   });
 
   it("deletes a game from its row after confirming", async () => {
@@ -238,7 +238,7 @@ describe("Games", () => {
     wrap(<GamePage gameId="g1" tab="servers" onTabChange={vi.fn()} />);
 
     expect(await screen.findByRole("tab", { name: "Servers" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByText("Antica")).toBeInTheDocument();
+    expect(await screen.findByText("World 301")).toBeInTheDocument();
   });
 
   it("starts loading the other catalog tabs before they are selected", async () => {
@@ -259,7 +259,7 @@ describe("Games", () => {
 
     servers.resolve(data["/api/servers"]);
 
-    expect(await within(serversPanel).findByText("Antica")).toBeInTheDocument();
+    expect(await within(serversPanel).findByText("World 301")).toBeInTheDocument();
     expect(fetcher.mock.calls.filter(([path]) => path === "/api/servers")).toHaveLength(1);
   });
 
@@ -349,7 +349,7 @@ describe("Games", () => {
   it("changes an asset's category", async () => {
     wrap(<GamePage gameId="g1" tab="assets" onTabChange={vi.fn()} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Category for Magic Sword" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Category for Mithril Sword" }));
     await userEvent.click(await screen.findByRole("radio", { name: "Character" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
@@ -368,37 +368,37 @@ describe("Games", () => {
   it("renames the game from the page title", async () => {
     wrap(<GamePage gameId="g1" tab="accounts" onTabChange={vi.fn()} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Rename Tibia" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Rename RuneScape" }));
     await userEvent.clear(screen.getByLabelText("Game name"));
-    await userEvent.type(screen.getByLabelText("Game name"), "Tibia Classic{Enter}");
+    await userEvent.type(screen.getByLabelText("Game name"), "RuneScape Classic{Enter}");
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
     expect(mutations()[0]?.[0]).toBe("/api/games/g1");
     expect(mutations()[0]?.[1]?.method).toBe("PATCH");
-    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "Tibia Classic" });
+    expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ name: "RuneScape Classic" });
   });
 
   it("lists the game's assets and asset categories, each in its own section", async () => {
     wrap(<GamePage gameId="g1" tab="assets" onTabChange={vi.fn()} />);
 
-    await screen.findByText("Magic Sword");
+    await screen.findByText("Mithril Sword");
 
     const assets = screen.getByRole("region", { name: "Assets" });
     const categories = screen.getByRole("region", { name: "Categories" });
 
-    expect(within(assets).getByText("Magic Sword")).toBeInTheDocument();
+    expect(within(assets).getByText("Mithril Sword")).toBeInTheDocument();
     expect(within(assets).queryByText("Zeny")).not.toBeInTheDocument();
     expect(within(categories).getByText("Item")).toBeInTheDocument();
     expect(within(categories).getByText("Character")).toBeInTheDocument();
     expect(within(categories).getByText("Currency")).toBeInTheDocument();
-    expect(screen.queryByText("Hunt")).not.toBeInTheDocument();
+    expect(screen.queryByText("Minigame")).not.toBeInTheDocument();
   });
 
   it("opens the matching dialog from each asset section's New action", async () => {
     wrap(<GamePage gameId="g1" tab="assets" onTabChange={vi.fn()} />);
 
-    await screen.findByText("Magic Sword");
+    await screen.findByText("Mithril Sword");
 
     await userEvent.click(
       within(screen.getByRole("region", { name: "Categories" })).getByRole("button", { name: "New category" }),
@@ -416,25 +416,25 @@ describe("Games", () => {
   it("lists the game's services with their categories and its service categories", async () => {
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
-    await screen.findByText("Dwarf hunt");
+    await screen.findByText("Barrows chests");
 
     const services = screen.getByRole("region", { name: "Services" });
     const categories = screen.getByRole("region", { name: "Categories" });
 
-    expect(within(services).getByText("Dwarf hunt")).toBeInTheDocument();
-    expect(within(services).getByRole("button", { name: "Category for Dwarf hunt" })).toHaveTextContent("Hunt");
-    expect(within(services).getByRole("button", { name: "Category for Elf quest" })).toHaveTextContent("Quest");
+    expect(within(services).getByText("Barrows chests")).toBeInTheDocument();
+    expect(within(services).getByRole("button", { name: "Category for Barrows chests" })).toHaveTextContent("Minigame");
+    expect(within(services).getByRole("button", { name: "Category for Quest Cape" })).toHaveTextContent("Quest");
     expect(within(services).queryByText("Escort run")).not.toBeInTheDocument();
-    expect(within(categories).getByText("Hunt")).toBeInTheDocument();
+    expect(within(categories).getByText("Minigame")).toBeInTheDocument();
     expect(within(categories).getByText("Quest")).toBeInTheDocument();
     expect(within(categories).queryByText("Escort")).not.toBeInTheDocument();
-    expect(screen.queryByText("Magic Sword")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mithril Sword")).not.toBeInTheDocument();
   });
 
   it("opens the matching dialog from each service section's New action", async () => {
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
-    await screen.findByText("Dwarf hunt");
+    await screen.findByText("Barrows chests");
 
     await userEvent.click(
       within(screen.getByRole("region", { name: "Categories" })).getByRole("button", { name: "New category" }),
@@ -471,7 +471,7 @@ describe("Games", () => {
   it("changes a service's category", async () => {
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Category for Dwarf hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Category for Barrows chests" }));
     await userEvent.click(await screen.findByRole("radio", { name: "Quest" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
@@ -484,9 +484,9 @@ describe("Games", () => {
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
     await userEvent.click(await screen.findByRole("button", { name: "New service" }));
-    await userEvent.type(await screen.findByLabelText("Name"), "dwarf HUNT");
+    await userEvent.type(await screen.findByLabelText("Name"), "barrows CHESTS");
 
-    expect(await screen.findByText("A service named Dwarf hunt already exists in this game.")).toBeInTheDocument();
+    expect(await screen.findByText("A service named Barrows chests already exists in this game.")).toBeInTheDocument();
   });
 
   it("creates and renames a service category in its own game", async () => {
@@ -495,7 +495,7 @@ describe("Games", () => {
     );
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
-    await screen.findByText("Dwarf hunt");
+    await screen.findByText("Barrows chests");
     await userEvent.click(
       within(screen.getByRole("region", { name: "Categories" })).getByRole("button", { name: "New category" }),
     );
@@ -507,7 +507,7 @@ describe("Games", () => {
     expect(JSON.parse(String(mutations()[0]?.[1]?.body))).toEqual({ gameId: "g1", name: "Dungeon", icon: "tag" });
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await userEvent.click(screen.getByRole("button", { name: "Edit Hunt" }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit Minigame" }));
     await userEvent.clear(screen.getByLabelText("Rename service category"));
     await userEvent.type(screen.getByLabelText("Rename service category"), "Raid{Enter}");
 
@@ -519,11 +519,13 @@ describe("Games", () => {
 
   it("changes a service category icon", async () => {
     fetcher.mockImplementation(async (path, init) =>
-      init?.method ? { id: "s1", gameId: "g1", name: "Hunt", icon: "sword", referenceId: null } : (data[path] ?? []),
+      init?.method
+        ? { id: "s1", gameId: "g1", name: "Minigame", icon: "sword", referenceId: null }
+        : (data[path] ?? []),
     );
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Icon for Hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Icon for Minigame" }));
     await userEvent.click(screen.getByRole("button", { name: "Sword" }));
 
     await waitFor(() => expect(mutations()).toHaveLength(1));
@@ -534,8 +536,8 @@ describe("Games", () => {
   it("moves the services of a category in use to another category of the game", async () => {
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
-    await screen.findByText("Dwarf hunt");
-    await userEvent.click(screen.getByRole("button", { name: "Delete Hunt" }));
+    await screen.findByText("Barrows chests");
+    await userEvent.click(screen.getByRole("button", { name: "Delete Minigame" }));
 
     expect(await screen.findByText("1 service uses this category. Move it to:")).toBeInTheDocument();
 
@@ -562,20 +564,20 @@ describe("Games", () => {
     });
     wrap(<GamePage gameId="g1" tab="services" onTabChange={vi.fn()} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Delete Dwarf hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete Barrows chests" }));
     await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
 
     expect(await screen.findByText(/Service not deleted/)).toBeInTheDocument();
-    expect(screen.getByText("Dwarf hunt")).toBeInTheDocument();
+    expect(screen.getByText("Barrows chests")).toBeInTheDocument();
   });
 
   it("deletes a game with its records only after typing its name", async () => {
     wrap(<GamesPage />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Delete Tibia" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete RuneScape" }));
     const dialog = await screen.findByRole("alertdialog");
     const confirm = within(dialog).getByRole("button", { name: "Delete" });
-    const name = await within(dialog).findByLabelText("Type Tibia to confirm");
+    const name = await within(dialog).findByLabelText("Type RuneScape to confirm");
 
     expect(dialog).toHaveTextContent(
       "This game and 2 accounts, 1 server, 2 assets, 2 services, and 14 transactions with their attachments will be permanently deleted.",
@@ -583,12 +585,12 @@ describe("Games", () => {
     expect(within(dialog).getByText("permanently").tagName).toBe("STRONG");
     expect(confirm).toBeDisabled();
 
-    await userEvent.type(name, "tibia");
+    await userEvent.type(name, "runescape");
 
     expect(confirm).toBeDisabled();
 
     await userEvent.clear(name);
-    await userEvent.type(name, "Tibia");
+    await userEvent.type(name, "RuneScape");
     await userEvent.click(confirm);
     await waitFor(() => expect(mutations()).toHaveLength(1));
 
@@ -599,7 +601,7 @@ describe("Games", () => {
       assets: 2,
       services: 2,
       transactions: 14,
-      name: "Tibia",
+      name: "RuneScape",
     });
     expect(await screen.findByText("Game and records deleted")).toBeInTheDocument();
   });
@@ -614,14 +616,14 @@ describe("Games", () => {
     });
     wrap(<GamesPage />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Delete Tibia" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete RuneScape" }));
     const dialog = await screen.findByRole("alertdialog");
 
-    await userEvent.type(await within(dialog).findByLabelText("Type Tibia to confirm"), "Tibia");
+    await userEvent.type(await within(dialog).findByLabelText("Type RuneScape to confirm"), "RuneScape");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(await screen.findByText(/Nothing was deleted. The game or its records changed/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Tibia/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /RuneScape/ })).toBeInTheDocument();
   });
 
   it("says when the game does not exist", async () => {
@@ -640,7 +642,7 @@ describe("Games", () => {
     });
 
     expect(await screen.findByRole("button", { name: "Novo jogo" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Tibia/ })).toHaveTextContent("2 contas · 1 servidor · 2 ativos");
+    expect(screen.getByRole("link", { name: /RuneScape/ })).toHaveTextContent("2 contas · 1 servidor · 2 ativos");
     expect(screen.getByRole("link", { name: /Ragnarok/ })).toHaveTextContent("0 contas · 0 servidores · 1 ativo");
     expect(screen.getByRole("link", { name: /MapleStory/ })).toHaveTextContent("0 contas · 0 servidores · 0 ativos");
   });

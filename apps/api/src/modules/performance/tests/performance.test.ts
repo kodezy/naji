@@ -469,7 +469,7 @@ describe("performance", () => {
         get(f, `/api/performance/top-assets?${NOVEMBER}&${query}`, topAssetSchema.array());
       expect(await ranking("metric=profit")).toMatchObject([
         { assetId: asset.id, gameId: game.id, game: "Albion", name: "Sword", value: "100.00" },
-        { assetId: f.swordId, gameId: f.gameId, game: "Tibia", name: "Sword", value: "60.00" },
+        { assetId: f.swordId, gameId: f.gameId, game: "RuneScape", name: "Sword", value: "60.00" },
       ]);
       expect((await ranking("metric=sales")).map(({ assetId }) => assetId)).toEqual([f.swordId, asset.id]);
       expect(await ranking(`metric=sales&gameId=${game.id}`)).toMatchObject([{ assetId: asset.id, value: "100.00" }]);
@@ -496,7 +496,7 @@ describe("performance", () => {
         {
           assetId: f.swordId,
           gameId: f.gameId,
-          game: "Tibia",
+          game: "RuneScape",
           name: "Sword",
           category: "Item",
           value: "100.00",
@@ -505,7 +505,7 @@ describe("performance", () => {
         {
           assetId: f.goldId,
           gameId: f.gameId,
-          game: "Tibia",
+          game: "RuneScape",
           name: "Gold",
           category: "Currency",
           value: "10.00",
@@ -522,7 +522,7 @@ describe("performance", () => {
         {
           assetId: f.goldId,
           gameId: f.gameId,
-          game: "Tibia",
+          game: "RuneScape",
           name: "Gold",
           category: "Currency",
           value: "510.00",
@@ -531,7 +531,7 @@ describe("performance", () => {
         {
           assetId: f.swordId,
           gameId: f.gameId,
-          game: "Tibia",
+          game: "RuneScape",
           name: "Sword",
           category: "Item",
           value: "300.00",
@@ -607,7 +607,7 @@ describe("performance", () => {
 
       expect(await get(f, path, topGameSchema.array())).toEqual([{ gameId: albionId, name: "Albion", value: "90.00" }]);
       expect(await get(f, `${path}&metric=sales`, topGameSchema.array())).toEqual([
-        { gameId: f.gameId, name: "Tibia", value: "150.00" },
+        { gameId: f.gameId, name: "RuneScape", value: "150.00" },
       ]);
     });
 
@@ -698,7 +698,7 @@ describe("performance", () => {
         { name: "Item", value: "-10.00", profit: "-10.00", categoryIds: [itemId] },
       ]);
       expect(await get(f, `/api/performance/top-games?${period}`, topGameSchema.array())).toEqual([
-        { gameId: f.gameId, name: "Tibia", value: "-10.00" },
+        { gameId: f.gameId, name: "RuneScape", value: "-10.00" },
       ]);
     });
 

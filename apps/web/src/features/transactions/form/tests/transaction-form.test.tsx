@@ -37,7 +37,7 @@ const fetcher = vi.mocked(apiFetch);
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g1", name: "RuneScape", referenceId: null },
     { id: "g2", name: "Ragnarok", referenceId: null },
   ],
   "/api/accounts": [
@@ -45,12 +45,12 @@ const catalog: Record<string, unknown> = {
     { id: "a2", gameId: "g2", name: "Alt" },
   ],
   "/api/servers": [
-    { id: "w1", gameId: "g1", name: "Antica", referenceId: null },
+    { id: "w1", gameId: "g1", name: "World 301", referenceId: null },
     { id: "w2", gameId: "g2", name: "Odin", referenceId: null },
   ],
   "/api/categories": [{ id: "c1", gameId: "g1", name: "Item", icon: "package", referenceId: null }],
   "/api/assets": [
-    { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null },
+    { id: "x1", gameId: "g1", categoryId: "c1", name: "Mithril Sword", referenceId: null },
     { id: "gold", gameId: "g1", categoryId: "c1", name: "Gold", referenceId: null },
   ],
   "/api/customers": [{ id: "cu1", name: "Ana Souza", phone: null }],
@@ -73,9 +73,9 @@ const created: AssetTransactionDto = {
   costOfSale: null,
   profit: null,
   createdAt: "2026-12-04T10:00:00.000Z",
-  asset: { id: "x1", name: "Magic Sword" },
+  asset: { id: "x1", name: "Mithril Sword" },
   account: { id: "a1", name: "Main" },
-  server: { id: "w1", name: "Antica" },
+  server: { id: "w1", name: "World 301" },
   customer: null,
   media: [],
 };
@@ -105,7 +105,7 @@ async function pickAsset(name: string) {
 }
 
 async function fillAndSave() {
-  await pickAsset("Magic Sword");
+  await pickAsset("Mithril Sword");
   await userEvent.clear(screen.getByLabelText("Quantity"));
   await userEvent.type(screen.getByLabelText("Quantity"), "2");
   await userEvent.type(screen.getByLabelText("Total"), "100,00");
@@ -132,7 +132,7 @@ describe("TransactionForm", () => {
   it("prefills the game, not the asset, account, or server", async () => {
     renderForm();
 
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape"));
     expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Search or create an asset");
     expect(screen.getByRole("combobox", { name: "Account" })).toHaveTextContent("No account");
     expect(screen.getByRole("combobox", { name: "Server" })).toHaveTextContent("No server");
@@ -158,7 +158,7 @@ describe("TransactionForm", () => {
   it("lists labels in the logging order", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
 
     const order = [
       screen.getByRole("radiogroup", { name: "Type" }),
@@ -258,7 +258,7 @@ describe("TransactionForm", () => {
   it("re-renders a typed total when the locale changes and submits the same amount", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
 
     act(() => {
       setLocale("pt-BR");
@@ -375,14 +375,14 @@ describe("TransactionForm", () => {
   it("focuses the asset when the suggestion already filled the game", async () => {
     renderForm();
 
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape"));
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Asset" })).toHaveFocus());
   });
 
   it("clears location and the asset when the game changes", async () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
 
     await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
     await userEvent.click(await screen.findByRole("option", { name: "Ragnarok" }));
@@ -419,8 +419,8 @@ describe("TransactionForm", () => {
     renderForm({ mode: "edit", transaction: created, initialGameId: "g2" });
 
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia");
-      expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Magic Sword");
+      expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape");
+      expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Mithril Sword");
     });
     expect(screen.getByRole("button", { name: "Date" })).toHaveTextContent("12/04/2026");
 
@@ -441,11 +441,11 @@ describe("TransactionForm", () => {
         return [
           {
             assetId: "x1",
-            name: "Magic Sword",
+            name: "Mithril Sword",
             category: "Item",
             categoryIcon: "package",
             gameId: "g1",
-            game: "Tibia",
+            game: "RuneScape",
             quantity: 1200,
             cost: "1200.00",
             averageCost: "1.00",
@@ -462,7 +462,7 @@ describe("TransactionForm", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Asset" }));
 
     await screen.findByText("1,200");
-    const sword = screen.getByRole("option", { name: "Magic Sword" });
+    const sword = screen.getByRole("option", { name: "Mithril Sword" });
     const gold = screen.getByRole("option", { name: "Gold" });
     expect(sword).toHaveTextContent("1,200");
     expect(sword).toHaveAttribute("aria-description", "1,200 in stock");
@@ -475,7 +475,7 @@ describe("TransactionForm", () => {
     renderForm();
     await screen.findByRole("combobox", { name: "Game" });
     await user.click(screen.getByRole("radio", { name: "Sell" }));
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
 
     expect(await screen.findByText("12 available")).toBeInTheDocument();
     const quantity = screen.getByLabelText("Quantity");
@@ -520,7 +520,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
     renderForm();
     await user.click(screen.getByRole("radio", { name: "Sell" }));
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
     await screen.findByText("12 available");
     await user.clear(screen.getByLabelText("Quantity"));
     await user.type(screen.getByLabelText("Quantity"), "12");
@@ -548,7 +548,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
     renderForm();
     await user.click(screen.getByRole("radio", { name: "Sell" }));
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
     const status = await screen.findByText("3 available");
 
     await user.click(screen.getByRole("combobox", { name: "Account" }));
@@ -563,7 +563,7 @@ describe("TransactionForm", () => {
   });
 
   it.each([
-    { choice: "the default location", chosen: false, account: "Main", server: "Antica", balance: "1 available" },
+    { choice: "the default location", chosen: false, account: "Main", server: "World 301", balance: "1 available" },
     {
       choice: "a manual location",
       chosen: true,
@@ -584,7 +584,7 @@ describe("TransactionForm", () => {
                 accountId: "a1",
                 account: "Main",
                 serverId: "w1",
-                server: "Antica",
+                server: "World 301",
                 quantity: 1,
                 cost: "1.23",
                 averageCost: "1.23",
@@ -605,7 +605,7 @@ describe("TransactionForm", () => {
     renderForm({ initialGameId: "" });
     await screen.findByRole("combobox", { name: "Game" });
     await userEvent.click(screen.getByRole("combobox", { name: "Game" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Tibia" }));
+    await userEvent.click(await screen.findByRole("option", { name: "RuneScape" }));
     await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
     const accountField = screen.getByRole("combobox", { name: "Account" });
 
@@ -616,7 +616,7 @@ describe("TransactionForm", () => {
       await userEvent.click(await screen.findByRole("option", { name: "No account" }));
     }
 
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
 
     expect(await screen.findByText(balance)).toBeInTheDocument();
     expect(accountField).toHaveTextContent(account);
@@ -632,7 +632,7 @@ describe("TransactionForm", () => {
             accountId: null,
             account: null,
             serverId: "w1",
-            server: "Antica",
+            server: "World 301",
             quantity: 2,
             cost: "2.00",
             averageCost: "1.00",
@@ -641,7 +641,7 @@ describe("TransactionForm", () => {
             accountId: "a1",
             account: "Main",
             serverId: "w1",
-            server: "Antica",
+            server: "World 301",
             quantity: 5,
             cost: "5.00",
             averageCost: "1.00",
@@ -670,7 +670,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
     renderForm();
     await user.click(await screen.findByRole("radio", { name: "Sell" }));
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
     const quantity = screen.getByLabelText("Quantity");
     await user.clear(quantity);
     await user.type(quantity, "5");
@@ -681,8 +681,8 @@ describe("TransactionForm", () => {
 
     const picker = within(await screen.findByRole("dialog", { name: "Stock by location" }));
     expect(picker.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "Main · Antica5 available",
-      "No account · Antica2 available",
+      "Main · World 3015 available",
+      "No account · World 3012 available",
       "Main · No server1 available",
     ]);
     expect(picker.queryByText(/zero cost/i)).not.toBeInTheDocument();
@@ -690,25 +690,25 @@ describe("TransactionForm", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveFocus());
     await user.keyboard("{Enter}");
-    await user.click(await screen.findByRole("button", { name: /^No account · Antica\s*2 available$/ }));
+    await user.click(await screen.findByRole("button", { name: /^No account · World 301\s*2 available$/ }));
 
     const account = screen.getByRole("combobox", { name: "Account" });
     const server = screen.getByRole("combobox", { name: "Server" });
     expect(await screen.findByText("3 at zero cost")).toBeInTheDocument();
     expect(account).toHaveTextContent("No account");
     expect(account).toHaveFocus();
-    expect(server).toHaveTextContent("Antica");
+    expect(server).toHaveTextContent("World 301");
 
     await user.click(screen.getByRole("button", { name: "View stock in 2 locations" }));
     const reopenedPicker = within(await screen.findByRole("dialog", { name: "Stock by location" }));
     expect(
-      reopenedPicker.queryByRole("button", { name: /^No account · Antica\s*2 available$/ }),
+      reopenedPicker.queryByRole("button", { name: /^No account · World 301\s*2 available$/ }),
     ).not.toBeInTheDocument();
-    await user.click(reopenedPicker.getByRole("button", { name: /^Main · Antica\s*5 available$/ }));
+    await user.click(reopenedPicker.getByRole("button", { name: /^Main · World 301\s*5 available$/ }));
 
     expect(await screen.findByText("5 available")).toBeInTheDocument();
     expect(account).toHaveTextContent("Main");
-    expect(server).toHaveTextContent("Antica");
+    expect(server).toHaveTextContent("World 301");
     expect(screen.queryByRole("button", { name: /view stock/i })).not.toBeInTheDocument();
   });
 
@@ -744,11 +744,11 @@ describe("TransactionForm", () => {
     renderForm();
 
     await userEvent.click(await screen.findByRole("combobox", { name: "Asset" }));
-    await userEvent.type(screen.getByPlaceholderText("Search asset"), "mAGIC sWORD");
+    await userEvent.type(screen.getByPlaceholderText("Search asset"), "mITHRIL sWORD");
 
     expect(screen.queryByRole("option", { name: /Create/ })).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole("option", { name: "Magic Sword" }));
-    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Magic Sword");
+    await userEvent.click(await screen.findByRole("option", { name: "Mithril Sword" }));
+    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Mithril Sword");
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
   });
 
@@ -824,7 +824,7 @@ describe("TransactionForm", () => {
     await userEvent.type(screen.getByLabelText("Total"), "1200");
     await userEvent.click(screen.getByRole("button", { name: "Create transaction" }));
     await waitFor(() => expect(postCalls()).toHaveLength(1));
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
 
     response.reject(
       new ApiRequestError(409, {
@@ -879,10 +879,10 @@ describe("TransactionForm", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Create 'Fire Axe'" }));
 
     await userEvent.click(screen.getByRole("radio", { name: "Sell" }));
-    await pickAsset("Magic Sword");
+    await pickAsset("Mithril Sword");
     await userEvent.click(screen.getByRole("radio", { name: "Buy" }));
 
-    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Magic Sword");
+    expect(screen.getByRole("combobox", { name: "Asset" })).toHaveTextContent("Mithril Sword");
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
   });
 
@@ -892,18 +892,18 @@ describe("TransactionForm", () => {
         return created;
       }
 
-      return path === "/api/games" ? [{ id: "g1", name: "Tibia", referenceId: "r1" }] : (catalog[path] ?? []);
+      return path === "/api/games" ? [{ id: "g1", name: "RuneScape", referenceId: "r1" }] : (catalog[path] ?? []);
     });
     renderForm();
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape"));
     await userEvent.click(screen.getByRole("combobox", { name: "Server" }));
 
-    expect(optionNames()).toEqual(["No server", "Antica"]);
+    expect(optionNames()).toEqual(["No server", "World 301"]);
 
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("combobox", { name: "Asset" }));
 
-    expect(optionNames()).toEqual(["Magic Sword0", "Gold0"]);
+    expect(optionNames()).toEqual(["Mithril Sword0", "Gold0"]);
 
     await userEvent.type(screen.getByPlaceholderText("Search asset"), "Fire Axe");
     await userEvent.click(screen.getByRole("option", { name: "Create 'Fire Axe'" }));
@@ -920,7 +920,7 @@ describe("TransactionForm", () => {
   it("says a game has no assets until a name is typed", async () => {
     fetcher.mockImplementation(async (path) => (path === "/api/assets" ? [] : (catalog[path] ?? [])));
     renderForm();
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("Tibia"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Game" })).toHaveTextContent("RuneScape"));
     await userEvent.click(screen.getByRole("combobox", { name: "Asset" }));
 
     expect(screen.getByText("No assets yet. Type a name to create one.")).toBeInTheDocument();

@@ -60,7 +60,7 @@ const responses: Record<string, unknown> = {
   "/api/performance/top-customers": [{ customerId: "cu1", name: "Ana", value: "100.00" }],
   "/api/performance/top-communities": [{ communityId: "m1", name: "Guild", value: "70.00" }],
   "/api/games": [
-    { id: "g1", name: "Tibia", createdAt: "2026-11-01T00:00:00Z", referenceId: null },
+    { id: "g1", name: "RuneScape", createdAt: "2026-11-01T00:00:00Z", referenceId: null },
     { id: "g2", name: "Albion", createdAt: "2026-11-01T00:00:00Z", referenceId: null },
   ],
   "/api/accounts": [
@@ -68,7 +68,15 @@ const responses: Record<string, unknown> = {
     { id: "a2", gameId: "g2", name: "Crafter" },
   ],
   "/api/performance/top-assets": [
-    { assetId: "x1", gameId: "g1", game: "Tibia", name: "Sword", category: "Item", value: "60.00", profit: "60.00" },
+    {
+      assetId: "x1",
+      gameId: "g1",
+      game: "RuneScape",
+      name: "Sword",
+      category: "Item",
+      value: "60.00",
+      profit: "60.00",
+    },
     { assetId: "x2", gameId: "g2", game: "Albion", name: "Sword", category: "Item", value: "30.00", profit: "30.00" },
   ],
   "/api/performance/top-games": [{ gameId: "g2", name: "Albion", value: "90.00" }],
@@ -82,7 +90,7 @@ const withServices: Record<string, unknown> = {
       serviceId: "sv1",
       serviceCategoryId: "sc1",
       gameId: "g1",
-      game: "Tibia",
+      game: "RuneScape",
       name: "Night run",
       category: "Level",
       value: "120.00",
@@ -385,9 +393,9 @@ describe("PerformancePage", () => {
     expect(within(games).queryByRole("link")).not.toBeInTheDocument();
     expect(within(assets).getByRole("radio", { name: "Profit" })).toBeChecked();
 
-    gamesSales.resolve([{ gameId: "g1", name: "Tibia", value: "150.00" }]);
+    gamesSales.resolve([{ gameId: "g1", name: "RuneScape", value: "150.00" }]);
 
-    expect(await within(games).findByRole("link", { name: /^Tibia\s*\$150\.00$/ })).toBeInTheDocument();
+    expect(await within(games).findByRole("link", { name: /^RuneScape\s*\$150\.00$/ })).toBeInTheDocument();
     await userEvent.click(within(assets).getByRole("radio", { name: "Sales" }));
     await waitFor(() => expect(callsTo("/api/performance/top-assets").at(-1)?.get("metric")).toBe("sales"));
     await userEvent.click(within(assets).getByRole("radio", { name: "Categories" }));
@@ -415,7 +423,7 @@ describe("PerformancePage", () => {
   it("distinguishes equal asset names and keeps the selected game scope on the asset link", async () => {
     renderPerformance("/performance?gameId=g1,g2&from=2026-11-01&to=2026-11-30&granularity=week&customerId=cu1");
 
-    const first = await screen.findByRole("link", { name: /Sword\s*Tibia/ });
+    const first = await screen.findByRole("link", { name: /Sword\s*RuneScape/ });
     expect(await screen.findByRole("link", { name: /Sword\s*Albion/ })).toBeInTheDocument();
     const href = new URL(first.getAttribute("href") ?? "", "http://x");
 
@@ -564,7 +572,7 @@ describe("PerformancePage", () => {
             {
               assetId: "x1",
               gameId: "g1",
-              game: "Tibia",
+              game: "RuneScape",
               name: "Ring",
               category: "Item",
               value: "83.33",
