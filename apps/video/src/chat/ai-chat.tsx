@@ -79,7 +79,7 @@ function Conversation() {
             <ToolCall label={assistant.ranking} done={frame >= QUESTION.done} />
           </Message>
           <Message start={QUESTION.reply}>
-            <strong style={{ fontWeight: 600 }}>Tibia Traders</strong> {assistant.leader}
+            <strong style={{ fontWeight: 600 }}>Skin Traders</strong> {assistant.leader}
             <ProfitRanking start={QUESTION.reply + 8} />
           </Message>
         </Exchange>

@@ -20,20 +20,20 @@ type Transaction = {
 const REGISTERED_AT = REQUEST.done - TRANSACTIONS_AT;
 const REGISTERED: Transaction[] = [
   { type: "service", name: "Fire Cape", customer: "Renan", total: 90, profit: 90 },
-  { type: "sell", name: "Demon Legs", customer: "Caio", quantity: 2, total: 190, profit: 24.5 },
+  { type: "sell", name: "AWP | Asiimov", customer: "Caio", quantity: 2, total: 190, profit: 24.5 },
 ];
 
 const RECORDED: Transaction[] = [
   { type: "sell", name: "Dragon Claws", customer: "Bruna", quantity: 1, total: 74.9, profit: 16.73 },
-  { type: "buy", name: "Demon Legs", customer: "Otávio", quantity: 3, total: 248.25 },
+  { type: "buy", name: "AWP | Asiimov", customer: "Otávio", quantity: 3, total: 248.25 },
   { type: "sell", name: "Abyssal Whip", customer: "Lara", quantity: 4, total: 68, profit: 15.48 },
   { type: "buy", name: "Gold (M)", customer: "Júlia", quantity: 60, total: 64.8 },
-  { type: "sell", name: "Magic Sword", customer: "Renan", quantity: 1, total: 120, profit: 32 },
+  { type: "sell", name: "Elder's Bow", customer: "Renan", quantity: 1, total: 120, profit: 32 },
   { type: "buy", name: "Dragon Claws", customer: "Lara", quantity: 5, total: 290.85 },
   { type: "sell", name: "Gold (M)", customer: "Bruna", quantity: 40, total: 58, profit: 14.8 },
   { type: "buy", name: "Abyssal Whip", customer: "Júlia", quantity: 6, total: 78.78 },
-  { type: "sell", name: "Blue Robe", customer: "Caio", quantity: 1, total: 96, profit: 21.4 },
-  { type: "buy", name: "Magic Sword", customer: "Otávio", quantity: 2, total: 176 },
+  { type: "sell", name: "AK-47 | Vulcan", customer: "Caio", quantity: 1, total: 96, profit: 21.4 },
+  { type: "buy", name: "Elder's Bow", customer: "Otávio", quantity: 2, total: 176 },
 ];
 
 const COLUMNS = "132px 1fr 100px 46px 116px 110px";

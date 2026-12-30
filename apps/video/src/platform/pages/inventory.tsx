@@ -23,20 +23,20 @@ type Asset = {
 
 const ASSETS: Asset[] = [
   { name: "Abyssal Whip", quantity: 7, averageCost: 13.13, totalCost: 91.94, idleDays: 10 },
+  { name: "AWP | Asiimov", quantity: 12, averageCost: 82.75, totalCost: 993, idleDays: 6 },
+  { name: "Dragon Claws", quantity: 8, averageCost: 58.17, totalCost: 465.32, idleDays: 9 },
   {
-    name: "Demon Legs",
-    quantity: 12,
-    averageCost: 82.75,
-    totalCost: 993,
-    idleDays: 6,
+    name: "Elder's Bow",
+    quantity: 6,
+    averageCost: 88,
+    totalCost: 528,
+    idleDays: 4,
     places: [
-      { name: "Main · Antica", quantity: 8, totalCost: 662 },
-      { name: "Trade · Secura", quantity: 4, totalCost: 331 },
+      { name: "Main · Americas", quantity: 4, totalCost: 352 },
+      { name: "Trade · Europe", quantity: 2, totalCost: 176 },
     ],
   },
-  { name: "Dragon Claws", quantity: 8, averageCost: 58.17, totalCost: 465.32, idleDays: 9 },
   { name: "Gold (M)", quantity: 119, averageCost: 1.08, totalCost: 128.56, idleDays: 18 },
-  { name: "Magic Sword", quantity: 6, averageCost: 88, totalCost: 528, idleDays: 4 },
 ];
 const TOTAL_COST = ASSETS.reduce((total, { totalCost }) => total + totalCost, 0);
 const OPEN_AT = 50;

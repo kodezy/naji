@@ -58,7 +58,7 @@ export const ptBR: Copy = {
     question: "Qual comunidade me deu mais lucro este mês?",
     ranking: "Consultar ranking",
     leader: "lidera em dezembro.",
-    request: "Vendi 2 Demon Legs para o Caio por R$ 190 e concluí a Fire Cape do Renan.",
+    request: "Vendi 2 AWP Asiimov para o Caio por R$ 190 e concluí a Fire Cape do Renan.",
     recording: "Registrar venda e serviço",
     recorded: "Venda registrada e serviço concluído.",
     profit: "Lucro de",

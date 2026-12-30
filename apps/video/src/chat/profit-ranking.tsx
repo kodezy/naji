@@ -4,8 +4,8 @@ import { Profit } from "../components/money";
 import { arrival } from "../motion/progress";
 
 const RANKING = [
-  { name: "Tibia Traders", profit: 1284.6 },
-  { name: "Antica Market", profit: 842.15 },
+  { name: "Skin Traders", profit: 1284.6 },
+  { name: "Albion Market", profit: 842.15 },
   { name: "OSRS Trades", profit: 396.4 },
 ];
 const HIGHEST = Math.max(...RANKING.map(({ profit }) => profit));

@@ -56,7 +56,7 @@ export const enUS = {
     question: "Which community made me the most profit this month?",
     ranking: "Get ranking",
     leader: "leads in December.",
-    request: "I sold 2 Demon Legs to Caio for $190 and finished Renan's Fire Cape.",
+    request: "I sold 2 AWP Asiimov to Caio for $190 and finished Renan's Fire Cape.",
     recording: "Record sale and service",
     recorded: "Sale recorded and service completed.",
     profit: "Profit of",
