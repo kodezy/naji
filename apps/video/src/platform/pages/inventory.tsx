@@ -1,4 +1,5 @@
 import { Boxes, ChevronRight, ChevronsUpDown, Hourglass, Package, Search } from "lucide-react";
+import { Fragment } from "react";
 import { useCurrentFrame } from "remotion";
 
 import { Money } from "../../components/money";
@@ -9,25 +10,35 @@ import { Control } from "../control";
 import { StatCard, StatRow } from "../stat-card";
 import { ROW_HEIGHT, Row, Table, TableHead } from "../table";
 
+type Place = { name: string; quantity: number; totalCost: number };
+
 type Asset = {
   name: string;
   quantity: number;
   averageCost: number;
   totalCost: number;
   idleDays: number;
+  places?: Place[];
 };
 
-const OPENED: Asset = { name: "Demon Legs", quantity: 12, averageCost: 82.75, totalCost: 993, idleDays: 6 };
-const PLACES = [
-  { name: "Main · Antica", quantity: 8, totalCost: 662 },
-  { name: "Trade · Secura", quantity: 4, totalCost: 331 },
-];
 const ASSETS: Asset[] = [
+  { name: "Abyssal Whip", quantity: 7, averageCost: 13.13, totalCost: 91.94, idleDays: 10 },
+  {
+    name: "Demon Legs",
+    quantity: 12,
+    averageCost: 82.75,
+    totalCost: 993,
+    idleDays: 6,
+    places: [
+      { name: "Main · Antica", quantity: 8, totalCost: 662 },
+      { name: "Trade · Secura", quantity: 4, totalCost: 331 },
+    ],
+  },
   { name: "Dragon Claws", quantity: 8, averageCost: 58.17, totalCost: 465.32, idleDays: 9 },
   { name: "Gold (M)", quantity: 119, averageCost: 1.08, totalCost: 128.56, idleDays: 18 },
-  { name: "Abyssal Whip", quantity: 7, averageCost: 13.13, totalCost: 91.94, idleDays: 10 },
   { name: "Magic Sword", quantity: 6, averageCost: 88, totalCost: 528, idleDays: 4 },
 ];
+const TOTAL_COST = ASSETS.reduce((total, { totalCost }) => total + totalCost, 0);
 const OPEN_AT = 50;
 const COLUMNS = "1fr 160px 190px 190px 190px";
 const COMPACT_COLUMNS = "1fr 60px 130px";
@@ -37,7 +48,6 @@ const numeric = { textAlign: "right" } as const;
 export function Inventory() {
   const { filters, labels } = useCopy();
   const compact = useIsCompact();
-  const columns = compact ? COMPACT_COLUMNS : COLUMNS;
   const opened = movement(useCurrentFrame(), OPEN_AT, 34);
 
   return (
@@ -48,7 +58,7 @@ export function Inventory() {
       </div>
       <StatRow>
         <StatCard label={labels.totalCost} icon={Boxes}>
-          <Money value={6622.6} />
+          <Money value={TOTAL_COST} />
         </StatCard>
         <StatCard label={labels.holdTime} icon={Hourglass}>
           9 {labels.days}
@@ -56,7 +66,7 @@ export function Inventory() {
       </StatRow>
       <Table>
         <TableHead
-          columns={columns}
+          columns={compact ? COMPACT_COLUMNS : COLUMNS}
           labels={[labels.asset]}
           numericLabels={
             compact
@@ -64,26 +74,11 @@ export function Inventory() {
               : [labels.quantity, labels.averageCost, labels.totalCost, labels.idleTime]
           }
         />
-        <AssetRow asset={OPENED} opened={opened} />
-        <div style={{ height: opened * ROW_HEIGHT * PLACES.length, overflow: "hidden", opacity: opened }}>
-          {PLACES.map((place) => (
-            <Row key={place.name} columns={columns} style={{ color: "var(--muted-foreground)" }}>
-              <span style={{ paddingLeft: 80 }}>{place.name}</span>
-              <span style={numeric}>{place.quantity}</span>
-              {!compact && (
-                <span style={numeric}>
-                  <Money value={OPENED.averageCost} />
-                </span>
-              )}
-              <span style={numeric}>
-                <Money value={place.totalCost} />
-              </span>
-              {!compact && <span />}
-            </Row>
-          ))}
-        </div>
-        {ASSETS.map((asset) => (
-          <AssetRow key={asset.name} asset={asset} opened={0} />
+        {ASSETS.map(({ places, ...asset }) => (
+          <Fragment key={asset.name}>
+            <AssetRow asset={asset} opened={places ? opened : 0} />
+            {places && <PlaceRows places={places} averageCost={asset.averageCost} opened={opened} />}
+          </Fragment>
         ))}
       </Table>
     </>
@@ -116,5 +111,33 @@ function AssetRow({ asset, opened }: { asset: Asset; opened: number }) {
         </span>
       )}
     </Row>
+  );
+}
+
+function PlaceRows({ places, averageCost, opened }: { places: Place[]; averageCost: number; opened: number }) {
+  const compact = useIsCompact();
+
+  return (
+    <div style={{ height: opened * ROW_HEIGHT * places.length, overflow: "hidden", opacity: opened }}>
+      {places.map((place) => (
+        <Row
+          key={place.name}
+          columns={compact ? COMPACT_COLUMNS : COLUMNS}
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          <span style={{ paddingLeft: 80 }}>{place.name}</span>
+          <span style={numeric}>{place.quantity}</span>
+          {!compact && (
+            <span style={numeric}>
+              <Money value={averageCost} />
+            </span>
+          )}
+          <span style={numeric}>
+            <Money value={place.totalCost} />
+          </span>
+          {!compact && <span />}
+        </Row>
+      ))}
+    </div>
   );
 }
