@@ -24,7 +24,7 @@ type Community = {
 const SORT_AT = 56;
 const COMMUNITIES: Community[] = [
   {
-    name: "Antica Market",
+    name: "Albion Market",
     icon: <WhatsAppIcon />,
     members: 3,
     bought: 1836.2,
@@ -78,6 +78,15 @@ const COMMUNITIES: Community[] = [
     profit: 396.4,
   },
   {
+    name: "Skin Traders",
+    icon: <DiscordIcon />,
+    members: 3,
+    bought: 2210.4,
+    sold: 3987.3,
+    transactions: 27,
+    profit: 1284.6,
+  },
+  {
     name: "Steel Wolves",
     icon: <WhatsAppIcon />,
     members: 1,
@@ -85,15 +94,6 @@ const COMMUNITIES: Community[] = [
     sold: 151.2,
     transactions: 2,
     profit: 31.45,
-  },
-  {
-    name: "Tibia Traders",
-    icon: <DiscordIcon />,
-    members: 3,
-    bought: 2210.4,
-    sold: 3987.3,
-    transactions: 27,
-    profit: 1284.6,
   },
   {
     name: "Valente",

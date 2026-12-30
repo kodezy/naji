@@ -77,7 +77,7 @@ Money display follows the selected language: `R$ 1.234,56` in Portuguese (Brazil
 | `Asset`            | A traded asset in a game: an item, a character, or a currency. A currency is an asset in the `Currency` category.                                                                   |
 | `Customer`         | Optional counterpart of a transaction: a person you buy from or sell to.                                                                                                            |
 | `Community`        | A place where trades are negotiated, such as a WhatsApp group or a Discord server. Customers can belong to several.                                                                 |
-| `Service`          | Work the player performs in a game, such as a dwarf quest. Doing it is a transaction of kind Service.                                                                               |
+| `Service`          | Work the player performs in a game, such as a Fire Cape. Doing it is a transaction of kind Service.                                                                                 |
 | `Service category` | A classification of a game's services, each with an icon. A game created by typing its name starts with `Level`, `Quest`, `Skill`, and `Intermediary`; a known game brings its own. |
 | `Transaction`      | The record of a purchase (`Buy`) or sale (`Sell`) already made, or of a service. It may include up to five private attachments.                                                     |
 | `Inventory`        | Quantity and acquisition cost of the assets that remain in stock.                                                                                                                   |
