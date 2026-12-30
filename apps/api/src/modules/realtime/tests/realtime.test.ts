@@ -166,7 +166,7 @@ describe("realtime change stream", () => {
 
     await pause(SETTLE_MS);
     await fixture.agent.get("/api/games");
-    await fixture.agent.post("/api/games").send({ name: "Tibia" });
+    await fixture.agent.post("/api/games").send({ name: "RuneScape" });
     await pause(SETTLE_MS);
 
     expect(messages(mine)).toHaveLength(0);

@@ -11,8 +11,8 @@ describe("requestHash", () => {
   });
 
   it("hashes serverId as part of the request", () => {
-    expect(requestHash({ quantity: 2, serverId: "antica" })).toBe(
-      "456537cec859802ee392aa1194d98240274b981e06e9118b93d8e10bb2d3b16c",
+    expect(requestHash({ quantity: 2, serverId: "world-301" })).toBe(
+      "efa5ae37804062b9296a87415c7a2ad8ba7a0c51295b6ff11851d66134f6f430",
     );
     expect(requestHash({ quantity: 2, serverId: undefined })).toBe(
       "e71ff9768dda684ac2b95e952bc1f0ad19bab9c6632b91d062279a7c34e9cab7",

@@ -62,7 +62,7 @@ describe("reference load", () => {
   }
 
   it("stores the curated and imported entries with their search text", async () => {
-    const report = await load(gameOf([asset(1, " Magic Sword ")], [{ sourceId: "antica", name: "Antica" }]));
+    const report = await load(gameOf([asset(1, " Mithril Sword ")], [{ sourceId: "world 301", name: "World 301" }]));
     const game = await prisma.referenceGame.findUniqueOrThrow({
       where: { slug: "sample" },
       include: { assets: { include: { category: true }, orderBy: { name: "asc" } }, servers: true, services: true },
@@ -72,14 +72,14 @@ describe("reference load", () => {
     expect(game).toMatchObject({ name: "Sample", active: true, loadedAt: expect.any(Date) });
     expect(game.assets).toMatchObject([
       { sourceId: "curated:gold", searchText: "\ngold\n", category: { name: "Currency" } },
-      { sourceId: "1", name: "Magic Sword", searchText: "\nmagic sword\n", category: { name: "Item" } },
+      { sourceId: "1", name: "Mithril Sword", searchText: "\nmithril sword\n", category: { name: "Item" } },
     ]);
-    expect(game.servers).toMatchObject([{ name: "Antica" }]);
+    expect(game.servers).toMatchObject([{ name: "World 301" }]);
     expect(game.services).toMatchObject([{ sourceId: "curated:quest" }]);
   });
 
   it("changes nothing on a second run", async () => {
-    const game = gameOf(numbered(5), [{ sourceId: "antica", name: "Antica" }]);
+    const game = gameOf(numbered(5), [{ sourceId: "world 301", name: "World 301" }]);
 
     await load(game);
     const before = await prisma.referenceAsset.findMany({ orderBy: { id: "asc" } });

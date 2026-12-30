@@ -24,16 +24,16 @@ vi.mock("@tanstack/react-router", () => ({
 const fetcher = vi.mocked(apiFetch);
 const onOpenChange = vi.fn();
 
-const TIBIA = {
+const OSRS = {
   id: "r1",
-  slug: "tibia",
-  name: "Tibia",
+  slug: "osrs",
+  name: "Old School RuneScape",
 };
-const CS2 = { ...TIBIA, id: "r2", slug: "cs2", name: "Counter-Strike 2" };
+const CS2 = { ...OSRS, id: "r2", slug: "cs2", name: "Counter-Strike 2" };
 
-const data: Record<string, unknown> = { "/api/reference/games": [TIBIA, CS2] };
+const data: Record<string, unknown> = { "/api/reference/games": [OSRS, CS2] };
 
-function respond(routes: Record<string, unknown>, create: () => unknown = () => game("g1", "Tibia")) {
+function respond(routes: Record<string, unknown>, create: () => unknown = () => game("g1", "Old School RuneScape")) {
   fetcher.mockImplementation(async (path, init) => (init?.method ? create() : (routes[path] ?? [])));
 }
 
@@ -58,7 +58,7 @@ function sent() {
 async function openPicker() {
   await waitFor(() => expect(fetcher).toHaveBeenCalledWith("/api/reference/games"));
   await userEvent.click(nameField());
-  await screen.findByRole("option", { name: "Tibia" });
+  await screen.findByRole("option", { name: "Old School RuneScape" });
 }
 
 function nameField(name = "Name") {
@@ -89,16 +89,16 @@ describe("NewGameDialog", () => {
     renderDialog();
     expect(nameField()).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    await screen.findByRole("option", { name: "Tibia" });
-    await userEvent.keyboard("tib{Enter}");
+    await screen.findByRole("option", { name: "Old School RuneScape" });
+    await userEvent.keyboard("old{Enter}");
 
-    expect(nameField()).toHaveTextContent("Tibia");
+    expect(nameField()).toHaveTextContent("Old School RuneScape");
     expect(screen.getAllByRole("combobox")).toHaveLength(1);
 
     await userEvent.click(screen.getByRole("button", { name: "Create game" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
 
-    expect(sent()).toEqual({ name: "Tibia", reference: { gameId: "r1" } });
+    expect(sent()).toEqual({ name: "Old School RuneScape", reference: { gameId: "r1" } });
   });
 
   it("finds a game by its short name", async () => {
@@ -113,21 +113,21 @@ describe("NewGameDialog", () => {
     renderDialog();
     await openPicker();
 
-    expect(optionNames()).toEqual(["Counter-Strike 2", "Tibia"]);
+    expect(optionNames()).toEqual(["Counter-Strike 2", "Old School RuneScape"]);
 
-    await userEvent.keyboard(" TIBIA ");
+    await userEvent.keyboard(" OLD SCHOOL RUNESCAPE ");
 
-    expect(optionNames()).toEqual(["Tibia"]);
+    expect(optionNames()).toEqual(["Old School RuneScape"]);
 
     await userEvent.keyboard("{Backspace} Classic");
 
-    expect(optionNames()).toEqual(["Create 'TIBIA Classic'"]);
+    expect(optionNames()).toEqual(["Create 'OLD SCHOOL RUNESCAPE Classic'"]);
   });
 
   it("creates a custom game from the typed name, even after picking a known one", async () => {
     renderDialog();
     await openPicker();
-    await userEvent.click(screen.getByRole("option", { name: "Tibia" }));
+    await userEvent.click(screen.getByRole("option", { name: "Old School RuneScape" }));
     await userEvent.click(nameField());
     await userEvent.keyboard("Private server{Enter}");
 
@@ -140,23 +140,23 @@ describe("NewGameDialog", () => {
   });
 
   it("offers to open the game that already has the name", async () => {
-    respond({ ...data, "/api/games": [game("g7", "tibia")] }, () => {
+    respond({ ...data, "/api/games": [game("g7", "old school runescape")] }, () => {
       throw new ApiRequestError(409, { code: "DUPLICATE_NAME", message: "Duplicate" });
     });
     renderDialog();
     await openPicker();
-    await userEvent.click(screen.getByRole("option", { name: "Tibia" }));
+    await userEvent.click(screen.getByRole("option", { name: "Old School RuneScape" }));
     await userEvent.click(screen.getByRole("button", { name: "Create game" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("A record with this name already exists.");
-    expect(screen.getByRole("link", { name: "Open tibia" })).toHaveAttribute("href", "/games/g7");
-    expect(nameField()).toHaveTextContent("Tibia");
+    expect(screen.getByRole("link", { name: "Open old school runescape" })).toHaveAttribute("href", "/games/g7");
+    expect(nameField()).toHaveTextContent("Old School RuneScape");
 
     await userEvent.click(nameField());
-    await userEvent.keyboard("Tibia 2{Enter}");
+    await userEvent.keyboard("Old School RuneScape 2{Enter}");
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Open tibia" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open old school runescape" })).not.toBeInTheDocument();
   });
 
   it("asks for a typed name when the known games fail to load", async () => {

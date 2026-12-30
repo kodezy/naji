@@ -173,7 +173,7 @@ describe("Categories", () => {
   it("moves the assets of a category in use to the chosen one and deletes it", async () => {
     let deleted = false;
     const assets = [
-      { id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null },
+      { id: "x1", gameId: "g1", categoryId: "c1", name: "Mithril Sword", referenceId: null },
       { id: "x2", gameId: "g1", categoryId: "c1", name: "Giant Sword", referenceId: null },
     ];
 
@@ -221,7 +221,7 @@ describe("Categories", () => {
       path === "/api/categories"
         ? [ITEM]
         : path === "/api/assets"
-          ? [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null }]
+          ? [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Mithril Sword", referenceId: null }]
           : [],
     );
     renderCategories();
@@ -243,7 +243,7 @@ describe("Categories", () => {
       path === "/api/categories"
         ? [ITEM, GEAR, { ...GEAR, id: "c3", name: "Mount" }]
         : path === "/api/assets"
-          ? [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Magic Sword", referenceId: null }]
+          ? [{ id: "x1", gameId: "g1", categoryId: "c1", name: "Mithril Sword", referenceId: null }]
           : [],
     );
     renderCategories(client);

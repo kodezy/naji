@@ -25,7 +25,7 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 
 const fetcher = vi.mocked(apiFetch);
 
-const TIBIA = { id: "g1", name: "Tibia", referenceId: null };
+const RUNESCAPE = { id: "g1", name: "RuneScape", referenceId: null };
 const RAGNAROK = { id: "g2", name: "Ragnarok", referenceId: null };
 
 const SWORD: InventoryAsset = {
@@ -33,8 +33,8 @@ const SWORD: InventoryAsset = {
   name: "Sword",
   category: "Item",
   categoryIcon: "sword",
-  gameId: TIBIA.id,
-  game: TIBIA.name,
+  gameId: RUNESCAPE.id,
+  game: RUNESCAPE.name,
   quantity: 3,
   cost: "360.10",
   averageCost: "120.03",
@@ -44,7 +44,7 @@ const SWORD: InventoryAsset = {
       accountId: "a2",
       account: "Alt",
       serverId: "w1",
-      server: "Antica",
+      server: "World 301",
       quantity: 1,
       cost: "160.00",
       averageCost: "160.00",
@@ -53,7 +53,7 @@ const SWORD: InventoryAsset = {
       accountId: "a1",
       account: "Main",
       serverId: "w1",
-      server: "Antica",
+      server: "World 301",
       quantity: 2,
       cost: "200.10",
       averageCost: "100.05",
@@ -66,8 +66,8 @@ const GOLD: InventoryAsset = {
   name: "Gold",
   category: "Currency",
   categoryIcon: "coins",
-  gameId: TIBIA.id,
-  game: TIBIA.name,
+  gameId: RUNESCAPE.id,
+  game: RUNESCAPE.name,
   quantity: 500,
   cost: "50.20",
   averageCost: "0.10",
@@ -151,7 +151,7 @@ function inventoryCalls(): URLSearchParams[] {
     .map(([path]) => new URLSearchParams(path.split("?")[1]));
 }
 
-function respondWith(assets: InventoryAsset[] | Error, games: Game[] = [TIBIA]) {
+function respondWith(assets: InventoryAsset[] | Error, games: Game[] = [RUNESCAPE]) {
   fetcher.mockImplementation(async (path) => {
     if (path === "/api/games") {
       return games;
@@ -211,7 +211,7 @@ describe("InventoryPage", () => {
     const toggle = await screen.findByRole("button", { name: "Show stock of Sword" });
 
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText("Alt · Antica")).not.toBeInTheDocument();
+    expect(screen.queryByText("Alt · World 301")).not.toBeInTheDocument();
 
     await userEvent.click(toggle);
 
@@ -220,8 +220,8 @@ describe("InventoryPage", () => {
 
     expect(opened).toHaveAttribute("aria-expanded", "true");
     expect(controlled).toHaveLength(2);
-    expect(document.getElementById(controlled[0] ?? "")).toHaveTextContent("Alt · Antica");
-    expect(document.getElementById(controlled[1] ?? "")).toHaveTextContent("Main · Antica");
+    expect(document.getElementById(controlled[0] ?? "")).toHaveTextContent("Alt · World 301");
+    expect(document.getElementById(controlled[1] ?? "")).toHaveTextContent("Main · World 301");
   });
 
   it("expands an asset from anywhere on its row", async () => {
@@ -230,11 +230,11 @@ describe("InventoryPage", () => {
     await userEvent.click(await screen.findByText("Sword"));
 
     expect(screen.getByRole("button", { name: "Hide stock of Sword" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Alt · Antica")).toBeInTheDocument();
+    expect(screen.getByText("Alt · World 301")).toBeInTheDocument();
 
     await userEvent.click(screen.getByText("Sword"));
 
-    expect(screen.queryByText("Alt · Antica")).not.toBeInTheDocument();
+    expect(screen.queryByText("Alt · World 301")).not.toBeInTheDocument();
   });
 
   it("labels a pile with no account", async () => {
@@ -344,16 +344,16 @@ describe("InventoryPage", () => {
         },
       ],
     };
-    respondWith([SWORD, GOLD, otherSword], [TIBIA, RAGNAROK]);
+    respondWith([SWORD, GOLD, otherSword], [RUNESCAPE, RAGNAROK]);
     renderInventory();
 
     const ragnarok = await screen.findByRole("rowgroup", { name: RAGNAROK.name });
-    const tibia = screen.getByRole("rowgroup", { name: TIBIA.name });
+    const runescape = screen.getByRole("rowgroup", { name: RUNESCAPE.name });
     const groups = screen.getAllByRole("rowgroup").slice(1);
 
-    expect(groups).toEqual([ragnarok, tibia]);
+    expect(groups).toEqual([ragnarok, runescape]);
     expect(within(ragnarok).getByText("Sword")).toBeInTheDocument();
-    expect(within(tibia).getByText("Sword")).toBeInTheDocument();
+    expect(within(runescape).getByText("Sword")).toBeInTheDocument();
 
     const expand = within(ragnarok).getByRole("button", { name: "Show stock of Sword" });
     expand.focus();
@@ -366,7 +366,7 @@ describe("InventoryPage", () => {
     expect(showGame).toHaveAttribute("aria-expanded", "false");
     expect(within(ragnarok).getByRole("cell", { name: "Game subtotal $0.00" })).toBeInTheDocument();
     expect(within(ragnarok).queryByText("Sword")).not.toBeInTheDocument();
-    expect(within(tibia).getByText("Sword")).toBeInTheDocument();
+    expect(within(runescape).getByText("Sword")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Total cost" }));
     expect(showGame).toHaveAttribute("aria-expanded", "false");
@@ -377,8 +377,8 @@ describe("InventoryPage", () => {
 
     const position = within(ragnarok).getByRole("row", { name: /Alt · Chaos/ });
     expect(within(position).getByRole("cell", { name: "7" })).toBeInTheDocument();
-    expect(within(tibia).getAllByRole("row")[1]).toHaveTextContent("Sword");
-    expect(within(tibia).queryByText("Alt · Antica")).not.toBeInTheDocument();
+    expect(within(runescape).getAllByRole("row")[1]).toHaveTextContent("Sword");
+    expect(within(runescape).queryByText("Alt · World 301")).not.toBeInTheDocument();
   });
 
   it("rounds the game subtotal after summing only the visible asset costs", async () => {
@@ -387,11 +387,11 @@ describe("InventoryPage", () => {
         { ...SWORD, cost: "0.0049999999" },
         { ...GOLD, cost: "0.0000000002" },
       ],
-      [TIBIA, RAGNAROK],
+      [RUNESCAPE, RAGNAROK],
     );
     renderInventory();
 
-    const group = await screen.findByRole("rowgroup", { name: TIBIA.name });
+    const group = await screen.findByRole("rowgroup", { name: RUNESCAPE.name });
     expect(within(group).getByRole("cell", { name: "Game subtotal $0.01" })).toBeInTheDocument();
     expect(within(group).getAllByRole("cell", { name: "$0.00" })).toHaveLength(2);
 

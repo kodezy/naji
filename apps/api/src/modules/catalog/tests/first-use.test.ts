@@ -10,7 +10,7 @@ import type { CuratedGame } from "../../reference/load/curated/curated-game.js";
 import { loadGame } from "../../reference/load/loader.js";
 import { createSourceClient } from "../../reference/load/source.js";
 
-type Setup = { prisma: PrismaService; agent: TestAgent; tibia: ReferenceSeed; gameId: string };
+type Setup = { prisma: PrismaService; agent: TestAgent; runescape: ReferenceSeed; gameId: string };
 
 describe("first use of reference entries", () => {
   const ready = testApp();
@@ -30,20 +30,20 @@ describe("first use of reference entries", () => {
   async function setup(): Promise<Setup> {
     const { app } = await ready;
     const prisma = app.get(PrismaService);
-    const tibia = await insertReferenceGame(prisma, {
-      servers: ["Antica", { name: "Gone", retired: true }],
-      assets: ["Magic Sword", { name: "Old Sword", retired: true }],
-      services: [{ name: "Bestiary", category: "Boss" }],
+    const runescape = await insertReferenceGame(prisma, {
+      servers: ["World 301", { name: "Gone", retired: true }],
+      assets: ["Mithril Sword", { name: "Old Sword", retired: true }],
+      services: [{ name: "Slayer task", category: "Boss" }],
     });
     const agent = await signUp(app);
-    const reference = { gameId: tibia.id };
-    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia", reference })).body);
+    const reference = { gameId: runescape.id };
+    const game = gameSchema.parse((await agent.post("/api/games").send({ name: "RuneScape", reference })).body);
 
-    return { prisma, agent, tibia, gameId: game.id };
+    return { prisma, agent, runescape, gameId: game.id };
   }
 
-  function assetEntry({ tibia }: Setup, name = "Magic Sword", overrides = {}) {
-    return { referenceId: tibia.assetId(name), ...overrides };
+  function assetEntry({ runescape }: Setup, name = "Mithril Sword", overrides = {}) {
+    return { referenceId: runescape.assetId(name), ...overrides };
   }
 
   function register({ agent, gameId }: Setup, resource: "assets" | "servers" | "services", body: object) {
@@ -68,18 +68,18 @@ describe("first use of reference entries", () => {
   it("reuses an asset and a server typed by hand in another case and links them", async () => {
     const s = await setup();
     const category = await s.prisma.category.findFirstOrThrow({ where: { name: "Character" } });
-    const asset = await register(s, "assets", { categoryId: category.id, name: "magic SWORD" });
-    const server = await register(s, "servers", { name: "antica" });
+    const asset = await register(s, "assets", { categoryId: category.id, name: "mithril SWORD" });
+    const server = await register(s, "servers", { name: "world 301" });
 
     const linkedAsset = await register(s, "assets", assetEntry(s));
-    const linkedServer = await register(s, "servers", { referenceId: s.tibia.serverId("Antica") });
+    const linkedServer = await register(s, "servers", { referenceId: s.runescape.serverId("World 301") });
 
-    expect(linkedAsset.body).toMatchObject({ id: asset.body.id, name: "magic SWORD" });
-    expect(linkedServer.body).toMatchObject({ id: server.body.id, name: "antica" });
+    expect(linkedAsset.body).toMatchObject({ id: asset.body.id, name: "mithril SWORD" });
+    expect(linkedServer.body).toMatchObject({ id: server.body.id, name: "world 301" });
     expect(await assets(s)).toMatchObject([
-      { referenceId: s.tibia.assetId("Magic Sword"), category: { name: "Character" } },
+      { referenceId: s.runescape.assetId("Mithril Sword"), category: { name: "Character" } },
     ]);
-    expect(await s.prisma.server.findMany()).toMatchObject([{ referenceId: s.tibia.serverId("Antica") }]);
+    expect(await s.prisma.server.findMany()).toMatchObject([{ referenceId: s.runescape.serverId("World 301") }]);
   });
 
   it("puts the asset in the known category even when it was renamed", async () => {
@@ -105,7 +105,7 @@ describe("first use of reference entries", () => {
     await register(s, "assets", assetEntry(s));
 
     expect(await assets(s)).toMatchObject([
-      { category: { name: "Item", icon: "package", referenceId: s.tibia.categoryId("ASSET", "Item") } },
+      { category: { name: "Item", icon: "package", referenceId: s.runescape.categoryId("ASSET", "Item") } },
     ]);
   });
 
@@ -118,13 +118,13 @@ describe("first use of reference entries", () => {
     const refused = await register(
       s,
       "assets",
-      assetEntry(s, "Magic Sword", { categoryId: await categoryIn(other.body.id) }),
+      assetEntry(s, "Mithril Sword", { categoryId: await categoryIn(other.body.id) }),
     );
 
     expect(refused.status).toBe(422);
     expect(await assets(s)).toEqual([]);
 
-    await register(s, "assets", assetEntry(s, "Magic Sword", { categoryId: await categoryIn(s.gameId) }));
+    await register(s, "assets", assetEntry(s, "Mithril Sword", { categoryId: await categoryIn(s.gameId) }));
 
     expect(await assets(s)).toMatchObject([{ category: { name: "Character" } }]);
   });
@@ -139,7 +139,7 @@ describe("first use of reference entries", () => {
       register(s, "assets", { referenceId: "unknown" }),
       register({ ...s, gameId: custom.body.id }, "assets", assetEntry(s)),
       register(s, "servers", { referenceId: other.serverId("Europe") }),
-      register(s, "services", { referenceId: s.tibia.serverId("Antica") }),
+      register(s, "services", { referenceId: s.runescape.serverId("World 301") }),
     ]);
 
     expect(responses.map(({ status }) => status)).toEqual([422, 422, 422, 422, 422]);
@@ -153,7 +153,7 @@ describe("first use of reference entries", () => {
 
     await s.prisma.referenceGame.updateMany({ data: { active: false } });
     const asset = await register(s, "assets", assetEntry(s, "Old Sword"));
-    const server = await register(s, "servers", { referenceId: s.tibia.serverId("Gone") });
+    const server = await register(s, "servers", { referenceId: s.runescape.serverId("Gone") });
 
     expect([asset.status, server.status]).toEqual([201, 201]);
     expect([asset.body.name, server.body.name]).toEqual(["Old Sword", "Gone"]);
@@ -182,8 +182,8 @@ describe("first use of reference entries", () => {
           userId: category.userId,
           gameId: s.gameId,
           categoryId: category.id,
-          name: "Magic Sword",
-          referenceId: s.tibia.assetId("Magic Sword"),
+          name: "Mithril Sword",
+          referenceId: s.runescape.assetId("Mithril Sword"),
         },
       });
 
@@ -204,7 +204,7 @@ describe("first use of reference entries", () => {
     const first = await register(s, "assets", assetEntry(s));
 
     expect((await s.agent.delete(`/api/assets/${first.body.id}`)).status).toBe(204);
-    const found = await s.agent.get(`/api/reference/games/${s.tibia.id}/assets`).query({ q: "magic" });
+    const found = await s.agent.get(`/api/reference/games/${s.runescape.id}/assets`).query({ q: "mithril" });
     const second = await register(s, "assets", assetEntry(s));
 
     expect(found.body.items).toHaveLength(1);
@@ -215,8 +215,8 @@ describe("first use of reference entries", () => {
   it("creates servers, services, and assets from the game page, returning what already exists", async () => {
     const s = await setup();
     const entries = {
-      servers: { referenceId: s.tibia.serverId("Antica") },
-      services: { referenceId: s.tibia.serviceId("Bestiary") },
+      servers: { referenceId: s.runescape.serverId("World 301") },
+      services: { referenceId: s.runescape.serviceId("Slayer task") },
       assets: assetEntry(s),
     };
 
@@ -251,14 +251,14 @@ describe("first use of reference entries", () => {
     await register(s, "assets", assetEntry(s));
     const before = await s.prisma.asset.findMany();
     const curated: CuratedGame = {
-      slug: "tibia",
-      name: "Tibia",
+      slug: "osrs",
+      name: "Old School RuneScape",
       assetCategories: [{ id: "Item", name: "Item", icon: "gem" }],
       serviceCategories: [],
       currencies: [],
       services: [],
     };
-    const assets = [{ sourceId: "1", name: "Magic Sword of Fire", category: "Item" }];
+    const assets = [{ sourceId: "1", name: "Mithril Sword of Fire", category: "Item" }];
 
     await loadGame(
       s.prisma,
@@ -268,8 +268,8 @@ describe("first use of reference entries", () => {
     );
 
     expect(
-      await s.prisma.referenceAsset.findUniqueOrThrow({ where: { id: s.tibia.assetId("Magic Sword") } }),
-    ).toMatchObject({ name: "Magic Sword of Fire" });
+      await s.prisma.referenceAsset.findUniqueOrThrow({ where: { id: s.runescape.assetId("Mithril Sword") } }),
+    ).toMatchObject({ name: "Mithril Sword of Fire" });
     expect(await s.prisma.asset.findMany()).toEqual(before);
   });
 });

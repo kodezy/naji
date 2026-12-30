@@ -248,17 +248,23 @@ describe("MCP write tools", () => {
 
   it("creates a game from the reference, registers known entries, and records a trade with them", async () => {
     const { app } = await ready;
-    const tibia = await insertReferenceGame(app.get(PrismaService), { assets: ["Magic Sword"], servers: ["Antica"] });
-    const reference = { gameId: tibia.id };
-    const found = await call(client, "search_reference", { kind: "assets", gameId: tibia.id, q: "sword" });
-    const game = await call(client, "create_catalog_item", { kind: "game", data: { name: "New Tibia", reference } });
-    const beyond = await call(client, "search_reference", { kind: "assets", gameId: tibia.id, page: 2 });
+    const runescape = await insertReferenceGame(app.get(PrismaService), {
+      assets: ["Mithril Sword"],
+      servers: ["World 301"],
+    });
+    const reference = { gameId: runescape.id };
+    const found = await call(client, "search_reference", { kind: "assets", gameId: runescape.id, q: "sword" });
+    const game = await call(client, "create_catalog_item", {
+      kind: "game",
+      data: { name: "New RuneScape", reference },
+    });
+    const beyond = await call(client, "search_reference", { kind: "assets", gameId: runescape.id, page: 2 });
     expect(beyond.data.items).toEqual([]);
 
     const register = (kind: string, referenceId: string) =>
       call(client, "create_catalog_item", { kind, data: { gameId: game.data.id, referenceId } });
     const asset = await register("asset", found.data.items[0].id);
-    const server = await register("server", tibia.serverId("Antica"));
+    const server = await register("server", runescape.serverId("World 301"));
     const { accountId: _, ...trade } = transactionBody(fixture);
     const recorded = await call(client, "create_transaction", {
       data: {
@@ -268,7 +274,7 @@ describe("MCP write tools", () => {
         serverId: server.data.id,
       },
     });
-    expect(recorded.data).toMatchObject({ asset: { name: "Magic Sword" }, server: { name: "Antica" } });
+    expect(recorded.data).toMatchObject({ asset: { name: "Mithril Sword" }, server: { name: "World 301" } });
   });
 
   it("marks create tools non-destructive and update tools destructive, and hides them from a read token", async () => {

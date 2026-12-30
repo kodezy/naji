@@ -10,9 +10,9 @@ function pile(overrides: Partial<StockRow> & Pick<StockRow, "assetId" | "quantit
     serverId: "w1",
     cost: "100",
     account: { name: "Main" },
-    server: { name: "Antica" },
-    gameId: "tibia",
-    game: { name: "Tibia" },
+    server: { name: "World 301" },
+    gameId: "runescape",
+    game: { name: "RuneScape" },
     asset: { name: "Sword", category: { name: "Item", icon: "package" } },
     ...overrides,
   };

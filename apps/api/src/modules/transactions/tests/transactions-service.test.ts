@@ -43,7 +43,7 @@ describe("service transactions", () => {
     const response = await postService(f, {
       accountId: f.accountId,
       serverId: f.serverId,
-      description: " Demon hunt ",
+      description: " Fight Caves run ",
     });
 
     expect(response.status).toBe(201);
@@ -61,9 +61,9 @@ describe("service transactions", () => {
       calculatedTotal: "120.00",
       total: null,
       profit: null,
-      description: "Demon hunt",
+      description: "Fight Caves run",
       account: { id: f.accountId, name: "Main" },
-      server: { id: f.serverId, name: "Antica" },
+      server: { id: f.serverId, name: "World 301" },
       customer: null,
       media: [],
     });
@@ -75,15 +75,15 @@ describe("service transactions", () => {
     const created = await f.agent
       .post("/api/transactions")
       .set("Idempotency-Key", randomUUID())
-      .send({ ...unregistered, newService: { name: "  Elf quest ", serviceCategoryId: f.questId } });
+      .send({ ...unregistered, newService: { name: "  Quest Cape ", serviceCategoryId: f.questId } });
     const service = parseService(created.body);
     const reused = parseService((await postService(f, { serviceId: service.serviceId })).body);
     const services = (await f.agent.get(`/api/services?gameId=${f.gameId}`)).body;
 
     expect(created.status).toBe(201);
-    expect(service).toMatchObject({ name: "Elf quest", serviceCategory: { name: "Quest" } });
-    expect(reused).toMatchObject({ serviceId: service.serviceId, name: "Elf quest" });
-    expect(services.filter(({ name }: { name: string }) => name === "Elf quest")).toHaveLength(1);
+    expect(service).toMatchObject({ name: "Quest Cape", serviceCategory: { name: "Quest" } });
+    expect(reused).toMatchObject({ serviceId: service.serviceId, name: "Quest Cape" });
+    expect(services.filter(({ name }: { name: string }) => name === "Quest Cape")).toHaveLength(1);
   });
 
   it("refuses a new service whose category does not exist and stores nothing", async () => {
@@ -94,13 +94,13 @@ describe("service transactions", () => {
       .set("Idempotency-Key", randomUUID())
       .send({
         ...unregistered,
-        newService: { name: "Elf quest", serviceCategoryId: randomUUID() },
+        newService: { name: "Quest Cape", serviceCategoryId: randomUUID() },
         newCustomer: { name: "Ana" },
       });
 
     expect(response.status).toBe(422);
     expect(response.body).toMatchObject({ code: "INVALID_REFERENCE", details: { field: "serviceCategoryId" } });
-    expect(await prisma.service.count({ where: { name: "Elf quest" } })).toBe(0);
+    expect(await prisma.service.count({ where: { name: "Quest Cape" } })).toBe(0);
     expect(await prisma.customer.count()).toBe(0);
     expect(await prisma.transaction.count()).toBe(0);
   });
@@ -133,9 +133,9 @@ describe("service transactions", () => {
     const created = parseService((await postService(f)).body);
     const moved = await f.agent
       .patch(`/api/transactions/${created.id}`)
-      .send(serviceBody(f, { serviceId: f.dwarfQuestId }));
+      .send(serviceBody(f, { serviceId: f.barrowsGlovesId }));
 
-    expect(parseService(moved.body)).toMatchObject({ serviceId: f.dwarfQuestId, name: "Dwarf quest" });
+    expect(parseService(moved.body)).toMatchObject({ serviceId: f.barrowsGlovesId, name: "Barrows Gloves" });
   });
 
   it("requires exactly one of serviceId or newService", async () => {
@@ -148,7 +148,7 @@ describe("service transactions", () => {
       (
         await post({
           ...serviceBody(f),
-          newService: { name: "Elf quest", serviceCategoryId: f.questId },
+          newService: { name: "Quest Cape", serviceCategoryId: f.questId },
         })
       ).status,
     ).toBe(400);
@@ -363,7 +363,7 @@ describe("service transactions", () => {
       const second = await prisma.game.create({
         data: {
           userId: (await prisma.user.findFirstOrThrow({ where: { email: "player@mail.com" } })).id,
-          name: "Rubinot",
+          name: "RuneLand",
         },
       });
       const userId = second.userId;
@@ -388,7 +388,7 @@ describe("service transactions", () => {
       const wrongCategory = await f.agent
         .post("/api/transactions")
         .set("Idempotency-Key", randomUUID())
-        .send({ ...unregistered, newService: { name: "Elf quest", serviceCategoryId: otherGameCategory.id } });
+        .send({ ...unregistered, newService: { name: "Quest Cape", serviceCategoryId: otherGameCategory.id } });
       const wrongGame = await postService(other, { gameId: f.gameId, serviceId: other.nightRunId });
 
       expect(wrongService.status).toBe(422);
@@ -401,7 +401,7 @@ describe("service transactions", () => {
     it("refuses an account or server of another game at its own field", async () => {
       const { prisma, f } = await setup();
       const { id: userId } = await prisma.user.findFirstOrThrow();
-      const game = await prisma.game.create({ data: { userId, name: "Rubinot" } });
+      const game = await prisma.game.create({ data: { userId, name: "RuneLand" } });
       const account = await prisma.account.create({ data: { userId, gameId: game.id, name: "Elsewhere" } });
       const server = await prisma.server.create({ data: { userId, gameId: game.id, name: "Elsewhere" } });
 
@@ -416,7 +416,7 @@ describe("service transactions", () => {
       const { app, prisma, f } = await setup();
       const other = await createLedgerFixture(app, "other@mail.com");
       const { id: userId } = await prisma.user.findFirstOrThrow({ where: { email: "player@mail.com" } });
-      const game = await prisma.game.create({ data: { userId, name: "Rubinot" } });
+      const game = await prisma.game.create({ data: { userId, name: "RuneLand" } });
       const account = await prisma.account.create({ data: { userId, gameId: game.id, name: "Elsewhere" } });
       const server = await prisma.server.create({ data: { userId, gameId: game.id, name: "Elsewhere" } });
       const cases = [

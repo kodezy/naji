@@ -22,31 +22,31 @@ function knownAsset(id: string, name: string) {
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia", referenceId: "r1" },
+    { id: "g1", name: "RuneScape", referenceId: "r1" },
     { id: "g2", name: "Private server", referenceId: null },
   ],
-  "/api/servers": [{ id: "w1", gameId: "g1", name: "Antica", referenceId: "s1" }],
+  "/api/servers": [{ id: "w1", gameId: "g1", name: "World 301", referenceId: "s1" }],
   "/api/categories": [
     { id: "c1", gameId: "g1", name: "Currency", icon: "coins", referenceId: null },
     { id: "c2", gameId: "g1", name: "Gear", icon: "package", referenceId: "rc1" },
     { id: "c3", gameId: "g2", name: "Item", icon: "package", referenceId: null },
   ],
-  "/api/assets": [{ id: "x1", gameId: "g1", categoryId: "c2", name: "Magic Wand", referenceId: null }],
+  "/api/assets": [{ id: "x1", gameId: "g1", categoryId: "c2", name: "Mithril Warhammer", referenceId: null }],
   "/api/service-categories": [{ id: "t1", gameId: "g1", name: "Quest", icon: "scroll-text", referenceId: null }],
   "/api/reference/games/r1/servers": [
-    { id: "s1", name: "Antica" },
-    { id: "s2", name: "Secura" },
+    { id: "s1", name: "World 301" },
+    { id: "s2", name: "World 330" },
   ],
   "/api/reference/games/r1/services": [
     {
       id: "rs1",
-      name: "Bestiary",
-      category: { id: "rc2", name: "Hunt", icon: "swords" },
+      name: "Slayer task",
+      category: { id: "rc2", name: "Minigame", icon: "swords" },
     },
   ],
   "/api/reference/games/r1/assets?page=1": { items: [], nextPage: null },
-  "/api/reference/games/r1/assets?q=magic&page=1": {
-    items: [knownAsset("i1", "Magic Sword")],
+  "/api/reference/games/r1/assets?q=mithril&page=1": {
+    items: [knownAsset("i1", "Mithril Sword")],
     nextPage: null,
   },
 };
@@ -95,7 +95,7 @@ describe("creating catalog entries in a linked game", () => {
 
   it("creates a suggested server", async () => {
     renderList(<ServersTab gameId="g1" creating onCreatingChange={vi.fn()} />);
-    await pick("Secura");
+    await pick("World 330");
 
     expect(await create("server")).toEqual({
       path: "/api/servers",
@@ -109,7 +109,7 @@ describe("creating catalog entries in a linked game", () => {
 
     expect(screen.getByRole("combobox", { name: "Category for the new asset" })).toHaveTextContent("Currency");
 
-    await pick("Magic Sword", "magic");
+    await pick("Mithril Sword", "mithril");
 
     expect(screen.getByRole("combobox", { name: "Category for the new asset" })).toHaveTextContent("Gear");
 
@@ -124,9 +124,9 @@ describe("creating catalog entries in a linked game", () => {
 
   it("creates a suggested service with the category the game lacks", async () => {
     renderList(<ServicesList gameId="g1" creating onCreatingChange={vi.fn()} />);
-    await pick("Bestiary");
+    await pick("Slayer task");
 
-    expect(screen.getByRole("combobox", { name: "Category for the new service" })).toHaveTextContent("Hunt");
+    expect(screen.getByRole("combobox", { name: "Category for the new service" })).toHaveTextContent("Minigame");
     expect(await create("service")).toEqual({
       path: "/api/services",
       body: { gameId: "g1", referenceId: "rs1" },
@@ -135,21 +135,23 @@ describe("creating catalog entries in a linked game", () => {
 
   it("creates a typed name that no suggestion has", async () => {
     renderList(<AssetsList gameId="g1" creating onCreatingChange={vi.fn()} />);
-    await pick("Create 'magic rope'", "magic rope");
+    await pick("Create 'mithril rope'", "mithril rope");
 
-    expect(await nameField()).toHaveTextContent("magic rope");
+    expect(await nameField()).toHaveTextContent("mithril rope");
     expect(await create("asset")).toEqual({
       path: "/api/assets",
-      body: { gameId: "g1", name: "magic rope", categoryId: "c1" },
+      body: { gameId: "g1", name: "mithril rope", categoryId: "c1" },
     });
   });
 
   it("says when a typed name already exists in the game", async () => {
     renderList(<AssetsList gameId="g1" creating onCreatingChange={vi.fn()} />);
-    await screen.findByRole("button", { name: "Edit Magic Wand", hidden: true });
-    await pick("Create 'Magic Wand'", "Magic Wand");
+    await screen.findByRole("button", { name: "Edit Mithril Warhammer", hidden: true });
+    await pick("Create 'Mithril Warhammer'", "Mithril Warhammer");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("An asset named Magic Wand already exists in this game.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "An asset named Mithril Warhammer already exists in this game.",
+    );
   });
 
   it("asks for a plain name in a game that is not linked", async () => {
@@ -243,7 +245,7 @@ describe("known asset names in the new asset dialog", () => {
   }
 
   it("asks for the first page with the dialog and lists it before typing, without registered names", async () => {
-    answer({ 1: { items: [knownAsset("i2", "Fire Axe"), knownAsset("i3", "magic wand")], nextPage: null } });
+    answer({ 1: { items: [knownAsset("i2", "Fire Axe"), knownAsset("i3", "mithril warhammer")], nextPage: null } });
 
     await openList();
 
@@ -285,7 +287,7 @@ describe("known asset names in the new asset dialog", () => {
 
   it("loads the next page by itself when registered names empty one", async () => {
     answer({
-      1: { items: [knownAsset("i3", "Magic Wand")], nextPage: 2 },
+      1: { items: [knownAsset("i3", "Mithril Warhammer")], nextPage: 2 },
       2: { items: [knownAsset("i4", "Ice Bow")], nextPage: null },
     });
     await openList();
@@ -298,7 +300,7 @@ describe("known asset names in the new asset dialog", () => {
 
   it("loads the next page after a refresh that was running when the end came into view", async () => {
     let release: (page: Page) => void = () => {};
-    const first = { items: [knownAsset("i3", "Magic Wand")], nextPage: 2 };
+    const first = { items: [knownAsset("i3", "Mithril Warhammer")], nextPage: 2 };
     const second = { items: [knownAsset("i4", "Ice Bow")], nextPage: null };
     answer({ 1: first, 2: second });
     const queryClient = renderList(<AssetsList gameId="g1" creating onCreatingChange={vi.fn()} />);

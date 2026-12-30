@@ -561,13 +561,13 @@ describe("transactions write path", () => {
     const f = await fixture();
     const response = await post(f, {
       assetId: undefined,
-      newAsset: { name: "Dragon Shield", categoryId: f.categoryId },
+      newAsset: { name: "Dragon Defender", categoryId: f.categoryId },
       newCustomer: { name: "Ana", phone: "+5511999990000" },
     });
 
     expect(response.status).toBe(201);
     expect(assetTransactionSchema.parse(response.body)).toMatchObject({
-      asset: { name: "Dragon Shield" },
+      asset: { name: "Dragon Defender" },
       customer: { name: "Ana" },
     });
   });
@@ -578,7 +578,7 @@ describe("transactions write path", () => {
     const input = body(f, {
       type: "SELL",
       assetId: undefined,
-      newAsset: { name: " Dragon Shield ", categoryId: f.categoryId },
+      newAsset: { name: " Dragon Defender ", categoryId: f.categoryId },
       quantity: 2,
       total: "300.00",
     });
@@ -590,7 +590,7 @@ describe("transactions write path", () => {
     const created = assetTransactionSchema.parse(sale.body);
     expect(created).toMatchObject({
       type: "SELL",
-      asset: { name: "Dragon Shield" },
+      asset: { name: "Dragon Defender" },
       costOfSale: "0.00",
       profit: "300.00",
     });
@@ -607,10 +607,10 @@ describe("transactions write path", () => {
     const { app } = await ready;
     const prisma = app.get(PrismaService);
     const [catalog, inline] = await Promise.all([
-      f.agent.post("/api/assets").send({ gameId: f.gameId, categoryId: f.categoryId, name: "Dragon Shield" }),
+      f.agent.post("/api/assets").send({ gameId: f.gameId, categoryId: f.categoryId, name: "Dragon Defender" }),
       post(f, {
         assetId: undefined,
-        newAsset: { name: " dragon shield ", categoryId: f.categoryId },
+        newAsset: { name: " dragon defender ", categoryId: f.categoryId },
         newCustomer: { name: "Ana" },
       }),
     ]);
@@ -622,7 +622,7 @@ describe("transactions write path", () => {
 
     const assetId = inlineWon ? assetTransactionSchema.parse(inline.body).assetId : assetSchema.parse(catalog.body).id;
     const matching = await prisma.asset.findMany({
-      where: { gameId: f.gameId, name: { equals: "Dragon Shield", mode: "insensitive" } },
+      where: { gameId: f.gameId, name: { equals: "Dragon Defender", mode: "insensitive" } },
       select: { id: true },
     });
 
@@ -697,14 +697,14 @@ describe("transactions write path", () => {
     const response = await post(f, {
       assetId: undefined,
       serverId: "missing",
-      newAsset: { name: "Dragon Shield", categoryId: f.categoryId },
+      newAsset: { name: "Dragon Defender", categoryId: f.categoryId },
       newCustomer: { name: "Ana" },
     });
     const { app } = await ready;
     const prisma = app.get(PrismaService);
 
     expect(response.status).toBe(404);
-    expect(await prisma.asset.count({ where: { name: "Dragon Shield" } })).toBe(0);
+    expect(await prisma.asset.count({ where: { name: "Dragon Defender" } })).toBe(0);
     expect(await prisma.customer.count()).toBe(0);
   });
 

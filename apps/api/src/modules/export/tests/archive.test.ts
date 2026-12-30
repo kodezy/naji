@@ -107,9 +107,9 @@ describe("data export archive", () => {
         1,
         new Date("2026-11-01T10:30Z"),
         "Compra",
-        "Tibia",
+        "RuneScape",
         "Main",
-        "Antica",
+        "World 301",
         "Item",
         "Sword",
         4,
@@ -125,9 +125,9 @@ describe("data export archive", () => {
         3,
         new Date("2026-11-03T00:00Z"),
         "Venda",
-        "Tibia",
+        "RuneScape",
         "Main",
-        "Antica",
+        "World 301",
         "Item",
         "Sword",
         1,
@@ -146,7 +146,7 @@ describe("data export archive", () => {
         "Concluído",
         new Date("2026-11-02T09:00Z"),
         new Date("2026-11-02T11:15Z"),
-        "Tibia",
+        "RuneScape",
         null,
         null,
         "Level",
@@ -165,7 +165,7 @@ describe("data export archive", () => {
         "Em andamento",
         new Date("2026-11-04T09:00Z"),
         null,
-        "Tibia",
+        "RuneScape",
         null,
         null,
         "Level",
@@ -197,28 +197,28 @@ describe("data export archive", () => {
     const { sheets } = await exportOf();
     const [stock, ...otherStocks] = sheets.Estoque?.slice(1) ?? [];
 
-    expect(stock?.slice(0, 6)).toEqual(["Tibia", null, null, "Item", "Sword", 3]);
+    expect(stock?.slice(0, 6)).toEqual(["RuneScape", null, null, "Item", "Sword", 3]);
     expect(stock?.[6]).toBeCloseTo(33.3333, 3);
     expect(stock?.[7]).toBe(100);
     expect(otherStocks).toEqual([]);
     expect(sheets.Clientes?.slice(1)).toEqual([["Bia", "+5511987654321", "Guild", expect.any(Date)]]);
     expect(sheets.Comunidades?.slice(1)).toEqual([["Guild", null, "Oi", 1, expect.any(Date)]]);
-    expect(sheets.Jogos?.slice(1)).toEqual([["Tibia", expect.any(Date)]]);
+    expect(sheets.Jogos?.slice(1)).toEqual([["RuneScape", expect.any(Date)]]);
     expect(sheets.Contas?.slice(1)).toEqual([
-      ["Tibia", "Alt"],
-      ["Tibia", "Main"],
+      ["RuneScape", "Alt"],
+      ["RuneScape", "Main"],
     ]);
-    expect(sheets.Servidores?.slice(1)).toEqual([["Tibia", "Antica"]]);
+    expect(sheets.Servidores?.slice(1)).toEqual([["RuneScape", "World 301"]]);
     expect(sheets.Ativos?.slice(1)).toEqual([
-      ["Tibia", "Currency", "Gold"],
-      ["Tibia", "Item", "Sword"],
+      ["RuneScape", "Currency", "Gold"],
+      ["RuneScape", "Item", "Sword"],
     ]);
     expect(sheets["Serviços cadastrados"]?.slice(1)).toEqual([
-      ["Tibia", "Quest", "Dwarf quest"],
-      ["Tibia", "Level", "Night run"],
+      ["RuneScape", "Quest", "Barrows Gloves"],
+      ["RuneScape", "Level", "Night run"],
     ]);
-    expect(sheets["Categorias de ativos"]).toContainEqual(["Tibia", "Item"]);
-    expect(sheets["Categorias de serviços"]).toContainEqual(["Tibia", "Quest"]);
+    expect(sheets["Categorias de ativos"]).toContainEqual(["RuneScape", "Item"]);
+    expect(sheets["Categorias de serviços"]).toContainEqual(["RuneScape", "Quest"]);
   });
 
   it.each(["pt-BR", "en-US"] as const)(

@@ -25,13 +25,13 @@ describe("collection mutations", () => {
   });
 
   it("returns the created item parsed with its schema", async () => {
-    fetcher.mockResolvedValue({ id: "g1", name: "Tibia", referenceId: null });
+    fetcher.mockResolvedValue({ id: "g1", name: "RuneScape", referenceId: null });
 
     const { result } = renderHook(() => useCreateCollectionItem("games"), { wrapper });
-    const game = await result.current.mutateAsync({ name: "Tibia" });
+    const game = await result.current.mutateAsync({ name: "RuneScape" });
 
-    expect(game).toEqual({ id: "g1", name: "Tibia", referenceId: null });
-    expect(fetcher).toHaveBeenCalledWith("/api/games", { method: "POST", body: JSON.stringify({ name: "Tibia" }) });
+    expect(game).toEqual({ id: "g1", name: "RuneScape", referenceId: null });
+    expect(fetcher).toHaveBeenCalledWith("/api/games", { method: "POST", body: JSON.stringify({ name: "RuneScape" }) });
   });
 
   it("rejects a created item that does not match its schema", async () => {
@@ -39,7 +39,7 @@ describe("collection mutations", () => {
 
     const { result } = renderHook(() => useCreateCollectionItem("games"), { wrapper });
 
-    await expect(result.current.mutateAsync({ name: "Tibia" })).rejects.toThrow();
+    await expect(result.current.mutateAsync({ name: "RuneScape" })).rejects.toThrow();
   });
 
   it("rejects an updated item that does not match its schema", async () => {

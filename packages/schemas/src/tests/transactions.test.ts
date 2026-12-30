@@ -223,9 +223,9 @@ describe("service transaction schemas", () => {
     const created = (name: string) => ({ ...unregistered, newService: { name, serviceCategoryId: "t" } });
 
     expect(createTransactionSchema.safeParse(unregistered).success).toBe(false);
-    expect(createTransactionSchema.safeParse({ ...service, ...created("Dwarf quest") }).success).toBe(false);
-    expect(createTransactionSchema.parse(created("  Dwarf quest "))).toMatchObject({
-      newService: { name: "Dwarf quest", serviceCategoryId: "t" },
+    expect(createTransactionSchema.safeParse({ ...service, ...created("Barrows Gloves") }).success).toBe(false);
+    expect(createTransactionSchema.parse(created("  Barrows Gloves "))).toMatchObject({
+      newService: { name: "Barrows Gloves", serviceCategoryId: "t" },
     });
     expect(createTransactionSchema.safeParse(created("   ")).success).toBe(false);
     expect(createTransactionSchema.safeParse(created("x".repeat(101))).success).toBe(false);
@@ -238,7 +238,7 @@ describe("service transaction schemas", () => {
     expect(updateTransactionSchema.safeParse(service).success).toBe(true);
     expect(updateTransactionSchema.safeParse(unregistered).success).toBe(false);
     expect(
-      updateTransactionSchema.safeParse({ ...service, newService: { name: "Dwarf quest", serviceCategoryId: "t" } })
+      updateTransactionSchema.safeParse({ ...service, newService: { name: "Barrows Gloves", serviceCategoryId: "t" } })
         .success,
     ).toBe(false);
   });

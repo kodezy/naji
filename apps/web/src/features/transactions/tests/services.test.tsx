@@ -23,7 +23,7 @@ vi.mock("@/shared/api/client", async (importOriginal) => ({
 
 const fetcher = vi.mocked(apiFetch);
 
-const hunt: ServiceTransactionDto = {
+const fightCaves: ServiceTransactionDto = {
   id: "s1",
   recordKind: "SERVICE",
   gameId: "g1",
@@ -32,8 +32,8 @@ const hunt: ServiceTransactionDto = {
   customerId: "cu1",
   serviceId: "sv1",
   serviceCategoryId: "sc1",
-  serviceCategory: { id: "sc1", name: "Hunt", icon: "tag" },
-  name: "Demon hunt",
+  serviceCategory: { id: "sc1", name: "Minigame", icon: "tag" },
+  name: "Fight Caves run",
   status: "IN_PROGRESS",
   pricing: "HOURLY",
   price: "80.00",
@@ -53,7 +53,7 @@ const hunt: ServiceTransactionDto = {
 };
 
 const done: ServiceTransactionDto = {
-  ...hunt,
+  ...fightCaves,
   id: "s2",
   serviceId: "sv2",
   serviceCategoryId: "sc2",
@@ -78,11 +78,11 @@ const OVERVIEW = {
 
 const catalog: Record<string, unknown> = {
   "/api/games": [
-    { id: "g1", name: "Tibia", referenceId: null },
+    { id: "g1", name: "RuneScape", referenceId: null },
     { id: "g2", name: "Ragnarok", referenceId: null },
   ],
   "/api/service-categories": [
-    { id: "sc1", gameId: "g1", name: "Hunt", icon: "tag", referenceId: null },
+    { id: "sc1", gameId: "g1", name: "Minigame", icon: "tag", referenceId: null },
     { id: "sc2", gameId: "g1", name: "Quest", icon: "tag", referenceId: null },
     { id: "sc3", gameId: "g2", name: "Escort", icon: "tag", referenceId: null },
   ],
@@ -140,11 +140,11 @@ describe("ServicesPage", () => {
     fetcher.mockReset();
     fetcher.mockImplementation(async (path, init) => {
       if (init?.method === "PATCH") {
-        return { ...hunt, status: "COMPLETED", completedAt: "2026-12-01T01:00", total: "120.00" };
+        return { ...fightCaves, status: "COMPLETED", completedAt: "2026-12-01T01:00", total: "120.00" };
       }
 
       if (path.startsWith("/api/transactions?")) {
-        return pageOf([hunt]);
+        return pageOf([fightCaves]);
       }
 
       if (path.startsWith("/api/performance/services-overview?")) {
@@ -156,7 +156,7 @@ describe("ServicesPage", () => {
   });
 
   it("summarizes in progress, completed and canceled services below the controls", async () => {
-    renderPage("/?q=hunt&customerId=cu1&from=2026-12-01&to=2026-12-31&status=COMPLETED");
+    renderPage("/?q=caves&customerId=cu1&from=2026-12-01&to=2026-12-31&status=COMPLETED");
 
     const card = (label: string) => screen.getByText(label, { selector: "p" }).closest("[data-slot=card]");
 
@@ -165,7 +165,7 @@ describe("ServicesPage", () => {
     expect(card("Completed")).toHaveTextContent("6");
     expect(card("Canceled")).toHaveTextContent("2");
     expect(Object.fromEntries(overviewCalls()[0] ?? [])).toEqual({
-      q: "hunt",
+      q: "caves",
       customerId: "cu1",
       from: "2026-12-01",
       to: "2026-12-31",
@@ -175,7 +175,7 @@ describe("ServicesPage", () => {
   it("opens on In progress, asks only for services and keeps the default out of the URL", async () => {
     const router = renderPage();
 
-    expect(await screen.findByText("Hunt")).toBeInTheDocument();
+    expect(await screen.findByText("Minigame")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "In progress" })).toHaveAttribute("aria-selected", "true");
 
     const params = listCalls()[0];
@@ -188,7 +188,7 @@ describe("ServicesPage", () => {
   it("switches views through the URL, resets the page and omits the status for All", async () => {
     const router = renderPage("/?page=3");
 
-    await screen.findByText("Hunt");
+    await screen.findByText("Minigame");
     await userEvent.click(screen.getByRole("tab", { name: "Completed" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({ status: "COMPLETED" }));
@@ -232,49 +232,49 @@ describe("ServicesPage", () => {
   it("resets the page when the search changes", async () => {
     const router = renderPage("/?page=2");
 
-    await userEvent.type(await screen.findByRole("searchbox", { name: "Search services" }), "hunt");
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Search services" }), "caves");
 
-    await waitFor(() => expect(router.state.location.search).toEqual({ q: "hunt" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ q: "caves" }));
   });
 
   it("shows the service columns: start, completion, name, status, customer, game and price or rate", async () => {
     fetcher.mockImplementation(async (path) =>
-      path.startsWith("/api/transactions?") ? pageOf([hunt, done]) : (catalog[path] ?? []),
+      path.startsWith("/api/transactions?") ? pageOf([fightCaves, done]) : (catalog[path] ?? []),
     );
     renderPage("/?status=ALL");
 
-    await screen.findByRole("button", { name: "Complete service Demon hunt" });
+    await screen.findByRole("button", { name: "Complete service Fight Caves run" });
     await screen.findByText("Escort run");
 
     const rows = screen.getAllByRole("row");
-    const huntRow = within(rows.find((row) => within(row).queryByText("Demon hunt")) as HTMLElement);
+    const fightCavesRow = within(rows.find((row) => within(row).queryByText("Fight Caves run")) as HTMLElement);
     const questRow = within(rows.find((row) => within(row).queryByText("Escort run")) as HTMLElement);
 
     for (const header of ["Started at", "Completed at", "Service", "Status", "Customer", "Game", "Price", "Total"]) {
       expect(screen.getByRole("columnheader", { name: header })).toBeInTheDocument();
     }
 
-    expect(huntRow.getByText("11/30/2026 10:00 PM")).toBeInTheDocument();
-    expect(huntRow.getByText("In progress")).toBeInTheDocument();
-    expect(huntRow.getByText("$80.00/hour")).toBeInTheDocument();
-    expect(huntRow.getByText("Ana Souza")).toBeInTheDocument();
-    expect(huntRow.getByText("Tibia")).toBeInTheDocument();
+    expect(fightCavesRow.getByText("11/30/2026 10:00 PM")).toBeInTheDocument();
+    expect(fightCavesRow.getByText("In progress")).toBeInTheDocument();
+    expect(fightCavesRow.getByText("$80.00/hour")).toBeInTheDocument();
+    expect(fightCavesRow.getByText("Ana Souza")).toBeInTheDocument();
+    expect(fightCavesRow.getByText("RuneScape")).toBeInTheDocument();
     expect(questRow.getByText("Completed")).toBeInTheDocument();
     expect(questRow.getByText("12/01/2026 1:00 AM")).toBeInTheDocument();
     expect(questRow.getAllByText("$50.00")).toHaveLength(2);
-    expect(huntRow.queryByText("$120.00")).not.toBeInTheDocument();
+    expect(fightCavesRow.queryByText("$120.00")).not.toBeInTheDocument();
   });
 
   it("offers Complete only on in-progress rows and expands the shared details", async () => {
     fetcher.mockImplementation(async (path) =>
-      path.startsWith("/api/transactions?") ? pageOf([hunt, done]) : (catalog[path] ?? []),
+      path.startsWith("/api/transactions?") ? pageOf([fightCaves, done]) : (catalog[path] ?? []),
     );
     renderPage("/?status=ALL");
 
-    expect(await screen.findByRole("button", { name: "Complete service Demon hunt" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Complete service Fight Caves run" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Complete service Escort run" })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /details of service Demon hunt/i }));
+    await userEvent.click(screen.getByRole("button", { name: /details of service Fight Caves run/i }));
 
     expect(await screen.findByText("Night run")).toBeInTheDocument();
     expect(screen.getByText("1.5 h")).toBeInTheDocument();
@@ -283,7 +283,7 @@ describe("ServicesPage", () => {
   it("completes from the row with the booked hours filled in, and saves only on confirm", async () => {
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Fight Caves run" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Complete service" });
     const hours = within(dialog).getByLabelText("Hours worked");
@@ -319,12 +319,12 @@ describe("ServicesPage", () => {
       }
 
       return path.startsWith("/api/transactions?")
-        ? pageOf([{ ...hunt, pricing: "FIXED", price: "50.00", billableMinutes: null, calculatedTotal: "50.00" }])
+        ? pageOf([{ ...fightCaves, pricing: "FIXED", price: "50.00", billableMinutes: null, calculatedTotal: "50.00" }])
         : (catalog[path] ?? []);
     });
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Fight Caves run" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Complete service" });
 
@@ -345,12 +345,12 @@ describe("ServicesPage", () => {
       }
 
       return path.startsWith("/api/transactions?")
-        ? pageOf([{ ...hunt, billableMinutes: null, calculatedTotal: null }])
+        ? pageOf([{ ...fightCaves, billableMinutes: null, calculatedTotal: null }])
         : (catalog[path] ?? []);
     });
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Fight Caves run" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Complete service" });
     const hours = within(dialog).getByLabelText("Hours worked");
@@ -370,7 +370,7 @@ describe("ServicesPage", () => {
   it("leaves the record untouched when the completion dialog is dismissed", async () => {
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Fight Caves run" }));
     await screen.findByRole("dialog", { name: "Complete service" });
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
@@ -381,7 +381,7 @@ describe("ServicesPage", () => {
   it("refuses zero hours and keeps the dialog open", async () => {
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Complete service Demon hunt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Complete service Fight Caves run" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Complete service" });
     const hours = within(dialog).getByLabelText("Hours worked");

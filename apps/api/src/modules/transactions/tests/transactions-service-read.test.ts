@@ -56,7 +56,7 @@ describe("mixed transaction history", () => {
       customerId: customer.id,
     });
     await postService(f, {
-      serviceId: f.dwarfQuestId,
+      serviceId: f.barrowsGlovesId,
       startedAt: "2026-11-15T10:00",
       description: "Escort the merchant",
     });

@@ -19,7 +19,7 @@ export type LedgerFixture = {
   levelId: string;
   questId: string;
   nightRunId: string;
-  dwarfQuestId: string;
+  barrowsGlovesId: string;
 };
 
 export async function signUp(app: INestApplication, email = "player@mail.com"): Promise<TestAgent> {
@@ -44,7 +44,7 @@ export async function signUp(app: INestApplication, email = "player@mail.com"): 
 
 export async function createLedgerFixture(app: INestApplication, email?: string): Promise<LedgerFixture> {
   const agent = await signUp(app, email);
-  const game = gameSchema.parse((await agent.post("/api/games").send({ name: "Tibia" })).body);
+  const game = gameSchema.parse((await agent.post("/api/games").send({ name: "RuneScape" })).body);
   const categories = z.array(categorySchema).parse((await agent.get(`/api/categories?gameId=${game.id}`)).body);
   const categoryId = categories.find(({ name }) => name === "Item")?.id ?? "";
   const currencyCategoryId = categories.find(({ name }) => name === "Currency")?.id ?? categoryId;
@@ -56,12 +56,13 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
   const nightRun = serviceSchema.parse(
     (await agent.post("/api/services").send({ gameId: game.id, serviceCategoryId: levelId, name: "Night run" })).body,
   );
-  const dwarfQuest = serviceSchema.parse(
-    (await agent.post("/api/services").send({ gameId: game.id, serviceCategoryId: questId, name: "Dwarf quest" })).body,
+  const barrowsGloves = serviceSchema.parse(
+    (await agent.post("/api/services").send({ gameId: game.id, serviceCategoryId: questId, name: "Barrows Gloves" }))
+      .body,
   );
   const account = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Main" })).body;
   const other = (await agent.post("/api/accounts").send({ gameId: game.id, name: "Alt" })).body;
-  const server = (await agent.post("/api/servers").send({ gameId: game.id, name: "Antica" })).body;
+  const server = (await agent.post("/api/servers").send({ gameId: game.id, name: "World 301" })).body;
   const sword = assetSchema.parse(
     (await agent.post("/api/assets").send({ gameId: game.id, categoryId, name: "Sword" })).body,
   );
@@ -81,7 +82,7 @@ export async function createLedgerFixture(app: INestApplication, email?: string)
     levelId,
     questId,
     nightRunId: nightRun.id,
-    dwarfQuestId: dwarfQuest.id,
+    barrowsGlovesId: barrowsGloves.id,
   };
 }
 

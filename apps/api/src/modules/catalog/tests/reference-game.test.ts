@@ -34,20 +34,24 @@ describe("creating a game from the reference", () => {
   async function setup() {
     const { app } = await ready;
     const prisma = app.get(PrismaService);
-    const tibia = await insertReferenceGame(prisma, {
-      servers: ["Antica", "Secura", { name: "Gone", retired: true }],
-      assets: [{ name: "Gold Coin", category: "Currency" }, "Magic Sword"],
+    const runescape = await insertReferenceGame(prisma, {
+      servers: ["World 301", "World 330", { name: "Gone", retired: true }],
+      assets: [{ name: "Platinum Token", category: "Currency" }, "Mithril Sword"],
       services: [
-        { name: "Bestiary", category: "Boss" },
+        { name: "Slayer task", category: "Boss" },
         { name: "Old Quest", retired: true },
       ],
     });
 
-    return { prisma, tibia, agent: await signUp(app) };
+    return { prisma, runescape, agent: await signUp(app) };
   }
 
-  function create(agent: TestAgent, tibia: ReferenceSeed, { name = "Tibia", ...reference }: Record<string, unknown>) {
-    return agent.post("/api/games").send({ name, reference: { gameId: tibia.id, ...reference } });
+  function create(
+    agent: TestAgent,
+    runescape: ReferenceSeed,
+    { name = "RuneScape", ...reference }: Record<string, unknown>,
+  ) {
+    return agent.post("/api/games").send({ name, reference: { gameId: runescape.id, ...reference } });
   }
 
   async function list<T extends z.ZodType>(agent: TestAgent, path: string, schema: T) {
@@ -68,22 +72,22 @@ describe("creating a game from the reference", () => {
   }
 
   it("creates the known categories and service categories, and no server, asset, or service", async () => {
-    const { agent, tibia } = await setup();
+    const { agent, runescape } = await setup();
 
-    const response = await create(agent, tibia, {});
+    const response = await create(agent, runescape, {});
     const game = gameSchema.parse(response.body);
     const categories = await list(agent, "categories", categorySchema);
     const serviceCategories = await list(agent, "service-categories", serviceCategorySchema);
 
     expect(response.status).toBe(201);
-    expect(game).toMatchObject({ name: "Tibia", referenceId: tibia.id });
+    expect(game).toMatchObject({ name: "RuneScape", referenceId: runescape.id });
     expect(categories.map(({ name, icon, referenceId }) => [name, icon, referenceId])).toEqual([
-      ["Character", "user-round", tibia.categoryId("ASSET", "Character")],
-      ["Currency", "coins", tibia.categoryId("ASSET", "Currency")],
-      ["Item", "package", tibia.categoryId("ASSET", "Item")],
+      ["Character", "user-round", runescape.categoryId("ASSET", "Character")],
+      ["Currency", "coins", runescape.categoryId("ASSET", "Currency")],
+      ["Item", "package", runescape.categoryId("ASSET", "Item")],
     ]);
     expect(serviceCategories.map(({ name, referenceId }) => [name, referenceId])).toEqual(
-      ["Boss", "Level", "Quest"].map((name) => [name, tibia.categoryId("SERVICE", name)]),
+      ["Boss", "Level", "Quest"].map((name) => [name, runescape.categoryId("SERVICE", name)]),
     );
     expect(await list(agent, "servers", serverSchema)).toEqual([]);
     expect(await list(agent, "assets", assetSchema)).toEqual([]);
@@ -91,11 +95,11 @@ describe("creating a game from the reference", () => {
   });
 
   it("creates a picked currency and service once, each in its known category", async () => {
-    const { agent, tibia } = await setup();
-    const { id: gameId } = gameSchema.parse((await create(agent, tibia, {})).body);
+    const { agent, runescape } = await setup();
+    const { id: gameId } = gameSchema.parse((await create(agent, runescape, {})).body);
     const picks = [
-      ["assets", tibia.assetId("Gold Coin")],
-      ["services", tibia.serviceId("Bestiary")],
+      ["assets", runescape.assetId("Platinum Token")],
+      ["services", runescape.serviceId("Slayer task")],
     ];
 
     for (const [resource, referenceId] of picks) {
@@ -109,27 +113,27 @@ describe("creating a game from the reference", () => {
     const serviceCategories = await list(agent, "service-categories", serviceCategorySchema);
 
     expect(await list(agent, "assets", assetSchema)).toMatchObject([
-      { name: "Gold Coin", categoryId: categories.find(({ name }) => name === "Currency")?.id },
+      { name: "Platinum Token", categoryId: categories.find(({ name }) => name === "Currency")?.id },
     ]);
     expect(await list(agent, "services", serviceSchema)).toMatchObject([
-      { name: "Bestiary", serviceCategoryId: serviceCategories.find(({ name }) => name === "Boss")?.id },
+      { name: "Slayer task", serviceCategoryId: serviceCategories.find(({ name }) => name === "Boss")?.id },
     ]);
   });
 
   it("deletes a new known game without the typed-name flow", async () => {
-    const { agent, tibia } = await setup();
-    const { id } = gameSchema.parse((await create(agent, tibia, {})).body);
+    const { agent, runescape } = await setup();
+    const { id } = gameSchema.parse((await create(agent, runescape, {})).body);
 
     expect((await agent.delete(`/api/games/${id}`)).status).toBe(204);
     expect(await list(agent, "games", gameSchema)).toEqual([]);
   });
 
   it("creates nothing when the name is already used in another case", async () => {
-    const { prisma, agent, tibia } = await setup();
+    const { prisma, agent, runescape } = await setup();
 
-    await agent.post("/api/games").send({ name: "tibia" });
+    await agent.post("/api/games").send({ name: "runescape" });
     const before = await countRecords(prisma);
-    const response = await create(agent, tibia, {});
+    const response = await create(agent, runescape, {});
 
     expect(response.status).toBe(409);
     expect(apiErrorSchema.parse(response.body).code).toBe("DUPLICATE_NAME");
@@ -137,10 +141,10 @@ describe("creating a game from the reference", () => {
   });
 
   it.each([{ active: false }, { loaded: false }, null])("refuses a game that is not offered: %o", async (state) => {
-    const { prisma, agent, tibia } = await setup();
+    const { prisma, agent, runescape } = await setup();
     const hidden = state && (await insertReferenceGame(prisma, { slug: "hidden", name: "Hidden", ...state }));
 
-    const response = await create(agent, tibia, { gameId: hidden?.id ?? "unknown" });
+    const response = await create(agent, runescape, { gameId: hidden?.id ?? "unknown" });
 
     expect(response.status).toBe(422);
     expect(apiErrorSchema.parse(response.body)).toMatchObject({
@@ -150,24 +154,24 @@ describe("creating a game from the reference", () => {
   });
 
   it("keeps two games of one reference under different names", async () => {
-    const { agent, tibia } = await setup();
+    const { agent, runescape } = await setup();
 
     const statuses = [
-      (await create(agent, tibia, {})).status,
-      (await create(agent, tibia, { name: "Tibia RubinOT" })).status,
+      (await create(agent, runescape, {})).status,
+      (await create(agent, runescape, { name: "RuneScape Private" })).status,
     ];
 
     expect(statuses).toEqual([201, 201]);
     expect((await list(agent, "games", gameSchema)).map(({ referenceId }) => referenceId)).toEqual([
-      tibia.id,
-      tibia.id,
+      runescape.id,
+      runescape.id,
     ]);
   });
 
   it("keeps the defaults and no links for a custom game", async () => {
     const { agent } = await setup();
 
-    const response = await agent.post("/api/games").send({ name: "Tibia" });
+    const response = await agent.post("/api/games").send({ name: "RuneScape" });
     const categories = await list(agent, "categories", categorySchema);
     const serviceCategories = await list(agent, "service-categories", serviceCategorySchema);
 
